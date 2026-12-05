@@ -55,6 +55,42 @@ class DriverTest {
     }
     private static int integer(Object value) { return ((Number) value).intValue(); }
 
+    @Test void sharedRegexDfaContract() throws Exception {
+        checkRuntimeCases("regex", "RegexProbe");
+    }
+
+    @Test void explicitRegexFallbackContract() throws Exception {
+        checkRuntimeCases("regex-fallback", "RegexFallbackProbe");
+    }
+
+    private static void checkRuntimeCases(String stem, String grammar) throws Exception {
+        Path fixtures = Path.of("../fixtures/driver-parity");
+        var cases = Json.array(Json.read(Files.readString(fixtures.resolve(stem + ".json"))));
+        var requests = new ArrayList<String>();
+        for (int id = 0; id < cases.size(); id++) {
+            var row = Json.object(cases.get(id));
+            requests.add(Json.write(request(id, grammar, (String) row.get("entry"), (String) row.get("input"), true, false)));
+        }
+        try (var driver = new CompilerHarness(IrReader.read(fixtures.resolve(stem + ".ir.json")), "shared.runtimeprobe")) {
+            var responses = exchange(driver, requests);
+            for (int id = 0; id < responses.size(); id++) {
+                var row = Json.object(cases.get(id));
+                var response = responses.get(id);
+                String context = requests.get(id);
+                assertEquals(id, integer(response.get("id")), context);
+                assertFalse(response.containsKey("error"), context);
+                for (String key : List.of("accepted", "allConsumed", "consumed")) {
+                    assertEquals(row.get(key), response.get(key), context + ": " + key);
+                }
+                var captures = Json.array(response.get("prefixCaptures")).stream().map(item -> {
+                    var capture = Json.object(item);
+                    return obj("name", capture.get("name"), "text", capture.get("text"), "span", capture.get("span"));
+                }).toList();
+                assertEquals(row.get("captures"), captures, context);
+            }
+        }
+    }
+
     @Test void sharedJsonLinesContract() throws Exception {
         Path fixtures = Path.of("../fixtures/driver-parity");
         Path ir = Path.of("../crates/ubnfc-rust/tests/ir/operators.ir.json");

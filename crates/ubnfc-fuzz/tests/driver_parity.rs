@@ -1,13 +1,21 @@
 //! 同じ IR と JSON Lines の要求列を二つの生成 driver に渡す。
 use serde_json::{json, Value};
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use ubnfc_harness::runner::{Artifact, Backend, Executable, Runner, Scratch};
 
 const REQUESTS: &str = include_str!("../../../fixtures/driver-parity/wire.jsonl");
 
 fn build(backend: Backend, ir: &Path, scratch: &Scratch) -> Executable {
+    try_build(backend, ir, scratch).unwrap()
+}
+
+fn try_build(
+    backend: Backend,
+    ir: &Path,
+    scratch: &Scratch,
+) -> ubnfc_harness::runner::Result<Executable> {
     Runner {
         backend,
         build_dir: scratch.0.join(match backend {
@@ -19,7 +27,6 @@ fn build(backend: Backend, ir: &Path, scratch: &Scratch) -> Executable {
         backend,
         ir_path: ir.to_owned(),
     })
-    .unwrap()
 }
 
 fn exchange(driver: &Executable, requests: &str) -> Vec<Value> {
@@ -75,6 +82,88 @@ fn assert_wire_row(backend: &str, response: &Value, expected: &Value, request: &
     } else {
         assert!(response.get("error").is_none(), "{backend} {request}");
     }
+}
+
+fn checked_runtime_fixture(stem: &str) -> PathBuf {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source = workspace.join(format!("fixtures/driver-parity/{stem}.ubnf"));
+    let ir = source.with_extension("ir.json");
+    let compiled =
+        ubnfc_front::pipeline::compile(&source, &|path| std::fs::read_to_string(path)).unwrap();
+    assert_eq!(
+        ubnfc_front::ir::to_canonical_json(&compiled.ir).trim_end(),
+        std::fs::read_to_string(&ir).unwrap().trim_end(),
+        "{stem}: fixture IR"
+    );
+    ir
+}
+
+fn check_runtime_cases(driver: &Executable, grammar: &str, cases: &str) {
+    let cases: Vec<Value> = serde_json::from_str(cases).unwrap();
+    let requests: String = cases
+        .iter()
+        .enumerate()
+        .map(|(id, case)| {
+            let request = json!({
+                "id": id, "grammar": grammar, "entry": case["entry"], "input": case["input"],
+                "options": {"lexical": true, "scope": false}
+            });
+            format!("{request}\n")
+        })
+        .collect();
+    for (id, (case, response)) in cases.iter().zip(exchange(driver, &requests)).enumerate() {
+        let context = format!("{grammar}, case {id}, input {}", case["input"]);
+        assert_eq!(response["id"], id, "{context}");
+        assert!(response.get("error").is_none(), "{context}: {response}");
+        for key in ["accepted", "allConsumed", "consumed"] {
+            assert_eq!(response[key], case[key], "{context}: {key}");
+        }
+        let captures: Vec<_> = response["prefixCaptures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|capture| {
+                json!({"name":capture["name"], "text":capture["text"], "span":capture["span"]})
+            })
+            .collect();
+        assert_eq!(json!(captures), case["captures"], "{context}: captures");
+    }
+}
+
+#[test]
+fn generated_drivers_share_regex_dfa_contract() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("regex");
+    for backend in [Backend::Java, Backend::Rust] {
+        check_runtime_cases(
+            &build(backend, &ir, &scratch),
+            "RegexProbe",
+            include_str!("../../../fixtures/driver-parity/regex.json"),
+        );
+    }
+}
+
+#[test]
+fn regex_backreference_uses_explicit_java_fallback() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("regex-fallback");
+    let document: Value = serde_json::from_slice(&std::fs::read(&ir).unwrap()).unwrap();
+    let spec = &document["semantics"]["tokens"][0]["spec"];
+    assert_eq!(spec.get("dfa"), Some(&Value::Null));
+    assert_eq!(spec["fallback"], "javaPattern");
+    assert_eq!(document["plan"]["lexical"][0]["strategy"], "javaPattern");
+    check_runtime_cases(
+        &build(Backend::Java, &ir, &scratch),
+        "RegexFallbackProbe",
+        include_str!("../../../fixtures/driver-parity/regex-fallback.json"),
+    );
+    let error = try_build(Backend::Rust, &ir, &scratch).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Java Pattern fallback is unavailable"),
+        "{error}"
+    );
 }
 
 #[test]

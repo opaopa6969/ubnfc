@@ -511,7 +511,7 @@ D-110 の差分 fixture は同じ Operators IR から生成した Java / Rust dr
   `fullConsumed` / `fullMatched` / `ast` は全入力解析を表す（D-024）。
   全入力不受理では `ast: null`、`value: null`。評価値を返す成功では値を
   設定し、評価対象のない成功や mapping 失敗では `value` を省略する（D-028 /
-  D-114）。単独の
+  D-115）。単独の
   text を返す unmapped entry は Rust では AST の文字列値、Java の型付き
   AST API では `ast: null` になる。どちらも評価対象外。
 - Java の `nativeFailure` は D-019 の補助観測で、Rust 応答には存在しない。
