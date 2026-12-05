@@ -5,16 +5,85 @@ import static org.unlaxer.ubnfc.java.CompilerHarness.*;
 import static org.unlaxer.ubnfc.java.IrFixture.*;
 import static org.unlaxer.ubnfc.java.ScanEquivalenceTest.*;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.unlaxer.ubnfc.java.emit.JavaEmitter;
 import org.unlaxer.ubnfc.java.ir.IrReader;
+import org.unlaxer.ubnfc.java.ir.Json;
 
 class SwarScanTest {
+    private record BoundaryCase(String input, Object ast, List<?> diagnostics) {}
+
+    @Test void generatedDriversMatchSharedSwarBoundaries() throws Exception {
+        var ir = IrReader.read(Path.of("../ir/examples/json-v2.ir.json"));
+        var fixture = Json.object(Json.read(Files.readString(Path.of("../fixtures/driver-parity/swar.json"))));
+        var cases = new ArrayList<BoundaryCase>();
+        for (Object length : Json.array(fixture.get("lengths"))) {
+            String head = "a".repeat(((Number) length).intValue());
+            for (Object separator : Json.array(fixture.get("separators"))) {
+                for (Object tail : Json.array(fixture.get("tailLengths"))) {
+                    String text = head + separator + "z".repeat(((Number) tail).intValue());
+                    String input = "\"" + text + "\"";
+                    var span = List.of(0, input.codePointCount(0, input.length()));
+                    var value = obj("type", "StringNode", "span", span, "fields", obj("text", text));
+                    cases.add(new BoundaryCase(input,
+                        obj("type", "JsonDocument", "span", span, "fields", obj("value", value)), List.of()));
+                }
+            }
+        }
+        var diagnostics = Json.object(fixture.get("diagnostics"));
+        for (Object raw : Json.array(fixture.get("invalid"))) {
+            var invalid = Json.object(raw);
+            var farthest = Json.object(diagnostics.get(invalid.get("diagnostic"))).get("farthestExpected");
+            var diagnostic = obj("kind", "syntax", "origin", "Mapper.diagnose",
+                "offset", invalid.get("offset"), "farthestOffset", invalid.get("offset"),
+                "expected", farthest, "farthestExpected", farthest);
+            cases.add(new BoundaryCase((String) invalid.get("input"), null, List.of(diagnostic)));
+        }
+
+        try (var scalar = new CompilerHarness(ir, "scan.boundaries");
+             var swar = new CompilerHarness(ir, "scan.boundaries", Map.of(), true)) {
+            String parser = "src/scan/boundaries/JsonParser.java";
+            assertFalse(Files.readString(scalar.directory.resolve(parser)).contains("long word = scanSwarWord"));
+            assertTrue(Files.readString(swar.directory.resolve(parser)).contains("long word = scanSwarWord"));
+            var scalarDriver = scalar.loader.loadClass(scalar.pkg + ".driver.Driver").getDeclaredMethod("execute", Map.class);
+            var swarDriver = swar.loader.loadClass(swar.pkg + ".driver.Driver").getDeclaredMethod("execute", Map.class);
+            scalarDriver.setAccessible(true);
+            swarDriver.setAccessible(true);
+
+            for (int id = 0; id < cases.size(); id++) {
+                var test = cases.get(id);
+                var request = obj("id", id, "grammar", "Json", "entry", null, "input", test.input());
+                request.put("options", obj("lexical", false, "scope", false, "scan", false));
+                var reference = Json.object(scalarDriver.invoke(null, request));
+                var label = "入力 " + id + " " + Json.write(test.input());
+                assertFalse(reference.containsKey("error"), label);
+                boolean accepted = test.ast() != null;
+                int consumed = accepted ? test.input().codePointCount(0, test.input().length()) : 0;
+                var expected = obj("id", id, "accepted", accepted, "allConsumed", accepted,
+                    "consumed", consumed, "matched", consumed, "fullConsumed", consumed, "fullMatched", consumed,
+                    "ast", test.ast(), "diagnostics", test.diagnostics());
+                var actual = new LinkedHashMap<String, Object>();
+                for (String key : expected.keySet()) {
+                    assertTrue(reference.containsKey(key), label + " " + key);
+                    actual.put(key, reference.get(key));
+                }
+                assertEquals(Json.read(Json.write(expected)), Json.read(Json.write(actual)), label);
+                for (boolean scan : List.of(false, true)) {
+                    request.put("options", obj("lexical", false, "scope", false, "scan", scan));
+                    assertEquals(reference, scalarDriver.invoke(null, request), label + " scalar scan=" + scan);
+                    assertEquals(reference, swarDriver.invoke(null, request), label + " SWAR scan=" + scan);
+                }
+            }
+        }
+    }
+
     @Test void wordBoundariesAndFixedSeedMatchReference() throws Exception {
         var ir = IrReader.read(Path.of("../ir/examples/json-v2.ir.json"));
         String parser = "scan/swar/JsonParser.java";
