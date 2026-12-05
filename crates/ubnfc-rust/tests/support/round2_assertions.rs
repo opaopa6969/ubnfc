@@ -133,7 +133,15 @@ mod contracts {
             },
         );
         assert!(!r.ok);
+        assert_eq!(
+            r.diagnostics[0].kind,
+            quantified_capture_occurrences::DiagnosticKind::Resource
+        );
+        assert_eq!(r.diagnostics[0].expected, ["effect budget exceeded"]);
+        assert_eq!((r.consumed_cp, r.matched_cp), (0, 0));
         assert!(r.declarations.is_empty());
+        assert!(r.scope.events.is_empty());
+        assert!(quantified_capture_occurrences::parse("aa|bb|c,c").ok);
     }
     #[test]
     fn catalog_typeof_error_ci_and_enum() {
