@@ -1,0 +1,8 @@
+[
+  {"nesting": 2000, "accepted": true},
+  {"nesting": 2000, "maxDepth": 8, "accepted": false, "offset": 8},
+  {"nesting": 2000, "maxDepth": 10000, "accepted": true},
+  {"nesting": 6, "maxDepth": 8, "accepted": true},
+  {"nesting": 7, "maxDepth": 8, "accepted": false, "offset": 8},
+  {"nesting": 0, "accepted": true}
+]
