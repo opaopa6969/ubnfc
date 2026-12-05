@@ -116,6 +116,17 @@ jobs:
           bash -n benchmarks/attribution/prepare.sh benchmarks/attribution/run.sh
           python3 -m unittest discover -s benchmarks/attribution -p 'test_*.py'
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 既存 VS Code クライアントの Java / Rust 起動設定 smoke（#124）
+        run: |
+          for example in examples/p4-vscode examples/ubnf-vscode examples/stax/vscode; do
+            (cd "$example" && npm ci --silent && npm run --silent compile)
+          done
+          node scripts/check-vscode-launch.cjs
+
       # Shallow-fetch exactly the pinned commits (git fetch --depth 1 origin <sha>) into
       # $RUNNER_TEMP/external and export UNLAXER_PARSER_DIR / UNLAXER_PARSER_ROOT /
       # TINYEXPRESSION_DIR to the following steps via $GITHUB_ENV.
@@ -141,7 +152,14 @@ jobs:
       - name: LSP / DAP の生成・opt-in 不変条件・段階 5 golden
         run: |
           unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
-          mvn -q -Plsp -pl ubnfc-lsp -am test "-Dtest=org.unlaxer.ubnfc.lsp.*Test" -Dsurefire.failIfNoSpecifiedTests=false
+          mvn -Plsp -pl ubnfc-lsp -am test "-Dtest=org.unlaxer.ubnfc.lsp.*Test" -Dsurefire.failIfNoSpecifiedTests=false
+          python3 - <<'PYTEST'
+          import pathlib, xml.etree.ElementTree as ET
+          for report in sorted(pathlib.Path('ubnfc-lsp/target/surefire-reports').glob('TEST-*Rust*ParityTest.xml')):
+              for case in ET.parse(report).getroot().findall('testcase'):
+                  assert all(case.find(tag) is None for tag in ('failure', 'error', 'skipped')), case.attrib
+                  print(f"成功: {case.attrib['classname']}.{case.attrib['name']}")
+          PYTEST
 
       # Fixture-driven tests read UNLAXER_PARSER_DIR / TINYEXPRESSION_DIR (exported by the
       # fetch step) or the sibling links created earlier; both are the pinned checkouts.

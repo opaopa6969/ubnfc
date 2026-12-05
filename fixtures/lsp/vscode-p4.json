@@ -1,0 +1,89 @@
+{
+  "ir": "ir/frozen/tinyexpression-p4-f86ce8a5.ir.json",
+  "source": "examples/p4-vscode/server/src/test/resources/fixtures/non-bmp-nav.tiny",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        },
+        "id": "init😀"
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": "init😀",
+          "result": {
+            "capabilities": {
+              "textDocumentSync": {
+                "openClose": true,
+                "change": 1,
+                "save": {
+                  "includeText": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialized",
+        "params": {}
+      },
+      "expected": []
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "languageId": "parity",
+            "version": 1,
+            "text": "var $a as string set '😀😀'; var $b as number set 1;\n$b + 1\n"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///parity.demo",
+            "diagnostics": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "shutdown",
+        "params": {},
+        "id": 2147483647
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2147483647,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ],
+  "scanner": "p4"
+}

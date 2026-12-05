@@ -83,3 +83,8 @@ scripts/build-vsix.sh --with-dap ubnf
 `stackTrace` は根から現在の節点までの鎖、`variables` は節点の欄と（scope を持つ文法なら）可視の宣言。
 **式の値は出ない**——値が要るなら生成される `EvaluatorBridge` を実装して `DebugAdapter` に渡す。
 詳しくは [`docs/reports/2026-09-24-dap-stage4.md`](../../docs/reports/2026-09-24-dap-stage4.md)。
+
+## Rust 生成サーバの選択
+
+既存のクライアントと TextMate を使い、設定で Java / Rust を選択できます。
+[生成・起動設定・検査範囲](../../docs/vscode-rust-servers.md)を参照してください。

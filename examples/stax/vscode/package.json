@@ -60,6 +60,30 @@
           },
           "default": [],
           "description": "サーバ JVM の追加引数"
+        },
+        "ubnfcStax.server.backend": {
+          "type": "string",
+          "enum": [
+            "java",
+            "rust"
+          ],
+          "default": "java",
+          "scope": "window",
+          "description": "LSP / DAP の backend。変更後はウィンドウを再読み込みする"
+        },
+        "ubnfcStax.rust.lspPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "生成 Rust LSP 実行ファイルの絶対パス（Rust 選択時は必須）"
+        },
+        "ubnfcStax.rust.lspArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Rust LSP への追加引数（配列の各要素をそのまま渡す）"
         }
       }
     }
