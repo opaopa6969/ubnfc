@@ -1,0 +1,27 @@
+[
+  {"input": "😀a", "accepted": true, "allConsumed": true, "consumed": 2},
+  {"input": "😀x", "accepted": true, "allConsumed": true, "consumed": 2},
+  {"input": "😀abxyc", "accepted": true, "allConsumed": true, "consumed": 6},
+  {
+    "input": "😀z", "accepted": false, "allConsumed": false, "consumed": 0,
+    "diagnostic": {
+      "kind": "syntax", "offset": 1, "farthestExpected": ["'a'", "'b'", "'c'", "'x'", "'y'"],
+      "rustExpected": ["a", "x", "c"], "rustRulePath": ["Ll1Probe::Root", "Ll1Probe::Node"]
+    }
+  },
+  {
+    "input": "😀ax", "accepted": true, "allConsumed": false, "consumed": 2,
+    "diagnostic": {
+      "kind": "trailing_input", "offset": 2, "expected": ["end of input"], "farthestExpected": ["'b'"],
+      "rustRulePath": ["Ll1Probe::Root", "Ll1Probe::Node"]
+    }
+  },
+  {
+    "input": "(😀a)", "maxDepth": 2, "accepted": false, "allConsumed": false, "consumed": 0,
+    "diagnostic": {
+      "kind": "syntax", "offset": 1, "farthestExpected": ["maximum parse depth exceeded (maxDepth=2)"],
+      "rustExpected": ["maximum parse depth exceeded"], "rustFarthestExpected": [], "rustRulePath": []
+    }
+  },
+  {"input": "((((((((((((((((((((((((((((((((((((((((😀a))))))))))))))))))))))))))))))))))))))))", "accepted": true, "allConsumed": true, "consumed": 82}
+]

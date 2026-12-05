@@ -111,3 +111,32 @@ rollback 解析は診断用の再解析を行わないため、表を使わず�
 
 Java 内の on/off を差分ファジングに加えた。被覆、計測結果と再現手順は
 [Java の計測報告](../reports/2026-11-20-java-ll1.md) を参照。
+
+## #104 の既定値と共通検証
+
+Java の API は既定 off、Rust の API は既定 on を維持する。生成 driver でキーが無い
+通常要求は観測ありで表を起動しない。明示的な `options.ll1: true/false` は
+観測を抑えた認識 A/B に入り、`options.scan: false` と併用して表だけを比較できる。
+full の canonical AST は引き続き生成する。表が局所的な Optional / Repeat を巻き戻す
+成功、不一致の再解析、明示 `maxDepth` と表の Call 上限をまたぐ入力、AST・診断・出現表を要求する
+API を [共通 fixture](../../fixtures/driver-parity/ll1.json) で検証する。
+最遠候補は共有する。主候補と Rust の規則経路は D-011 / D-014、深さ診断の表示は
+D-070 に沿って言語別の期待値を固定する。
+
+2026-12-05 に `c1555ae` の生成器から `ir/examples/json-v2.ir.json` の parser を生成し、
+一括走査を有効にした認識専用 API で同一入力の on/off を計測した。最初の入力は
+`{"x":[1,true,"😀"],"y":null}`、幅広はそれを 35,000 個含む配列、深い入力は
+`0` を 96 個の配列で囲んだ UTF-8 JSON。改行を加えずに入力を作った。
+Java は [JavaLl1Bench](../../benchmarks/java/JavaLl1Bench.java) を使い JDK 21.0.9、CPU 28、SerialGC、512 MiB heap、16 MiB stack で
+各モードを別 JVM にし交互に 5 周。Rust は [family_ll1](../../benchmarks/src/family_ll1.rs) を stable 1.100.1 の release、
+CPU 26 で交互に 7 周測った。AMD Ryzen 9 7950X の共有環境での中央値を示す。
+
+| JSON 入力 | バイト数 | Java off → on（ms） | Rust off → on（ms） |
+| --- | ---: | ---: | ---: |
+| 小さいオブジェクト | 30 | 0.0174 → 0.00594 | 0.00214 → 0.00195 |
+| 幅広の配列 | 1,085,001 | 27.88 → 19.51 | 30.99 → 28.25 |
+| 96 段の入れ子 | 193 | 0.0267 → 0.1477 | 0.0123 → 0.1546 |
+
+96 段では表の Call 上限を越え、参照経路へ戻る試行が重なる。Java のスレッド割当は
+この入力で約 4.5 kB から約 513 kB に増えた。浅い入力では双方に改善があるため、
+既存利用者の API 既定を変更せず、表を使うかどうかを切り替えられる契約を維持する。

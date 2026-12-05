@@ -1,6 +1,7 @@
 #![allow(dead_code, clippy::while_let_loop)]
 mod nested;
 mod json;
+mod shared;
 fn nested_equal(text: &str, max_depth: usize) {
     let opt = nested::ParseOptions { build_ast: false, max_depth, ..Default::default() };
     let mut on = nested::parse_with_options(text, opt);
@@ -26,6 +27,26 @@ fn json_equal(text: &str) {
     }
 }
 fn main() {
+    assert!(shared::ParseOptions::default().ll1);
+    let mut args = std::env::args().skip(1);
+    while let Some(text) = args.next() {
+        let max_depth = args.next().unwrap().parse().unwrap();
+        for observed in [false, true] {
+            let options = shared::ParseOptions {
+                build_ast: observed, require_eof: observed, lexical: observed,
+                occurrences: observed, diagnostics: observed, scan: false, max_depth,
+                ..Default::default()
+            };
+            let mut default = shared::parse_with_options(&text, options);
+            let mut on = shared::parse_with_options(&text, shared::ParseOptions { ll1: true, ..options });
+            let mut off = shared::parse_with_options(&text, shared::ParseOptions { ll1: false, ..options });
+            default.statistics = Default::default();
+            on.statistics = Default::default();
+            off.statistics = Default::default();
+            assert_eq!(on, off, "{text:?}, observed={observed}");
+            assert_eq!(default, off, "{text:?}, observed={observed}");
+        }
+    }
     let on = nested::parse_with_options("((1))", nested::ParseOptions { build_ast: false, ..Default::default() });
     let off = nested::parse_with_options("((1))", nested::ParseOptions { build_ast: false, ll1: false, ..Default::default() });
     assert!(on.ok);
