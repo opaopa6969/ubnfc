@@ -209,3 +209,33 @@ B6 の検証: `cargo test -p ubnfc-rust --test lsp`、`mvn -q -DskipTests packag
 `mvn -q -Plsp -pl ubnfc-lsp -am test '-Dtest=org.unlaxer.ubnfc.lsp.*Test'`
 （作業用 ubnfc は `ubnfc.validation.command` で指定）が成功。
 生成オフ時の parser byte 一致と、従来の B1 stdio fixture も同じ実行で確認した。
+
+## #92 の実装（2026-12-05）
+
+`--emit-editor` を opt-in で追加。診断の CP / UTF-16 範囲、expected 由来の補完、Java と同じ5分類の semantic tokens、規則の `@doc` hover を std と既存 JSON のみで生成する。
+意味診断・識別子補完・追加 hover の trait を公開し、Stax の実装例を試験する。
+wasm の C ABI は alloc/request/free と UTF-8 JSON を使い、パーサの unsafe 禁止は維持した。
+詳細は [API と ABI の契約](../rust-editor.md)。
+
+#99 が導入した D-112 の AUTO / SYNC / SKIP fixture の入力と回復範囲を再利用する。
+Java と Rust の共通 golden は `fixtures/editor/`。Stax で4関数、BMP 外文字、CRLF、複数行文字列、失敗時の正常前半を検証する。
+Java LSP と診断位置・回復 skippedRange・semantic tokens・終端 hover・literal 補完が一致する。
+syntax の一般的な位置差は D-014 / D-112 の既存契約を維持する（lookahead-failure の `a` は Java CP1 / Rust CP0）。
+
+既存の scope 診断は公開 API から利用する。scope/capture/context による宣言の可視性や記号 hover は #112、
+正常前半の scope 診断と通知の統合は #111、LSP semantic tokens の接続は #114 に残す。
+#92 はそれらが再利用する関数と trait の土台であり、LSP の新しい method はここでは増やさない。
+
+検証: `mvn -q -DskipTests package`、Maven LSP 全体、Rust editor/LSP の7試験、
+生成 Stax の `clippy --lib -- -D warnings`、wasm32 の release ビルドと Node C ABI golden は成功。
+`cargo test --workspace --no-fail-fast` は全対象を完走し、driver_parity の wire 契約1件だけが
+作業ツリーに残った旧生成器の選択で失敗した。`UBNFC_RUST_GENERATOR` を今回の生成器へ指定し、
+同 target の wire・診断/回復2試験を再実行して成功した。エディタ生成物の不変性と共通 golden は全体試験内でも成功。
+
+#100（PR #130）のマージ後、最新 master を取り込んだ。D-113 の scope/capture/context 公開契約を含む状態で既存の scope 診断を利用する。可視性と catalog のエディタ投影は予定どおり #111/#112 の範囲に残す。
+
+CRLF の途中で終わる終端の semantic tokens も Java の座標規則に揃え、`fixtures/editor/line-endings.json` を native・Java・wasm の共通境界試験に追加した。
+
+CI の追加ランナーでは stable が新規自動導入された直後に wasm target がなく、先行 master run が準備段階で失敗した。wasm32 受け入れ試験を環境の事前状態に依存させないため、両ジョブで `rustup target add --toolchain stable wasm32-unknown-unknown` を明示する。
+
+追加ランナーの native ジョブでも JDK が release 21 を扱えず、Java ビルド前提が満たされていなかった。`actions/setup-java` で JDK 21 を明示し、従来ランナーの事前インストールへの依存も取り除く。
