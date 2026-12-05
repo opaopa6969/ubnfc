@@ -46,7 +46,10 @@ class DriverTest {
                 }
             }
             assertEquals(0, process.waitFor());
-            assertEquals("", Files.readString(h.directory.resolve("driver.stderr")));
+            // JVM が runner の起動設定を stderr に通知する。driver 自身の出力は引き続き検査する。
+            String jvmNotice = "Picked up JAVA_TOOL_OPTIONS: " + System.getenv("JAVA_TOOL_OPTIONS");
+            assertEquals(List.of(), Files.readAllLines(h.directory.resolve("driver.stderr")).stream()
+                .filter(line -> !line.equals(jvmNotice)).toList());
             return result;
         } finally { process.destroyForcibly(); }
     }

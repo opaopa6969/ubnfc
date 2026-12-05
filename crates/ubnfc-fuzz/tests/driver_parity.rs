@@ -42,11 +42,19 @@ fn exchange(driver: &Executable, requests: &str) -> Vec<Value> {
         scope.spawn(move || input.write_all(requests.as_bytes()).unwrap());
         child.wait_with_output().unwrap()
     });
+    let jvm_notice = std::env::var("JAVA_TOOL_OPTIONS")
+        .ok()
+        .filter(|_| driver.program == Path::new("java"))
+        .map(|options| format!("Picked up JAVA_TOOL_OPTIONS: {options}"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let driver_errors: Vec<_> = stderr
+        .lines()
+        .filter(|line| Some(*line) != jvm_notice.as_deref())
+        .collect();
     assert!(
-        output.status.success() && output.stderr.is_empty(),
-        "{}: {}",
-        output.status,
-        String::from_utf8_lossy(&output.stderr)
+        output.status.success() && driver_errors.is_empty(),
+        "{}: {driver_errors:?}",
+        output.status
     );
     let rows: Vec<_> = std::str::from_utf8(&output.stdout)
         .unwrap()
