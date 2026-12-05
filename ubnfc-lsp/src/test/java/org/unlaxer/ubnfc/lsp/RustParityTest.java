@@ -17,6 +17,9 @@ class RustParityTest {
     @Test void stdio(@TempDir Path work) throws Exception { run(work,"parity","stdio"); }
     @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
     @Test void quickfix(@TempDir Path work) throws Exception { run(work,"extensions","quickfix"); }
+    @Test void navigationScope(@TempDir Path work) throws Exception { run(work,"navigation-scope","navigation-scope"); }
+    @Test void navigationLexical(@TempDir Path work) throws Exception { run(work,"navigation-lexical","navigation-lexical"); }
+
     @Test void diagnostics(@TempDir Path work) throws Exception {
         for (String name : List.of("diagnostics", "line-diagnostics", "recovery-auto", "recovery-sync", "recovery-skip"))
             run(work.resolve(name), name, name);
@@ -65,10 +68,13 @@ class RustParityTest {
                 for (var expected:row.getAsJsonArray(row.has("javaExpected") ? "javaExpected" : "expected")) {
                     JsonObject actual=pool.submit(()->read(input)).get(30,TimeUnit.SECONDS);
                     if (row.getAsJsonObject("request").get("method").getAsString().equals("initialize")) {
-                        // 比較対象は B1/B6 の能力。Java の既存の他の能力は後続 issue で比較する。
+                        // fixture が宣言した能力を両 backend で同じように投影する。
                         JsonObject caps=actual.getAsJsonObject("result").getAsJsonObject("capabilities");
-                        JsonObject selected=new JsonObject(); selected.add("textDocumentSync",caps.get("textDocumentSync"));
-                        if (extensions) for (String key:List.of("signatureHelpProvider","documentFormattingProvider","codeActionProvider"))
+                        JsonObject selected=new JsonObject();
+                        for (String key:expected.getAsJsonObject().getAsJsonObject("result").getAsJsonObject("capabilities").keySet())
+                            if (caps.has(key)) selected.add(key,caps.get(key));
+                        // provider 未設定時に余分な能力を通知していないことも確認する。
+                        for (String key:List.of("signatureHelpProvider","documentFormattingProvider","codeActionProvider"))
                             if (caps.has(key)) selected.add(key,caps.get(key));
                         JsonObject result=new JsonObject(); result.add("capabilities",selected); actual.add("result",result);
                     }

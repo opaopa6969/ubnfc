@@ -1,0 +1,1160 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "capabilities": {
+              "definitionProvider": true,
+              "referencesProvider": true,
+              "renameProvider": true,
+              "documentSymbolProvider": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/references",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          },
+          "context": {
+            "includeDeclaration": true
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          },
+          "newName": "fresh"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "changes": {}
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/documentSymbol",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation",
+            "languageId": "parity",
+            "version": 1,
+            "text": "d😀;r😀;[d😀;r😀;]r😀;"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///navigation"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 10
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 10
+                },
+                "end": {
+                  "line": 0,
+                  "character": 12
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 14
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 10
+                },
+                "end": {
+                  "line": 0,
+                  "character": 12
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 19
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 11,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "textDocument/references",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          },
+          "context": {
+            "includeDeclaration": false
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 5
+                },
+                "end": {
+                  "line": 0,
+                  "character": 7
+                }
+              }
+            },
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 14
+                },
+                "end": {
+                  "line": 0,
+                  "character": 16
+                }
+              }
+            },
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 19
+                },
+                "end": {
+                  "line": 0,
+                  "character": 21
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "textDocument/references",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          },
+          "context": {
+            "includeDeclaration": true
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 13,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 3
+                }
+              }
+            },
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 10
+                },
+                "end": {
+                  "line": 0,
+                  "character": 12
+                }
+              }
+            },
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 5
+                },
+                "end": {
+                  "line": 0,
+                  "character": 7
+                }
+              }
+            },
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 14
+                },
+                "end": {
+                  "line": 0,
+                  "character": 16
+                }
+              }
+            },
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 19
+                },
+                "end": {
+                  "line": 0,
+                  "character": 21
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          },
+          "newName": "fresh"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "result": {
+            "changes": {
+              "file:///navigation": [
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 1
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 3
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 7
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 10
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 12
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 14
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 16
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 19
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 21
+                    }
+                  },
+                  "newText": "fresh"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          },
+          "newName": "fresh"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 15,
+          "result": {
+            "changes": {
+              "file:///navigation": [
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 1
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 3
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 7
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 10
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 12
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 14
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 16
+                    }
+                  },
+                  "newText": "fresh"
+                },
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 19
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 21
+                    }
+                  },
+                  "newText": "fresh"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          },
+          "newName": ""
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 16,
+          "result": {
+            "changes": {}
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          },
+          "newName": " \t\n"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 17,
+          "result": {
+            "changes": {}
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          },
+          "newName": null
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 18,
+          "result": {
+            "changes": {}
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          },
+          "newName": "fresh"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 20,
+          "result": {
+            "changes": {}
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "textDocument/documentSymbol",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 21,
+          "result": [
+            {
+              "name": "😀",
+              "kind": 13,
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 3
+                }
+              },
+              "selectionRange": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 3
+                }
+              },
+              "detail": "Decl"
+            },
+            {
+              "name": "Block",
+              "kind": 3,
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 8
+                },
+                "end": {
+                  "line": 0,
+                  "character": 18
+                }
+              },
+              "selectionRange": {
+                "start": {
+                  "line": 0,
+                  "character": 8
+                },
+                "end": {
+                  "line": 0,
+                  "character": 8
+                }
+              },
+              "children": [
+                {
+                  "name": "😀",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 10
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 12
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 0,
+                      "character": 10
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 12
+                    }
+                  },
+                  "detail": "Decl"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation",
+            "languageId": "parity",
+            "version": 1,
+            "text": "d😀;r😀;[d😀;r😀;]r😀;?"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///navigation"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 23,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          },
+          "newName": "fresh"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 23,
+          "result": {
+            "changes": {}
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 24,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 24,
+          "result": [
+            {
+              "uri": "file:///navigation",
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation",
+            "languageId": "parity",
+            "version": 1,
+            "text": "?"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///navigation"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 26,
+        "method": "textDocument/documentSymbol",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 26,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 27,
+        "method": "textDocument/references",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          },
+          "context": {
+            "includeDeclaration": true
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 27,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didClose",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///navigation",
+            "diagnostics": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 29,
+        "method": "textDocument/documentSymbol",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 29,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 30,
+        "method": "textDocument/rename",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          },
+          "newName": "fresh"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 30,
+          "result": {
+            "changes": {}
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 31,
+        "method": "shutdown",
+        "params": {}
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 31,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit"
+      },
+      "expected": []
+    }
+  ]
+}

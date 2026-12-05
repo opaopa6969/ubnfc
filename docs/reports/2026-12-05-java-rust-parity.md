@@ -240,6 +240,23 @@ CI の追加ランナーでは stable が新規自動導入された直後に wa
 
 追加ランナーの native ジョブでも JDK が release 21 を扱えず、Java ビルド前提が満たされていなかった。`actions/setup-java` で JDK 21 を明示し、従来ランナーの事前インストールへの依存も取り除く。
 
+## A8 完了: Extern scanner（#102）
+
+同じ `extern` IR と JSON fixture を Maven / Cargo の自動テストから読み、UTF-16 /
+UTF-8 の境界から公開 code point cursor、capture、内側の mapped text、scope 宣言、
+最遠診断へ投影する結果を固定した。状態を持つ scanner の選択肢再試行、効果の rollback、
+診断用再解析を memo オン／オフで検証する。登録漏れは Java の設定例外と Rust の
+構文失敗を明示的に維持する。登録方法と stack 増量再試行の対象外である理由は
+[観測と再試行の契約](../harness-driver-protocol.md#extern-scanner-の観測と再試行)に記録した。
+
+#138 の CI run 47496842024 は scanner テストより前に、ランナーからの
+`JAVA_TOOL_OPTIONS` の起動通知が stderr 契約に混入し、wasm ジョブでは共有 Cargo
+出力先によって `./target/release/ubnfc` が存在しないため失敗した。workflow の shell
+で JVM 注入オプションを除き、直接参照する CLI / wasm 成果物の出力先を明示する。
+テストの stderr 検証や受け入れ条件を緩めず、ランナーの事前設定への依存を除く。
+共有 `CARGO_TARGET_DIR` は生成 crate の `target/debug/driver` を使う既存 E2E にも
+影響するため、CI の shell 全体で継承しない。直接参照する wasm 出力先の指定も維持する。
+
 ## B2: Rust LSP の診断通知（#111）
 
 `--emit-lsp` で #92 のエディタ診断を同梱し、解析済み結果を渡す API を共用する。
@@ -272,3 +289,18 @@ version のある文書だけを編集する。文書更新ごとのサーバー
 診断の文面や severity は Java と同じく照合キーに含めないことも固定する。
 主診断の候補表示だけは D-014 / D-027 / D-112 の既存差を `javaExpected` に明記する。
 診断 ID、拒否条件、編集の内容と version には差がない。
+
+## #113 文書内ナビゲーション
+
+Rust の生成 LSP に definition / references / rename / documentSymbol を追加した。
+Java と同じ scope event の再生と、scope 記号が無い文法の capture site / lexical fallback を使用する。
+定義は参照時の scope で解決し、references と rename は文書内の綴り単位とする。
+rename は全文の解析成功かつ空白だけではない新名に限り、重複位置を除いた昇順の編集を返す。
+無効文書の索引は解析に成功する最長の前半から作る。
+
+`fixtures/lsp/navigation-{scope,lexical}.json` を Maven の `RustParityTest` と
+Cargo の `ubnfc-rust/tests/lsp.rs` が同じ stdio 要求・期待応答として使用する。
+入れ子の同名宣言、宣言位置からの照会、宣言を含む参照、綴り単位の rename、
+空・空白・null の新名、未読込・閉じた文書、無効文書、CRLF・補助面文字、能力通知を比較する。
+scope fixture の IR は #100 の `fixtures/driver-parity/scope.ir.json` と同一である。
+言語固有の応答差は設けていない。実機操作を必要とする受け入れ条件はない。

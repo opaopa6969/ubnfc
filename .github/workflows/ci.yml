@@ -28,6 +28,12 @@ env:
   CARGO_TERM_COLOR: always
   RUSTUP_TOOLCHAIN: stable
 
+# ランナーの JVM 注入オプションは起動ごとに stderr を汚すため、契約テストへ持ち込まない。
+# Java の版は setup-java、Rust の版は RUSTUP_TOOLCHAIN で指定する。
+defaults:
+  run:
+    shell: env -u CARGO_TARGET_DIR -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS bash --noprofile --norc -eo pipefail {0}
+
 jobs:
   wasm32:
     name: wasm32-unknown-unknown build (issue #65 / D-070)
@@ -129,7 +135,7 @@ jobs:
         run: cd ubnfc-java && mvn -q -DskipTests package
 
       - name: Java の driver 契約と opt-in SWAR・LL(1) の境界差分を検証
-        run: mvn -q -pl ubnfc-java test -Dtest=DriverTest,SwarScanTest,Ll1EquivalenceTest
+        run: mvn -q -pl ubnfc-java test -Dtest=DriverTest,SwarScanTest,Ll1EquivalenceTest,ExternParityTest
 
       - name: LSP / DAP の生成・opt-in 不変条件・段階 5 golden
         run: |
