@@ -1,0 +1,26 @@
+# uc-a 調査メモ（2026-12-06）
+
+実装開始条件は #159 と #162 の close。両方 OPEN を確認したため実装ブランチは未作成。
+親 #158 コメントの依存表と children.json は対象列について一致。
+
+## #163 の接続点と方針
+
+- syntax は ADAPTER の id と version 原文を既に保持。resolve/mod.rs が全件拒否し、resolve/tokens.rs が仮の Extern へ分類している。専用の解決済み Adapter 型を設け、Extern の意味を変えない。
+- Classic の rust/unlaxer-generator/src/adapters.rs が宣言・参照・contract・feature 検査の根拠。adapter 診断は code、UTF-16 subject の順、contract は code の安定順、feature は宣言順。生成時優先順位と位置付き表示順は別に検証する。
+- registry は (id, version) で引く。4 組込みは tinyexpression.string/code-start/code-end/long-code-block の版 1。custom の java/rust は検証済みの host binding として保持する。
+- lower/tokens.rs と IR TokenSpec に専用 Adapter 契約を追加する方向。RequiredFeature、schema、Rust references/validator、Java reader/validator、両 emitter を同時に変える。
+- custom adapter を純粋と推定しない。memo/LL1/predict/scan の適用条件を確認する。context は CP 単位の source/remaining/position/matchedPosition。bindings と非入力 source は #164 で拡張する。
+- builtins は tiny-string-token/tiny-code-fence の固定 oracle、custom は token-adapters/runtime.json の prefix/rollback/optional/alias trivia/repeat を両生成 consumer で照合する。
+- diagnostics.json は46文法、generate-order.json は5文法。feature-diagnostics/cases.json の未知/重複/版/診断順を合わせる。未対応複合 case を成功と数えない。
+- 追加機能を使わない golden は可能な限り不変。#162 の merge 後の version/const を正本とする。
+
+## 後続
+
+#164 → #180 → #166（#165 待ち）→ #179 → #183（#181 待ち）→ #184（#169 待ち）。
+待機中は依存のない対象を先に扱えるが、各実装 PR を merge してから次のブランチを作る。
+
+## 環境
+
+scripts/fetch-external-fixtures.sh で $BANTO_WORK/external に取得済み。
+Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2、TinyExpression c736c2c66e4569ebc5e22f1f0c5125a045679d35。
+RUSTUP_TOOLCHAIN=stable と、作業場所の CARGO_TARGET_DIR を検証時に使用する。
