@@ -1,0 +1,892 @@
+{
+  "ir": "fixtures/lsp/presentation.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "capabilities": {
+              "foldingRangeProvider": true,
+              "semanticTokensProvider": {
+                "legend": {
+                  "tokenTypes": [
+                    "keyword",
+                    "operator",
+                    "string",
+                    "number",
+                    "variable"
+                  ],
+                  "tokenModifiers": []
+                },
+                "full": true,
+                "range": false
+              },
+              "inlayHintProvider": true
+            }
+          }
+        }
+      ],
+      "capabilityKeys": [
+        "foldingRangeProvider",
+        "semanticTokensProvider",
+        "inlayHintProvider"
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/foldingRange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/semanticTokens/full",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "data": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 99,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo",
+            "languageId": "presentation",
+            "version": 1,
+            "text": "{\r\nlet alpha = 12;\r\n/* 😀\r\nblock */\r\n{\r\n\"str😀\";\r\n<raw>/*\r\nnot 😀 a comment*/</raw>;\r\n}\r\n😀 beta;\r\n}\r\n"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/foldingRange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": [
+            {
+              "startLine": 0,
+              "startCharacter": 0,
+              "endLine": 10,
+              "endCharacter": 1
+            },
+            {
+              "startLine": 2,
+              "startCharacter": 0,
+              "endLine": 3,
+              "endCharacter": 8,
+              "kind": "comment"
+            },
+            {
+              "startLine": 4,
+              "startCharacter": 0,
+              "endLine": 8,
+              "endCharacter": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "textDocument/semanticTokens/full",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "data": [
+              0,
+              0,
+              1,
+              1,
+              0,
+              1,
+              0,
+              3,
+              0,
+              0,
+              0,
+              4,
+              5,
+              4,
+              0,
+              0,
+              6,
+              1,
+              1,
+              0,
+              0,
+              2,
+              2,
+              3,
+              0,
+              0,
+              2,
+              1,
+              1,
+              0,
+              3,
+              0,
+              1,
+              1,
+              0,
+              1,
+              0,
+              7,
+              2,
+              0,
+              0,
+              7,
+              1,
+              1,
+              0,
+              1,
+              0,
+              7,
+              1,
+              0,
+              1,
+              0,
+              24,
+              1,
+              0,
+              0,
+              24,
+              1,
+              1,
+              0,
+              1,
+              0,
+              1,
+              1,
+              0,
+              1,
+              0,
+              2,
+              1,
+              0,
+              0,
+              3,
+              4,
+              4,
+              0,
+              0,
+              4,
+              1,
+              1,
+              0,
+              1,
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 99,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": [
+            {
+              "position": {
+                "line": 1,
+                "character": 4
+              },
+              "label": "name:",
+              "paddingRight": true
+            },
+            {
+              "position": {
+                "line": 1,
+                "character": 12
+              },
+              "label": "value:",
+              "paddingRight": true
+            },
+            {
+              "position": {
+                "line": 5,
+                "character": 0
+              },
+              "label": "text:",
+              "paddingRight": true
+            },
+            {
+              "position": {
+                "line": 9,
+                "character": 3
+              },
+              "label": "after:",
+              "paddingRight": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          },
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 12
+            },
+            "end": {
+              "line": 5,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": [
+            {
+              "position": {
+                "line": 1,
+                "character": 12
+              },
+              "label": "value:",
+              "paddingRight": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "{\r\nlet alpha = 12;\r\n/* 😀\r\nblock */\r\n{\r\n\"str😀\";\r\n<raw>/*\r\nnot 😀 a comment*/</raw>;\r\n}\r\n😀 beta;\r\n}\r\n?"
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "textDocument/foldingRange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "result": [
+            {
+              "startLine": 0,
+              "startCharacter": 0,
+              "endLine": 10,
+              "endCharacter": 1
+            },
+            {
+              "startLine": 2,
+              "startCharacter": 0,
+              "endLine": 3,
+              "endCharacter": 8,
+              "kind": "comment"
+            },
+            {
+              "startLine": 4,
+              "startCharacter": 0,
+              "endLine": 8,
+              "endCharacter": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "textDocument/semanticTokens/full",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "result": {
+            "data": [
+              0,
+              0,
+              1,
+              1,
+              0,
+              1,
+              0,
+              3,
+              0,
+              0,
+              0,
+              4,
+              5,
+              4,
+              0,
+              0,
+              6,
+              1,
+              1,
+              0,
+              0,
+              2,
+              2,
+              3,
+              0,
+              0,
+              2,
+              1,
+              1,
+              0,
+              3,
+              0,
+              1,
+              1,
+              0,
+              1,
+              0,
+              7,
+              2,
+              0,
+              0,
+              7,
+              1,
+              1,
+              0,
+              1,
+              0,
+              7,
+              1,
+              0,
+              1,
+              0,
+              24,
+              1,
+              0,
+              0,
+              24,
+              1,
+              1,
+              0,
+              1,
+              0,
+              1,
+              1,
+              0,
+              1,
+              0,
+              2,
+              1,
+              0,
+              0,
+              3,
+              4,
+              4,
+              0,
+              0,
+              4,
+              1,
+              1,
+              0,
+              1,
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 99,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 11,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "?"
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "textDocument/foldingRange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "textDocument/semanticTokens/full",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 13,
+          "result": {
+            "data": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 99,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": ""
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "textDocument/foldingRange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 15,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "textDocument/semanticTokens/full",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 16,
+          "result": {
+            "data": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 99,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 17,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didClose",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "textDocument/foldingRange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 18,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "textDocument/semanticTokens/full",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "result": {
+            "data": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///presentation.demo"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 99,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 20,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "shutdown",
+        "params": {}
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 21,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}

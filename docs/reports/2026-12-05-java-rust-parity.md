@@ -319,3 +319,12 @@ scope fixture の IR は #100 の `fixtures/driver-parity/scope.ir.json` と同�
 Rust の生成 UBNF LSP も D-101 の明示絶対パス `--validator` と front JSON CLI を利用する。未保存文書を一時領域に保存し、相対 import / pkg import を元文書基準で解決する。元文書・import 先は変更しない。10 秒・1 MiB の上限、起動失敗・不正 JSON・異常終了の明示診断、更新通知での再診断を Java と揃えた。
 
 共通 `fixtures/lsp/validation.json` を `scripts/check-lsp-validation.py` で生成 Java / Rust の stdio に流す。Maven `RustParityTest` と Cargo `tests/lsp.rs` に組み込み、front の診断全体（先頭位置・Unicode 文面・配列順）を同じ期待値で照合する。主構文診断の既存差のみ D-014 / D-020 / D-027 / D-112 に従う明示期待値に残す。
+
+### #114: Rust LSP の folding・semantic tokens・inlay
+
+`--emit-lsp` に foldingRange、semanticTokens/full、inlayHint を追加した。
+semantic tokens の分類と delta 化は #92 のエディタ API を再利用し、legend も同じ定数を参照する。
+folding は scope と終端間の block comment、inlay は skip でない明示 tokenRef capture を対象とする。
+`fixtures/lsp/presentation*.json` を Rust と Java の生成 stdio サーバーに流し、CRLF・補助面文字、
+入れ子 scope、リテラル中の偽コメント、複数行 token、範囲端の inlay、正常前半、未読込・空入力・close 後の空結果と能力通知を比較する。
+言語固有の差は追加していない。

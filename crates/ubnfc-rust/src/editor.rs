@@ -73,6 +73,72 @@ pub(crate) fn generate(
             }
         }
         support.push_str("_ => false }}\n");
+        let mut delimiters = Vec::new();
+        for policy in semantics["trivia"]["policies"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            for d in policy["effectiveDelimiterSet"]
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                if !matches!(d["kind"].as_str(), Some("lineComment" | "blockComment")) {
+                    continue;
+                }
+                if let Some(open) = d["open"].as_str().filter(|s| !s.is_empty()) {
+                    let pair = (open, d["close"].as_str());
+                    if !delimiters.contains(&pair) {
+                        delimiters.push(pair);
+                    }
+                }
+            }
+        }
+        writeln!(
+            support,
+            "pub const COMMENT_DELIMITERS: &[(&str, Option<&str>)] = &{delimiters:?};"
+        )
+        .unwrap();
+        let token_refs: std::collections::BTreeSet<_> = semantics["expressions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["node"]["kind"] == "tokenRef")
+            .map(|e| e["id"].as_str().unwrap())
+            .collect();
+        let mut labels: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for capture in semantics["captures"].as_array().into_iter().flatten() {
+            let id = capture["exprId"].as_str().unwrap();
+            if capture["skip"] == true || !token_refs.contains(id) {
+                continue;
+            }
+            let name = capture["name"].as_str().unwrap();
+            let names = labels.entry(id).or_default();
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        writeln!(
+            support,
+            "pub const HAS_INLAY: bool = {};",
+            !labels.is_empty()
+        )
+        .unwrap();
+        support.push_str("#[allow(clippy::match_single_binding)]\npub fn inlay_label(id: &str) -> Option<&'static str> { match id {\n");
+        for (id, names) in labels {
+            writeln!(
+                support,
+                "{id:?} => Some({:?}),",
+                format!("{}:", names.join(", "))
+            )
+            .unwrap();
+        }
+        support.push_str("_ => None }}\n");
+        files.insert(
+            "lsp_presentation.rs".into(),
+            include_str!("../templates/lsp_presentation.rs").into(),
+        );
         files.insert(
             "lsp_navigation.rs".into(),
             include_str!("../templates/lsp_navigation.rs").into(),

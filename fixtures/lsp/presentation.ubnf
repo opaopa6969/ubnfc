@@ -1,0 +1,12 @@
+grammar Presentation {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  token TEXT = org.unlaxer.parser.elementary.QuotedParser
+  @root Root ::= { Block | Statement };
+  @scopeTree(mode=lexical) Block ::= '{' { Block | Statement } '}';
+  @declares(symbol=name) Decl ::= 'let' NAME @name '=' NUMBER @value ';';
+  Statement ::= Decl | TEXT @text ';'
+    | '<raw>/*\r\nnot 😀 a comment*/</raw>' ';'
+    | '😀' @emoji NAME @after ';';
+}
