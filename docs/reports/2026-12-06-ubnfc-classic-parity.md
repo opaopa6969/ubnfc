@@ -59,6 +59,8 @@ validate成功後IR成功896、IR拒否77、IR実行8秒の採取上限で未観
   機能を持つ `nestedCaptures` / `autoCommit` がある。`@ nestedCaptures` をubnfcは警告だけで
   無視する。また引数なし `@namePredicate` をubnfcは受理するがClassicは構文拒否する。
   これらと未知Simpleの警告コード・本文・順序・autoCommit解析除外をT2/N1/C3で扱う。
+  [ubnfcの最小probe](evidence/2026-12-06-classic-parity/simple-probes.json)とClassicの
+  `docs/simple-annotations.md`・`rust/unlaxer-generator/src/simple_annotations.rs` が根拠。
 
 ## 機能差の表
 
@@ -183,6 +185,48 @@ D 表は既存行の状態を更新し、新番号は各 PR の merge 直前の 
   UBNF parser runtime 機能と分離する。今回 LSP 製品の全面移植 issue は作らない。
 - 子 issue の基準はまず現 pin。master の表を使う場合はその完全 SHA と fixture hash を
   別 manifest に固定する。既存 pin を無断で上げて従来の golden と混ぜない。
+
+## 今回の実行検証
+
+corpus は現 pin の既存 oracle と生成した ubnfc parser を比較した。Classic runtime 自体を
+今回あらためてビルドして全件実行した結果ではない。master はソース・fixture の差分調査と
+front 検査で確認しており、master の全 runtime 経路の同値性を証明していない。
+従来の run-all が読む 127 corpus、307 文法 variant、261 種の生成物、1,279 source case を対象とする。
+variant を含む実行数は各 backend 1,492。新機能の corpus 全体への接続は T0 と各子 issue の範囲である。
+
+| backend | 一致 | 期待した拒否 | 既知の差 | 失敗 | 未観測 |
+|---|---:|---:|---:|---:|---:|
+| Java | 1,377 | 27 | 29 | 0 | 59 |
+| Rust | 1,375 | 29 | 29 | 0 | 59 |
+
+未観測は成功に含めない。両 backend の59件には evaluationError、enumValue/enumError、操作列、
+rollback、parseError/diagnosticError の未取得項目がある。同じcaseに複数項目があるため項目数は重複する。
+Javaの期待した拒否27件も「未対応機能の解消」ではない。Classicも拒否するprecedence順などを含む。
+Rustの期待した拒否が2件多いのは、既存のJava限定REGEXフォールバックによる（D-092/114）。
+[Javaの集計とcase一覧](evidence/2026-12-06-classic-parity/corpus-java.json)と
+[Rustの集計とcase一覧](evidence/2026-12-06-classic-parity/corpus-rust.json)に既知の差と未取得項目を残した。
+既知の差 `oracle/predictive.json` の `predictive/5` は両方で最遠候補が一致する一方、
+主診断の `expected` はJava/Rustで異なる。既存の診断差を全field一致と報告せず、T0の対照に残す。
+全文レポートから観測の要点だけを抽出し、元のJSONのSHA-256も記録している。
+
+再現時は `scripts/fetch-external-fixtures.sh` で固定版を取得し、`UNLAXER_PARSER_DIR` と
+`UNLAXER_PARSER_ROOT` をClassicのcheckout、`TINYEXPRESSION_DIR` をtinyexpressionのcheckoutに設定する。
+`RUSTUP_TOOLCHAIN=stable`、作業場所内の `CARGO_TARGET_DIR` を使い、次を実行する。
+
+```sh
+mvn -q -DskipTests package
+mvn -q test
+cargo test --workspace --no-fail-fast
+export UBNFC_BIN="$CARGO_TARGET_DIR/debug/ubnfc"
+export UBNFC_RUST_GENERATOR="$CARGO_TARGET_DIR/debug/ubnfc-rust"
+"$CARGO_TARGET_DIR/debug/ubnfc-harness" run-all --backend java --jobs 2 --report "$BANTO_WORK/logs/corpus-java.md" --json "$BANTO_WORK/logs/corpus-java.json"
+"$CARGO_TARGET_DIR/debug/ubnfc-harness" run-all --backend rust --jobs 2 --report "$BANTO_WORK/logs/corpus-rust.md" --json "$BANTO_WORK/logs/corpus-rust.json"
+python3 docs/reports/evidence/2026-12-06-classic-parity/summarize-corpus.py
+```
+
+調査環境は stable rustc 1.100.1、OpenJDK 21.0.13.1。
+Maven package と通常testは成功（20 suite、11,916 test、failure/error/skip 0）。
+workspaceの全検証結果とPRのCI結果はPRにも記録し、CI greenをmerge条件にする。
 
 ## 子 issue の共通受け入れ条件
 
