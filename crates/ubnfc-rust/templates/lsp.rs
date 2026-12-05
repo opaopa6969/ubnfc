@@ -1,5 +1,8 @@
 //! std のみの全文同期 LSP。JSON 数値 ID は字句を保持する。
 use super::editor_json::{self, Json, ToJson};
+#[path = "lsp_extensions.rs"]
+mod extensions;
+pub use extensions::*;
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
@@ -161,9 +164,45 @@ pub fn diagnostics(text: &str, uri: &str) -> Json {
 pub struct Server {
     documents: BTreeMap<String, String>,
     shutdown: bool,
+    signatures: Option<Box<dyn SignatureHelpProvider>>,
+    formatter: Option<Box<dyn DocumentFormatter>>,
     pub exit_code: Option<i32>,
 }
 impl Server {
+    pub fn with_providers(
+        signatures: Option<Box<dyn SignatureHelpProvider>>,
+        formatter: Option<Box<dyn DocumentFormatter>>,
+    ) -> Self {
+        Self {
+            signatures,
+            formatter,
+            ..Default::default()
+        }
+    }
+    fn capabilities(&self) -> Json {
+        let mut caps = BTreeMap::from([(
+            "textDocumentSync".into(),
+            Json::object([
+                ("openClose", Json::Bool(true)),
+                ("change", 1usize.to_json()),
+                ("save", Json::object([("includeText", Json::Bool(false))])),
+            ]),
+        )]);
+        if let Some(provider) = &self.signatures {
+            caps.insert(
+                "signatureHelpProvider".into(),
+                Json::object([(
+                    "triggerCharacters",
+                    provider.trigger_characters().as_slice().to_json(),
+                )]),
+            );
+        }
+        if self.formatter.is_some() {
+            caps.insert("documentFormattingProvider".into(), Json::Bool(true));
+        }
+        Json::Object(caps)
+    }
+
     /// 1 メッセージから生じる応答・通知。順序は決定的。
     pub fn handle(&mut self, request: &Json) -> Vec<Json> {
         let method = request
@@ -178,17 +217,21 @@ impl Server {
             .unwrap_or("");
         let mut notification = None;
         let result = match method {
-            "initialize" => Json::object([(
-                "capabilities",
-                Json::object([(
-                    "textDocumentSync",
-                    Json::object([
-                        ("openClose", Json::Bool(true)),
-                        ("change", 1usize.to_json()),
-                        ("save", Json::object([("includeText", Json::Bool(false))])),
-                    ]),
-                )]),
-            )]),
+            "initialize" => Json::object([("capabilities", self.capabilities())]),
+            "textDocument/signatureHelp" => match (&self.signatures, self.documents.get(uri)) {
+                (Some(provider), Some(text)) => signature_help(
+                    provider.as_ref(),
+                    &Analysis::new(uri, text),
+                    params.get("position").unwrap_or(&Json::Null),
+                ),
+                _ => Json::Null,
+            },
+            "textDocument/formatting" => match (&self.formatter, self.documents.get(uri)) {
+                (Some(provider), Some(text)) => {
+                    formatting(provider.as_ref(), &Analysis::new(uri, text))
+                }
+                _ => Json::Array(vec![]),
+            },
             "shutdown" => {
                 self.shutdown = true;
                 Json::Null
@@ -267,8 +310,15 @@ impl Server {
         out
     }
 }
-pub fn serve(mut input: impl BufRead, mut output: impl Write) -> io::Result<i32> {
-    let mut server = Server::default();
+pub fn serve(input: impl BufRead, output: impl Write) -> io::Result<i32> {
+    serve_with(Server::default(), input, output)
+}
+/// provider を注入したサーバーも、既定サーバーと同じ stdio ループを使う。
+pub fn serve_with(
+    mut server: Server,
+    mut input: impl BufRead,
+    mut output: impl Write,
+) -> io::Result<i32> {
     while let Some(request) = read_frame(&mut input)? {
         for message in server.handle(&request) {
             write_frame(&mut output, &message)?;

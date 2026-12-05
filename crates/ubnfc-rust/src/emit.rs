@@ -315,6 +315,10 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         lsp.push_str("other => other }}\n");
         files.insert("lsp.rs".into(), lsp);
         files.insert(
+            "lsp_extensions.rs".into(),
+            include_str!("../templates/lsp_extensions.rs").into(),
+        );
+        files.insert(
             "editor_json.rs".into(),
             include_str!("../templates/driver_json.rs").into(),
         );
