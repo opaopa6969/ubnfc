@@ -1,0 +1,370 @@
+{
+  "ir": "ubnfc-java/src/test/resources/ir/m3/recovery-auto.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "capabilities": {
+              "textDocumentSync": {
+                "change": 1,
+                "openClose": true,
+                "save": {
+                  "includeText": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 1,
+            "languageId": "parity",
+            "text": "😀;ok;"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "recovery",
+                "data": {
+                  "expected": [
+                    "';'",
+                    "'ok'"
+                  ],
+                  "mode": "AUTO",
+                  "origin": "recovery",
+                  "ruleId": "Probe::Stmt",
+                  "skippedRange": {
+                    "end": {
+                      "character": 3,
+                      "line": 0
+                    },
+                    "start": {
+                      "character": 0,
+                      "line": 0
+                    }
+                  }
+                },
+                "message": "回復した領域: 構文エラー: ';' | 'ok' を期待しました",
+                "range": {
+                  "end": {
+                    "character": 3,
+                    "line": 0
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 0
+                  }
+                },
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "range": {
+                        "end": {
+                          "character": 3,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 0,
+                          "line": 0
+                        }
+                      },
+                      "uri": "file:///parity.demo"
+                    },
+                    "message": "回復規則: Probe::Stmt"
+                  }
+                ],
+                "severity": 1,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "bad;bad;ok;"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "recovery",
+                "data": {
+                  "expected": [
+                    "';'",
+                    "'ok'"
+                  ],
+                  "mode": "AUTO",
+                  "origin": "recovery",
+                  "ruleId": "Probe::Stmt",
+                  "skippedRange": {
+                    "end": {
+                      "character": 8,
+                      "line": 0
+                    },
+                    "start": {
+                      "character": 0,
+                      "line": 0
+                    }
+                  }
+                },
+                "message": "回復した領域: 構文エラー: ';' | 'ok' を期待しました",
+                "range": {
+                  "end": {
+                    "character": 8,
+                    "line": 0
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 0
+                  }
+                },
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "range": {
+                        "end": {
+                          "character": 8,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 0,
+                          "line": 0
+                        }
+                      },
+                      "uri": "file:///parity.demo"
+                    },
+                    "message": "回復規則: Probe::Stmt"
+                  }
+                ],
+                "severity": 1,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "ok;"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": ""
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "Stmt",
+                "message": "構文エラー: 'ok' を期待しました",
+                "range": {
+                  "end": {
+                    "character": 0,
+                    "line": 0
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 0
+                  }
+                },
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "range": {
+                        "end": {
+                          "character": 0,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 0,
+                          "line": 0
+                        }
+                      },
+                      "uri": "file:///parity.demo"
+                    },
+                    "message": "最深規則: Stmt"
+                  }
+                ],
+                "severity": 1,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ],
+      "difference": "D-014 / D-027 / D-112: Java は失敗枝の parser label も保持し、Rust は主診断 DAG の期待を返す。",
+      "javaExpected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "Stmt",
+                "message": "構文エラー: ';' | 'ok' | RootParser | __CaptureSite を期待しました",
+                "range": {
+                  "end": {
+                    "character": 0,
+                    "line": 0
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 0
+                  }
+                },
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "range": {
+                        "end": {
+                          "character": 0,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 0,
+                          "line": 0
+                        }
+                      },
+                      "uri": "file:///parity.demo"
+                    },
+                    "message": "最深規則: Stmt"
+                  }
+                ],
+                "severity": 1,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didClose",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "shutdown",
+        "id": 2,
+        "params": {}
+      },
+      "expected": [
+        {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}
