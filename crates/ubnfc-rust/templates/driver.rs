@@ -1,6 +1,7 @@
 use std::io::{self, BufRead, Write};
 #[cfg(not(feature = "scanners"))]
 use ubnfc_generated::parse_entry_with_options;
+use ubnfc_generated::rt::scope::{Decl, Diagnostic as ScopeDiagnostic, Reference, ScopeStore};
 use ubnfc_generated::{ast::*, DiagnosticKind, ParseOptions, Severity};
 #[path = "driver_json.rs"]
 mod json;
@@ -333,6 +334,13 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
         }
     }
     if lexical {
+        let (occurrences, catalog_occurrences) = if result.ok {
+            (occurrences(&result), catalog_occurrences(&result))
+        } else {
+            (Json::Array(vec![]), Json::Array(vec![]))
+        };
+        fields.insert("occurrences".into(), occurrences);
+        fields.insert("catalogOccurrences".into(), catalog_occurrences);
         // OracleCollector.java:171-174: full parse が失敗しても prefix の
         // 完了順・重複・binding と code point span/text をそのまま観測する。
         fields.insert(
@@ -371,89 +379,227 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
     }
     if scope {
         fields.insert("scopeDepth".into(), result.scope.depth.to_json());
+        let mut store = ScopeStore::new();
+        let checkpoint = store.checkpoint();
+        let mut resolutions = Vec::new();
+        let mut events = Vec::new();
+        for event in &result.scope.events {
+            let action = match event.action {
+                "enter" => {
+                    store.enter();
+                    "enter"
+                }
+                "leave" => {
+                    store.leave();
+                    "leave"
+                }
+                "clear" => {
+                    store.clear_diagnostics();
+                    "clear"
+                }
+                "declare" => {
+                    store.declare(event.name.as_deref().unwrap_or_default(), event.offset_cp);
+                    "declare"
+                }
+                "use" => {
+                    let name = event.name.as_deref().unwrap_or_default();
+                    let target = symbol(store.resolve(name));
+                    store.add_reference(name, event.offset_cp, event.length_cp);
+                    if target == Json::Null {
+                        store.add_diagnostic(
+                            &format!("未定義のシンボル: '{name}'"),
+                            event.offset_cp,
+                            event.length_cp,
+                            Severity::Warning,
+                        );
+                    }
+                    resolutions.push(Json::object([
+                        ("name", name.to_json()),
+                        ("offset", event.offset_cp.to_json()),
+                        ("length", event.length_cp.to_json()),
+                        ("symbol", target),
+                    ]));
+                    "reference"
+                }
+                action => action,
+            };
+            events.push(Json::object([
+                ("order", event.order.to_json()),
+                ("action", action.to_json()),
+                ("mode", event.mode.to_json()),
+                ("name", event.name.to_json()),
+                ("offset", event.offset_cp.to_json()),
+                ("length", event.length_cp.to_json()),
+            ]));
+        }
         let scope_declarations = Json::Array(
             result
                 .declarations
                 .iter()
-                .map(|d| {
-                    Json::object([
-                        ("name", d.name.to_json()),
-                        ("sourceOffset", d.offset_cp.to_json()),
-                    ])
-                })
+                .map(|d| symbol(Some(d)))
                 .collect(),
         );
-        let scope_references = Json::Array(
-            result
-                .references
-                .iter()
-                .map(|r| {
-                    Json::object([
-                        ("name", r.name.to_json()),
-                        ("offset", r.offset.to_json()),
-                        ("length", r.len.to_json()),
-                    ])
-                })
-                .collect(),
-        );
-        let scope_diagnostics = Json::Array(
-            result
-                .scope_diagnostics
-                .iter()
-                .map(|d| {
-                    Json::object([
-                        ("message", d.msg.to_json()),
-                        ("offset", d.offset.to_json()),
-                        ("length", d.len.to_json()),
-                        ("severity", severity_name(d.severity).to_json()),
-                    ])
-                })
-                .collect(),
-        );
-        fields.insert(
-            "scope".into(),
-            Json::object([
-                ("depth", result.scope.depth.to_json()),
-                // D-025: mode は文法が宣言した scope mode の集合（入力に依存しない静的な値）。
-                ("mode", result.scope.mode.to_json()),
+        let references = scope_references(&result.references);
+        let diagnostics = scope_diagnostics(&result.scope_diagnostics);
+        let mut scope_fields = std::collections::BTreeMap::from([
+            ("depth".into(), result.scope.depth.to_json()),
+            ("mode".into(), result.scope.mode.to_json()),
+            ("events".into(), Json::Array(events)),
+            ("declarations".into(), scope_declarations.clone()),
+            ("references".into(), references.clone()),
+            ("diagnostics".into(), diagnostics),
+            ("resolutions".into(), Json::Array(resolutions)),
+        ]);
+        let queries = observations.get("queries");
+        if let Some(Json::Array(queries)) = queries {
+            scope_fields.insert("resolved".into(), resolve_queries(&store, queries));
+        }
+        fields.insert("scope".into(), Json::Object(scope_fields));
+        if matches!(observations.get("parentRollback"), Some(Json::Bool(true))) {
+            store.restore(checkpoint);
+            let mut rolled = std::collections::BTreeMap::from([
+                ("depth".into(), store.depth().to_json()),
                 (
-                    "events",
+                    "declarations".into(),
                     Json::Array(
-                        result
-                            .scope
-                            .events
+                        store
+                            .all_declarations()
                             .iter()
-                            .map(|event| {
-                                Json::object([
-                                    ("order", event.order.to_json()),
-                                    (
-                                        "action",
-                                        if event.action == "use" {
-                                            "reference"
-                                        } else {
-                                            event.action
-                                        }
-                                        .to_json(),
-                                    ),
-                                    ("mode", event.mode.to_json()),
-                                    ("name", event.name.to_json()),
-                                    ("offset", event.offset_cp.to_json()),
-                                    ("length", event.length_cp.to_json()),
-                                ])
-                            })
+                            .map(|d| symbol(Some(d)))
                             .collect(),
                     ),
                 ),
-                ("declarations", scope_declarations.clone()),
-                ("references", scope_references.clone()),
-                ("diagnostics", scope_diagnostics),
-            ]),
-        );
+                ("references".into(), scope_references(store.references())),
+                ("diagnostics".into(), scope_diagnostics(store.diagnostics())),
+            ]);
+            if let Some(Json::Array(queries)) = queries {
+                rolled.insert("resolved".into(), resolve_queries(&store, queries));
+            }
+            fields.insert(
+                "rollback".into(),
+                Json::object([
+                    ("cursor", [0usize, 0].to_json()),
+                    ("scope", Json::Object(rolled)),
+                ]),
+            );
+        }
         fields.insert("declarations".into(), scope_declarations);
-        fields.insert("references".into(), scope_references);
+        fields.insert("references".into(), references);
     }
     Ok(response)
 }
+fn scope_references(references: &[Reference]) -> Json {
+    Json::Array(
+        references
+            .iter()
+            .map(|reference| {
+                Json::object([
+                    ("name", reference.name.to_json()),
+                    ("offset", reference.offset.to_json()),
+                    ("length", reference.len.to_json()),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn scope_diagnostics(diagnostics: &[ScopeDiagnostic]) -> Json {
+    Json::Array(
+        diagnostics
+            .iter()
+            .map(|d| {
+                Json::object([
+                    ("message", d.msg.to_json()),
+                    ("offset", d.offset.to_json()),
+                    ("length", d.len.to_json()),
+                    ("severity", severity_name(d.severity).to_json()),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn symbol(declaration: Option<&Decl>) -> Json {
+    declaration.map_or(Json::Null, |d| {
+        Json::object([
+            ("name", d.name.to_json()),
+            ("sourceOffset", d.offset_cp.to_json()),
+        ])
+    })
+}
+
+fn resolve_queries(store: &ScopeStore, queries: &[Json]) -> Json {
+    Json::Array(
+        queries
+            .iter()
+            .map(|q| {
+                Json::object([
+                    ("query", q.clone()),
+                    (
+                        "symbol",
+                        symbol(q.string().ok().and_then(|name| store.resolve(name))),
+                    ),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn occurrences(result: &ubnfc_generated::ParseResult) -> Json {
+    let mut rows: Vec<_> = result
+        .lexical
+        .iter()
+        .map(|row| (row, "rule"))
+        .chain(result.tokens.iter().map(|row| (row, "token")))
+        .collect();
+    rows.sort_by_key(|(row, _)| row.completion_order);
+    let mut ids = vec![0; rows.len()];
+    for (id, (row, _)) in rows.iter().enumerate() {
+        ids[row.occurrence_id] = id;
+    }
+    Json::Array(
+        rows.iter()
+            .enumerate()
+            .map(|(id, (row, kind))| {
+                Json::object([
+                    ("occurrenceId", id.to_json()),
+                    (
+                        "parentOccurrenceId",
+                        row.parent_occurrence_id.map(|parent| ids[parent]).to_json(),
+                    ),
+                    ("kind", kind.to_json()),
+                    ("ruleId", row.rule_id.to_json()),
+                    ("exprId", row.expr_id.to_json()),
+                    ("span", row.span.to_json()),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn catalog_occurrences(result: &ubnfc_generated::ParseResult) -> Json {
+    let contexts: std::collections::BTreeMap<_, _> = ubnfc_generated::metadata::CATALOGS
+        .iter()
+        .flat_map(|catalog| catalog.site_ids.iter().map(|site| (*site, catalog.context)))
+        .collect();
+    Json::Array(
+        result
+            .captures
+            .iter()
+            .filter_map(|capture| {
+                let context = contexts.get(capture.site_id)?;
+                Some(Json::object([
+                    ("context", context.to_json()),
+                    ("siteId", capture.site_id.to_json()),
+                    ("captureOccurrenceId", capture.occurrence_id.to_json()),
+                    ("name", capture.name.to_json()),
+                    ("span", capture.span.to_json()),
+                ]))
+            })
+            .collect(),
+    )
+}
+
 fn severity_name(severity: Severity) -> &'static str {
     match severity {
         Severity::Error => "ERROR",

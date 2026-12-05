@@ -14,12 +14,15 @@ import java.util.regex.Pattern;
 import generated.__AST__;
 import generated.__PARSER__;
 import generated.api.*;
+import generated.rt.ScopeStore;
 
 /** Standalone UTF-8 JSON Lines harness driver. stdout contains only responses. */
 public final class Driver {
     private Driver() {}
     private static final Set<Class<?>> OPERATOR_TYPES = Set.of(__OPERATOR_TYPES__);
     private static final Map<String, String> BINDINGS = __BINDINGS__;
+    private static final Map<String, String> RULE_BODIES = __RULE_BODIES__;
+    private static final Set<String> TOKEN_EXPRESSIONS = __TOKEN_EXPRESSIONS__;
     /** D-025: `@catalog` の静的表。入力に依存しない grammar metadata。 */
     private static final List<Object> CATALOGS = __CATALOGS__;
     /** D-025: 文法が宣言した scope mode（観測されたイベントの mode ではない）。 */
@@ -179,6 +182,8 @@ public final class Driver {
         if (lexical) {
             response.put("captures", captures(result, input, observations.containsKey("captureNames"), "oracle".equals(observations.get("family"))));
             response.put("prefixCaptures", captures(prefix, input, false, true));
+            response.put("occurrences", result.ok() ? occurrences(result.lexical()) : List.of());
+            response.put("catalogOccurrences", result.ok() ? catalogOccurrences(result) : List.of());
             response.put("lexical", result.lexical().stream().map(item -> object("occurrenceId", item.occurrenceId(),
                 "parentOccurrenceId", item.parentOccurrenceId(), "ruleId", item.ruleId(), "exprId", item.exprId(),
                 "span", List.of(item.span().start(), item.span().end()), "completionOrder", item.completionOrder(), "token", item.token())).toList());
@@ -191,7 +196,7 @@ public final class Driver {
             response.put("scopeDepth", result.scope().depth());
             if (Boolean.TRUE.equals(observations.get("parentRollback"))) {
                 var rolled = __PARSER__.parseEntryRollback(grammar, entry, input, new ParseOptions(false, false, lexical, true, scanners, maxDepth));
-                var rollbackScope = scope(rolled, observations); rollbackScope.remove("events"); rollbackScope.remove("mode");
+                var rollbackScope = scope(rolled, observations); rollbackScope.remove("events"); rollbackScope.remove("mode"); rollbackScope.remove("resolutions");
                 response.put("rollback", object("cursor", List.of(rolled.consumedCp(), rolled.matchedCp()), "scope", rollbackScope));
             }
         }
@@ -228,18 +233,79 @@ public final class Driver {
         }
         return captures;
     }
+    private static List<Object> occurrences(List<ParseResult.Lexical> traces) {
+        var byId = new ParseResult.Lexical[traces.size()];
+        var ruleIds = new Integer[traces.size()];
+        int next = 0;
+        for (var trace : traces) {
+            int index = Math.toIntExact(trace.occurrenceId());
+            byId[index] = trace;
+            if (TOKEN_EXPRESSIONS.contains(trace.exprId())) next++;
+            if (trace.exprId().equals(RULE_BODIES.get(trace.ruleId()))) ruleIds[index] = next++;
+        }
+        // 生の trace は式を含む。入口順に、直近の公開 rule を求める。
+        var parents = new Integer[traces.size()];
+        var nearestRules = new Integer[traces.size()];
+        for (int i = 0; i < byId.length; i++) {
+            long parent = byId[i].parentOccurrenceId();
+            parents[i] = parent < 0 ? null : nearestRules[Math.toIntExact(parent)];
+            nearestRules[i] = ruleIds[i] == null ? parents[i] : ruleIds[i];
+        }
+        var rows = new ArrayList<Object>(next);
+        for (var trace : traces) {
+            int i = Math.toIntExact(trace.occurrenceId());
+            if (TOKEN_EXPRESSIONS.contains(trace.exprId())) rows.add(occurrence(rows.size(), nearestRules[i], "token", trace));
+            if (ruleIds[i] != null) rows.add(occurrence(rows.size(), parents[i], "rule", trace));
+        }
+        return rows;
+    }
+    private static Object occurrence(int id, Integer parent, String kind, ParseResult.Lexical trace) {
+        return object("occurrenceId", id, "parentOccurrenceId", parent, "kind", kind,
+            "ruleId", trace.ruleId(), "exprId", trace.exprId(), "span", List.of(trace.span().start(), trace.span().end()));
+    }
+    private static List<Object> catalogOccurrences(ParseResult<?> result) {
+        // Map.copyOf の反復順に依存せず、公開 capture の完了順で並べる。
+        var contextBySite = new java.util.HashMap<String, String>();
+        result.catalogs().forEach((context, captures) -> captures.forEach(capture -> contextBySite.put(capture.siteId(), context)));
+        var rows = new ArrayList<Object>();
+        for (var capture : result.captures()) {
+            String context = contextBySite.get(capture.siteId());
+            if (context != null) rows.add(object("context", context, "siteId", capture.siteId(),
+                "captureOccurrenceId", capture.occurrenceId(), "name", capture.name(),
+                "span", List.of(capture.span().start(), capture.span().end())));
+        }
+        return rows;
+    }
+    private static Object symbol(ScopeStore.Decl declaration) {
+        return declaration == null ? null : object("name", declaration.name(), "sourceOffset", declaration.offsetCp());
+    }
+    private static List<Object> resolutions(List<ParseResult.ScopeEvent> events) {
+        var store = new ScopeStore();
+        var resolved = new ArrayList<Object>();
+        for (var event : events) {
+            switch (event.action()) {
+                case "enter" -> store.enter();
+                case "leave" -> store.leave();
+                case "declare" -> store.declare(event.name(), event.offsetCp());
+                case "use" -> resolved.add(object("name", event.name(), "offset", event.offsetCp(),
+                    "length", event.lengthCp(), "symbol", symbol(store.resolve(event.name()))));
+                default -> { }
+            }
+        }
+        return resolved;
+    }
     private static Map<String, Object> scope(ParseResult<?> result, Map<String, Object> observations) {
         var scope = result.scope();
         var state = object("depth", scope.depth(), "mode", SCOPE_MODES,
-            "events", scope.events().stream().filter(e -> Set.of("enter", "leave", "declare", "use").contains(e.action()))
+            "events", scope.events().stream().filter(e -> Set.of("enter", "leave", "declare", "use", "clear").contains(e.action()))
                 .map(e -> object("order", e.order(), "action", e.action().equals("use") ? "reference" : e.action(), "mode", e.mode(),
                     "name", e.name(), "offset", e.offsetCp(), "length", e.lengthCp())).toList(),
             "declarations", scope.declarations().stream().map(d -> object("name", d.name(), "sourceOffset", d.offsetCp())).toList(),
             "references", scope.references().stream().map(r -> object("name", r.name(), "offset", r.offset(), "length", r.len())).toList(),
+            "resolutions", resolutions(scope.events()),
             "diagnostics", scope.diagnostics().stream().map(d -> object("message", d.msg(), "offset", d.offset(), "length", d.len(), "severity", d.severity().name())).toList());
         if (observations.get("queries") instanceof List<?> queries) state.put("resolved", queries.stream().map(q -> {
-            var declaration = scope.resolved().get(q);
-            return object("query", q, "symbol", declaration == null ? null : object("name", declaration.name(), "sourceOffset", declaration.offsetCp()));
+            return object("query", q, "symbol", symbol(q instanceof String name ? scope.resolved().get(name) : null));
         }).toList());
         return state;
     }

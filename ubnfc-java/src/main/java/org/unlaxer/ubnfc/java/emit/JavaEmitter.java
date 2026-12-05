@@ -385,7 +385,23 @@ public final class JavaEmitter {
             .distinct().collect(Collectors.joining(", "));
         return resource("/templates/driver/Driver.java").replace("generated.", pkg + ".")
             .replace("__PARSER__", parser).replace("__AST__", ast).replace("__OPERATOR_TYPES__", operatorTypes).replace("__BINDINGS__", bindings()).replace("__EXTERN_CLASSES__", externClasses())
-            .replace("__CATALOGS__", catalogMetadata()).replace("__SCOPE_MODES__", scopeModes());
+            .replace("__CATALOGS__", catalogMetadata()).replace("__SCOPE_MODES__", scopeModes())
+            .replace("__RULE_BODIES__", "Map.ofEntries(" + rules.values().stream()
+                .map(r -> "Map.entry(" + q(r.symbolId()) + "," + q(r.body()) + ")").collect(Collectors.joining(",")) + ")")
+            .replace("__TOKEN_EXPRESSIONS__", "Set.of(" + ir.semantics().expressions().stream()
+                .filter(this::tokenOccurrence)
+                .map(e -> q(e.id())).collect(Collectors.joining(",")) + ")");
+    }
+    private boolean tokenOccurrence(Expr expr) {
+        return switch (expr.node().kind()) {
+            case "literal", "any" -> true;
+            case "tokenRef" -> {
+                var spec = tokens.get(expr.node().symbolId()).spec();
+                yield !Set.of("eof", "empty", "lookahead", "negativeLookahead").contains(spec.kind())
+                    && !"EndOfSource".equals(spec.which());
+            }
+            default -> false;
+        };
     }
     /** D-025: `@catalog` の静的表。規則宣言順、context は初出順、capture 名は重複除去・ソート。 */
     private String catalogMetadata() {
