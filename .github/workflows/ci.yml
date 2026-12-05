@@ -38,7 +38,7 @@ jobs:
       - name: toolchain versions (rustup, JDK and Maven are preinstalled on the runner)
         run: |
           rustc --version && cargo --version
-          rustup target list --installed | grep -q wasm32-unknown-unknown
+          rustup target add --toolchain stable wasm32-unknown-unknown
           java -version 2>&1 | head -1 && mvn -v | head -1
 
       - name: build ubnfc / ubnfc-rust CLI (host)
@@ -88,7 +88,7 @@ jobs:
       - name: toolchain versions (rustup, JDK and Maven are preinstalled on the runner)
         run: |
           rustc --version && cargo --version
-          rustup target list --installed | grep -q wasm32-unknown-unknown
+          rustup target add --toolchain stable wasm32-unknown-unknown
           java -version 2>&1 | head -1 && mvn -v | head -1
 
       - name: '帰属レポートの構文と集計を検証（issue #6）'

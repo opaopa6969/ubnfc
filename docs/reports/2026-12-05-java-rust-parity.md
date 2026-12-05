@@ -235,3 +235,5 @@ syntax の一般的な位置差は D-014 / D-112 の既存契約を維持する�
 #100（PR #130）のマージ後、最新 master を取り込んだ。D-113 の scope/capture/context 公開契約を含む状態で既存の scope 診断を利用する。可視性と catalog のエディタ投影は予定どおり #111/#112 の範囲に残す。
 
 CRLF の途中で終わる終端の semantic tokens も Java の座標規則に揃え、`fixtures/editor/line-endings.json` を native・Java・wasm の共通境界試験に追加した。
+
+CI の追加ランナーでは stable が新規自動導入された直後に wasm target がなく、先行 master run が準備段階で失敗した。wasm32 受け入れ試験を環境の事前状態に依存させないため、両ジョブで `rustup target add --toolchain stable wasm32-unknown-unknown` を明示する。
