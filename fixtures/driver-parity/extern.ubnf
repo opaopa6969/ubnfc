@@ -1,0 +1,9 @@
+// 状態を持つ scanner は memo-safe と宣言しない。
+grammar ExternProbe {
+  @ubnf: 2
+  token SCAN = extern 'parity.Scanner'
+  @root
+  Root ::= (Value 'x' | Value 'y');
+  @mapping(Item, params=[text])
+  Value ::= SCAN @text;
+}
