@@ -35,10 +35,10 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
-      - name: toolchain versions (rustup, JDK and Maven are preinstalled on the runner)
+      - name: prepare and check stable Rust, JDK and Maven
         run: |
           rustc --version && cargo --version
-          rustup target list --installed | grep -q wasm32-unknown-unknown
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" wasm32-unknown-unknown
           java -version 2>&1 | head -1 && mvn -v | head -1
 
       - name: build ubnfc / ubnfc-rust CLI (host)
@@ -69,10 +69,10 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
-      - name: toolchain versions (rustup, JDK and Maven are preinstalled on the runner)
+      - name: prepare and check stable Rust, JDK and Maven
         run: |
           rustc --version && cargo --version
-          rustup target list --installed | grep -q wasm32-unknown-unknown
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" wasm32-unknown-unknown
           java -version 2>&1 | head -1 && mvn -v | head -1
 
       - name: '帰属レポートの構文と集計を検証（issue #6）'
