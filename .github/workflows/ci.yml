@@ -49,20 +49,21 @@ jobs:
       - name: build ubnfc / ubnfc-rust CLI (host)
         run: cargo build --release --target-dir target --bin ubnfc --bin ubnfc-rust
 
-      # examples/json is not a committed crate: generate it (with its JSON Lines driver
-      # bin) the same way benchmarks/scripts/prepare-external.sh does, then link it for
-      # wasm32 so we get a real .wasm to size-check.
-      - name: generate examples/json driver crate and build it for wasm32
-        run: |
-          work=$(mktemp -d)
-          ./target/release/ubnfc ir --grammar examples/json/json.ubnf --out "$work/json.ir.json"
-          ./target/release/ubnfc-rust --ir "$work/json.ir.json" --out "$work/json"
-          (cd "$work/json" && cargo build --release --target-dir target --target wasm32-unknown-unknown)
-          ls -l "$work/json/target/wasm32-unknown-unknown/release/"*.wasm
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: JSON の共通 IR を wasm32 でビルドし、深さ診断を確認（issue #108）
+        run: |
+          work=$(mktemp -d "$RUNNER_TEMP/json-wasm.XXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          ./target/release/ubnfc ir --grammar examples/json/json.ubnf --out "$work/json.ir.json"
+          cmp ir/examples/json-v2.ir.json "$work/json.ir.json"
+          ./target/release/ubnfc-rust --ir "$work/json.ir.json" --out "$work/json" --emit-editor
+          cargo build --manifest-path "$work/json/Cargo.toml" --target-dir "$work/target" --release --target wasm32-unknown-unknown
+          wasm="$work/target/wasm32-unknown-unknown/release"
+          ls -l "$wasm/driver.wasm"
+          node scripts/check-editor-wasm.mjs "$wasm/ubnfc_generated.wasm" fixtures/editor/json-wasm.json --check-json-depth
 
       - name: エディタ API の wasm C ABI を生成・ビルド・実行（issue #92）
         run: |

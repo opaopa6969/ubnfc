@@ -1,0 +1,62 @@
+[
+  {
+    "ir": "ir/examples/json-v2.ir.json",
+    "grammar": "Json",
+    "cases": [
+      {
+        "input": "[\"😀\",2]",
+        "accepted": true,
+        "consumed": 7,
+        "ast": {"type":"JsonDocument","span":[0,7],"fields":{"value":{"type":"ArrayNode","span":[0,7],"fields":{"items":[
+          {"type":"StringNode","span":[1,4],"fields":{"text":"😀"}},
+          {"type":"NumberNode","span":[5,6],"fields":{"text":"2"}}
+        ]}}}}
+      },
+      {
+        "input": "[\"😀\"",
+        "accepted": false,
+        "consumed": 0,
+        "diagnostic": {
+          "offset": 4,
+          "farthestExpected": ["'\t'","'\n'","'\r'","' '","','","']'"],
+          "rustExpected": [" ","\t","\n","\r",",","]"],
+          "rustRulePath": ["Json::Json","Json::Value","Json::Array","Json::Ws"]
+        }
+      }
+    ]
+  },
+  {
+    "ir": "ir/frozen/tinyexpression-p4-f86ce8a5.ir.json",
+    "grammar": "TinyExpressionP4",
+    "scanners": true,
+    "cases": [
+      {
+        "inputFile": "examples/p4-rust/tests/fixtures/valid-unicode.tiny",
+        "accepted": true,
+        "consumed": 9,
+        "astFile": "examples/p4-rust/tests/golden/valid-unicode.tiny.json"
+      },
+      {
+        "inputFile": "examples/p4-rust/tests/fixtures/invalid-syntax.tiny",
+        "accepted": false,
+        "consumed": 0,
+        "diagnostic": {
+          "offset": 4,
+          "farthestExpected": [
+            "' '","'$'","'('","')'","'*/'","','","'.'","'.length'","'/*'","'//'","':'","'?'","'abs'","'call'",
+            "'ceil'","'cos'","'else'","'exp'","'external'","'floor'","'if'","'internal'","'len'","'length'","'log'",
+            "'match'","'max'","'min'","'pow'","'random'","'round'","'sin'","'sqrt'","'tan'","'toNum'","'{'","'}'",
+            "Chain","DigitParser","NumberParser","NumberTermParser","OneOrMore","SignParser","__CaptureSite"
+          ],
+          "rustExpected": ["(","match","if","sin","cos","tan","sqrt","min","max","random","abs","round",
+            "ceil","floor","pow","log","exp","toNum","$","len","length","external","NUMBER","call","internal"],
+          "rustRulePath": [
+            "TinyExpressionP4::Formula","TinyExpressionP4::Expression","TinyExpressionP4::NumberExpression",
+            "TinyExpressionP4::NumberTerm","TinyExpressionP4::NumberFactor","TinyExpressionP4::MathFunction",
+            "TinyExpressionP4::SinFunction"
+          ]
+        }
+      }
+    ]
+  }
+]
