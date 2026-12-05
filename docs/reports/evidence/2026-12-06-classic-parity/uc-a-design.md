@@ -24,3 +24,13 @@
 scripts/fetch-external-fixtures.sh で $BANTO_WORK/external に取得済み。
 Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2、TinyExpression c736c2c66e4569ebc5e22f1f0c5125a045679d35。
 RUSTUP_TOOLCHAIN=stable と、作業場所の CARGO_TARGET_DIR を検証時に使用する。
+
+## 待機中の追加確認
+
+- 現行コードの `mvn -q -DskipTests package` は成功。
+- `mvn -q test` は20 suite、11,916 test、failure/error/skip 0。
+- `RUSTUP_TOOLCHAIN=stable cargo test --workspace --no-fail-fast` は実行中。両 backend の driver 診断・回復、scope/capture/context、mapping 失敗、LL(1) fallback、左再帰、text group capture は成功を確認。全体の成功は終了コード確認後に記録する。
+- #164 の bindings は string → ordered list<string> の所有 snapshot。順序・重複・空文字を保持し、retry でも同じ snapshot を使う。
+- choice が返す source と親の sequence が収集した source は異なり得る。入力 span だけでは owned capture/predicate の契約を表せない。
+- #180 の UNKNOWN、欠落、版不一致等は候補 rollback で消えない entry 失敗。別種の既知名だけを通常失敗にする。
+- #183 は bounded 本文の全消費、#184 は同じ原文の現在 CP から prefix 呼出し。identity registry を共有しても呼出し API と状態境界は分ける。
