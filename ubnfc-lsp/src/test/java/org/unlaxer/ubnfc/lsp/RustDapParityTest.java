@@ -11,6 +11,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +30,14 @@ class RustDapParityTest {
         run(work, "breakpoints");
     }
 
+    @Test void variables(@TempDir Path work) throws Exception {
+        run(work, "variables");
+    }
+
+    @Test void ubnfVariables(@TempDir Path work) throws Exception {
+        run(work, "variables-ubnf");
+    }
+
     private static void run(Path work, String name) throws Exception {
         Path path = Path.of("../fixtures/dap", name + ".json");
         var fixture = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
@@ -41,6 +50,10 @@ class RustDapParityTest {
         lsp.write(sources);
         var dap = new DapEmitter(lsp, null);
         dap.write(sources);
+        if (fixture.has("provider")) {
+            Files.copy(path.resolveSibling("providers").resolve(fixture.get("provider").getAsString() + ".java"),
+                sources.resolve("Stage5Bridge.java"));
+        }
         String cp = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
         var compiler = ToolProvider.getSystemJavaCompiler();
         try (var manager = compiler.getStandardFileManager(null, null, null); var paths = Files.walk(sources)) {
@@ -60,7 +73,11 @@ class RustDapParityTest {
                 program = work.resolve(session.get("name").getAsString() + ".demo");
                 Files.writeString(program, session.get("text").getAsString());
             }
-            var actual = exchange(command, program.toString(), session.getAsJsonArray("requests"));
+            var sessionCommand = new ArrayList<>(command);
+            if (session.has("bridge")) {
+                sessionCommand.addAll(List.of("--evaluator", "parity.lsp.dap." + session.get("bridge").getAsString()));
+            }
+            var actual = exchange(sessionCommand, program.toString(), session.getAsJsonArray("requests"));
             if (update) session.add("expected", actual);
             else assertEquals(session.get("expected"), actual, session.get("name").getAsString());
         }

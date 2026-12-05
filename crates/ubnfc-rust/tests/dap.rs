@@ -51,8 +51,26 @@ fn generate(root: &Path, name: &str, fixture: &Value) -> PathBuf {
             }
         }
     }
-    let output = Command::new(env!("CARGO"))
-        .args(["build", "--offline", "--bin", "dap"])
+    let mut build = Command::new(env!("CARGO"));
+    build.args(["build", "--offline", "--bin", "dap"]);
+    if fixture.get("provider").is_some() {
+        build.args(["--bin", "dap_test"]);
+        fs::copy(
+            root.join("fixtures/dap/providers/stage5_bridge.rs"),
+            work.join("src/bin/dap_test.rs"),
+        )
+        .unwrap();
+        let mut manifest = fs::OpenOptions::new()
+            .append(true)
+            .open(work.join("Cargo.toml"))
+            .unwrap();
+        writeln!(
+            manifest,
+            "\n[[bin]]\nname = \"dap_test\"\npath = \"src/bin/dap_test.rs\""
+        )
+        .unwrap();
+    }
+    let output = build
         .current_dir(&work)
         .env("CARGO_TARGET_DIR", work.join("target"))
         .output()
@@ -65,10 +83,11 @@ fn generate(root: &Path, name: &str, fixture: &Value) -> PathBuf {
     work
 }
 
-fn exchange(binary: &Path, program: &str, requests: &Value) -> Vec<Value> {
+fn exchange(binary: &Path, bridge: Option<&str>, program: &str, requests: &Value) -> Vec<Value> {
     let quoted_path = serde_json::to_string(program).unwrap();
     let escaped_path = &quoted_path[1..quoted_path.len() - 1];
     let mut child = Command::new(binary)
+        .args(bridge)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -122,8 +141,11 @@ fn run(name: &str) {
             fs::write(&path, session["text"].as_str().unwrap()).unwrap();
             path
         };
+        let bridge = session["bridge"].as_str();
+        let bin = if bridge.is_some() { "dap_test" } else { "dap" };
         let messages = exchange(
-            &work.join("target/debug/dap"),
+            &work.join("target/debug").join(bin),
+            bridge,
             program.to_str().unwrap(),
             &session["requests"],
         );
@@ -153,4 +175,14 @@ fn generated_dap_forward_matches_java() {
 #[test]
 fn generated_dap_breakpoints_match_java() {
     run("breakpoints");
+}
+
+#[test]
+fn generated_dap_variables_match_java() {
+    run("variables");
+}
+
+#[test]
+fn generated_ubnf_dap_variables_match_java() {
+    run("variables-ubnf");
 }

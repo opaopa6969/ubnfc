@@ -1,4 +1,4 @@
-use super::{integer, Adapter, Json, ToJson, Wire};
+use super::{integer, text, Adapter, EvaluatorBridge, Json, ToJson, Wire};
 use std::{
     collections::BTreeSet,
     io::{self, Write},
@@ -32,7 +32,7 @@ impl RegisteredBreakpoint {
     }
 }
 
-impl Adapter {
+impl<B: EvaluatorBridge> Adapter<B> {
     pub(super) fn breakpoint_locations(&self, args: &Json) -> Json {
         let first_line = integer(args, "line").unwrap_or(0);
         let last_line = integer(args, "endLine").unwrap_or(first_line);
@@ -194,10 +194,6 @@ fn normalized(cwd: &Path, path: &str) -> PathBuf {
         }
     }
     normalized
-}
-
-fn text<'a>(object: &'a Json, key: &str) -> Option<&'a str> {
-    object.get(key)?.string().ok()
 }
 
 fn number(value: i32) -> Json {

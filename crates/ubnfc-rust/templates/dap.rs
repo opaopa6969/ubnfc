@@ -3,13 +3,17 @@ use super::ast::tree::NodeRef;
 use super::editor_json::{Json, ToJson};
 use super::editor_support::Positions;
 use super::protocol_stdio::{read_frame, write_frame};
-use super::{AstTree, ParseOptions, Span};
+use super::{AstTree, Decl, ParseOptions, Span};
 #[path = "dap_breakpoints.rs"]
 mod breakpoints;
 use breakpoints::RegisteredBreakpoint;
+#[path = "dap_variables.rs"]
+mod variables;
 use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
+use variables::Handle;
+pub use variables::{Evaluation, EvaluatorBridge, NamedValue};
 
 const THREAD_ID: usize = 1;
 
@@ -49,15 +53,24 @@ fn steps(root: NodeRef<'_>) -> Vec<Step> {
     steps
 }
 
-/// Reads DAP requests and writes their events and responses in protocol order.
-pub fn serve(mut input: impl BufRead, mut output: impl Write) -> io::Result<()> {
-    let mut adapter = Adapter::new();
+/// DAP 要求を受け、イベントと応答をプロトコル順に返す。
+pub fn serve(input: impl BufRead, output: impl Write) -> io::Result<()> {
+    serve_with_bridge(input, output, ())
+}
+
+/// 言語固有の評価器を組み込んで同じ stdio adapter を起動する。
+pub fn serve_with_bridge(
+    mut input: impl BufRead,
+    mut output: impl Write,
+    bridge: impl EvaluatorBridge,
+) -> io::Result<()> {
+    let mut adapter = Adapter::new(bridge);
     let mut wire = Wire {
         output: &mut output,
         seq: 1,
     };
     while let Some(request) = read_frame(&mut input)? {
-        if request.get("type").and_then(|v| v.string().ok()) != Some("request") {
+        if text(&request, "type") != Some("request") {
             continue;
         }
         let seq = request
@@ -69,15 +82,12 @@ pub fn serve(mut input: impl BufRead, mut output: impl Write) -> io::Result<()> 
                     "DAP request に seq がありません",
                 )
             })?;
-        let command = request
-            .get("command")
-            .and_then(|v| v.string().ok())
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "DAP request に command がありません",
-                )
-            })?;
+        let command = text(&request, "command").ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "DAP request に command がありません",
+            )
+        })?;
         let args = request.get("arguments").unwrap_or(&Json::Null);
         let reply = adapter.request(command, args, &mut wire)?;
         wire.response(seq, command, reply)?;
@@ -135,12 +145,15 @@ impl<W: Write> Wire<W> {
     }
 }
 
-struct Adapter {
+struct Adapter<B> {
+    bridge: B,
     program: String,
     tree: AstTree,
     positions: Positions,
     steps: Vec<Step>,
     breakpoints: Vec<RegisteredBreakpoint>,
+    declarations: Vec<Decl>,
+    handles: Vec<Handle>,
     cursor: Option<usize>,
     line_base: usize,
     column_base: usize,
@@ -148,14 +161,17 @@ struct Adapter {
     terminated: bool,
 }
 
-impl Adapter {
-    fn new() -> Self {
+impl<B: EvaluatorBridge> Adapter<B> {
+    fn new(bridge: B) -> Self {
         Self {
+            bridge,
             program: String::new(),
             tree: AstTree::default(),
             positions: Positions::new(""),
             steps: Vec::new(),
             breakpoints: Vec::new(),
+            declarations: Vec::new(),
+            handles: Vec::new(),
             cursor: None,
             line_base: 1,
             column_base: 1,
@@ -223,7 +239,7 @@ impl Adapter {
             }
             "pause" => {
                 if self.cursor.is_some() {
-                    Self::stop("pause", wire)?;
+                    self.stop("pause", wire)?;
                 }
                 None
             }
@@ -235,6 +251,14 @@ impl Adapter {
                 ])]),
             )])),
             "stackTrace" => Some(self.stack_trace(args)),
+            "scopes" => Some(self.scopes(args)),
+            "variables" => Some(self.variables(args)),
+            "evaluate" => return Ok(self.evaluate(args)),
+            "setVariable" => return Ok(self.set_variable(args)),
+            "setExpression" => return Ok(Err(
+                "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+                    .into(),
+            )),
             "disconnect" => None,
             _ => return Ok(Err(format!("Unsupported request: {command}"))),
         };
@@ -263,6 +287,8 @@ impl Adapter {
         self.cursor = None;
         self.steps.clear();
         self.breakpoints.clear();
+        self.declarations.clear();
+        self.handles.clear();
         self.tree = AstTree::default();
         self.program = args
             .get("program")
@@ -303,8 +329,11 @@ impl Adapter {
             .tree
             .filter(|tree| parsed.ok && tree.root().is_some())
         {
-            self.steps = steps(tree.root().unwrap());
+            let root = tree.root().unwrap();
+            self.steps = steps(root);
+            self.bridge.on_launch(&self.program, &text, root);
             self.tree = tree;
+            self.declarations = parsed.declarations;
             return wire.output(
                 "stdout",
                 &format!(
@@ -343,11 +372,18 @@ impl Adapter {
     }
 
     fn move_to(&mut self, at: usize, reason: &str, wire: &mut Wire<impl Write>) -> io::Result<()> {
+        if let Some(before) = self.cursor {
+            self.bridge
+                .on_exit_node(self.tree.node(self.steps[before].node).unwrap());
+        }
         self.cursor = Some(at);
-        Self::stop(reason, wire)
+        self.bridge
+            .on_enter_node(self.tree.node(self.steps[at].node).unwrap());
+        self.stop(reason, wire)
     }
 
-    fn stop(reason: &str, wire: &mut Wire<impl Write>) -> io::Result<()> {
+    fn stop(&mut self, reason: &str, wire: &mut Wire<impl Write>) -> io::Result<()> {
+        self.handles.clear();
         wire.event(
             "stopped",
             Some(Json::object([
@@ -421,6 +457,10 @@ impl Adapter {
         let (line, column) = self.positions.at(offset);
         (line + self.line_base, column + self.column_base)
     }
+}
+
+fn text<'a>(object: &'a Json, key: &str) -> Option<&'a str> {
+    object.get(key)?.string().ok()
 }
 
 fn integer(object: &Json, key: &str) -> Option<i32> {

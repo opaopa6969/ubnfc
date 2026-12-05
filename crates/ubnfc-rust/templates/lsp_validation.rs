@@ -1,5 +1,6 @@
 //! D-101: 明示された front の JSON CLI で未保存文書を検査する。
-use super::{editor_json, range, Json, ToJson};
+use super::super::editor_json::{self, Json, ToJson};
+use super::range;
 use std::{
     fs, io,
     path::{Component, Path, PathBuf},

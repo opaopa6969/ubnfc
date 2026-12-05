@@ -341,64 +341,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         files.insert("src/bin/lsp.rs".into(), "fn main() -> std::io::Result<()> { let code=ubnfc_generated::lsp::main_stdio()?; std::process::exit(code) }\n".into());
     }
     if options.emit_dap {
-        manifest.push_str("\n[[bin]]\nname = \"dap\"\npath = \"src/bin/dap.rs\"\n");
-        let mut dap = include_str!("../templates/dap.rs").to_owned();
-        let grammar = ir
-            .grammar_units
-            .iter()
-            .find(|unit| unit.id == ir.entry.grammar_id)
-            .unwrap();
-        writeln!(dap, "const GRAMMAR: &str = {:?};", grammar.name).unwrap();
-        use ubnfc_front::ir::AstType;
-        // DapEmitter.AstWalk の isNode と同じ型を子として扱う。
-        let types = &ir.semantics.ast_types;
-        let unions: Vec<_> = types
-            .iter()
-            .filter_map(|ty| match ty {
-                AstType::TransparentUnion { id, variants, .. } => Some((id, variants)),
-                _ => None,
-            })
-            .collect();
-        let children: Vec<_> = types
-            .iter()
-            .filter(|ty| match ty {
-                AstType::TransparentUnion { .. } => false,
-                AstType::Record { implements, .. } => {
-                    unions.is_empty()
-                        || unions.iter().any(|(id, variants)| {
-                            implements.contains(id)
-                                || variants.iter().any(|variant| variant == ty.id())
-                        })
-                }
-                AstType::Enum { .. } => unions
-                    .iter()
-                    .any(|(_, variants)| variants.iter().any(|variant| variant == ty.id())),
-            })
-            .map(|ty| ty.id())
-            .collect();
-        if children.is_empty() {
-            dap.push_str("fn is_ast_child(_: &str) -> bool { false }\n");
-        } else {
-            let pattern = children
-                .iter()
-                .map(|id| format!("{id:?}"))
-                .collect::<Vec<_>>()
-                .join(" | ");
-            writeln!(
-                dap,
-                "fn is_ast_child(id: &str) -> bool {{ matches!(id, {pattern}) }}"
-            )
-            .unwrap();
-        }
-        files.insert("dap.rs".into(), dap);
-        files.insert(
-            "dap_breakpoints.rs".into(),
-            include_str!("../templates/dap_breakpoints.rs").into(),
-        );
-        files.insert(
-            "src/bin/dap.rs".into(),
-            "fn main() -> std::io::Result<()> { ubnfc_generated::dap::serve(std::io::stdin().lock(), std::io::stdout().lock()) }\n".into(),
-        );
+        crate::dap::generate(ir, &mut files, &mut manifest);
     }
     crate::editor::generate(ir, &options, &mut files, &mut manifest);
     files.insert("Cargo.toml".into(), manifest);
