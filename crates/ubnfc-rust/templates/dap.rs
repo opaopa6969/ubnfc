@@ -13,7 +13,7 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
 use variables::Handle;
-pub use variables::{Evaluation, EvaluatorBridge, NamedValue};
+pub use variables::{Evaluation, EvaluationError, EvaluatorBridge, NamedValue};
 
 const THREAD_ID: usize = 1;
 
@@ -191,7 +191,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 self.line_base = usize::from(args.get("linesStartAt1") != Some(&Json::Bool(false)));
                 self.column_base =
                     usize::from(args.get("columnsStartAt1") != Some(&Json::Bool(false)));
-                Some(Self::capabilities())
+                Some(self.capabilities())
             }
             "launch" => {
                 self.launch(args, wire)?;
@@ -265,15 +265,18 @@ impl<B: EvaluatorBridge> Adapter<B> {
         Ok(Ok(body))
     }
 
-    fn capabilities() -> Json {
+    fn capabilities(&self) -> Json {
         Json::object([
             ("supportsConfigurationDoneRequest", Json::Bool(true)),
             ("supportsEvaluateForHovers", Json::Bool(false)),
             ("supportsSetVariable", Json::Bool(false)),
-            ("supportsConditionalBreakpoints", Json::Bool(false)),
+            (
+                "supportsConditionalBreakpoints",
+                Json::Bool(self.bridge.supports_conditional_breakpoints()),
+            ),
             ("supportsHitConditionalBreakpoints", Json::Bool(true)),
             ("supportsBreakpointLocationsRequest", Json::Bool(true)),
-            ("supportsLogPoints", Json::Bool(false)),
+            ("supportsLogPoints", Json::Bool(true)),
             ("supportsSetExpression", Json::Bool(false)),
             ("supportsStepBack", Json::Bool(false)),
             ("supportsTerminateRequest", Json::Bool(false)),

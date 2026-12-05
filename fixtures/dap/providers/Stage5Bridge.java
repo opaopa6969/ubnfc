@@ -42,4 +42,30 @@ public class Stage5Bridge implements EvaluatorBridge {
         total = Integer.parseInt(value);
         return evaluate("total", node, null);
     }
+
+    public static class Conditional extends Stage5Bridge {
+        @Override public boolean supportsConditionalBreakpoints() { return true; }
+
+        @Override public Optional<Boolean> evaluateCondition(String expression, Object candidate) {
+            return switch (expression) {
+                case "true" -> Optional.of(true);
+                case "false" -> Optional.of(false);
+                case "only-b" -> {
+                    if (!(candidate instanceof Stage5AST.Let let && "b".equals(let.name()))) {
+                        throw new IllegalArgumentException("hit 前には評価しない");
+                    }
+                    yield Optional.of(true);
+                }
+                case "failure" -> throw new IllegalArgumentException("評価失敗");
+                default -> Optional.empty();
+            };
+        }
+
+        @Override public boolean supportsLogpointExpressions() { return true; }
+
+        @Override public Optional<String> evaluateLogpointExpression(String expression, Object candidate) {
+            if ("failure".equals(expression)) throw new IllegalArgumentException("評価失敗");
+            return evaluate(expression, candidate, "logpoint").map(Evaluation::result);
+        }
+    }
 }

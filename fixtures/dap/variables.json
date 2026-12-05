@@ -1,7 +1,6 @@
 {
   "ir": "examples/stage5-debug/stage5.ir.json",
   "provider": "Stage5Bridge",
-  "rustCapabilities": {"supportsLogPoints": false},
   "sessions": [
     {
       "name": "no-evaluator",

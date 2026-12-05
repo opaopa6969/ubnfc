@@ -1,6 +1,5 @@
 {
   "ir": "examples/stage5-debug/stage5.ir.json",
-  "rustCapabilities": {"supportsLogPoints": false},
   "sessions": [
     {
       "name": "queries",

@@ -1,6 +1,5 @@
 {
   "ir": "ir/fixtures/unlaxer-dsl__grammar__ubnf.ubnf.ir.json",
-  "rustCapabilities": {"supportsLogPoints": false},
   "sessions": [
     {
       "name": "valid-basic",

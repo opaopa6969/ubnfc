@@ -19,6 +19,10 @@ pub struct Evaluation {
     pub children: Vec<NamedValue>,
 }
 
+/// 読み取り専用の式を評価したときの実行エラー。
+#[derive(Clone, Copy, Debug)]
+pub struct EvaluationError;
+
 /// 生成 adapter に言語固有の評価器を組み込む。
 /// watch と変数の照会は評価器と外部の状態を変更しない。
 pub trait EvaluatorBridge {
@@ -43,6 +47,34 @@ pub trait EvaluatorBridge {
 
     fn watch(&self, _expression: &str, _node: NodeRef<'_>) -> Option<Evaluation> {
         None
+    }
+
+    /// 条件式を副作用なしで評価できる場合に有効にする。
+    fn supports_conditional_breakpoints(&self) -> bool {
+        false
+    }
+
+    /// 停止前の候補節点を観測する。未知の式は `Ok(None)` を返す。
+    fn evaluate_condition(
+        &self,
+        _expression: &str,
+        _candidate: NodeRef<'_>,
+    ) -> Result<Option<bool>, EvaluationError> {
+        Ok(None)
+    }
+
+    /// logpoint の式を副作用なしで評価できる場合に有効にする。
+    fn supports_logpoint_expressions(&self) -> bool {
+        false
+    }
+
+    /// 停止前の候補節点から表示する値を読む。未知の式は `Ok(None)` を返す。
+    fn evaluate_logpoint_expression(
+        &self,
+        _expression: &str,
+        _candidate: NodeRef<'_>,
+    ) -> Result<Option<String>, EvaluationError> {
+        Ok(None)
     }
 
     fn set_variable(
