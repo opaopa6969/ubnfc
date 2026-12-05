@@ -34,6 +34,7 @@ fn cargo(dir: &Path, args: &[&str]) {
         .args(args)
         .arg("--offline")
         .current_dir(dir)
+        .env("CARGO_TARGET_DIR", dir.join("target"))
         .output()
         .unwrap();
     assert!(
@@ -173,6 +174,7 @@ fn generated_crates_build_offline_and_match_all_golden() {
         let out = c
             .args(["--", "-D", "warnings"])
             .current_dir(dir)
+            .env("CARGO_TARGET_DIR", dir.join("target"))
             .output()
             .unwrap();
         assert!(

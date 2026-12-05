@@ -1,0 +1,11 @@
+grammar ScopeProbe {
+  @package: parity.scope
+  @root @mapping(Document)
+  Root ::= (Decl '#' | Decl) Ref Block Ref [ (Clear '#' | '!') Ref ];
+  @scopeTree(mode=lexical) Block ::= '[' Decl Ref ']';
+  @declares(symbol=name) @catalog(context='declaration')
+  Decl ::= 'd' ('😀' | 'x' | 'z') @name ';';
+  @backref(name=name) @catalog(context='reference')
+  Ref ::= 'r' ('😀' | 'x' | 'z') @name ';';
+  Clear ::= '!';
+}

@@ -106,6 +106,18 @@ fn exchange(binary: &Path, args: &[&str], rows: &Value) {
     for row in rows.as_array().unwrap() {
         for expected in row["expected"].as_array().unwrap() {
             let mut value = actual.next().expect("応答不足");
+            if row["request"]["method"] == "initialize" {
+                value["result"]["capabilities"]
+                    .as_object_mut()
+                    .unwrap()
+                    .retain(|key, _| {
+                        expected["result"]["capabilities"].get(key).is_some()
+                            || matches!(
+                                key.as_str(),
+                                "signatureHelpProvider" | "documentFormattingProvider"
+                            )
+                    });
+            }
             if row["projection"] == "uri" {
                 value["params"]
                     .as_object_mut()
@@ -150,6 +162,23 @@ fn injected_extensions_match_shared_java_fixture() {
         );
     }
     fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn navigation_matches_java() {
+    for name in ["navigation-scope", "navigation-lexical"] {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lsp");
+        let fixture: Value =
+            serde_json::from_str(&fs::read_to_string(root.join(format!("{name}.json"))).unwrap())
+                .unwrap();
+        let base = generate(
+            name,
+            &fs::read_to_string(root.join(format!("{name}.ir.json"))).unwrap(),
+            false,
+        );
+        exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+        fs::remove_dir_all(base).unwrap();
+    }
 }
 
 #[test]

@@ -45,6 +45,7 @@ fn compile(
 fn cargo(dir: &Path, args: &[&str]) {
     let out = Command::new(env!("CARGO"))
         .current_dir(dir)
+        .env("CARGO_TARGET_DIR", dir.join("target"))
         .args(args)
         .output()
         .unwrap();
