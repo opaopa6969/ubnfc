@@ -239,3 +239,12 @@ CRLF の途中で終わる終端の semantic tokens も Java の座標規則に�
 CI の追加ランナーでは stable が新規自動導入された直後に wasm target がなく、先行 master run が準備段階で失敗した。wasm32 受け入れ試験を環境の事前状態に依存させないため、両ジョブで `rustup target add --toolchain stable wasm32-unknown-unknown` を明示する。
 
 追加ランナーの native ジョブでも JDK が release 21 を扱えず、Java ビルド前提が満たされていなかった。`actions/setup-java` で JDK 21 を明示し、従来ランナーの事前インストールへの依存も取り除く。
+
+## A8 完了: Extern scanner（#102）
+
+同じ `extern` IR と JSON fixture を Maven / Cargo の自動テストから読み、UTF-16 /
+UTF-8 の境界から公開 code point cursor、capture、内側の mapped text、scope 宣言、
+最遠診断へ投影する結果を固定した。状態を持つ scanner の選択肢再試行、効果の rollback、
+診断用再解析を memo オン／オフで検証する。登録漏れは Java の設定例外と Rust の
+構文失敗を明示的に維持する。登録方法と stack 増量再試行の対象外である理由は
+[観測と再試行の契約](../harness-driver-protocol.md#extern-scanner-の観測と再試行)に記録した。

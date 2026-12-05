@@ -1,0 +1,52 @@
+[
+  {
+    "input": "'😀'y",
+    "accepted": true,
+    "consumed": 4,
+    "matched": 4,
+    "text": "😀",
+    "capture": [
+      0,
+      3
+    ],
+    "declarations": 1,
+    "calls": 2,
+    "valueSpan": [
+      1,
+      2
+    ],
+    "scannerEndUtf16": 4,
+    "scannerEndUtf8": 6
+  },
+  {
+    "input": "'a'x",
+    "accepted": true,
+    "consumed": 4,
+    "matched": 4,
+    "text": "a",
+    "capture": [
+      0,
+      3
+    ],
+    "declarations": 1,
+    "calls": 1,
+    "valueSpan": [
+      1,
+      2
+    ],
+    "scannerEndUtf16": 3,
+    "scannerEndUtf8": 3
+  },
+  {
+    "input": "!😀",
+    "accepted": false,
+    "consumed": 0,
+    "matched": 0,
+    "declarations": 0,
+    "calls": 2,
+    "farthest": 2,
+    "expected": [
+      "SCAN"
+    ]
+  }
+]
