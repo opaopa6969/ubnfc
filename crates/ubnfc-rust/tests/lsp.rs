@@ -13,6 +13,11 @@ fn generated_stdio_matches_shared_java_fixture() {
     let base =
         PathBuf::from(std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "../../target".into()))
             .join(format!("lsp-test-{}", std::process::id()));
+    let base = if base.is_absolute() {
+        base
+    } else {
+        std::env::current_dir().unwrap().join(base)
+    };
     fs::create_dir_all(&base).unwrap();
     let ir =
         ubnfc_front::ir::from_json(include_str!("../../../fixtures/lsp/parity.ir.json")).unwrap();
