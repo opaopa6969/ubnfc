@@ -17,6 +17,7 @@ import generated.api.ParseOptions;
 import generated.api.ParseResult;
 import generated.api.Span;
 import generated.api.TokenScanner;
+import generated.api.ValueSpan;
 import generated.rt.Diagnostics;
 import generated.rt.Input;
 import generated.rt.MemoTable;
@@ -288,6 +289,7 @@ public final class Session {
      * この解析が作った recipe の数で大きさを決めて 1 度だけ確保する（既定の 32 から倍々に育て直さない）。
      */
     private IdentityHashMap<Object, Span> spans;
+    private final ValuePositions valuePositions;
     private int recipeCount;
     /**
      * D-056 の二段構え。{@code tree} が false の認識経路は Match 木・capture 出現・Recipe を作らず、
@@ -365,6 +367,7 @@ public final class Session {
         this.ll1 = options.ll1() && !this.tree && !this.diag;
         this.scan = scanning && !this.diag && !this.occ && !options.lexical();
         this.source = source.toString(); this.input = new Input(this.source); this.options = options; this.ruleNames = ruleNames.clone();
+        this.valuePositions = options.buildAst() && options.valueSpans() ? new ValuePositions(this) : null;
         this.chars = input.chars();
         // diag=false の経路は診断を 1 件も記録しない（書込みは全て diag で囲ってある）ので、
         // 読み出し専用の空実例を共有する。実例 1 個で 1 parse あたり約 9 KB の確保が消える。
@@ -1654,5 +1657,26 @@ public final class Session {
     }
     public boolean hasBuilt(AstEvent recipe) { return recipe.built != AstEvent.UNBUILT; }
     public Object built(AstEvent recipe) { Object object = recipe.built; return object == AstEvent.UNBUILT ? null : object; }
-    public Object remember(AstEvent recipe, Object object) { recipe.built = object; if (object != null) spans().put(object, span(recipe.start(), recipe.end())); return object; }
+    public Object remember(AstEvent recipe, Object object) {
+        recipe.built = object;
+        if (object != null) {
+            spans().put(object, span(recipe.start(), recipe.end()));
+            if (valuePositions != null) valuePositions.rememberIfAbsent(recipe);
+        }
+        return object;
+    }
+    public static final class ValueFields {
+        private final List<ValuePositions.Field> fields = new ArrayList<>();
+        private ValueFields() {}
+    }
+    public ValueFields valueFields() { return valuePositions == null ? null : new ValueFields(); }
+    public void addValuePosition(ValueFields fields, String fieldPath, int index, Value raw, Object mapped) {
+        valuePositions.add(fields.fields, index < 0 ? fieldPath : fieldPath + "/" + index, raw, mapped);
+    }
+    public void rememberValueFields(AstEvent event, ValueFields fields) {
+        valuePositions.remember(event, fields.fields);
+    }
+    public List<ValueSpan> valueSpans(AstEvent root) {
+        return valuePositions == null ? List.of() : valuePositions.flatten(root);
+    }
 }
