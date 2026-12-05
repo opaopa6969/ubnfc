@@ -105,7 +105,12 @@ public final class Driver {
         boolean ll1 = ll1Ab && flag(options, "ll1");
         if (scanAb || ll1Ab) lexical = false;
         Map<String, Object> observations = request.get("observations") instanceof Map<?, ?> ? Json.object(request.get("observations")) : Map.of();
-        int maxDepth = options.get("maxDepth") instanceof Number number ? new java.math.BigDecimal(number.toString()).intValueExact() : ParseOptions.DEFAULT_MAX_DEPTH;
+        int maxDepth = ParseOptions.DEFAULT_MAX_DEPTH;
+        if (options.containsKey("maxDepth")) {
+            if (!(options.get("maxDepth") instanceof java.math.BigDecimal number))
+                throw new IllegalArgumentException("invalid maxDepth");
+            maxDepth = number.intValueExact();
+        }
         var prefixOptions = new ParseOptions(false, false, lexical, true, scanners, maxDepth);
         var fullOptions = new ParseOptions(true, true, lexical, true, scanners, maxDepth);
         if (scanAb || ll1Ab) {

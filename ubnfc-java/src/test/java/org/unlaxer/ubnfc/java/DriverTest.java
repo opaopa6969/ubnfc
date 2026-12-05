@@ -54,6 +54,37 @@ class DriverTest {
     }
     private static int integer(Object value) { return ((Number) value).intValue(); }
 
+    @Test void sharedJsonLinesContract() throws Exception {
+        Path fixtures = Path.of("../fixtures/driver-parity");
+        Path ir = Path.of("../crates/ubnfc-rust/tests/ir/operators.ir.json");
+        var requests = Files.readAllLines(fixtures.resolve("wire.jsonl"));
+        var expected = Json.array(Json.read(Files.readString(fixtures.resolve("wire-expected.json"))));
+        try (var driver = new CompilerHarness(IrReader.read(ir), "shared.driverprobe")) {
+            var responses = exchange(driver, requests);
+            assertEquals(expected.size(), responses.size());
+            for (int i = 0; i < responses.size(); i++) {
+                var row = Json.object(expected.get(i));
+                var response = responses.get(i);
+                String requestLine = requests.get(i);
+                for (String section : List.of("common", "java")) {
+                    if (!row.containsKey(section)) continue;
+                    Json.object(row.get(section)).forEach((key, value) -> {
+                        assertTrue(response.containsKey(key), requestLine + ": " + key);
+                        assertEquals(value, response.get(key), requestLine + ": " + key);
+                    });
+                }
+                for (Object key : Json.array(row.getOrDefault("absent", List.of()))) {
+                    assertFalse(response.containsKey(key), requestLine + ": " + key);
+                }
+                if (row.get("java") instanceof Map<?, ?> nativeFields && nativeFields.containsKey("error")) {
+                    assertEquals(java.util.Set.of("id", "error"), response.keySet(), requestLine);
+                } else {
+                    assertFalse(response.containsKey("error"), requestLine);
+                }
+            }
+        }
+    }
+
     @Test void framingIdsErrorsAndContinuation() throws Exception {
         var id = Json.object(Json.read("{\"nested\":[1.2300,null,\"😀\\n\"],\"large\":9007199254740993}"));
         id.put("surrogate", String.valueOf((char) 0xd800));
