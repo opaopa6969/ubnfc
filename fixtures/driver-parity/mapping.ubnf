@@ -1,0 +1,10 @@
+grammar MappingProbe {
+  @package: parity.mapping
+  @root @mapping(Document, params=[pair]) Root ::= '😀' Pair @pair '!';
+  @mapping(Pair, params=[left,right]) Pair ::= Item @left ':' @typeof(left) Item @right;
+  @mapping(Node) Item ::= A | B;
+  @mapping(A) A ::= 'a';
+  @mapping(B) B ::= 'b';
+  @skip Empty ::= 'x';
+  @enum Mode ::= ' on ' | 'off';
+}
