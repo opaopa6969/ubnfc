@@ -1,0 +1,12 @@
+grammar RegexProbe {
+  @package: parity.regex
+  token Greedy = REGEX('😀+')
+  token Nullable = REGEX('a*')
+  token Ordered = REGEX('a|ab')
+  @root @mapping(GreedyValue, params=[value])
+  Root ::= '!' Greedy @value;
+  @mapping(NullableValue, params=[value])
+  EmptyPrefix ::= Nullable @value;
+  @mapping(OrderedValue, params=[value])
+  FirstBranch ::= Ordered @value;
+}
