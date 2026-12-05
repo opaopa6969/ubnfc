@@ -32,7 +32,7 @@ env:
 # Java の版は setup-java、Rust の版は RUSTUP_TOOLCHAIN で指定する。
 defaults:
   run:
-    shell: env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS bash --noprofile --norc -eo pipefail {0}
+    shell: env -u CARGO_TARGET_DIR -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS bash --noprofile --norc -eo pipefail {0}
 
 jobs:
   wasm32:

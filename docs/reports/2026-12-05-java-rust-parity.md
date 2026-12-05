@@ -254,3 +254,5 @@ UTF-8 の境界から公開 code point cursor、capture、内側の mapped text�
 出力先によって `./target/release/ubnfc` が存在しないため失敗した。workflow の shell
 で JVM 注入オプションを除き、直接参照する CLI / wasm 成果物の出力先を明示する。
 テストの stderr 検証や受け入れ条件を緩めず、ランナーの事前設定への依存を除く。
+共有 `CARGO_TARGET_DIR` は生成 crate の `target/debug/driver` を使う既存 E2E にも
+影響するため、CI の shell 全体で継承しない。直接参照する wasm 出力先の指定も維持する。
