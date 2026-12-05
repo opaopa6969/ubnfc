@@ -314,6 +314,12 @@ Cargo の `ubnfc-rust/tests/lsp.rs` が同じ stdio 要求・期待応答とし�
 scope fixture の IR は #100 の `fixtures/driver-parity/scope.ir.json` と同一である。
 言語固有の応答差は設けていない。実機操作を必要とする受け入れ条件はない。
 
+### B9（#118）外部 catalog 診断
+
+Rust 生成 LSP も D-102 の `initializationOptions.catalogs` / `didChangeConfiguration.settings.catalogs` を解釈し、明示された `.tecatalog` の canonical v1 を照合する。capture site と静的 metadata を結合し、全文失敗時は D-062 の成功した前半だけを使う。context フィルタ、exact / prefixWithSuffix、UTF-16 接尾辞長、文書変更・保存・設定変更・監視通知での再読込を Java と揃えた。設定名の順序は補助面文字も含めて Java の UTF-16 順とする。
+
+共通 `fixtures/lsp/catalog.json` の44往復を Rust / Java の stdio で実行する。未保存文書・CRLF・補助面文字・複数文書の通知順、無指定と設定解除、無効設定、未発見・不正 UTF-8・ディレクトリ・1 MiB 超過・不正行を検証する。catalog 診断は全フィールドを共通期待値で照合し、構文診断2件の既存差だけを D-014 / D-020 / D-027 / D-112 の明示期待値に残す。生成パーサと第三者依存は変更していない。
+
 ### B8（#117）意味検査
 
 Rust の生成 UBNF LSP も D-101 の明示絶対パス `--validator` と front JSON CLI を利用する。未保存文書を一時領域に保存し、相対 import / pkg import を元文書基準で解決する。元文書・import 先は変更しない。10 秒・1 MiB の上限、起動失敗・不正 JSON・異常終了の明示診断、更新通知での再診断を Java と揃えた。

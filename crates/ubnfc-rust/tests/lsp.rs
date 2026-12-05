@@ -251,6 +251,31 @@ fn quickfix_matches_shared_java_fixture() {
 }
 
 #[test]
+fn catalog_matches_shared_java_fixture() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let base = generate(
+        "catalog",
+        include_str!("../../../fixtures/lsp/catalog.ir.json"),
+        false,
+    );
+    let output = Command::new("python3")
+        .arg(root.join("scripts/check-lsp-validation.py"))
+        .arg("--fixture")
+        .arg(root.join("fixtures/lsp/catalog.json"))
+        .args(["--backend", "rust", "--"])
+        .arg(base.join("target/debug/lsp"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
 fn validation_matches_shared_java_fixture() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let base = generate(

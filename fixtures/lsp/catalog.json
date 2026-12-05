@@ -1,0 +1,2015 @@
+{
+  "ir": "fixtures/lsp/catalog.ir.json",
+  "diagnosticSource": "ubnfc-catalog",
+  "sessions": [
+    {
+      "validator": "none",
+      "files": {
+        "names.tecatalog": "tinyexpression-catalog-v1\nexact|alpha|既知|names\nexact|other|別分類|other\nexact|global|共通\nprefixWithSuffix|item|_|1|接尾辞|names\nprefixWithSuffix|item||2|UTF-16 接尾辞|names\n",
+        "colors.tecatalog": "tinyexpression-catalog-v1\nexact|red|赤|colors\n",
+        "z.demo": "alpha;"
+      },
+      "unchanged": {
+        "z.demo": "alpha;"
+      },
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "initializationOptions": {
+                "catalogs": {
+                  "names": {
+                    "path": "$ROOT/names.tecatalog",
+                    "context": "names"
+                  },
+                  "colors": "$ROOT/colors.tecatalog"
+                }
+              }
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo",
+                "languageId": "catalog",
+                "version": 1,
+                "text": "alpha; item_x; item😀; 😀;\r\n#blue; unknown; other;"
+              }
+            }
+          },
+          "codes": [
+            "catalog-unknown",
+            "catalog-unknown",
+            "catalog-unknown",
+            "catalog-unknown"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: blue（colors）",
+                    "range": {
+                      "end": {
+                        "character": 5,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 1,
+                        "line": 1
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: 😀（names）",
+                    "range": {
+                      "end": {
+                        "character": 25,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 23,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: unknown（names）",
+                    "range": {
+                      "end": {
+                        "character": 14,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 7,
+                        "line": 1
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: other（names）",
+                    "range": {
+                      "end": {
+                        "character": 21,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 16,
+                        "line": 1
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": "$ROOT/names.tecatalog",
+                  "colors": "$ROOT/colors.tecatalog"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-unknown",
+            "catalog-unknown",
+            "catalog-unknown"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: blue（colors）",
+                    "range": {
+                      "end": {
+                        "character": 5,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 1,
+                        "line": 1
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: 😀（names）",
+                    "range": {
+                      "end": {
+                        "character": 25,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 23,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: unknown（names）",
+                    "range": {
+                      "end": {
+                        "character": 14,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 7,
+                        "line": 1
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "unknown; item_;"
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-unknown",
+            "catalog-unknown"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: unknown（names）",
+                    "range": {
+                      "end": {
+                        "character": 7,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: item_（names）",
+                    "range": {
+                      "end": {
+                        "character": 14,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-unknown"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nexact|unknown|更新 😀\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: item_（names）",
+                    "range": {
+                      "end": {
+                        "character": 14,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didSave",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          },
+          "codes": [],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nexact|unknown|更新\nexact|item_|追加\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "😀;\r\nunknown; :"
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-prefix"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Name",
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 13
+                    },
+                    "message": "構文エラー: '😀' | 'item😀' | IDENT | '#' | EOF を期待しました（正常な前半だけを索引化）",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 1
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 1
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 1
+                            }
+                          },
+                          "uri": "$ROOT_URI/z.demo"
+                        },
+                        "message": "最深規則: Name"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  },
+                  {
+                    "code": "catalog-prefix",
+                    "message": "カタログにない値: 😀（names）（構文エラーより前の範囲だけを見た結果）",
+                    "range": {
+                      "end": {
+                        "character": 2,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "$ROOT_URI/z.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Name",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '#' | '*/' | '/*' | '//' | ';' | 'item😀' | '😀' ほか 3 件 を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "$ROOT_URI/z.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Name"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 13
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 2
+                      }
+                    },
+                    "severity": 2,
+                    "code": "catalog-prefix",
+                    "source": "ubnfc-catalog",
+                    "message": "カタログにない値: 😀（names）（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。外部診断は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo",
+                "version": 4
+              },
+              "contentChanges": [
+                {
+                  "text": ":"
+                }
+              ]
+            }
+          },
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Name",
+                    "message": "構文エラー: '😀' | 'item😀' | IDENT | '#' | EOF を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 0,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 0,
+                              "line": 0
+                            }
+                          },
+                          "uri": "$ROOT_URI/z.demo"
+                        },
+                        "message": "最深規則: Name"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "$ROOT_URI/z.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Name",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '#' | '*/' | '/*' | '//' | ';' | 'item😀' | '😀' ほか 4 件 を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "$ROOT_URI/z.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Name"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。外部診断は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo",
+                "version": 5
+              },
+              "contentChanges": [
+                {
+                  "text": "unknown;"
+                }
+              ]
+            }
+          },
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/a.demo",
+                "languageId": "catalog",
+                "version": 1,
+                "text": "absent;"
+              }
+            }
+          },
+          "codes": [
+            "catalog-unknown"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: absent（names）",
+                    "range": {
+                      "end": {
+                        "character": 6,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/a.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-unknown",
+            "catalog-unknown"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nexact|alpha|既知|names\nexact|other|別分類|other\nexact|global|共通\nprefixWithSuffix|item|_|1|接尾辞|names\nprefixWithSuffix|item||2|UTF-16 接尾辞|names\n"
+          },
+          "responses": 2,
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: absent（names）",
+                    "range": {
+                      "end": {
+                        "character": 6,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/a.demo"
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: unknown（names）",
+                    "range": {
+                      "end": {
+                        "character": 7,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {}
+            }
+          },
+          "codes": [],
+          "responses": 2,
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/a.demo"
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/a.demo"
+              }
+            }
+          },
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/a.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          },
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit"
+          },
+          "responses": 0,
+          "expected": []
+        }
+      ]
+    },
+    {
+      "validator": "none",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "initializationOptions": null
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/z.demo",
+                "languageId": "catalog",
+                "version": 1,
+                "text": "unknown;"
+              }
+            }
+          },
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": "relative.tecatalog"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-config"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-config",
+                    "message": "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": "$ROOT/wrong.txt"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-config"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-config",
+                    "message": "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": null
+              }
+            }
+          },
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": []
+              }
+            }
+          },
+          "codes": [
+            "catalog-config"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-config",
+                    "message": "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": 1
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-config"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-config",
+                    "message": "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": {
+                    "path": "$ROOT/names.tecatalog",
+                    "context": null
+                  }
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-missing"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-missing",
+                    "message": "カタログが見つかりません: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": {
+                    "context": "names"
+                  }
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-config"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-config",
+                    "message": "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": []
+            }
+          },
+          "codes": [
+            "catalog-config"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-config",
+                    "message": "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": null
+            }
+          },
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": {
+                    "path": "$ROOT/names.tecatalog",
+                    "context": "names"
+                  },
+                  "colors": "$ROOT/colors.tecatalog"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-unknown"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nexact|alpha|既知|names\nexact|other|別分類|other\nexact|global|共通\nprefixWithSuffix|item|_|1|接尾辞|names\nprefixWithSuffix|item||2|UTF-16 接尾辞|names\n",
+            "colors.tecatalog": "tinyexpression-catalog-v1\nexact|red|赤|colors\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: unknown（names）",
+                    "range": {
+                      "end": {
+                        "character": 7,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "😀": "$ROOT/missing.tecatalog",
+                  "": "$ROOT/missing.tecatalog",
+                  "a": "$ROOT/missing.tecatalog"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-missing",
+            "catalog-missing",
+            "catalog-missing"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-missing",
+                    "message": "カタログが見つかりません: a",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-missing",
+                    "message": "カタログが見つかりません: 😀",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  },
+                  {
+                    "code": "catalog-missing",
+                    "message": "カタログが見つかりません: ",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": "$ROOT/names.tecatalog"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-missing"
+          ],
+          "files": {
+            "names.tecatalog": null
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-missing",
+                    "message": "カタログが見つかりません: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": "bad header\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": "$ROOT/directory.tecatalog"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-io"
+          ],
+          "files": {
+            "directory.tecatalog": {
+              "directory": true
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-io",
+                    "message": "カタログを読めません: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "names": "$ROOT/names.tecatalog"
+                }
+              }
+            }
+          },
+          "codes": [
+            "catalog-io"
+          ],
+          "files": {
+            "names.tecatalog": {
+              "bytes": [
+                255
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-io",
+                    "message": "カタログを読めません: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": {
+              "repeat": "x",
+              "count": 1048577
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": "﻿tinyexpression-catalog-v1\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nexact|x|d|c|extra\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nprefixWithSuffix|x|_|-1|d|ignored\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nprefixWithSuffix|x|_|2147483648|d|ignored\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nprefixWithSuffix|x|_|no|d|ignored\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-invalid"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nexact| |d\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-invalid",
+                    "message": "カタログの内容が不正です: names",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [
+            "catalog-unknown"
+          ],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\r# コメント\rexact|alpha|説明\r"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "catalog-unknown",
+                    "message": "カタログにない値: unknown（names）",
+                    "range": {
+                      "end": {
+                        "character": 7,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-catalog"
+                  }
+                ],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeWatchedFiles",
+            "params": {
+              "changes": [
+                {
+                  "uri": "$ROOT_URI/names.tecatalog",
+                  "type": 2
+                }
+              ]
+            }
+          },
+          "codes": [],
+          "files": {
+            "names.tecatalog": "tinyexpression-catalog-v1\nexact|　unknown　|説明\n"
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/z.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit"
+          },
+          "responses": 0,
+          "expected": []
+        }
+      ]
+    }
+  ]
+}
