@@ -1664,6 +1664,306 @@ K_g_TinyExpressionP4AST_2e_VariableRefExpr => Node::g_TinyExpressionP4AST_2e_Var
 K_g_TinyExpressionP4AST_2e_ExpressionExpr => Node::g_TinyExpressionP4AST_2e_ExpressionExpr(g_TinyExpressionP4AST_2e_ExpressionExpr { tree, id }),
 _ => unreachable!("unknown AST node kind"), } }
 }
+impl<'t> NodeRef<'t> {
+    /// Visits immediate typed children in field declaration and list order.
+    /// Text, null and missing values are skipped. Each occurrence is visited,
+    /// including repeated enum values. No owned AST is needed.
+    pub fn for_each_child(&self, mut visit: impl FnMut(Self)) {
+        let (tree, id) = (self.tree, self.id);
+        let mut child = |id| {
+            if id != NONE && tree.kind(id) > KIND_NULL { visit(Self { tree, id }); }
+        };
+        match tree.kind(id) {
+            K_g_TinyExpressionP4AST_2e_FormulaExpr => {
+                for &item in tree.items(id, 0) { child(item); }
+                for &item in tree.items(id, 2) { child(item); }
+                child(tree.slot(id, 4));
+                for &item in tree.items(id, 5) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_ImportDeclarationExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_NumberVariableDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_StringVariableDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanVariableDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ObjectVariableDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_NumberMethodDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_StringMethodDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanMethodDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ObjectMethodDeclarationExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_MethodParametersExpr => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_ExternalBooleanInvocationExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ExternalNumberInvocationExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ExternalStringInvocationExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ExternalObjectInvocationExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_MethodInvocationExpr => {
+                child(tree.slot(id, 1));
+            }
+            K_g_TinyExpressionP4AST_2e_TernaryExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ArgumentExpressionExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_ArgumentsExpr => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_BinaryExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 3) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_SinExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_CosExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_TanExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_SqrtExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_MinExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_MaxExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_AbsExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_RoundExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_CeilExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_FloorExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_PowExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_TinyExpressionP4AST_2e_LogExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_ExpExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_ToNumExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_TinyExpressionP4AST_2e_ToUpperCaseExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_ToLowerCaseExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_TrimExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_LengthExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_ToUpperCaseDotExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_ToLowerCaseDotExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_TrimDotExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_LengthDotExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_StartsWithExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_EndsWithExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_ContainsExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_InExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_StartsWithDotExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_EndsWithDotExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_ContainsDotExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_IsPresentExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_InTimeRangeExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_TinyExpressionP4AST_2e_InDayTimeRangeExpr => {
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 3));
+            }
+            K_g_TinyExpressionP4AST_2e_SliceExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+                child(tree.slot(id, 3));
+            }
+            K_g_TinyExpressionP4AST_2e_StringConcatExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 3) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanOrExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 3) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanAndExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 3) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanXorExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 3) { child(item); }
+            }
+            K_g_TinyExpressionP4AST_2e_NotExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanEqualityExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanFactorExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_StringComparisonExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ComparisonExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_ObjectExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_IfExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+                child(tree.slot(id, 2));
+            }
+            K_g_TinyExpressionP4AST_2e_BranchExpressionExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_NumberMatchExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+                child(tree.slot(id, 3));
+            }
+            K_g_TinyExpressionP4AST_2e_NumberCaseExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_TinyExpressionP4AST_2e_NumberDefaultCaseExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_NumberCaseValueExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_StringMatchExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+                child(tree.slot(id, 3));
+            }
+            K_g_TinyExpressionP4AST_2e_StringCaseExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_TinyExpressionP4AST_2e_StringDefaultCaseExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_StringCaseValueExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanMatchExpr => {
+                child(tree.slot(id, 0));
+                for &item in tree.items(id, 1) { child(item); }
+                child(tree.slot(id, 3));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanCaseExpr => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanDefaultCaseExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_BooleanCaseValueExpr => {
+                child(tree.slot(id, 0));
+            }
+            K_g_TinyExpressionP4AST_2e_ExpressionExpr => {
+                child(tree.slot(id, 0));
+            }
+            _ => {}
+        }
+    }
+}
 #[derive(Clone, Copy)] pub struct g_TinyExpressionP4AST_2e_FormulaExpr<'t> { tree: &'t AstTree, id: u32 }
 impl std::fmt::Debug for g_TinyExpressionP4AST_2e_FormulaExpr<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_TinyExpressionP4AST_2e_FormulaExpr").field("id", &self.id).finish() } }
 impl<'t> g_TinyExpressionP4AST_2e_FormulaExpr<'t> {

@@ -1261,6 +1261,99 @@ K_g_UBNFAST_2e_TypeofElement => Node::g_UBNFAST_2e_TypeofElement(g_UBNFAST_2e_Ty
 K_g_UBNFAST_2e_DottedIdentifier => Node::g_UBNFAST_2e_DottedIdentifier(g_UBNFAST_2e_DottedIdentifier { tree, id }),
 _ => unreachable!("unknown AST node kind"), } }
 }
+impl<'t> NodeRef<'t> {
+    /// Visits immediate typed children in field declaration and list order.
+    /// Text, null and missing values are skipped. Each occurrence is visited,
+    /// including repeated enum values. No owned AST is needed.
+    pub fn for_each_child(&self, mut visit: impl FnMut(Self)) {
+        let (tree, id) = (self.tree, self.id);
+        let mut child = |id| {
+            if id != NONE && tree.kind(id) > KIND_NULL { visit(Self { tree, id }); }
+        };
+        match tree.kind(id) {
+            K_g_UBNFAST_2e_UBNFFile => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_UBNFAST_2e_GrammarDecl => {
+                for &item in tree.items(id, 1) { child(item); }
+                for &item in tree.items(id, 3) { child(item); }
+                for &item in tree.items(id, 5) { child(item); }
+                for &item in tree.items(id, 7) { child(item); }
+            }
+            K_g_UBNFAST_2e_GlobalSetting => {
+                child(tree.slot(id, 1));
+            }
+            K_g_UBNFAST_2e_StringSettingValue => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_BlockSettingValue => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_UBNFAST_2e_TokenDecl => {
+                child(tree.slot(id, 1));
+            }
+            K_g_UBNFAST_2e_DeclarativeTokenValue => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_LexicalChoice => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_UBNFAST_2e_LexicalSequence => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_UBNFAST_2e_LexicalElement => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_UBNFAST_2e_LexicalAtom => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_RuleDecl => {
+                for &item in tree.items(id, 0) { child(item); }
+                child(tree.slot(id, 3));
+            }
+            K_g_UBNFAST_2e_EvalAnnotation => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_UBNFAST_2e_ChoiceBody => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_UBNFAST_2e_SequenceBody => {
+                for &item in tree.items(id, 0) { child(item); }
+            }
+            K_g_UBNFAST_2e_AnnotatedElement => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_UBNFAST_2e_OwnedCaptureElement => {
+                child(tree.slot(id, 1));
+            }
+            K_g_UBNFAST_2e_CaptureScopeElement => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_CommitElement => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_LabelElement => {
+                child(tree.slot(id, 1));
+            }
+            K_g_UBNFAST_2e_CatchElement => {
+                child(tree.slot(id, 0));
+                child(tree.slot(id, 1));
+            }
+            K_g_UBNFAST_2e_GroupElement => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_OptionalElement => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_RepeatElement => {
+                child(tree.slot(id, 0));
+            }
+            _ => {}
+        }
+    }
+}
 #[derive(Clone, Copy)] pub struct g_UBNFAST_2e_UBNFFile<'t> { tree: &'t AstTree, id: u32 }
 impl std::fmt::Debug for g_UBNFAST_2e_UBNFFile<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_UBNFFile").field("id", &self.id).finish() } }
 impl<'t> g_UBNFAST_2e_UBNFFile<'t> {

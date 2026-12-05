@@ -1,0 +1,257 @@
+[
+  {
+    "grammar": "TinyExpressionP4",
+    "ir": "ir/frozen/tinyexpression-p4-f86ce8a5.ir.json",
+    "cases": [
+      {
+        "inputFile": "examples/p4-rust/tests/fixtures/complex.tiny",
+        "astFile": "examples/p4-rust/tests/golden/complex.tiny.json",
+        "ok": true,
+        "recoveries": []
+      },
+      {
+        "inputFile": "examples/p4-rust/tests/fixtures/valid-unicode.tiny",
+        "astFile": "examples/p4-rust/tests/golden/valid-unicode.tiny.json",
+        "ok": true,
+        "recoveries": [],
+        "steps": [
+          ["FormulaExpr", [0, 9], 0, -1],
+          ["ExpressionExpr", [0, 9], 1, 0],
+          ["StringConcatExpr", [0, 9], 2, 1]
+        ],
+        "javaStringNodeSpans": [[0, 8]],
+        "scannerValueSpan": {
+          "path": "/fields/expression/fields/value/fields/left",
+          "span": [1, 7],
+          "text": "こんにちは😀"
+        }
+      }
+    ]
+  },
+  {
+    "grammar": "Power",
+    "ir": "fixtures/ast-contract/power.ir.json",
+    "cases": [
+      {
+        "input": "2^3^2",
+        "ok": true,
+        "ast": {
+          "fields": {
+            "left": {
+              "fields": {
+                "value": "2"
+              },
+              "span": [
+                0,
+                1
+              ],
+              "type": "Number"
+            },
+            "op": [
+              "^"
+            ],
+            "right": [
+              {
+                "fields": {
+                  "left": {
+                    "fields": {
+                      "value": "3"
+                    },
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "type": "Number"
+                  },
+                  "op": [
+                    "^"
+                  ],
+                  "right": [
+                    {
+                      "fields": {
+                        "left": {
+                          "fields": {
+                            "value": "2"
+                          },
+                          "span": [
+                            4,
+                            5
+                          ],
+                          "type": "Number"
+                        },
+                        "op": [],
+                        "right": []
+                      },
+                      "span": [
+                        4,
+                        5
+                      ],
+                      "type": "Power"
+                    }
+                  ]
+                },
+                "span": [
+                  2,
+                  5
+                ],
+                "type": "Power"
+              }
+            ]
+          },
+          "span": [
+            0,
+            5
+          ],
+          "type": "Power"
+        },
+        "recoveries": [],
+        "steps": [
+          [
+            "Power",
+            [
+              0,
+              5
+            ],
+            0,
+            -1
+          ],
+          [
+            "Number",
+            [
+              0,
+              1
+            ],
+            1,
+            0
+          ],
+          [
+            "Power",
+            [
+              2,
+              5
+            ],
+            1,
+            0
+          ],
+          [
+            "Number",
+            [
+              2,
+              3
+            ],
+            2,
+            2
+          ],
+          [
+            "Power",
+            [
+              4,
+              5
+            ],
+            2,
+            2
+          ],
+          [
+            "Number",
+            [
+              4,
+              5
+            ],
+            3,
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "Probe",
+    "ir": "ubnfc-java/src/test/resources/ir/m3/recovery-sync.ir.json",
+    "cases": [
+      {
+        "input": "😀;x;ok;",
+        "ok": true,
+        "ast": {
+          "type": "Root",
+          "span": [
+            0,
+            7
+          ],
+          "fields": {
+            "items": [
+              {
+                "type": "Stmt",
+                "span": [
+                  4,
+                  7
+                ],
+                "fields": {
+                  "value": "ok"
+                }
+              }
+            ]
+          }
+        },
+        "recoveries": [
+          {
+            "ruleId": "Probe::Stmt",
+            "mode": "SYNC",
+            "span": [
+              0,
+              2
+            ],
+            "syncSpan": [
+              1,
+              2
+            ],
+            "captureOccurrences": [
+              0
+            ]
+          },
+          {
+            "ruleId": "Probe::Stmt",
+            "mode": "SYNC",
+            "span": [
+              2,
+              4
+            ],
+            "syncSpan": [
+              3,
+              4
+            ],
+            "captureOccurrences": [
+              1
+            ]
+          }
+        ],
+        "steps": [
+          [
+            "Root",
+            [
+              0,
+              7
+            ],
+            0,
+            -1
+          ],
+          [
+            "Stmt",
+            [
+              4,
+              7
+            ],
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "input": "bad",
+        "ok": false,
+        "ast": null,
+        "recoveries": [],
+        "steps": []
+      }
+    ]
+  }
+]
