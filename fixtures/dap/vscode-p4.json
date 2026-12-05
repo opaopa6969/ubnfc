@@ -1,0 +1,168 @@
+{
+  "ir": "ir/frozen/tinyexpression-p4-f86ce8a5.ir.json",
+  "sessions": [
+    {
+      "name": "vscode-p4",
+      "input": "examples/p4-vscode/server/src/test/resources/fixtures/non-bmp-nav.tiny",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>",
+            "stopOnEntry": true
+          }
+        ],
+        [
+          "configurationDone",
+          {}
+        ],
+        [
+          "stackTrace",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "next",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Parsed <program>: 13 AST node step(s)\n"
+          }
+        },
+        {
+          "type": "response",
+          "seq": 4,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "stopped",
+          "body": {
+            "reason": "entry",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 3,
+          "command": "configurationDone",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 4,
+          "command": "stackTrace",
+          "success": true,
+          "body": {
+            "stackFrames": [
+              {
+                "id": 1,
+                "name": "FormulaExpr",
+                "source": {
+                  "name": "non-bmp-nav.tiny",
+                  "path": "<program>"
+                },
+                "line": 1,
+                "column": 1,
+                "endLine": 3,
+                "endColumn": 1
+              }
+            ],
+            "totalFrames": 1
+          }
+        },
+        {
+          "type": "event",
+          "seq": 8,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Completed: <program>\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 9,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 10,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 11,
+          "request_seq": 5,
+          "command": "next",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 12,
+          "request_seq": 6,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    }
+  ],
+  "scanner": "p4"
+}

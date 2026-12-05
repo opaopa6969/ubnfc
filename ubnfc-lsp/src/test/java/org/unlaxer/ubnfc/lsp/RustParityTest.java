@@ -32,6 +32,10 @@ class RustParityTest {
     @Test void language(@TempDir Path work) throws Exception {
         for (String name : List.of("language-doc", "language-ubnf", "language-p4", "language-scope")) run(work.resolve(name), name, name);
     }
+    @Test void vscodeExamples(@TempDir Path work) throws Exception {
+        for (String name : List.of("vscode-p4", "vscode-ubnf", "vscode-stax"))
+            run(work.resolve(name), name, name);
+    }
     private void run(Path work, String grammar, String fixtureName) throws Exception {
         Path fixture = Path.of("../fixtures/lsp");
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
@@ -39,7 +43,15 @@ class RustParityTest {
         var fixtureJson=JsonParser.parseString(Files.readString(fixture.resolve(fixtureName+".json"))).getAsJsonObject();
         Path ir = fixtureJson.has("ir") ? Path.of("..").resolve(fixtureJson.get("ir").getAsString()) : fixture.resolve(grammar+".ir.json");
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir",ir.toString(),"--out",sources.toString(),"--package","parity.generated","--no-emit-driver"});
-        new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",null,null,null).write(sources);
+        String scanner = null;
+        if (fixtureJson.has("scanner")) {
+            scanner = "parity.P4Scanners";
+            Files.writeString(sources.resolve("P4Scanners.java"), Files.readString(Path.of(
+                "../examples/p4-java/src/main/java/org/unlaxer/ubnfc/examples/p4/P4Scanners.java"))
+                .replace("org.unlaxer.ubnfc.examples.p4.generated", "parity.generated")
+                .replace("org.unlaxer.ubnfc.examples.p4", "parity"));
+        }
+        new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",scanner,null,null).write(sources);
         if (fixtureName.equals("extensions") || fixtureName.equals("quickfix")) {
             try (var paths=Files.list(fixture.resolve("providers"))) {
                 for (Path source:paths.sorted().toList()) Files.copy(source,sources.resolve(source.getFileName()));

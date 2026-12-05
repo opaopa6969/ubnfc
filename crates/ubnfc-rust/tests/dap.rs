@@ -51,6 +51,14 @@ fn generate(root: &Path, name: &str, fixture: &Value) -> PathBuf {
             }
         }
     }
+    if fixture["scanner"] == "p4" {
+        assert!(Command::new("python3")
+            .arg(root.join("scripts/prepare-p4-rust-server.py"))
+            .arg(&work)
+            .status()
+            .unwrap()
+            .success());
+    }
     let mut build = Command::new(env!("CARGO"));
     build.args(["build", "--offline", "--bin", "dap"]);
     if fixture.get("provider").is_some() {
@@ -190,4 +198,9 @@ fn generated_dap_logpoints_match_java() {
 #[test]
 fn generated_dap_reverse_execution_matches_java() {
     run("reverse");
+}
+
+#[test]
+fn vscode_p4_dap_matches_shared_java_fixture() {
+    run("vscode-p4");
 }

@@ -348,3 +348,13 @@ trivia の区切りを除外し、文法の keyword 表で候補種別を決め�
 可視名・期待候補・並び順、終端の右端、CRLF・補助面文字、正常前半、未読込・該当なし・close 後を検証する。
 UBNF/P4 の原文法には `@doc` がないため、その経路は既存 doc-demo を使う。
 言語固有の差は追加していない。
+
+### B10 / #124 の対応
+
+P4 / UBNF / stax の既存拡張で `server.backend` を選べるようにし、Rust の生成実行物を
+絶対パスで指定する。既存の TextMate・クライアント・VSIX 手段を再利用し、npm 依存は追加しない。
+P4 / UBNF は LSP と DAP、stax は既存の LSP が対象。
+[ビルド・設定・検査範囲](../vscode-rust-servers.md)に OS と配布範囲を記載した。
+`fixtures/lsp/vscode-*.json` と `fixtures/dap/vscode-p4.json` を既存の Java / Rust 共通
+fixture 検査へ追加し、CI で拡張の起動設定 smoke も実行する。
+実機の拡張ホスト・画面操作は [#28](https://github.com/opaopa6969/ubnfc/issues/28) で確認する。

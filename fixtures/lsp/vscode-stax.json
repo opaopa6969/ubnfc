@@ -1,0 +1,88 @@
+{
+  "ir": "ir/examples/stax.ir.json",
+  "source": "examples/stax/samples/01-hello.stax",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        },
+        "id": "init😀"
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": "init😀",
+          "result": {
+            "capabilities": {
+              "textDocumentSync": {
+                "openClose": true,
+                "change": 1,
+                "save": {
+                  "includeText": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialized",
+        "params": {}
+      },
+      "expected": []
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "languageId": "parity",
+            "version": 1,
+            "text": "// いちばん小さい stax。実行は語 main から始まる。\n// `( -- )` は「何も取らず何も残さない」スタック効果。\n\n: main ( -- )\n  \"Hello, stax!\" print newline ;\n"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///parity.demo",
+            "diagnostics": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "shutdown",
+        "params": {},
+        "id": 2147483647
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2147483647,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}

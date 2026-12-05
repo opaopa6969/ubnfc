@@ -46,6 +46,10 @@ class RustDapParityTest {
         run(work, "reverse");
     }
 
+    @Test void vscodeP4(@TempDir Path work) throws Exception {
+        run(work, "vscode-p4");
+    }
+
     private static void run(Path work, String name) throws Exception {
         Path path = Path.of("../fixtures/dap", name + ".json");
         var fixture = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
@@ -54,7 +58,15 @@ class RustDapParityTest {
         Path classes = Files.createDirectories(work.resolve("classes"));
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir", ir.toString(), "--out", sources.toString(),
             "--package", "parity.generated", "--no-emit-driver"});
-        var lsp = new LspEmitter(IrReader.read(ir), "parity.lsp", "parity.generated", null, null, null, null);
+        String scanner = null;
+        if (fixture.has("scanner")) {
+            scanner = "parity.P4Scanners";
+            Files.writeString(sources.resolve("P4Scanners.java"), Files.readString(Path.of(
+                "../examples/p4-java/src/main/java/org/unlaxer/ubnfc/examples/p4/P4Scanners.java"))
+                .replace("org.unlaxer.ubnfc.examples.p4.generated", "parity.generated")
+                .replace("org.unlaxer.ubnfc.examples.p4", "parity"));
+        }
+        var lsp = new LspEmitter(IrReader.read(ir), "parity.lsp", "parity.generated", null, scanner, null, null);
         lsp.write(sources);
         var dap = new DapEmitter(lsp, null);
         dap.write(sources);
