@@ -248,3 +248,9 @@ UTF-8 の境界から公開 code point cursor、capture、内側の mapped text�
 診断用再解析を memo オン／オフで検証する。登録漏れは Java の設定例外と Rust の
 構文失敗を明示的に維持する。登録方法と stack 増量再試行の対象外である理由は
 [観測と再試行の契約](../harness-driver-protocol.md#extern-scanner-の観測と再試行)に記録した。
+
+#138 の CI run 47496842024 は scanner テストより前に、ランナーからの
+`JAVA_TOOL_OPTIONS` の起動通知が stderr 契約に混入し、wasm ジョブでは共有 Cargo
+出力先によって `./target/release/ubnfc` が存在しないため失敗した。workflow の shell
+で JVM 注入オプションを除き、直接参照する CLI / wasm 成果物の出力先を明示する。
+テストの stderr 検証や受け入れ条件を緩めず、ランナーの事前設定への依存を除く。

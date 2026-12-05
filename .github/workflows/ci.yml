@@ -28,6 +28,12 @@ env:
   CARGO_TERM_COLOR: always
   RUSTUP_TOOLCHAIN: stable
 
+# ランナーの JVM 注入オプションは起動ごとに stderr を汚すため、契約テストへ持ち込まない。
+# Java の版は setup-java、Rust の版は RUSTUP_TOOLCHAIN で指定する。
+defaults:
+  run:
+    shell: env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS bash --noprofile --norc -eo pipefail {0}
+
 jobs:
   wasm32:
     name: wasm32-unknown-unknown build (issue #65 / D-070)
@@ -46,7 +52,7 @@ jobs:
           java -version 2>&1 | head -1 && mvn -v | head -1
 
       - name: build ubnfc / ubnfc-rust CLI (host)
-        run: cargo build --release --bin ubnfc --bin ubnfc-rust
+        run: cargo build --release --bin ubnfc --bin ubnfc-rust --target-dir target
 
       # examples/json is not a committed crate: generate it (with its JSON Lines driver
       # bin) the same way benchmarks/scripts/prepare-external.sh does, then link it for
@@ -56,7 +62,7 @@ jobs:
           work=$(mktemp -d)
           ./target/release/ubnfc ir --grammar examples/json/json.ubnf --out "$work/json.ir.json"
           ./target/release/ubnfc-rust --ir "$work/json.ir.json" --out "$work/json"
-          (cd "$work/json" && cargo build --release --target wasm32-unknown-unknown)
+          (cd "$work/json" && cargo build --release --target wasm32-unknown-unknown --target-dir "$work/json/target")
           ls -l "$work/json/target/wasm32-unknown-unknown/release/"*.wasm
 
       - uses: actions/setup-node@v4
@@ -71,7 +77,7 @@ jobs:
             ir="fixtures/editor/$fixture.ir.json"
             if [ "$fixture" = stax ]; then ir=ir/examples/stax.ir.json; fi
             ./target/release/ubnfc-rust --ir "$ir" --out "$work/$fixture" --emit-editor --no-emit-driver
-            cargo build --manifest-path "$work/$fixture/Cargo.toml" --release --target wasm32-unknown-unknown --lib
+            cargo build --manifest-path "$work/$fixture/Cargo.toml" --release --target wasm32-unknown-unknown --lib --target-dir "$work/$fixture/target"
             node scripts/check-editor-wasm.mjs "$work/$fixture/target/wasm32-unknown-unknown/release/ubnfc_generated.wasm" "fixtures/editor/$fixture.json"
           done
 
