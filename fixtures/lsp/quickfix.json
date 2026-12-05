@@ -1,0 +1,4908 @@
+{
+  "sessions": [
+    {
+      "provider": "quickfix",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": true
+                  }
+                }
+              }
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "codeActionProvider": {
+                    "codeActionKinds": [
+                      "quickfix"
+                    ]
+                  },
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": [
+                {
+                  "diagnostics": [
+                    {
+                      "code": "Root",
+                      "data": {
+                        "quickFixDiagnosticId": "1"
+                      },
+                      "message": "構文エラー: ';' を期待しました",
+                      "range": {
+                        "end": {
+                          "character": 9,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 9,
+                          "line": 0
+                        }
+                      },
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            },
+                            "uri": "file:///quickfix.demo"
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "severity": 1,
+                      "source": "ubnfc"
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "edits": [
+                          {
+                            "newText": ";",
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            }
+                          }
+                        ],
+                        "textDocument": {
+                          "uri": "file:///quickfix.demo",
+                          "version": 1
+                        }
+                      }
+                    ]
+                  },
+                  "kind": "quickfix",
+                  "title": "セミコロンを挿入"
+                }
+              ]
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "title": "セミコロンを挿入",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 9
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 9
+                        }
+                      },
+                      "severity": 1,
+                      "code": "Root",
+                      "source": "ubnfc",
+                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "uri": "file:///quickfix.demo",
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            }
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "data": {
+                        "quickFixDiagnosticId": "1"
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 1,
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            },
+                            "newText": ";"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didSave",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "only": [
+                  "quickfix"
+                ]
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "id": 3,
+              "jsonrpc": "2.0",
+              "result": [
+                {
+                  "diagnostics": [
+                    {
+                      "code": "Root",
+                      "data": {
+                        "quickFixDiagnosticId": "1"
+                      },
+                      "message": "構文エラー: ';' を期待しました",
+                      "range": {
+                        "end": {
+                          "character": 9,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 9,
+                          "line": 0
+                        }
+                      },
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            },
+                            "uri": "file:///quickfix.demo"
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "severity": 1,
+                      "source": "ubnfc"
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "edits": [
+                          {
+                            "newText": ";",
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            }
+                          }
+                        ],
+                        "textDocument": {
+                          "uri": "file:///quickfix.demo",
+                          "version": 1
+                        }
+                      }
+                    ]
+                  },
+                  "kind": "quickfix",
+                  "title": "セミコロンを挿入"
+                }
+              ]
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "title": "セミコロンを挿入",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 9
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 9
+                        }
+                      },
+                      "severity": 1,
+                      "code": "Root",
+                      "source": "ubnfc",
+                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "uri": "file:///quickfix.demo",
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            }
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "data": {
+                        "quickFixDiagnosticId": "1"
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 1,
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            },
+                            "newText": ";"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 0
+                },
+                "end": {
+                  "line": 0,
+                  "character": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "id": 4,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "only": [
+                  "refactor"
+                ]
+              }
+            },
+            "id": 5
+          },
+          "expected": [
+            {
+              "id": 5,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "only": []
+              }
+            },
+            "id": 6
+          },
+          "expected": [
+            {
+              "id": 6,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": []
+              }
+            },
+            "id": 7
+          },
+          "expected": [
+            {
+              "id": 7,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "other"
+                  }
+                ]
+              }
+            },
+            "id": 8
+          },
+          "expected": [
+            {
+              "id": 8,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "other",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 9
+          },
+          "expected": [
+            {
+              "id": 9,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {},
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 10
+          },
+          "expected": [
+            {
+              "id": 10,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": 1
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 11
+          },
+          "expected": [
+            {
+              "id": 11,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///other.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "2"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///other.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///other.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///other.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///other.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "2"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "2"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///other.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 12
+          },
+          "expected": [
+            {
+              "id": 12,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "sum(😀,2);"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 13
+          },
+          "expected": [
+            {
+              "id": 13,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "sum(😀,2)"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "4"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "4"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 14
+          },
+          "expected": [
+            {
+              "id": 14,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "4"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 15
+          },
+          "expected": [
+            {
+              "id": 15,
+              "jsonrpc": "2.0",
+              "result": [
+                {
+                  "diagnostics": [
+                    {
+                      "code": "Root",
+                      "data": {
+                        "quickFixDiagnosticId": "4"
+                      },
+                      "message": "構文エラー: ';' を期待しました",
+                      "range": {
+                        "end": {
+                          "character": 9,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 9,
+                          "line": 0
+                        }
+                      },
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            },
+                            "uri": "file:///quickfix.demo"
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "severity": 1,
+                      "source": "ubnfc"
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "edits": [
+                          {
+                            "newText": ";",
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            }
+                          }
+                        ],
+                        "textDocument": {
+                          "uri": "file:///quickfix.demo",
+                          "version": 3
+                        }
+                      }
+                    ]
+                  },
+                  "kind": "quickfix",
+                  "title": "セミコロンを挿入"
+                }
+              ]
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 15,
+              "result": [
+                {
+                  "title": "セミコロンを挿入",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 9
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 9
+                        }
+                      },
+                      "severity": 1,
+                      "code": "Root",
+                      "source": "ubnfc",
+                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "uri": "file:///quickfix.demo",
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            }
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "data": {
+                        "quickFixDiagnosticId": "4"
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 3,
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            },
+                            "newText": ";"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "sum(😀,2)"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "5"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "5"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "4"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 16
+          },
+          "expected": [
+            {
+              "id": 16,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "5"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 17
+          },
+          "expected": [
+            {
+              "id": 17,
+              "jsonrpc": "2.0",
+              "result": [
+                {
+                  "diagnostics": [
+                    {
+                      "code": "Root",
+                      "data": {
+                        "quickFixDiagnosticId": "5"
+                      },
+                      "message": "構文エラー: ';' を期待しました",
+                      "range": {
+                        "end": {
+                          "character": 9,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 9,
+                          "line": 0
+                        }
+                      },
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            },
+                            "uri": "file:///quickfix.demo"
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "severity": 1,
+                      "source": "ubnfc"
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "edits": [
+                          {
+                            "newText": ";",
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            }
+                          }
+                        ],
+                        "textDocument": {
+                          "uri": "file:///quickfix.demo",
+                          "version": 3
+                        }
+                      }
+                    ]
+                  },
+                  "kind": "quickfix",
+                  "title": "セミコロンを挿入"
+                }
+              ]
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 17,
+              "result": [
+                {
+                  "title": "セミコロンを挿入",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 9
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 9
+                        }
+                      },
+                      "severity": 1,
+                      "code": "Root",
+                      "source": "ubnfc",
+                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "uri": "file:///quickfix.demo",
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            }
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "data": {
+                        "quickFixDiagnosticId": "5"
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 3,
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            },
+                            "newText": ";"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "5"
+                    },
+                    "message": "別の表示",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 2,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 18
+          },
+          "expected": [
+            {
+              "id": 18,
+              "jsonrpc": "2.0",
+              "result": [
+                {
+                  "diagnostics": [
+                    {
+                      "code": "Root",
+                      "data": {
+                        "quickFixDiagnosticId": "5"
+                      },
+                      "message": "構文エラー: ';' を期待しました",
+                      "range": {
+                        "end": {
+                          "character": 9,
+                          "line": 0
+                        },
+                        "start": {
+                          "character": 9,
+                          "line": 0
+                        }
+                      },
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            },
+                            "uri": "file:///quickfix.demo"
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "severity": 1,
+                      "source": "ubnfc"
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "edits": [
+                          {
+                            "newText": ";",
+                            "range": {
+                              "end": {
+                                "character": 9,
+                                "line": 0
+                              },
+                              "start": {
+                                "character": 9,
+                                "line": 0
+                              }
+                            }
+                          }
+                        ],
+                        "textDocument": {
+                          "uri": "file:///quickfix.demo",
+                          "version": 3
+                        }
+                      }
+                    ]
+                  },
+                  "kind": "quickfix",
+                  "title": "セミコロンを挿入"
+                }
+              ]
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 18,
+              "result": [
+                {
+                  "title": "セミコロンを挿入",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 9
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 9
+                        }
+                      },
+                      "severity": 1,
+                      "code": "Root",
+                      "source": "ubnfc",
+                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "uri": "file:///quickfix.demo",
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            }
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "data": {
+                        "quickFixDiagnosticId": "5"
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 3,
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 0,
+                                "character": 9
+                              },
+                              "end": {
+                                "line": 0,
+                                "character": 9
+                              }
+                            },
+                            "newText": ";"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "version": null
+              },
+              "contentChanges": [
+                {
+                  "text": "sum(😀,2)"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 19
+          },
+          "expected": [
+            {
+              "id": 19,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "version": 5
+              },
+              "contentChanges": [
+                {
+                  "text": "sum(😀,"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "7"
+                    },
+                    "message": "構文エラー: '2' | '3' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 7,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 7,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 7,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 7,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 7
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | '2' | '3' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 7
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 7
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "7"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 7,
+                  "line": 0
+                },
+                "start": {
+                  "character": 7,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "7"
+                    },
+                    "message": "構文エラー: '2' | '3' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 7,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 7,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 7,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 7,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 20
+          },
+          "expected": [
+            {
+              "id": 20,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "version": 6
+              },
+              "contentChanges": [
+                {
+                  "text": "sum(😀,2)!"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "8"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "8"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "8"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 21
+          },
+          "expected": [
+            {
+              "id": 21,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "version": 7
+              },
+              "contentChanges": [
+                {
+                  "text": "sum(😀,2)\r\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "9"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 1
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 0,
+                              "line": 1
+                            },
+                            "start": {
+                              "character": 0,
+                              "line": 1
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "9"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 0,
+                  "line": 1
+                },
+                "start": {
+                  "character": 0,
+                  "line": 1
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "9"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 1
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 0,
+                              "line": 1
+                            },
+                            "start": {
+                              "character": 0,
+                              "line": 1
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 22
+          },
+          "expected": [
+            {
+              "id": 22,
+              "jsonrpc": "2.0",
+              "result": [
+                {
+                  "diagnostics": [
+                    {
+                      "code": "Root",
+                      "data": {
+                        "quickFixDiagnosticId": "9"
+                      },
+                      "message": "構文エラー: ';' を期待しました",
+                      "range": {
+                        "end": {
+                          "character": 0,
+                          "line": 1
+                        },
+                        "start": {
+                          "character": 0,
+                          "line": 1
+                        }
+                      },
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "range": {
+                              "end": {
+                                "character": 0,
+                                "line": 1
+                              },
+                              "start": {
+                                "character": 0,
+                                "line": 1
+                              }
+                            },
+                            "uri": "file:///quickfix.demo"
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "severity": 1,
+                      "source": "ubnfc"
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "edits": [
+                          {
+                            "newText": ";",
+                            "range": {
+                              "end": {
+                                "character": 0,
+                                "line": 1
+                              },
+                              "start": {
+                                "character": 0,
+                                "line": 1
+                              }
+                            }
+                          }
+                        ],
+                        "textDocument": {
+                          "uri": "file:///quickfix.demo",
+                          "version": 7
+                        }
+                      }
+                    ]
+                  },
+                  "kind": "quickfix",
+                  "title": "セミコロンを挿入"
+                }
+              ]
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 22,
+              "result": [
+                {
+                  "title": "セミコロンを挿入",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 1,
+                          "character": 0
+                        },
+                        "end": {
+                          "line": 1,
+                          "character": 0
+                        }
+                      },
+                      "severity": 1,
+                      "code": "Root",
+                      "source": "ubnfc",
+                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "relatedInformation": [
+                        {
+                          "location": {
+                            "uri": "file:///quickfix.demo",
+                            "range": {
+                              "start": {
+                                "line": 1,
+                                "character": 0
+                              },
+                              "end": {
+                                "line": 1,
+                                "character": 0
+                              }
+                            }
+                          },
+                          "message": "最深規則: Root"
+                        }
+                      ],
+                      "data": {
+                        "quickFixDiagnosticId": "9"
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 7,
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 1,
+                                "character": 0
+                              },
+                              "end": {
+                                "line": 1,
+                                "character": 0
+                              }
+                            },
+                            "newText": ";"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 0,
+                  "line": 1
+                },
+                "start": {
+                  "character": 0,
+                  "line": 1
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "9"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 1
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 1
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 0,
+                              "line": 1
+                            },
+                            "start": {
+                              "character": 0,
+                              "line": 1
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 23
+          },
+          "expected": [
+            {
+              "id": 23,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "10"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "10"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 24
+          },
+          "expected": [
+            {
+              "id": 24,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 25
+          },
+          "expected": [
+            {
+              "id": 25,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "none",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": true
+                  }
+                }
+              }
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 3
+          },
+          "expected": [
+            {
+              "id": 3,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "quickfix",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": false
+                  }
+                }
+              }
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "codeActionProvider": {
+                    "codeActionKinds": [
+                      "quickfix"
+                    ]
+                  },
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 3
+          },
+          "expected": [
+            {
+              "id": 3,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "quickfix-invalid",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": true
+                  }
+                }
+              }
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "codeActionProvider": {
+                    "codeActionKinds": [
+                      "quickfix"
+                    ]
+                  },
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 3
+          },
+          "expected": [
+            {
+              "id": 3,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "quickfix-empty",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": true
+                  }
+                }
+              }
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "codeActionProvider": {
+                    "codeActionKinds": [
+                      "quickfix"
+                    ]
+                  },
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 3
+          },
+          "expected": [
+            {
+              "id": 3,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "quickfix-blank",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": true
+                  }
+                }
+              }
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "codeActionProvider": {
+                    "codeActionKinds": [
+                      "quickfix"
+                    ]
+                  },
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo",
+                "languageId": "parity",
+                "version": 1,
+                "text": "sum(😀,2)"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ],
+                "uri": "file:///quickfix.demo"
+              }
+            }
+          ],
+          "javaExpected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///quickfix.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Root",
+                    "source": "ubnfc",
+                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///quickfix.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "difference": "D-014 / D-027 / D-112: 主診断候補の言語固有差。quick fix の照合条件と編集は共通。"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///quickfix.demo"
+              },
+              "range": {
+                "end": {
+                  "character": 9,
+                  "line": 0
+                },
+                "start": {
+                  "character": 9,
+                  "line": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "code": "Root",
+                    "data": {
+                      "quickFixDiagnosticId": "1"
+                    },
+                    "message": "構文エラー: ';' を期待しました",
+                    "range": {
+                      "end": {
+                        "character": 9,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 9,
+                        "line": 0
+                      }
+                    },
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "range": {
+                            "end": {
+                              "character": 9,
+                              "line": 0
+                            },
+                            "start": {
+                              "character": 9,
+                              "line": 0
+                            }
+                          },
+                          "uri": "file:///quickfix.demo"
+                        },
+                        "message": "最深規則: Root"
+                      }
+                    ],
+                    "severity": 1,
+                    "source": "ubnfc"
+                  }
+                ]
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "id": 2,
+              "jsonrpc": "2.0",
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 3
+          },
+          "expected": [
+            {
+              "id": 3,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    }
+  ]
+}

@@ -282,6 +282,23 @@ expected / skippedRange と relatedInformation を Java と照合する。
 言語固有契約を維持し、fixture の `javaExpected` と `difference` に具体値を記録する。
 それ以外の診断項目を投影・除外せず比較する。実機操作が必要な受け入れ条件はない。
 
+## B7: Rust LSP の構文 quick fix（#116）
+
+`Server::with_quick_fix` で言語側の `SyntaxQuickFix` を注入できる。
+Java と同じく provider 指定時だけ能力を通知し、versioned edit 対応クライアントと
+version のある文書だけを編集する。文書更新ごとのサーバー全体の revision を
+`quickFixDiagnosticId` に使い、source/code/range/ID が現在の主構文診断に一致するときだけ
+候補を検査する。挿入後の全文が回復なしで成功することを確認し、version 付き
+`documentChanges` と現在の診断を返す。保存時は revision を変えず、再 open では更新する。
+
+`fixtures/lsp/quickfix.json` を Java の `RustParityTest` と Rust の `tests/lsp.rs` が共用する。
+同じセミコロン挿入 provider と無効候補 provider で、現在／過去・別文書・欠落／数値 ID、
+同一 version の再通知、version 欠落、未対応クライアント、範囲・kind、補助面と CRLF、
+空タイトル・空編集・修正後の構文不正、close/reopen を比較する。
+診断の文面や severity は Java と同じく照合キーに含めないことも固定する。
+主診断の候補表示だけは D-014 / D-027 / D-112 の既存差を `javaExpected` に明記する。
+診断 ID、拒否条件、編集の内容と version には差がない。
+
 ## #113 文書内ナビゲーション
 
 Rust の生成 LSP に definition / references / rename / documentSymbol を追加した。
