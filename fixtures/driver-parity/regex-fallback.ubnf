@@ -1,0 +1,6 @@
+grammar RegexFallbackProbe {
+  @package: parity.regexfallback
+  token Backref = REGEX('(😀+)\\1')
+  @root @mapping(Value, params=[value])
+  Root ::= '!' Backref @value;
+}
