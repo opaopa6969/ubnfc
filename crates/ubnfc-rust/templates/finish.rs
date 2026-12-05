@@ -431,25 +431,26 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
                 // D-028: entry が AST 値を作らないのは mapping 失敗ではない（ast=null / mappingError=null）。
                 Ok(None)
             } else {
-                Err("entry produced more than one AST value".into())
+                Err(mapping_failure("entry produced more than one AST value"))
             }
         }) {
             Ok(value) => {
                 root = value;
                 mapped = true;
             }
-            Err(message) => {
+            Err(failure) => {
+                let [start, end] = failure.span.map_or([consumed_cp; 2], |span| self.span(span));
                 diagnostics.push(Diagnostic {
                     kind: DiagnosticKind::Mapping,
-                    offset_cp: consumed_cp,
-                    farthest_cp: consumed_cp,
+                    offset_cp: start,
+                    farthest_cp: start,
                     expected: vec![],
                     farthest_expected: vec![],
                     deepest_rule: None,
                     rule_path: vec![],
-                    message: Some(message),
+                    message: Some(failure.message),
                     recovery_id: None,
-                    length_cp: 0,
+                    length_cp: end - start,
                 });
             }
         }
