@@ -123,7 +123,7 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
             .collect::<Vec<_>>()
     )
     .unwrap();
-    s.push_str("impl<const DIAG: bool> Session<'_, DIAG> {\nfn build_values(&mut self,root:EventId)->Result<Vec<u32>,String> {let mut out=Vec::new();self.build_values_into(root,&mut out)?;Ok(out)}\n#[inline(never)] fn build_values_into(&mut self,root:EventId,out:&mut Vec<u32>)->Result<(),String> {let frame=0u8;let address=std::ptr::addr_of!(frame) as usize;let anchor=*self.mapping_anchor.get_or_insert(address);if self.mapping_depth>=self.options.limits.mapping_depth || anchor.abs_diff(address)>256*1024 {return Err(\"maximum mapping depth exceeded\".into());}self.mapping_depth+=1;let result=self.build_values_inner(root,out);self.mapping_depth-=1;result}\nfn build_values_inner(&mut self,mut root:EventId,out:&mut Vec<u32>)->Result<(),String> {
+    s.push_str("impl<const DIAG: bool> Session<'_, DIAG> {\nfn build_values(&mut self,root:EventId)->MappingResult<Vec<u32>> {let mut out=Vec::new();self.build_values_into(root,&mut out)?;Ok(out)}\n#[inline(never)] fn build_values_into(&mut self,root:EventId,out:&mut Vec<u32>)->MappingResult<()> {let frame=0u8;let address=std::ptr::addr_of!(frame) as usize;let anchor=*self.mapping_anchor.get_or_insert(address);if self.mapping_depth>=self.options.limits.mapping_depth || anchor.abs_diff(address)>256*1024 {return Err(mapping_failure(\"maximum mapping depth exceeded\"));}self.mapping_depth+=1;let result=self.build_values_inner(root,out);self.mapping_depth-=1;result}\nfn build_values_inner(&mut self,mut root:EventId,out:&mut Vec<u32>)->MappingResult<()> {
 // 大半の呼出しは Join を含まない 1 本の枝（P4 実測: complex-x64 で 10,883 回すべてが 1 event）。
 // その場合は pool から stack を借りずに降りる。
 loop {match self.ev(root) {
@@ -132,7 +132,7 @@ Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_r
 Event::Rule{rule,span,child,caps}=>return self.build_rule(rule,caps,span,child,out),
 Event::Join(..)=>break,
 _=>return Ok(()),}}
-let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}\nfn leaf(&mut self,ty:usize,span:Span,text:u32)->Result<u32,String> {let span=self.span(span);self.tree.set_extent(text,span);match ty {\n");
+let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}\nfn leaf(&mut self,ty:usize,span:Span,text:u32)->MappingResult<u32> {let span=self.span(span);self.tree.set_extent(text,span);match ty {\n");
     let mut leaves = std::collections::BTreeSet::new();
     for recipe in &g.ir.semantics.recipes {
         if let Some(leaf) = &recipe.leaf_fallback {
@@ -176,9 +176,9 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
     }
     if leaves.is_empty() {
         s = s.strip_suffix("match ty {\n").unwrap().to_owned();
-        s.push_str("let _=(span,text);Err(format!(\"unknown leaf type {ty}\"))}\nfn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->Result<(),String> {let _=(caps,span,child,&out);match rule {\n");
+        s.push_str("let _=(span,text);Err(mapping_failure(format!(\"unknown leaf type {ty}\")))}\nfn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);let result=match rule {\n");
     } else {
-        s.push_str("_=>{let _=(span,text);Err(format!(\"unknown leaf type {ty}\"))}}}\nfn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->Result<(),String> {let _=(caps,span,child,&out);match rule {\n");
+        s.push_str("_=>{let _=(span,text);Err(mapping_failure(format!(\"unknown leaf type {ty}\")))}}}\nfn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);let result=match rule {\n");
     }
     for (i, rule) in g.ir.semantics.rules.iter().enumerate() {
         if opens_value_scope(g, rule) {
@@ -189,7 +189,7 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
             writeln!(s, "{i}=>self.map_rule_{i}(caps,span,child,out),").unwrap();
         }
     }
-    s.push_str("_=>Err(format!(\"unknown rule {rule}\"))}}\n");
+    s.push_str("_=>Err(mapping_failure(format!(\"unknown rule {rule}\"))),};result.map_err(|mut failure|{failure.span.get_or_insert(span);failure})}\n");
     for (i, rule) in g.ir.semantics.rules.iter().enumerate() {
         let arm = rule_mapping(g, i, rule)?;
         let body = arm
@@ -198,7 +198,7 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
             .trim_end()
             .strip_suffix(',')
             .unwrap();
-        writeln!(s,"fn map_rule_{i}(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->Result<(),String> {{let _=(caps,span,child,&out);{body}}}").unwrap();
+        writeln!(s,"fn map_rule_{i}(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {{let _=(caps,span,child,&out);{body}}}").unwrap();
     }
     s.push_str(include_str!("../templates/finish.rs"));
     s.push_str("}\n");
@@ -322,10 +322,10 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                 if text_type(&f.value_type) {
                     match f.cardinality {
                         Cardinality::Scalar => {
-                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if t{n}.len()!=1 {{return Err({:?}.into());}}let f{n}=t{n}.pop().unwrap();self.give_values(t{n});",format!("{} requires one value",f.name)).unwrap();
+                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if t{n}.len()!=1 {{return Err(mapping_failure({:?}));}}let f{n}=t{n}.pop().unwrap();self.give_values(t{n});",format!("{} requires one value",f.name)).unwrap();
                         }
                         Cardinality::Optional => {
-                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.len()>1 {{return Err({:?}.into());}}let f{n}=t{n}.pop();self.give_values(t{n});",format!("{} requires at most one value", f.name)).unwrap();
+                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}=t{n}.pop();self.give_values(t{n});",format!("{} requires at most one value", f.name)).unwrap();
                         }
                         _ => {
                             writeln!(s, "let mut f{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut f{n});").unwrap();
@@ -366,20 +366,20 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                     let check = accepts(g, &f.value_type, "value");
                     writeln!(
                         s,
-                        "if !{var}.iter().all(|value|{check}) {{return Err({:?}.into());}}",
+                        "if !{var}.iter().all(|value|{check}) {{return Err(mapping_failure({:?}));}}",
                         format!("{}: mapped value type mismatch", f.name)
                     )
                     .unwrap();
                     match f.cardinality {
                         Cardinality::List => {}
                         Cardinality::Optional => {
-                            writeln!(s,"if {var}.len()>1 {{return Err({:?}.into());}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
+                            writeln!(s,"if {var}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
                         }
                         Cardinality::Scalar if nullable(&f.value_type) => {
-                            writeln!(s,"if {var}.len()>1 {{return Err({:?}.into());}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
+                            writeln!(s,"if {var}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
                         }
                         _ => {
-                            writeln!(s,"if {var}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if {var}.len()!=1 {{return Err({:?}.into());}}let f{n}={var}.pop().unwrap();self.give_values({var});",format!("{} requires one node",f.name)).unwrap();
+                            writeln!(s,"if {var}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if {var}.len()!=1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop().unwrap();self.give_values({var});",format!("{} requires one node",f.name)).unwrap();
                         }
                     }
                 }
@@ -424,7 +424,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                 // D-028: `@typeof` 違反の mappingError 文字列は旧 Java 実装の観測を固定した
                 // 契約値（`corpus/oracle/typeof.json`）。互換のためここでだけ例外クラス名を持つ。
                 // runtime 内部で作る他の mapping 失敗には付けない。
-                writeln!(s,"if let (Some(expected),Some(actual))=({left},{right}) {{if expected.0!=actual.0 {{let (expected,actual)=(expected.1,actual.1);return Err(format!({:?}));}}}}",format!("java.lang.IllegalArgumentException: @typeof constraint violated: {} must be same type as {}, expected {{expected}} but got {{actual}}",own.name,reference.name)).unwrap();
+                writeln!(s,"if let (Some(expected),Some(actual))=({left},{right}) {{if expected.0!=actual.0 {{let (expected,actual)=(expected.1,actual.1);return Err(mapping_failure(format!({:?})));}}}}",format!("java.lang.IllegalArgumentException: @typeof constraint violated: {} must be same type as {}, expected {{expected}} but got {{actual}}",own.name,reference.name)).unwrap();
             }
             s.push_str("self.give_captures(caps);let span=self.span(span);");
             let mut slots = Vec::new();
@@ -461,7 +461,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                     .unwrap();
                 writeln!(s, "{:?}=>{index},", variant.literal).unwrap();
             }
-            writeln!(s,"_=>return Err(\"enum literal mismatch\".into()),}};let span=self.span(span);let node=self.tree.enumeration(tree::{},{i},span,value);out.push(node);Ok(())}},",kind_const(ty)).unwrap();
+            writeln!(s,"_=>return Err(mapping_failure(\"Unknown enum literal\")),}};let span=self.span(span);let node=self.tree.enumeration(tree::{},{i},span,value);out.push(node);Ok(())}},",kind_const(ty)).unwrap();
         }
         AstType::TransparentUnion { .. } => {
             return Err(unsupported("deferredMapping.constructUnion", type_id))

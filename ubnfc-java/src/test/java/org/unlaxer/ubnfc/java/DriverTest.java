@@ -46,7 +46,10 @@ class DriverTest {
                 }
             }
             assertEquals(0, process.waitFor());
-            assertEquals("", Files.readString(h.directory.resolve("driver.stderr")));
+            // JVM が runner の起動設定を stderr に通知する。driver 自身の出力は引き続き検査する。
+            String jvmNotice = "Picked up JAVA_TOOL_OPTIONS: " + System.getenv("JAVA_TOOL_OPTIONS");
+            assertEquals(List.of(), Files.readAllLines(h.directory.resolve("driver.stderr")).stream()
+                .filter(line -> !line.equals(jvmNotice)).toList());
             return result;
         } finally { process.destroyForcibly(); }
     }
@@ -106,25 +109,26 @@ class DriverTest {
             var responses = exchange(driver, requests);
             assertEquals(expected.size(), responses.size());
             for (int i = 0; i < responses.size(); i++) {
-                var row = Json.object(expected.get(i));
-                var response = responses.get(i);
-                String requestLine = requests.get(i);
-                for (String section : List.of("common", "java")) {
-                    if (!row.containsKey(section)) continue;
-                    Json.object(row.get(section)).forEach((key, value) -> {
-                        assertTrue(response.containsKey(key), requestLine + ": " + key);
-                        assertEquals(value, response.get(key), requestLine + ": " + key);
-                    });
-                }
-                for (Object key : Json.array(row.getOrDefault("absent", List.of()))) {
-                    assertFalse(response.containsKey(key), requestLine + ": " + key);
-                }
-                if (row.get("java") instanceof Map<?, ?> nativeFields && nativeFields.containsKey("error")) {
-                    assertEquals(java.util.Set.of("id", "error"), response.keySet(), requestLine);
-                } else {
-                    assertFalse(response.containsKey("error"), requestLine);
-                }
+                assertWireRow(responses.get(i), Json.object(expected.get(i)), requests.get(i));
             }
+        }
+    }
+
+    private static void assertWireRow(Map<String, Object> response, Map<String, Object> expected, String requestLine) {
+        for (String section : List.of("common", "java")) {
+            if (!expected.containsKey(section)) continue;
+            Json.object(expected.get(section)).forEach((key, value) -> {
+                assertTrue(response.containsKey(key), requestLine + ": " + key);
+                assertEquals(value, response.get(key), requestLine + ": " + key);
+            });
+        }
+        for (Object key : Json.array(expected.getOrDefault("absent", List.of()))) {
+            assertFalse(response.containsKey(key), requestLine + ": " + key);
+        }
+        if (expected.get("java") instanceof Map<?, ?> nativeFields && nativeFields.containsKey("error")) {
+            assertEquals(java.util.Set.of("id", "error"), response.keySet(), requestLine);
+        } else {
+            assertFalse(response.containsKey("error"), requestLine);
         }
     }
 
@@ -281,6 +285,19 @@ class DriverTest {
             assertEquals(on, off); assertEquals(true, on.get("allConsumed"));
         }
     }
+    @Test void sharedMappingFailureContract() throws Exception {
+        Path fixture = Path.of("../fixtures/driver-parity");
+        var cases = Json.array(Json.read(Files.readString(fixture.resolve("mapping.json"))));
+        var requests = cases.stream().map(value -> Json.write(Json.object(value).get("request"))).toList();
+        try (var driver = new CompilerHarness(IrReader.read(fixture.resolve("mapping.ir.json")), "target")) {
+            var responses = exchange(driver, requests);
+            assertEquals(cases.size(), responses.size());
+            for (int i = 0; i < responses.size(); i++) {
+                assertWireRow(responses.get(i), Json.object(cases.get(i)), requests.get(i));
+            }
+        }
+    }
+
     @Test void mappingFailurePreservesSyntax() throws Exception {
         var f = new IrFixture(); String text = f.literal("Root", "2147483648");
         String site = f.capture(text, "value", "number", "scalar", obj("kind", "number", "java", "int32Exact", "rust", "lexeme")); f.rule("Root", text);
@@ -289,7 +306,8 @@ class DriverTest {
             var result = exchange(h, request(null, "Probe", null, "2147483648", true, true));
             assertEquals(true, result.get("accepted")); assertEquals(true, result.get("allConsumed"));
             assertEquals(10, integer(result.get("consumed"))); assertEquals(10, integer(result.get("matched")));
-            assertNull(result.get("ast")); assertNull(result.get("value"));
+            assertNull(result.get("ast")); assertFalse(result.containsKey("value"));
+            assertEquals(Json.read("{\"span\":[0,10],\"message\":\"NUMBER cannot be mapped to int\"}"), result.get("mappingFailure"));
             assertTrue(result.get("mappingMessage").toString().contains("NUMBER cannot be mapped to int"));
             assertTrue(result.get("mappingError").toString().startsWith("java.lang.NumberFormatException:"));
             assertEquals("java.lang.NumberFormatException", result.get("mappingErrorKind"));

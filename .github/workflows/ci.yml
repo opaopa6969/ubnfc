@@ -35,18 +35,13 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: toolchain versions (Rust stable / JDK 21 / Maven)
+      - name: prepare and check stable Rust
         run: |
           rustc --version && cargo --version
-          rustup target add --toolchain stable wasm32-unknown-unknown
-          java -version 2>&1 | head -1 && mvn -v | head -1
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" wasm32-unknown-unknown
 
       - name: build ubnfc / ubnfc-rust CLI (host)
-        run: cargo build --release --bin ubnfc --bin ubnfc-rust
+        run: cargo build --release --target-dir target --bin ubnfc --bin ubnfc-rust
 
       # examples/json is not a committed crate: generate it (with its JSON Lines driver
       # bin) the same way benchmarks/scripts/prepare-external.sh does, then link it for
@@ -56,7 +51,7 @@ jobs:
           work=$(mktemp -d)
           ./target/release/ubnfc ir --grammar examples/json/json.ubnf --out "$work/json.ir.json"
           ./target/release/ubnfc-rust --ir "$work/json.ir.json" --out "$work/json"
-          (cd "$work/json" && cargo build --release --target wasm32-unknown-unknown)
+          (cd "$work/json" && cargo build --release --target-dir target --target wasm32-unknown-unknown)
           ls -l "$work/json/target/wasm32-unknown-unknown/release/"*.wasm
 
       - uses: actions/setup-node@v4
@@ -71,7 +66,7 @@ jobs:
             ir="fixtures/editor/$fixture.ir.json"
             if [ "$fixture" = stax ]; then ir=ir/examples/stax.ir.json; fi
             ./target/release/ubnfc-rust --ir "$ir" --out "$work/$fixture" --emit-editor --no-emit-driver
-            cargo build --manifest-path "$work/$fixture/Cargo.toml" --release --target wasm32-unknown-unknown --lib
+            cargo build --manifest-path "$work/$fixture/Cargo.toml" --target-dir "$work/$fixture/target" --release --target wasm32-unknown-unknown --lib
             node scripts/check-editor-wasm.mjs "$work/$fixture/target/wasm32-unknown-unknown/release/ubnfc_generated.wasm" "fixtures/editor/$fixture.json"
           done
 
@@ -89,14 +84,24 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: check for JDK 21
+        id: jdk
+        run: |
+          if [[ $(javac -version 2>&1) =~ ^javac[[:space:]]21(\.|$) ]] &&
+             grep -Eq 'Java version: 21([.,]|$)' <<< "$(mvn -v)"; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v6
+        if: steps.jdk.outputs.available != 'true'
         with:
           distribution: temurin
-          java-version: 21
-      - name: toolchain versions (Rust stable / JDK 21 / Maven)
+          java-version: '21'
+          overwrite-settings: false
+
+      - name: prepare and check stable Rust, JDK and Maven
         run: |
           rustc --version && cargo --version
-          rustup target add --toolchain stable wasm32-unknown-unknown
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" wasm32-unknown-unknown
           java -version 2>&1 | head -1 && mvn -v | head -1
 
       - name: '帰属レポートの構文と集計を検証（issue #6）'
@@ -127,7 +132,9 @@ jobs:
         run: mvn -q -pl ubnfc-java test -Dtest=DriverTest,SwarScanTest,Ll1EquivalenceTest
 
       - name: LSP / DAP の生成・opt-in 不変条件・段階 5 golden
-        run: mvn -q -Plsp -pl ubnfc-lsp -am test "-Dtest=org.unlaxer.ubnfc.lsp.*Test" -Dsurefire.failIfNoSpecifiedTests=false
+        run: |
+          unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
+          mvn -q -Plsp -pl ubnfc-lsp -am test "-Dtest=org.unlaxer.ubnfc.lsp.*Test" -Dsurefire.failIfNoSpecifiedTests=false
 
       # Fixture-driven tests read UNLAXER_PARSER_DIR / TINYEXPRESSION_DIR (exported by the
       # fetch step) or the sibling links created earlier; both are the pinned checkouts.
@@ -140,12 +147,19 @@ jobs:
       # driver_timeout is retried (max 2) and then counted as unobserved, never as a failure.
       # If a run still goes red only on driver_timeout, rerun the failed job once.
       - name: cargo test --workspace
-        run: cargo test --workspace --no-fail-fast
+        env:
+          # A fresh runner may need the stax LSP example's Maven packaging plugins.
+          MAVEN_FLAGS: ""
+        run: |
+          # Nested test builds discover generated binaries in each crate's own target directory.
+          unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
+          cargo test --workspace --no-fail-fast
 
       # 既定の scalar は上の workspace 検査で確認し、opt-in の SWAR も
       # 同じ生成検査・固定 seed の scan on/off 差分を通す（issue #31）。
       - name: opt-in SWAR の生成と境界差分を検証
         run: |
+          unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
           cargo build -j 8 --bin ubnfc-rust --features ubnfc-rust/swar
           cargo test -j 8 -p ubnfc-rust --features swar --test scan
           cargo test -j 8 -p ubnfc-fuzz --test swar_scan
