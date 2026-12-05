@@ -1,0 +1,910 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:186:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 6,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:181:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "CaseInsensitiveProbe::Root",
+        "sccId": "scc:0"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "CaseInsensitiveProbe::Versioned",
+        "sccId": "scc:1"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "CaseInsensitiveProbe::Root"
+        ]
+      },
+      {
+        "id": "scc:1",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "CaseInsensitiveProbe::Versioned"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:CaseInsensitiveProbe",
+    "ruleId": "CaseInsensitiveProbe::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:CaseInsensitiveProbe",
+      "name": "CaseInsensitiveProbe",
+      "package": "parity.caseinsensitive",
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": null
+      },
+      "source": {
+        "end": 275,
+        "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+        "start": 0
+      },
+      "sourceId": "fixtures/driver-parity/case-insensitive.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "CaseInsensitiveProbe::Word"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "CaseInsensitiveProbe::CyrillicTje"
+      }
+    ],
+    "ll1": [
+      {
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:181:body/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "root": true
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:186:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:178:186:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:181:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:178:186:body/seq",
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:178:181:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:178:186:body/seq",
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/seq",
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "cursorFrameFlag",
+    "deferredMapping",
+    "dualCursor",
+    "memoReplay",
+    "structuredOccurrences"
+  ],
+  "semantics": {
+    "astTypes": [
+      {
+        "enclosingTypeId": null,
+        "id": "CaseInsensitiveProbeAST",
+        "kind": "transparentUnion",
+        "name": "CaseInsensitiveProbeAST",
+        "variants": [
+          "CaseInsensitiveProbeAST.WordValue",
+          "CaseInsensitiveProbeAST.VersionedValue"
+        ]
+      },
+      {
+        "enclosingTypeId": null,
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "name": "value",
+            "valueType": {
+              "kind": "text"
+            }
+          }
+        ],
+        "id": "CaseInsensitiveProbeAST.WordValue",
+        "implements": [
+          "CaseInsensitiveProbeAST"
+        ],
+        "kind": "record",
+        "name": "WordValue"
+      },
+      {
+        "enclosingTypeId": null,
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "name": "value",
+            "valueType": {
+              "kind": "text"
+            }
+          }
+        ],
+        "id": "CaseInsensitiveProbeAST.VersionedValue",
+        "implements": [
+          "CaseInsensitiveProbeAST"
+        ],
+        "kind": "record",
+        "name": "VersionedValue"
+      }
+    ],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef",
+        "name": "value",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "CaseInsensitiveProbe::Root",
+        "siteId": "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      },
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef",
+        "name": "value",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "CaseInsensitiveProbe::Versioned",
+        "siteId": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "attemptChildBeforeCheckingMax",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:181:body/0/literal",
+          "java": "'😀'",
+          "rust": "😀"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:186:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/driver-parity/case-insensitive.ubnf:178:181:body/0/literal",
+            "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "CaseInsensitiveProbe::Root",
+        "source": {
+          "end": 186,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 178
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:181:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "ruleId": "CaseInsensitiveProbe::Root",
+        "source": {
+          "end": 181,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 178
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "CaseInsensitiveProbe::Word"
+        },
+        "ruleId": "CaseInsensitiveProbe::Root",
+        "source": {
+          "end": 186,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 182
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "CaseInsensitiveProbe::Versioned",
+        "source": {
+          "end": 265,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 254
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "CaseInsensitiveProbe::CyrillicTje"
+        },
+        "ruleId": "CaseInsensitiveProbe::Versioned",
+        "source": {
+          "end": 265,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 254
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [
+      {
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "conversion": "text",
+            "field": "value",
+            "siteIds": [
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:182:186:body/1/tokenRef/capture/0"
+            ]
+          }
+        ],
+        "id": "recipe:Root",
+        "kind": "construct",
+        "leafFallback": null,
+        "onFailure": "mappingFailure",
+        "phase": "selectedMapping",
+        "resultTypeId": "CaseInsensitiveProbeAST.WordValue",
+        "ruleId": "CaseInsensitiveProbe::Root",
+        "transformId": null
+      },
+      {
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "conversion": "text",
+            "field": "value",
+            "siteIds": [
+              "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/0/tokenRef/capture/0"
+            ]
+          }
+        ],
+        "id": "recipe:Versioned",
+        "kind": "construct",
+        "leafFallback": null,
+        "onFailure": "mappingFailure",
+        "phase": "selectedMapping",
+        "resultTypeId": "CaseInsensitiveProbeAST.VersionedValue",
+        "ruleId": "CaseInsensitiveProbe::Versioned",
+        "transformId": null
+      }
+    ],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 130,
+              "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+              "start": 125
+            }
+          },
+          {
+            "arguments": {
+              "className": "WordValue",
+              "params": [
+                "value"
+              ]
+            },
+            "name": "mapping",
+            "source": {
+              "end": 166,
+              "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+              "start": 131
+            }
+          }
+        ],
+        "body": "expr:fixtures/driver-parity/case-insensitive.ubnf:178:186:body/seq",
+        "eval": null,
+        "mappingParams": [
+          "value"
+        ],
+        "mappingTypeId": "CaseInsensitiveProbeAST.WordValue",
+        "operator": null,
+        "skip": false,
+        "symbolId": "CaseInsensitiveProbe::Root",
+        "triviaPolicyId": "trivia:none"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "className": "VersionedValue",
+              "params": [
+                "value"
+              ]
+            },
+            "name": "mapping",
+            "source": {
+              "end": 237,
+              "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+              "start": 197
+            }
+          }
+        ],
+        "body": "expr:fixtures/driver-parity/case-insensitive.ubnf:254:265:body/seq",
+        "eval": null,
+        "mappingParams": [
+          "value"
+        ],
+        "mappingTypeId": "CaseInsensitiveProbeAST.VersionedValue",
+        "operator": null,
+        "skip": false,
+        "symbolId": "CaseInsensitiveProbe::Versioned",
+        "triviaPolicyId": "trivia:none"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:CaseInsensitiveProbe",
+        "id": "CaseInsensitiveProbe::Word",
+        "kind": "token",
+        "name": "Word",
+        "originalName": "Word",
+        "qualifiedSymbolId": "CaseInsensitiveProbe::Word",
+        "source": {
+          "end": 92,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 68
+        },
+        "sourceId": "fixtures/driver-parity/case-insensitive.ubnf"
+      },
+      {
+        "grammarId": "grammar:CaseInsensitiveProbe",
+        "id": "CaseInsensitiveProbe::CyrillicTje",
+        "kind": "token",
+        "name": "CyrillicTje",
+        "originalName": "CyrillicTje",
+        "qualifiedSymbolId": "CaseInsensitiveProbe::CyrillicTje",
+        "source": {
+          "end": 122,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 95
+        },
+        "sourceId": "fixtures/driver-parity/case-insensitive.ubnf"
+      },
+      {
+        "grammarId": "grammar:CaseInsensitiveProbe",
+        "id": "CaseInsensitiveProbe::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "CaseInsensitiveProbe::Root",
+        "source": {
+          "end": 194,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 169
+        },
+        "sourceId": "fixtures/driver-parity/case-insensitive.ubnf"
+      },
+      {
+        "grammarId": "grammar:CaseInsensitiveProbe",
+        "id": "CaseInsensitiveProbe::Versioned",
+        "kind": "rule",
+        "name": "Versioned",
+        "originalName": "Versioned",
+        "qualifiedSymbolId": "CaseInsensitiveProbe::Versioned",
+        "source": {
+          "end": 273,
+          "sourceId": "fixtures/driver-parity/case-insensitive.ubnf",
+          "start": 240
+        },
+        "sourceId": "fixtures/driver-parity/case-insensitive.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token Word = CI('ΣI𐐀ßﬀ')",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "comparison": "javaEqualsIgnoreCase",
+          "kind": "caseInsensitive",
+          "word": "ΣI𐐀ßﬀ",
+          "wordBoundary": false
+        },
+        "symbolId": "CaseInsensitiveProbe::Word"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token CyrillicTje = CI('Ᲊ')",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "comparison": "javaEqualsIgnoreCase",
+          "kind": "caseInsensitive",
+          "word": "Ᲊ",
+          "wordBoundary": false
+        },
+        "symbolId": "CaseInsensitiveProbe::CyrillicTje"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [],
+          "id": "trivia:none",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": null
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 276,
+      "id": "fixtures/driver-parity/case-insensitive.ubnf",
+      "path": "fixtures/driver-parity/case-insensitive.ubnf",
+      "sha256": "be5b3b539341d15f657e6d33616ad6299a1be501d600a9771a3c4eac3c956065"
+    }
+  ],
+  "version": 1
+}

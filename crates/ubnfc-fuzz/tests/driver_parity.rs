@@ -71,7 +71,7 @@ fn checked_runtime_fixture(stem: &str) -> PathBuf {
     ir
 }
 
-fn check_runtime_cases(driver: &Executable, grammar: &str, cases: &str) {
+fn check_runtime_cases(driver: &Executable, grammar: &str, cases: &str, variant: Option<&str>) {
     let cases: Vec<Value> = serde_json::from_str(cases).unwrap();
     let requests: String = cases
         .iter()
@@ -86,10 +86,11 @@ fn check_runtime_cases(driver: &Executable, grammar: &str, cases: &str) {
         .collect();
     for (id, (case, response)) in cases.iter().zip(exchange(driver, &requests)).enumerate() {
         let context = format!("{grammar}, case {id}, input {}", case["input"]);
+        let expected = variant.and_then(|key| case.get(key)).unwrap_or(case);
         assert_eq!(response["id"], id, "{context}");
         assert!(response.get("error").is_none(), "{context}: {response}");
         for key in ["accepted", "allConsumed", "consumed"] {
-            assert_eq!(response[key], case[key], "{context}: {key}");
+            assert_eq!(response[key], expected[key], "{context}: {key}");
         }
         let captures: Vec<_> = response["prefixCaptures"]
             .as_array()
@@ -99,7 +100,7 @@ fn check_runtime_cases(driver: &Executable, grammar: &str, cases: &str) {
                 json!({"name":capture["name"], "text":capture["text"], "span":capture["span"]})
             })
             .collect();
-        assert_eq!(json!(captures), case["captures"], "{context}: captures");
+        assert_eq!(json!(captures), expected["captures"], "{context}: captures");
     }
 }
 
@@ -112,6 +113,7 @@ fn generated_drivers_share_regex_dfa_contract() {
             &build(backend, &ir, &scratch),
             "RegexProbe",
             include_str!("../../../fixtures/driver-parity/regex.json"),
+            None,
         );
     }
 }
@@ -129,6 +131,7 @@ fn regex_backreference_uses_explicit_java_fallback() {
         &build(Backend::Java, &ir, &scratch),
         "RegexFallbackProbe",
         include_str!("../../../fixtures/driver-parity/regex-fallback.json"),
+        None,
     );
     let error = try_build(Backend::Rust, &ir, &scratch).unwrap_err();
     assert!(
@@ -137,6 +140,36 @@ fn regex_backreference_uses_explicit_java_fallback() {
             .contains("Java Pattern fallback is unavailable"),
         "{error}"
     );
+}
+
+#[test]
+fn generated_drivers_share_case_insensitive_contract() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("case-insensitive");
+    // JDK 24 が Unicode 16.0 を導入した。照合結果から期待する Unicode 版を逆算しない。
+    let version = Command::new("java").arg("--version").output().unwrap();
+    assert!(version.status.success());
+    let version = std::str::from_utf8(&version.stdout).unwrap();
+    let java_major: u32 = version
+        .split_whitespace()
+        .nth(1)
+        .unwrap()
+        .split(['.', '-', '+'])
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
+    for (backend, before_unicode_16) in [
+        (Backend::Java, java_major < 24),
+        (Backend::Rust, char::UNICODE_VERSION < (16, 0, 0)),
+    ] {
+        check_runtime_cases(
+            &build(backend, &ir, &scratch),
+            "CaseInsensitiveProbe",
+            include_str!("../../../fixtures/driver-parity/case-insensitive.json"),
+            before_unicode_16.then_some("beforeUnicode16"),
+        );
+    }
 }
 
 #[test]

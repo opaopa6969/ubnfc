@@ -63,6 +63,10 @@ class DriverTest {
         checkRuntimeCases("regex-fallback", "RegexFallbackProbe");
     }
 
+    @Test void sharedCaseInsensitiveContract() throws Exception {
+        checkRuntimeCases("case-insensitive", "CaseInsensitiveProbe");
+    }
+
     private static void checkRuntimeCases(String stem, String grammar) throws Exception {
         Path fixtures = Path.of("../fixtures/driver-parity");
         var cases = Json.array(Json.read(Files.readString(fixtures.resolve(stem + ".json"))));
@@ -75,18 +79,20 @@ class DriverTest {
             var responses = exchange(driver, requests);
             for (int id = 0; id < responses.size(); id++) {
                 var row = Json.object(cases.get(id));
+                var expected = Runtime.version().feature() < 24 && row.containsKey("beforeUnicode16")
+                    ? Json.object(row.get("beforeUnicode16")) : row;
                 var response = responses.get(id);
                 String context = requests.get(id);
                 assertEquals(id, integer(response.get("id")), context);
                 assertFalse(response.containsKey("error"), context);
                 for (String key : List.of("accepted", "allConsumed", "consumed")) {
-                    assertEquals(row.get(key), response.get(key), context + ": " + key);
+                    assertEquals(expected.get(key), response.get(key), context + ": " + key);
                 }
                 var captures = Json.array(response.get("prefixCaptures")).stream().map(item -> {
                     var capture = Json.object(item);
                     return obj("name", capture.get("name"), "text", capture.get("text"), "span", capture.get("span"));
                 }).toList();
-                assertEquals(row.get("captures"), captures, context);
+                assertEquals(expected.get("captures"), captures, context);
             }
         }
     }

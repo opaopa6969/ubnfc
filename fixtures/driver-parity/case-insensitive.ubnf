@@ -1,0 +1,9 @@
+grammar CaseInsensitiveProbe {
+  @package: parity.caseinsensitive
+  token Word = CI('ΣI𐐀ßﬀ')
+  token CyrillicTje = CI('Ᲊ')
+  @root @mapping(WordValue, params=[value])
+  Root ::= '😀' Word @value;
+  @mapping(VersionedValue, params=[value])
+  Versioned ::= CyrillicTje @value;
+}
