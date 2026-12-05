@@ -231,3 +231,5 @@ syntax の一般的な位置差は D-014 / D-112 の既存契約を維持する�
 `cargo test --workspace --no-fail-fast` は全対象を完走し、driver_parity の wire 契約1件だけが
 作業ツリーに残った旧生成器の選択で失敗した。`UBNFC_RUST_GENERATOR` を今回の生成器へ指定し、
 同 target の wire・診断/回復2試験を再実行して成功した。エディタ生成物の不変性と共通 golden は全体試験内でも成功。
+
+#100（PR #130）のマージ後、最新 master を取り込んだ。D-113 の scope/capture/context 公開契約を含む状態で既存の scope 診断を利用する。可視性と catalog のエディタ投影は予定どおり #111/#112 の範囲に残す。

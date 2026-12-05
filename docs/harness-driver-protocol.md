@@ -522,3 +522,41 @@ D-110 の差分 fixture は同じ Operators IR から生成した Java / Rust dr
   bin を含む）を出力する。Rust の生成ライブラリは組み込み module も出力できる。
   両 CLI の driver は既定で
   有効。共通契約は driver 起動後の入出力に適用する。
+
+## scope・capture・context の投影
+
+- `options.scope: true` は `scope`、`scopeDepth`、`declarations` と
+  `references` を投影する。`scope.events` は採用した効果の実行順で、
+  `clear` も含む（D-029）。clear は scope の診断を消し、宣言と参照を残す。
+  取り消された枝の効果は残らない。
+- `scope.resolutions` は参照時の解決結果を参照順で返す。各行は
+  `{name, offset, length, symbol}`。解決先は `{name, sourceOffset}`、
+  未定義は null。同名の内側の宣言は scope を抜けるまで優先する。
+  `observations.queries` が配列なら、終了時の解決結果 `scope.resolved`
+  を要求順に返す。各行は `{query, symbol}`。
+- `observations.parentRollback: true` と `options.scope: true` を同時に
+  指定すると、呼出し元が初期状態に巻き戻した結果を `rollback` に返す。
+  `cursor` は `[0,0]`。宣言・参照・診断は空になり、要求された query
+  は同じ順で `symbol: null` となる。
+- `options.lexical: true` は既存の `captures`、`prefixCaptures`、`lexical`
+  と、共通の `occurrences`、`catalogOccurrences` を返す。共通の二配列は
+  全入力の構文成功時に採用した出現を返す。構文不受理時は空になる。
+  `occurrences` は完了順の `{occurrenceId, parentOccurrenceId, kind, ruleId,
+  exprId, span}`。ID は 0 始まり。親は直近の公開 rule の ID、根は null。
+  `kind` は `rule` または `token`。EOF、EMPTY、先読みは token 出現に
+  含めない。既存の `lexical` は Java の式 trace（`token` 欄あり）と、
+  Rust の rule・token 表（`token` 欄なし）で構造が異なる。
+- `catalogs` は観測フラグにかかわらず静的な定義を返す。実行時の
+  `catalogOccurrences` は capture 完了順で、各行は
+  `{context, siteId, captureOccurrenceId, name, span}`。同じ capture 名でも
+  site ID で識別し、宣言側・参照側など別 context の出現を独立に返す。
+- driver の `lexical` と `scope` は必須の boolean で、両方を false にすれば
+  追加の投影を省略する。scope の意味効果と診断は引き続き適用する。
+  言語 API の既定では lexical は両方 false。Java の従来のコンストラクタは
+  capture 出現表を要求し、Rust の `ParseOptions::default()` と Java の
+  `ParseOptions.RECOGNIZE` は要求しない（D-035 / D-056 / D-057）。
+
+[scope fixture](../fixtures/driver-parity/scope.json) を Cargo と Maven から実行する。
+両方が使用する IR は [文法](../fixtures/driver-parity/scope.ubnf) を
+`ubnfc ir` で変換し、`ScopeProbe::Clear` に lexical mode の clear 効果を
+`afterDeclarations` で追加したもの。clear は IR から検証し、文法注釈は加えていない。

@@ -61,6 +61,7 @@ fn generated_drivers_share_the_json_lines_contract() {
     ))
     .unwrap();
     assert_eq!(expected.len(), java.len());
+    assert_eq!(java[0]["occurrences"], rust[0]["occurrences"]);
     for (index, expected) in expected.iter().enumerate() {
         let request = REQUESTS.lines().nth(index).unwrap();
         for (backend, response) in [("java", &java[index]), ("rust", &rust[index])] {
@@ -171,6 +172,68 @@ fn generated_drivers_share_diagnostics_and_recoveries() {
                     case.get("rustFastHints").unwrap_or(&case["rustHints"])
                 };
                 assert_eq!(rust["hints"], *hints, "Rust {context}: hints");
+            }
+        }
+    }
+}
+
+#[test]
+fn generated_drivers_share_scope_capture_and_context() {
+    let scratch = Scratch::new().unwrap();
+    let ir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/driver-parity/scope.ir.json");
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../../../fixtures/driver-parity/scope.json")).unwrap();
+    let modes = [(true, true), (false, true), (true, false)];
+    let mut requests = String::new();
+    for (id, case) in cases.iter().enumerate() {
+        for (lexical, scope) in modes {
+            let request = json!({
+                "id": id, "grammar": "ScopeProbe", "entry": null, "input": case["input"],
+                "options": {"lexical": lexical, "scope": scope},
+                "observations": {"queries": case["queries"], "parentRollback": true},
+            });
+            requests.push_str(&format!("{request}\n"));
+        }
+    }
+    let java = exchange(&build(Backend::Java, &ir, &scratch), &requests);
+    let rust = exchange(&build(Backend::Rust, &ir, &scratch), &requests);
+    for (id, case) in cases.iter().enumerate() {
+        for (mode, (lexical, scope)) in modes.into_iter().enumerate() {
+            let java = &java[id * modes.len() + mode];
+            let rust = &rust[id * modes.len() + mode];
+            for (backend, response) in [("Java", java), ("Rust", rust)] {
+                let context = format!(
+                    "{backend}, {} (lexical={lexical}, scope={scope})",
+                    case["input"]
+                );
+                assert_eq!(response["id"], id, "{context}");
+                assert!(response.get("error").is_none(), "{context}: {response}");
+                for (key, expected) in case["expected"].as_object().unwrap() {
+                    let enabled = match key.as_str() {
+                        "scope" | "rollback" => scope,
+                        "captures" | "occurrences" | "catalogOccurrences" => lexical,
+                        _ => true,
+                    };
+                    assert_eq!(
+                        response.get(key),
+                        enabled.then_some(expected),
+                        "{context}: {key}"
+                    );
+                }
+                if lexical {
+                    let trace = response["lexical"].as_array().unwrap().first().unwrap();
+                    assert_eq!(trace.get("token").is_some(), backend == "Java", "{context}");
+                } else {
+                    assert!(response.get("lexical").is_none(), "{context}");
+                }
+                for key in ["declarations", "references"] {
+                    assert_eq!(
+                        response.get(key),
+                        scope.then(|| &case["expected"]["scope"][key]),
+                        "{context}"
+                    );
+                }
             }
         }
     }
