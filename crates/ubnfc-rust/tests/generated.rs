@@ -12,7 +12,8 @@ struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
         let o = Command::new("mktemp")
-            .args(["-d", "/tmp/ubnfc-generated.XXXXXX"])
+            .arg("-d")
+            .arg(std::env::temp_dir().join("ubnfc-generated.XXXXXX"))
             .output()
             .unwrap();
         assert!(o.status.success());
@@ -55,6 +56,74 @@ fn fixture(name: &str) -> GrammarIr {
 }
 fn tiny() -> GrammarIr {
     from_json(include_str!("../../../ir/examples/tinycalc.ir.json")).unwrap()
+}
+
+#[test]
+fn generated_evaluator_shares_traversal_contract() {
+    let temp = Temp::new();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/evaluator");
+    let ir = fs::read_to_string(fixture.join("hooks.ir.json")).unwrap();
+    let compiled = ubnfc_front::pipeline::compile(&fixture.join("hooks.ubnf"), &|path| {
+        fs::read_to_string(path)
+    })
+    .unwrap();
+    assert_eq!(ubnfc_front::ir::to_canonical_json(&compiled.ir), ir);
+    emit(
+        &compiled.ir,
+        &EmitOptions {
+            emit_driver: false,
+            ..EmitOptions::default()
+        },
+    )
+    .unwrap()
+    .write_to(temp.0.join("generated"))
+    .unwrap();
+    fs::copy(fixture.join("probe.rs"), temp.0.join("probe.rs")).unwrap();
+    let probe = temp.0.join("probe");
+    let build = Command::new("rustc")
+        .args(["--edition=2021", "probe.rs", "-o"])
+        .arg(&probe)
+        .current_dir(&temp.0)
+        .output()
+        .unwrap();
+    assert!(
+        build.status.success(),
+        "{}",
+        String::from_utf8_lossy(&build.stderr)
+    );
+
+    let cases: Vec<Value> =
+        serde_json::from_str(&fs::read_to_string(fixture.join("hooks.json")).unwrap()).unwrap();
+    for case in cases {
+        let input = case["input"].as_str().unwrap();
+        for trace in [true, false] {
+            let output = Command::new(&probe)
+                .args([input, if trace { "hooks" } else { "default" }])
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{input}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let mut expected: Vec<&str> = Vec::new();
+            if trace {
+                expected.extend(
+                    case["trace"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|event| event.as_str().unwrap()),
+                );
+            }
+            expected.push(case["result"].as_str().unwrap());
+            let stdout = std::str::from_utf8(&output.stdout).unwrap();
+            assert!(
+                stdout.lines().eq(expected),
+                "{input}, trace={trace}: {stdout}"
+            );
+        }
+    }
 }
 
 #[test]

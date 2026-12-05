@@ -285,6 +285,26 @@ class DriverTest {
             assertEquals(on, off); assertEquals(true, on.get("allConsumed"));
         }
     }
+    @Test void sharedEvaluatorTraversalContract() throws Exception {
+        Path fixture = Path.of("../fixtures/evaluator");
+        var cases = Json.array(Json.read(Files.readString(fixture.resolve("hooks.json"))));
+        var ir = IrReader.read(fixture.resolve("hooks.ir.json"));
+        var sources = Map.of("parity/evaluator/Probe.java", Files.readString(fixture.resolve("Probe.java")));
+        try (var harness = new CompilerHarness(ir, "parity.evaluator", sources)) {
+            var run = harness.loader.loadClass("parity.evaluator.Probe").getMethod("run", String.class, boolean.class);
+            for (Object value : cases) {
+                var row = Json.object(value);
+                String input = (String) row.get("input");
+                for (boolean trace : List.of(true, false)) {
+                    var expected = new ArrayList<>();
+                    if (trace) expected.addAll(Json.array(row.get("trace")));
+                    expected.add(row.get("result"));
+                    assertEquals(expected, run.invoke(null, input, trace), input + ", trace=" + trace);
+                }
+            }
+        }
+    }
+
     @Test void sharedMappingFailureContract() throws Exception {
         Path fixture = Path.of("../fixtures/driver-parity");
         var cases = Json.array(Json.read(Files.readString(fixture.resolve("mapping.json"))));
