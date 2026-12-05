@@ -14,6 +14,7 @@ import org.unlaxer.ubnfc.java.ir.IrReader;
 
 /** Rust の cargo test と同じ fixture を、生成 Java の実 stdio に流す。 */
 class RustParityTest {
+    @Test void catalog(@TempDir Path work) throws Exception { run(work,"catalog","catalog"); }
     @Test void validation(@TempDir Path work) throws Exception { run(work,"ubnf","validation"); }
     @Test void stdio(@TempDir Path work) throws Exception { run(work,"parity","stdio"); }
     @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
@@ -57,7 +58,7 @@ class RustParityTest {
             assertTrue(rejected.waitFor(20, TimeUnit.SECONDS));
             assertNotEquals(0, rejected.exitValue()); assertEquals(0, rejected.getInputStream().readAllBytes().length);
         }
-        if (fixtureName.equals("validation")) {
+        if (fixtureName.equals("validation") || fixtureName.equals("catalog")) {
             var build = new ProcessBuilder("cargo", "build", "--bin", "ubnfc", "--message-format=json")
                 .directory(Path.of("..").toFile()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
             Path front = null;
@@ -71,7 +72,7 @@ class RustParityTest {
                 }
             }
             assertEquals(0, build.waitFor()); assertNotNull(front);
-            var command = new ArrayList<>(List.of("python3", "../scripts/check-lsp-validation.py", "--fixture", fixture.resolve("validation.json").toString(),
+            var command = new ArrayList<>(List.of("python3", "../scripts/check-lsp-validation.py", "--fixture", fixture.resolve(fixtureName+".json").toString(),
                 "--front", front.toString(), "--backend", "java"));
             command.addAll(List.of("--", Path.of(System.getProperty("java.home"),"bin/java").toString(), "-cp", classes+File.pathSeparator+cp, "parity.lsp.ServerMain"));
             var process = new ProcessBuilder(command).inheritIO().start();
