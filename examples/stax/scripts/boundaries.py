@@ -48,7 +48,8 @@ def main():
             generated[grammar] = (ir, rust_out, classes)
 
         ir, rust_out, classes = generated['word-stream']
-        run('cargo', 'build', '-q', '--offline', '--features', 'json', '--bin', 'driver', cwd=rust_out)
+        run('cargo', 'build', '-q', '--offline', '--features', 'json', '--bin', 'driver',
+            '--target-dir', rust_out / 'target', cwd=rust_out)
         cases = json.loads((MODULE / 'boundaries/cases.json').read_text())
         inputs = [c['source'] for c in cases['forthReferences']] + ['日本語 >> 2dup!']
         requests = ''.join(json.dumps({'id': n, 'grammar': 'WordStream', 'entry': None,

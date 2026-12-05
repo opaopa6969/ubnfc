@@ -272,3 +272,18 @@ expected / skippedRange と relatedInformation を Java と照合する。
 回復文法に空文字を与えた構文エラーの primary 候補だけは D-014 / D-027 / D-112 の
 言語固有契約を維持し、fixture の `javaExpected` と `difference` に具体値を記録する。
 それ以外の診断項目を投影・除外せず比較する。実機操作が必要な受け入れ条件はない。
+
+## #113 文書内ナビゲーション
+
+Rust の生成 LSP に definition / references / rename / documentSymbol を追加した。
+Java と同じ scope event の再生と、scope 記号が無い文法の capture site / lexical fallback を使用する。
+定義は参照時の scope で解決し、references と rename は文書内の綴り単位とする。
+rename は全文の解析成功かつ空白だけではない新名に限り、重複位置を除いた昇順の編集を返す。
+無効文書の索引は解析に成功する最長の前半から作る。
+
+`fixtures/lsp/navigation-{scope,lexical}.json` を Maven の `RustParityTest` と
+Cargo の `ubnfc-rust/tests/lsp.rs` が同じ stdio 要求・期待応答として使用する。
+入れ子の同名宣言、宣言位置からの照会、宣言を含む参照、綴り単位の rename、
+空・空白・null の新名、未読込・閉じた文書、無効文書、CRLF・補助面文字、能力通知を比較する。
+scope fixture の IR は #100 の `fixtures/driver-parity/scope.ir.json` と同一である。
+言語固有の応答差は設けていない。実機操作を必要とする受け入れ条件はない。

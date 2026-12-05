@@ -27,10 +27,24 @@ class ValidationGoldenTest {
         String configured = System.getProperty("ubnfc.validation.command");
         if (configured != null) front = Path.of(configured).toAbsolutePath();
         else {
-            var build = new ProcessBuilder("cargo", "build", "--bin", "ubnfc").directory(Path.of("..").toFile()).inheritIO();
+            var build = new ProcessBuilder("cargo", "build", "--bin", "ubnfc", "--message-format=json")
+                .directory(Path.of("..").toFile()).redirectError(ProcessBuilder.Redirect.INHERIT);
             build.environment().put("RUSTUP_TOOLCHAIN", "stable");
-            assertEquals(0, build.start().waitFor(), "実際の front を組み立てる");
-            front = Path.of("../target/debug/ubnfc").toAbsolutePath().normalize();
+            var process = build.start();
+            Path executable = null;
+            // CARGO_TARGET_DIR と Cargo 設定のどちらでも、実際の生成物を実行する。
+            try (var output = process.inputReader(java.nio.charset.StandardCharsets.UTF_8)) {
+                String line;
+                while ((line = output.readLine()) != null) {
+                    var artifact = com.google.gson.JsonParser.parseString(line).getAsJsonObject();
+                    if (artifact.has("executable") && !artifact.get("executable").isJsonNull()
+                            && artifact.getAsJsonObject("target").get("name").getAsString().equals("ubnfc"))
+                        executable = Path.of(artifact.get("executable").getAsString());
+                }
+            }
+            assertEquals(0, process.waitFor(), "実際の front を組み立てる");
+            assertNotNull(executable, "Cargo が ubnfc の実行ファイルを報告する");
+            front = executable.toAbsolutePath().normalize();
         }
         var compiler = ToolProvider.getSystemJavaCompiler();
         assertNotNull(compiler, "JDK が必要です");

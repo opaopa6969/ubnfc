@@ -25,6 +25,59 @@ pub(crate) fn generate(
         writeln!(support, "{:?} => {:?},", symbol.id, symbol.name).unwrap();
     }
     support.push_str("other => other }}\n");
+    if options.emit_lsp {
+        let value = serde_json::to_value(ir).expect("IR の直列化");
+        let semantics = &value["semantics"];
+        let mut sites = BTreeMap::new();
+        for effect in semantics["scope"]["effects"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            for event in effect["events"].as_array().into_iter().flatten() {
+                if let Some(site) = event["captureSiteId"].as_str() {
+                    let expr = site.rsplit_once("/capture/").map_or(site, |(s, _)| s);
+                    let row = sites.entry(expr).or_insert((false, false, ""));
+                    match event["action"].as_str() {
+                        Some("declare") => {
+                            row.0 = true;
+                            row.2 = effect["ruleId"].as_str().unwrap();
+                        }
+                        Some("use") => row.1 = true,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        support.push_str("#[allow(clippy::match_single_binding)]\npub fn symbol_site(id: &str) -> (bool, bool, &str) { match id {\n");
+        for (id, (decl, used, rule)) in sites {
+            writeln!(support, "{id:?} => ({decl}, {used}, {rule:?}),").unwrap();
+        }
+        support.push_str("_ => (false, false, \"\") }}\n#[allow(clippy::match_single_binding)]\npub fn rule_body(id: &str) -> &str { match id {\n");
+        for rule in semantics["rules"].as_array().into_iter().flatten() {
+            writeln!(
+                support,
+                "{:?} => {:?},",
+                rule["symbolId"].as_str().unwrap(),
+                rule["body"].as_str().unwrap()
+            )
+            .unwrap();
+        }
+        support.push_str("_ => \"\" }}\n#[allow(clippy::match_single_binding)]\npub fn field_rule(id: &str) -> bool { match id {\n");
+        for cat in semantics["catalogs"].as_array().into_iter().flatten() {
+            if cat["context"]
+                .as_str()
+                .is_some_and(|c| c.split(',').any(|x| x == "field"))
+            {
+                writeln!(support, "{:?} => true,", cat["ruleId"].as_str().unwrap()).unwrap();
+            }
+        }
+        support.push_str("_ => false }}\n");
+        files.insert(
+            "lsp_navigation.rs".into(),
+            include_str!("../templates/lsp_navigation.rs").into(),
+        );
+    }
     if options.emit_editor || options.emit_lsp {
         // Java LspEmitter と同じ IR の分類。実行時の依存は std のみ。
         let value = serde_json::to_value(ir).expect("IR の直列化");
