@@ -42,6 +42,10 @@ class RustDapParityTest {
         run(work, "logpoints");
     }
 
+    @Test void reverse(@TempDir Path work) throws Exception {
+        run(work, "reverse");
+    }
+
     private static void run(Path work, String name) throws Exception {
         Path path = Path.of("../fixtures/dap", name + ".json");
         var fixture = JsonParser.parseString(Files.readString(path)).getAsJsonObject();

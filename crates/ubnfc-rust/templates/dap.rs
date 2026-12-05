@@ -7,13 +7,16 @@ use super::{AstTree, Decl, ParseOptions, Span};
 #[path = "dap_breakpoints.rs"]
 mod breakpoints;
 use breakpoints::RegisteredBreakpoint;
+#[path = "dap_reverse.rs"]
+mod reverse;
+use reverse::StopSnapshot;
 #[path = "dap_variables.rs"]
 mod variables;
 use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
 use variables::Handle;
-pub use variables::{Evaluation, EvaluationError, EvaluatorBridge, NamedValue};
+pub use variables::{Evaluation, EvaluationError, EvaluatorBridge, EvaluatorSnapshot, NamedValue};
 
 const THREAD_ID: usize = 1;
 
@@ -152,6 +155,8 @@ struct Adapter<B> {
     positions: Positions,
     steps: Vec<Step>,
     breakpoints: Vec<RegisteredBreakpoint>,
+    breakpoint_generation: u64,
+    stop_history: Vec<StopSnapshot>,
     declarations: Vec<Decl>,
     handles: Vec<Handle>,
     cursor: Option<usize>,
@@ -170,6 +175,8 @@ impl<B: EvaluatorBridge> Adapter<B> {
             positions: Positions::new(""),
             steps: Vec::new(),
             breakpoints: Vec::new(),
+            breakpoint_generation: 0,
+            stop_history: Vec::new(),
             declarations: Vec::new(),
             handles: Vec::new(),
             cursor: None,
@@ -237,6 +244,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 }
                 None
             }
+            "stepBack" | "reverseContinue" => return self.move_back(command, wire),
             "pause" => {
                 if self.cursor.is_some() {
                     self.stop("pause", wire)?;
@@ -278,7 +286,10 @@ impl<B: EvaluatorBridge> Adapter<B> {
             ("supportsBreakpointLocationsRequest", Json::Bool(true)),
             ("supportsLogPoints", Json::Bool(true)),
             ("supportsSetExpression", Json::Bool(false)),
-            ("supportsStepBack", Json::Bool(false)),
+            (
+                "supportsStepBack",
+                Json::Bool(self.bridge.supports_reverse_execution()),
+            ),
             ("supportsTerminateRequest", Json::Bool(false)),
             ("exceptionBreakpointFilters", Json::Array(Vec::new())),
         ])
@@ -290,6 +301,8 @@ impl<B: EvaluatorBridge> Adapter<B> {
         self.cursor = None;
         self.steps.clear();
         self.breakpoints.clear();
+        self.breakpoint_generation = 0;
+        self.stop_history.clear();
         self.declarations.clear();
         self.handles.clear();
         self.tree = AstTree::default();
@@ -374,7 +387,12 @@ impl<B: EvaluatorBridge> Adapter<B> {
         self.terminate(wire)
     }
 
-    fn move_to(&mut self, at: usize, reason: &str, wire: &mut Wire<impl Write>) -> io::Result<()> {
+    fn move_to(
+        &mut self,
+        at: usize,
+        reason: &'static str,
+        wire: &mut Wire<impl Write>,
+    ) -> io::Result<()> {
         if let Some(before) = self.cursor {
             self.bridge
                 .on_exit_node(self.tree.node(self.steps[before].node).unwrap());
@@ -382,6 +400,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
         self.cursor = Some(at);
         self.bridge
             .on_enter_node(self.tree.node(self.steps[at].node).unwrap());
+        self.record_stop(at, reason);
         self.stop(reason, wire)
     }
 
@@ -403,6 +422,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
         }
         self.terminated = true;
         self.cursor = None;
+        self.stop_history.clear();
         if !self.program.trim().is_empty() {
             wire.output("stdout", &format!("Completed: {}\n", self.program))?;
         }

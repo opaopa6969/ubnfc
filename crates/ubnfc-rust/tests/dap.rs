@@ -186,3 +186,8 @@ fn generated_ubnf_dap_variables_match_java() {
 fn generated_dap_logpoints_match_java() {
     run("logpoints");
 }
+
+#[test]
+fn generated_dap_reverse_execution_matches_java() {
+    run("reverse");
+}

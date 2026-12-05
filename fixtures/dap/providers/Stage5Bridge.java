@@ -5,7 +5,7 @@ import java.util.Optional;
 import parity.generated.Stage5AST;
 
 public class Stage5Bridge implements EvaluatorBridge {
-    private int total;
+    protected int total;
 
     @Override public void onLaunch(String program, String text, Object root) {
         total = sum(root);
@@ -66,6 +66,65 @@ public class Stage5Bridge implements EvaluatorBridge {
         @Override public Optional<String> evaluateLogpointExpression(String expression, Object candidate) {
             if ("failure".equals(expression)) throw new IllegalArgumentException("評価失敗");
             return evaluate(expression, candidate, "logpoint").map(Evaluation::result);
+        }
+    }
+
+    public static class Reversible extends Stage5Bridge {
+        private record Saved(int total, int visits) implements Snapshot { }
+
+        private int visits;
+        private String restoreMode = "ready";
+        private boolean skipSnapshot;
+
+        @Override public void onLaunch(String program, String text, Object root) {
+            total = 0;
+            visits = 0;
+            restoreMode = "ready";
+            skipSnapshot = false;
+        }
+
+        @Override public void onEnterNode(Object node) {
+            if (node instanceof Stage5AST.Let let) {
+                total += Integer.parseInt(let.value());
+                visits++;
+            }
+        }
+
+        @Override public Optional<Evaluation> evaluate(String expression, Object node, String context) {
+            if ("repl".equals(context)) {
+                switch (expression) {
+                    case "reject-restore", "throw-restore", "ready" -> {
+                        restoreMode = expression;
+                        return Optional.of(new Evaluation("ok", "text"));
+                    }
+                    case "skip-snapshot" -> {
+                        skipSnapshot = true;
+                        return Optional.of(new Evaluation("ok", "text"));
+                    }
+                }
+            }
+            if ("visits".equals(expression)) {
+                return Optional.of(new Evaluation(Integer.toString(visits), "number"));
+            }
+            return super.evaluate(expression, node, context);
+        }
+
+        @Override public boolean supportsReverseExecution() { return true; }
+
+        @Override public Optional<Snapshot> snapshot() {
+            return skipSnapshot ? Optional.empty() : Optional.of(new Saved(total, visits));
+        }
+
+        @Override public boolean restore(Snapshot snapshot) {
+            if ("throw-restore".equals(restoreMode)) {
+                throw new IllegalStateException("評価器の復元失敗");
+            }
+            if ("reject-restore".equals(restoreMode) || !(snapshot instanceof Saved saved)) {
+                return false;
+            }
+            total = saved.total();
+            visits = saved.visits();
+            return true;
         }
     }
 }
