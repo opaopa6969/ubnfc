@@ -565,7 +565,8 @@ fn check_java_generator_freshness(jar: &Path) -> Result<()> {
     }
 }
 
-fn exchange(
+/// JSON Lines driver に要求を送り、応答を要求 ID で返す。
+pub fn exchange(
     program: &Path,
     args: &[OsString],
     requests: &[Value],

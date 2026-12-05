@@ -1,235 +1,512 @@
-//! Classic の綴りの引数付き規則（`F(x) ::=` / `F(a)`、unlaxer-parser #701、ubnfc issue #11）。
-//!
-//! Classic の `spec-corpus/parameterized-rules/cases.json`（`fixtures/classic/` に写し）を oracle
-//! にして、ubnfc の front で展開し Rust backend で生成した parser が、Classic と同じ入力を受理・
-//! 拒否し、同じ AST を返すことを確かめる。拒否の例は、ubnfc も拒否することと、その code を
-//! 一覧で固定する（ubnfc は instance 名を作らないので、一部は別の code になる）。
+//! 固定 Classic corpus を、通常の Rust テストと Maven から同じ手順で検査する。
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
-    fs,
-    io::Write,
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
+    sync::atomic::{AtomicUsize, Ordering},
 };
+use ubnfc_front::{
+    ir::{GrammarIr, to_canonical_json},
+    lower::LowerError,
+    pipeline::{self, PipelineError},
+    syntax::Span,
+};
+use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 
-struct Temp(PathBuf);
-impl Temp {
-    fn new() -> Self {
-        let out = Command::new("mktemp").arg("-d").output().unwrap();
-        assert!(out.status.success());
-        Self(PathBuf::from(String::from_utf8(out.stdout).unwrap().trim()))
-    }
-}
-impl Drop for Temp {
-    fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).unwrap();
-    }
-}
+#[path = "support/classic_observations.rs"]
+mod observations;
+use observations::{Comparison, Differences};
 
-fn cases() -> Vec<Value> {
-    serde_json::from_str(include_str!(
-        "../../../fixtures/classic/parameterized-rules/cases.json"
-    ))
-    .unwrap()
-}
-
-fn compile(
-    grammar: &str,
-) -> Result<ubnfc_front::pipeline::Compiled, ubnfc_front::pipeline::PipelineError> {
-    let text = grammar.to_owned();
-    ubnfc_front::pipeline::compile("/virtual/classic.ubnf", &move |_| Ok(text.clone()))
-}
-
-fn cargo(dir: &Path, args: &[&str]) {
-    let out = Command::new(env!("CARGO"))
-        .current_dir(dir)
-        .env("CARGO_TARGET_DIR", dir.join("target"))
-        .args(args)
-        .output()
+fn verify_source(root: &Path, manifest: &Value, name: &str) -> Vec<Value> {
+    let source = &manifest["files"][name];
+    let path = root.join(name);
+    let output = Command::new("sha256sum").arg(&path).output().unwrap();
+    assert!(output.status.success(), "{}", path.display());
+    let digest = std::str::from_utf8(&output.stdout)
+        .unwrap()
+        .split_whitespace()
+        .next()
         .unwrap();
+    assert_eq!(source["sha256"], digest, "{}", path.display());
+    let bytes = fs::read(&path).unwrap();
+    if let Some(checkout) = std::env::var_os("UNLAXER_PARSER_DIR") {
+        let revision = format!(
+            "{}:{}",
+            manifest["commit"].as_str().unwrap(),
+            source["path"].as_str().unwrap()
+        );
+        let pinned = Command::new("git")
+            .arg("-C")
+            .arg(checkout)
+            .args(["show", &revision])
+            .output()
+            .unwrap();
+        assert!(
+            pinned.status.success(),
+            "{revision}: {}",
+            String::from_utf8_lossy(&pinned.stderr)
+        );
+        assert!(
+            pinned.stdout == bytes,
+            "{revision}: Classic の原本と異なります"
+        );
+    }
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+fn cp_span(source: &str, span: Span) -> [usize; 2] {
+    [span.start, span.end].map(|byte| source[..byte].chars().count())
+}
+
+fn issue(code: &str, message: &str, span: Option<[usize; 2]>) -> Value {
+    json!({"code": code, "message": message, "span": span})
+}
+
+fn compile(source: &str) -> Result<GrammarIr, Value> {
+    let result = pipeline::compile("/virtual/classic.ubnf", &|path| {
+        if path == Path::new("/virtual/classic.ubnf") {
+            Ok(source.to_owned())
+        } else {
+            Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "fixture に import がありません",
+            ))
+        }
+    });
+    let (stage, diagnostics) = match result {
+        Ok(compiled) => return Ok(compiled.ir),
+        Err(PipelineError::Syntax { error, .. }) => {
+            let code = error.message.split([':', ' ']).next().unwrap();
+            let code = if code.starts_with("E-") {
+                code
+            } else {
+                "E-SYNTAX"
+            };
+            (
+                "syntax",
+                vec![issue(
+                    code,
+                    &error.message,
+                    Some(cp_span(source, error.span)),
+                )],
+            )
+        }
+        Err(PipelineError::Resolve(errors)) => (
+            "resolve",
+            errors
+                .iter()
+                .map(|e| issue(&e.code, &e.message, Some(cp_span(source, e.span))))
+                .collect(),
+        ),
+        Err(PipelineError::Validation(issues) | PipelineError::Strict(issues)) => (
+            "validate",
+            issues
+                .iter()
+                .map(|e| issue(&e.code, &e.message, None))
+                .collect(),
+        ),
+        Err(PipelineError::Lower(errors)) => (
+            "ir",
+            errors
+                .iter()
+                .map(|e| {
+                    let (LowerError::Error {
+                        code,
+                        message,
+                        source: span,
+                    }
+                    | LowerError::Warning {
+                        code,
+                        message,
+                        source: span,
+                    }) = e;
+                    issue(code, message, span.map(|span| cp_span(source, span)))
+                })
+                .collect(),
+        ),
+        Err(PipelineError::Analysis(errors)) => (
+            "analysis",
+            errors
+                .iter()
+                .map(|e| issue("E-ANALYSIS", &e.to_string(), None))
+                .collect(),
+        ),
+        Err(error) => panic!("比較用文法の読み込み・IR 内部エラー: {error}"),
+    };
+    Err(json!({"stage": stage, "diagnostics": diagnostics}))
+}
+
+fn successful(command: &mut Command, stage: &str) {
+    let output = command.output().unwrap();
     assert!(
-        out.status.success(),
-        "{}\n{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        output.status.success(),
+        "{stage}: {}",
+        String::from_utf8_lossy(&output.stderr)
     );
 }
 
-fn exchange(binary: &Path, lines: &str) -> Vec<Value> {
-    let mut child = Command::new(binary)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
+fn generate(
+    ir: &GrammarIr,
+    folder: &Path,
+    java: Option<&Path>,
+) -> Result<runner::Executable, Value> {
+    let serialized = to_canonical_json(ir);
+    if let Some(classpath) = java {
+        let ir_path = folder.join("grammar.ir.json");
+        fs::write(&ir_path, serialized).unwrap();
+        let artifact = Artifact::FromIr {
+            ir_path,
+            backend: Backend::Java,
+        };
+        return Runner {
+            backend: Backend::Java,
+            build_dir: folder.join("build"),
+        }
+        .build_with_java_generator(artifact, classpath)
+        .map_err(|err| {
+            let text = err.to_string();
+            // CLI のエラー本文を保ち、JDK の stack trace 行番号を取り除く。
+            let message = text
+                .lines()
+                .find_map(|line| {
+                    line.strip_prefix(
+                        "Exception in thread \"main\" java.lang.IllegalArgumentException: ",
+                    )
+                })
+                .unwrap_or_else(|| panic!("Java 生成またはコンパイル: {err}"));
+            let stage = if text.contains("at org.unlaxer.ubnfc.java.ir.IrReader.read(") {
+                "loader"
+            } else {
+                "generation"
+            };
+            json!({"stage": stage, "diagnostics": [{"message": message}]})
+        });
+    }
+    let loaded = ubnfc_front::ir::from_json(&serialized).expect("Rust IR loader");
+    ubnfc_rust::emit(&loaded, &Default::default())
+        .unwrap_or_else(|err| panic!("Rust 生成: {err}"))
+        .write_to(folder)
         .unwrap();
-    let mut input = child.stdin.take().unwrap();
-    let output = std::thread::scope(|scope| {
-        scope.spawn(move || input.write_all(lines.as_bytes()).unwrap());
-        child.wait_with_output().unwrap()
-    });
-    assert!(output.status.success());
-    String::from_utf8(output.stdout)
-        .unwrap()
-        .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
-        .collect()
+    let target = folder.join("target");
+    successful(
+        Command::new(env!("CARGO"))
+            .current_dir(folder)
+            .args([
+                "build",
+                "--offline",
+                "--quiet",
+                "--bin",
+                "driver",
+                "--target-dir",
+            ])
+            .arg(&target),
+        "生成 Rust consumer のコンパイル",
+    );
+    Ok(runner::Executable {
+        program: target.join("debug/driver"),
+        args: vec![],
+        grammars: BTreeMap::new(),
+    })
 }
 
-/// 拒否の例ごとに ubnfc が返す code。Classic と違うものは理由を添える。
-fn expected_rejection(name: &str) -> &'static str {
-    match name {
-        // 展開の後の既存検査（左再帰）で拒否する。Classic と同じ順序。
-        // ubnfc は左再帰を脱糖できる形（D-039）以外を lower で拒否する（D-016）。
-        "ce002-self-argument" | "nullable-prefix-after-expansion" => "E-LOWER-D016",
-        "arity-too-many" | "arity-bare-reference" | "arity-trivia-before-parenthesis" => {
-            "E-PARAM-ARITY"
-        }
-        // 定義本体の未定義の名前は、展開の後の resolve が未定義参照として拒否する。
-        "undefined-parameter" => "E-RULE-UNDEFINED",
-        "cycle-self" | "cycle-mutual-crlf" | "cycle-identity" => "E-PARAM-CYCLE",
-        "annotation-mapping" | "annotation-root" => "E-PARAM-ANNOTATION",
-        "capture-in-argument" | "capture-in-body" => "E-PARAM-CAPTURE",
-        "parameter-shadows-rule" => "E-PARAM-SHADOW",
-        "duplicate-parameter" | "duplicate-rule" => "E-PARAM-DUPLICATE",
-        // 構文エラーとして位置付きで拒否する（本文の先頭が code）。
-        "reserved-name" => "E-PARAM-RESERVED",
-        // 要素数 65536 と、展開した本体の入れ子 128（構文解析と同じ数え方）の上限。
-        "limit-elements" | "limit-chain-times-nesting" | "limit-nesting" => "E-PARAM-LIMIT",
-        other => panic!("一覧に無い拒否の例: {other}"),
-    }
-}
+const MODES: [(&str, &[(&str, bool)]); 5] = [
+    ("default", &[]),
+    ("memo-off", &[("memo", false)]),
+    ("plain", &[("scan", false), ("ll1", false)]),
+    ("ll1", &[("scan", false), ("ll1", true)]),
+    ("scan", &[("scan", true)]),
+];
 
-/// ubnfc では拒否にならない Classic の拒否の例と、その理由。
-fn not_rejected(name: &str) -> Option<&'static str> {
-    match name {
-        // ubnfc は instance に名前を付けない（その場で展開する、D-043）ので、
-        // 展開名と既存の規則名の衝突は起こらない。
-        "name-collision" => Some("instance 名を作らない"),
-        // Classic の入れ子は instance の本体と呼び出しの連鎖も数えるが、ubnfc は instance を
-        // 作らずその場で展開するので、展開後の木の入れ子は上限内に収まる（IR 生成と
-        // backend の生成も通る）。使われない実引数も ubnfc は捨てた後の本体しか数えない。
-        "limit-unused-argument-growth"
-        | "limit-chain-flat"
-        | "limit-chain-nested"
-        | "limit-argument-nesting" => Some("ubnfc の数え方では上限内"),
-        _ => None,
-    }
-}
-
-fn rejection_codes(grammar: &str) -> Vec<String> {
-    match compile(grammar) {
-        Ok(_) => Vec::new(),
-        Err(error) => {
-            use ubnfc_front::pipeline::PipelineError as E;
-            match error {
-                E::Syntax { error, .. } => vec![error.message.clone()],
-                E::Resolve(errors) => errors.into_iter().map(|e| e.code).collect(),
-                E::Validation(issues) | E::Strict(issues) => issues
-                    .into_iter()
-                    .filter(|i| i.severity() == "ERROR")
-                    .map(|i| i.code)
-                    .collect(),
-                other => vec![other.to_string()],
+fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> Differences {
+    let name = group["name"].as_str().unwrap();
+    let family = corpus.split('/').next().unwrap();
+    let label = format!("{family}/{name}");
+    let source = group["grammar"].as_str().unwrap();
+    let mut differences = Differences::new();
+    let ir = match compile(source) {
+        Ok(ir) => ir,
+        Err(actual) => {
+            let classic = observations::expected_front(group);
+            if observations::front_matches(source, &classic, &actual) {
+                return differences;
             }
+            differences.insert(
+                label,
+                BTreeMap::from([(
+                    "front".into(),
+                    json!({
+                        "classic": classic, "ubnfc": actual
+                    }),
+                )]),
+            );
+            return differences;
         }
-    }
-}
-
-#[test]
-fn rejections_are_rejected_with_the_listed_codes() {
-    let mut checked = 0;
-    for case in cases().iter().filter(|c| c["status"] == "reject") {
-        let name = case["name"].as_str().unwrap();
-        let grammar = case["grammar"].as_str().unwrap();
-        let codes = rejection_codes(grammar);
-        if let Some(reason) = not_rejected(name) {
-            // 一覧に載せた理由が今も当てはまる（ubnfc が受理するか、別の理由で拒否する）ことだけ記録する。
-            eprintln!("{name}: Classic だけが拒否（{reason}）: ubnfc = {codes:?}");
-            continue;
+    };
+    let grammar = ir
+        .grammar_units
+        .iter()
+        .find(|u| u.id == ir.entry.grammar_id)
+        .unwrap();
+    let executable = match generate(&ir, scratch, java) {
+        Ok(executable) => executable,
+        Err(actual) => {
+            let classic = observations::expected_front(group);
+            differences.insert(
+                label,
+                BTreeMap::from([(
+                    "front".into(),
+                    json!({
+                        "classic": classic, "ubnfc": actual
+                    }),
+                )]),
+            );
+            return differences;
         }
-        let want = expected_rejection(name);
-        assert!(
-            codes.iter().any(|c| c.starts_with(want)),
-            "{name}: {want} を期待したが {codes:?}\n{grammar}"
+    };
+    if group["status"] == "reject" {
+        // Classic だけが拒否する場合も、ubnfc の consumer の実行結果を確認する。
+        let request = json!({
+            "id": 0, "grammar": grammar.name, "entry": null, "input": "",
+            "options": {"lexical": false, "scope": false},
+        });
+        let responses = runner::exchange(&executable.program, &executable.args, &[request])
+            .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
+        let response = &responses[&0];
+        assert!(response.get("error").is_none(), "{label}: {response}");
+        differences.insert(
+            label,
+            BTreeMap::from([(
+                "front".into(),
+                json!({
+                    "classic": observations::expected_front(group),
+                    "ubnfc": {"stage": "execution", "emptyInput": response["allConsumed"]}
+                }),
+            )]),
         );
-        checked += 1;
+        return differences;
     }
-    assert_eq!(checked, 20);
-}
-
-/// 共通の部分集合の外にある受理例と、ubnfc が返す拒否の code。
-fn outside_common_subset(name: &str) -> Option<&'static str> {
-    match name {
-        // `@nestedCaptures`（unlaxer-parser #699）は引数付き規則とは別の Classic の機能で、
-        // ubnfc には無い。AST が変わるので黙って無視せず拒否する（D-085）。
-        "nested-captures-through-instances" => Some("E-ANNOTATION-UNSUPPORTED"),
-        _ => None,
+    let rows = group
+        .get("inputs")
+        .unwrap_or(&group["cases"])
+        .as_array()
+        .unwrap();
+    let mut requests = Vec::new();
+    for row in rows {
+        let input = observations::input(row);
+        for (_, flags) in MODES {
+            let mut options = json!({"lexical": family == "common-fields", "scope": true});
+            for (name, value) in flags {
+                options[name] = json!(value);
+            }
+            requests.push(json!({
+                "id": requests.len(), "grammar": grammar.name, "entry": null,
+                "input": input, "options": options,
+                "observations": {"parentRollback": row["parentRollback"] == true, "family": family}
+            }));
+        }
     }
-}
-
-/// Classic の AST（`{type, span, fields}`、text は文字列、list は配列）と比べられる形へ、
-/// generated driver の `ast` を写す。
-fn project(value: &Value) -> Value {
-    value.clone()
-}
-
-#[test]
-fn accepted_grammars_accept_the_same_inputs_with_the_same_ast() {
-    let accepted: Vec<_> = cases()
-        .into_iter()
-        .filter(|c| c["status"] == "accept")
-        .collect();
-    assert_eq!(accepted.len(), 10);
-    let mut rows = 0;
-    let mut mismatches = BTreeMap::new();
-    for case in &accepted {
-        let name = case["name"].as_str().unwrap();
-        if let Some(code) = outside_common_subset(name) {
-            let codes = rejection_codes(case["grammar"].as_str().unwrap());
-            assert!(codes.iter().any(|c| c == code), "{name}: {code} を期待したが {codes:?}");
-            continue;
-        }
-        let compiled =
-            compile(case["grammar"].as_str().unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
-        let temp = Temp::new();
-        ubnfc_rust::emit(&compiled.ir, &Default::default())
-            .unwrap()
-            .write_to(&temp.0)
-            .unwrap();
-        cargo(&temp.0, &["build", "--offline", "--quiet"]);
-        // driver は grammar の名前で入口を選ぶ。入口はファイルの最後の grammar。
-        let text = case["grammar"].as_str().unwrap();
-        let grammar = text
-            .rsplit("grammar ")
-            .next()
-            .and_then(|rest| rest.split_whitespace().next())
-            .unwrap()
-            .to_owned();
-        let mut lines = String::new();
-        let inputs = case["inputs"].as_array().unwrap();
-        for (i, input) in inputs.iter().enumerate() {
-            lines.push_str(&format!(
-                "{}\n",
-                json!({"id": i, "grammar": grammar, "entry": null, "input": input["input"],
-                       "options": {"lexical": false, "scope": false}})
-            ));
-        }
-        let results = exchange(&temp.0.join("target/debug/driver"), &lines);
-        for (input, row) in inputs.iter().zip(&results) {
-            rows += 1;
-            let expected = &input["expected"];
-            let accepted = row["accepted"] == true && row["allConsumed"] == true;
-            let ok = expected["status"] == "ok";
-            if accepted != ok || (ok && project(&row["ast"]) != expected["value"]) {
-                mismatches.insert(
-                    format!("{name}: {}", input["input"]),
-                    format!("expected {expected}\n  ubnfc {row}"),
+    let responses = runner::exchange(&executable.program, &executable.args, &requests)
+        .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
+    assert_eq!(responses.len(), requests.len(), "{label}: 応答数");
+    for (index, row) in rows.iter().enumerate() {
+        let id = row["id"]
+            .as_str()
+            .map_or_else(|| index.to_string(), str::to_owned);
+        let mut cmp = Comparison::default();
+        let response = |mode| {
+            let response = &responses[&(index * MODES.len() + mode)];
+            assert!(response.get("error").is_none(), "{label}/{id}: {response}");
+            response
+        };
+        let baseline = response(0);
+        observations::compare(family, name, row, baseline, java.is_some(), &mut cmp);
+        for (mode, (mode_name, _)) in MODES.iter().enumerate().skip(1) {
+            let other = response(mode);
+            for field in [
+                "accepted",
+                "allConsumed",
+                "consumed",
+                "matched",
+                "ast",
+                "mappingError",
+                "scope",
+                "recoveries",
+                "rollback",
+            ] {
+                cmp.check(
+                    format!("{mode_name}/{field}"),
+                    &baseline[field],
+                    &other[field],
+                );
+            }
+            if *mode_name == "memo-off" || baseline["allConsumed"] == false {
+                cmp.check(
+                    format!("{mode_name}/diagnostics"),
+                    &baseline["diagnostics"],
+                    &other["diagnostics"],
                 );
             }
         }
+        if !cmp.0.is_empty() {
+            differences.insert(format!("{label}/{id}"), cmp.0);
+        }
     }
-    assert!(mismatches.is_empty(), "{mismatches:#?}");
-    // 26 入力のうち、@nestedCaptures を使う 1 文法の 2 入力を除く。
-    assert_eq!(rows, 24);
+    differences
+}
+
+#[test]
+fn classic_parity() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["repository"], "opaopa6969/unlaxer-parser");
+    let commit = manifest["commit"].as_str().unwrap();
+    assert!(commit.len() == 40 && commit.bytes().all(|byte| byte.is_ascii_hexdigit()));
+    let mut groups = Vec::new();
+    let mut cases = BTreeMap::new();
+    for name in manifest["files"].as_object().unwrap().keys() {
+        for group in verify_source(&root, &manifest, name) {
+            let family = name.split('/').next().unwrap();
+            let group_id = format!("{family}/{}", group["name"].as_str().unwrap());
+            let inputs = group
+                .get("inputs")
+                .or_else(|| group.get("cases"))
+                .and_then(Value::as_array);
+            let ids: Vec<_> = inputs
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(|(i, row)| {
+                    let id = row["id"]
+                        .as_str()
+                        .map_or_else(|| i.to_string(), str::to_owned);
+                    format!("{group_id}/{id}")
+                })
+                .collect();
+            assert!(
+                cases.insert(group_id, ids).is_none(),
+                "文法 ID が重複しました"
+            );
+            groups.push((name, group));
+        }
+    }
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let backend = if java.is_some() { "java" } else { "rust" };
+    let scratch = Scratch::new().unwrap();
+    let next = AtomicUsize::new(0);
+    let differences: Differences = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..4)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut differences = Differences::new();
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        let Some((corpus, group)) = groups.get(index) else {
+                            break;
+                        };
+                        let path = scratch.0.join(index.to_string());
+                        fs::create_dir(&path).unwrap();
+                        differences.extend(observe(&path, java.as_deref(), corpus, group));
+                        fs::remove_dir_all(path).unwrap();
+                    }
+                    differences
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|worker| worker.join().unwrap())
+            .collect()
+    });
+    let recorded: BTreeMap<String, BTreeMap<String, RecordedDifference>> =
+        serde_json::from_slice(&fs::read(root.join("differences.json")).unwrap()).unwrap();
+    let mut expected = BTreeMap::new();
+    let mut unavailable = BTreeSet::new();
+    for (id, reason) in manifest["partialCoverage"].as_object().unwrap() {
+        assert!(
+            reason.as_str().is_some_and(|reason| !reason.is_empty()),
+            "{id}"
+        );
+        unavailable.extend(cases[id].iter().map(String::as_str));
+    }
+    for (id, row) in recorded["common"].iter().chain(&recorded[backend]) {
+        assert!(!row.reason.is_empty(), "{id}: 差の根拠がありません");
+        assert!(!row.observed.is_empty(), "{id}: 観測値がありません");
+        assert!(
+            expected.insert(id, &row.observed).is_none(),
+            "{id}: 差の記録が重複しています"
+        );
+        if row.status == DifferenceStatus::Unsupported {
+            if let Some(inputs) = cases.get(id) {
+                unavailable.extend(inputs.iter().map(String::as_str));
+            } else {
+                unavailable.insert(id);
+            }
+        }
+    }
+    let changed: Differences = differences
+        .iter()
+        .filter(|(id, entries)| {
+            expected.get(id).is_none_or(|known| {
+                known.len() != entries.len()
+                    || entries
+                        .iter()
+                        .any(|(key, pair)| known.get(key) != pair.get("ubnfc"))
+            })
+        })
+        .map(|(id, d)| (id.clone(), d.clone()))
+        .collect();
+    let stale: Vec<_> = expected
+        .keys()
+        .filter(|id| !differences.contains_key(**id))
+        .collect();
+    assert!(
+        changed.is_empty() && stale.is_empty(),
+        "{backend}: Classic との差が変わりました。消えた差: {stale:?}\n{}",
+        serde_json::to_string_pretty(&changed).unwrap()
+    );
+    let parameterized_matches = cases
+        .iter()
+        .filter(|(id, _)| id.starts_with("parameterized-rules/") && !differences.contains_key(*id))
+        .flat_map(|(_, ids)| ids)
+        .filter(|id| !differences.contains_key(*id))
+        .count();
+    assert_eq!(parameterized_matches, 24, "引数付き規則の共通入力");
+    let matching = cases
+        .iter()
+        .map(|(id, inputs)| {
+            if differences.contains_key(id) {
+                return 0;
+            }
+            inputs
+                .iter()
+                .filter(|id| !differences.contains_key(*id) && !unavailable.contains(id.as_str()))
+                .count()
+        })
+        .sum::<usize>();
+    eprintln!(
+        "{backend}: {} 文法、fixture 内の観測値が一致した入力 {matching} 件、対象機能を比較できない入力 {} 件、差の記録 {} 件",
+        groups.len(),
+        unavailable.len(),
+        expected.len()
+    );
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RecordedDifference {
+    status: DifferenceStatus,
+    reason: String,
+    observed: BTreeMap<String, Value>,
+}
+
+#[derive(serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum DifferenceStatus {
+    Intentional,
+    Unsupported,
+    Unresolved,
 }

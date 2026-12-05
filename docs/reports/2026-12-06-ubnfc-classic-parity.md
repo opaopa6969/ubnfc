@@ -73,7 +73,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 
 | 機能 | Classic | ubnfc | 根拠のファイル | 埋める案 | 規模 | Rust・Java の両 backend への影響 |
 |---|---|---|---|---|---|---|
-| 比較の網羅性 | 新機能ごとの spec-corpus と conformance。異常系の段階・位置も固定 | `fixtures/classic/parameterized-rules` は Rust だけ。従来 run-all は新機能の corpus 全体を読まない | C/spec-corpus/parameterized-rules/cases.json、U/crates/ubnfc-rust/tests/classic_parameterized.rs、U/crates/ubnfc-harness/src/corpus/ | T0: 同じ入力・期待値を両生成 consumer に流す共通 runner。未対応と意図した差を ID 単位で明示 | M | AST 全 field/span、失敗段階・code・CP 範囲・順序を同じ投影で比較。未対応を成功に数えない |
+| 比較の網羅性 | 新機能ごとの spec-corpus と conformance。異常系の段階・位置も固定 | `fixtures/classic/parameterized-rules` は Rust だけ。従来 run-all は新機能の corpus 全体を読まない（棚卸し時点） | C/spec-corpus/parameterized-rules/cases.json、U/crates/ubnfc-rust/tests/classic_parameterized.rs、U/crates/ubnfc-harness/src/corpus/ | T0: 同じ入力・期待値を両生成 consumer に流す共通 runner。未対応と意図した差を ID 単位で明示 | M | AST 全 field/span、失敗段階・code・CP 範囲・順序を同じ投影で比較。未対応を成功に数えない |
 | 引数付き規則・検査 | instance の正規化鍵、名前衝突、未使用実引数も含む要素/連鎖上限、`E-PARAM-*`、左再帰は `E-LEFT-RECURSION` | inlining。5 件の `not_rejected`、未定義参照は `E-RULE-UNDEFINED`、2 件は `E-LOWER-D016` | C/docs/parameterized-rules.md、C/spec-corpus/parameterized-rules/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-rust/tests/classic_parameterized.rs | T1: Classic の事前検査を inlining 前に行う。生成に instance を使わなくても衝突・上限の意味を再現できる。拒否位置も合わせる | M | front 共通。受理後の両生成物を比較。D-043/084 の説明を更新 |
 | plain-form / 未知 Simple 注釈 | 無視し `W-ANNOTATION-IGNORED`。autoCommit の解析を妨げる効果、提案文と安定順あり | 通常plain-formは同じだが、空白付きnestedCapturesと引数なしnamePredicateに差。未知名は `W-ANNOTATION-UNKNOWN`、autoCommit 連携なし | C/docs/simple-annotations.md、C/spec-corpus/simple-annotations/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-front/src/validate/general.rs | T2: plain/未知/機能を持つSimpleの分類、namePredicateの必須引数、本文・strict・順序を合わせる | S | 意味を持たない注釈で両 AST が変わらないことも確認 |
 | IR の契約 metadata | 通常 `{0}` は子を実行しない。直接数値 capture は i32 | 実行は D-103 のゼロ回。IR の `repeatZeroMax=attemptChildBeforeCheckingMax`、`ValueTypeNumberJava=int32Exact` は D-103/074 と齟齬 | C/docs/zero-repetition.md、U/crates/ubnfc-front/src/ir/constants.rs、U/crates/ubnfc-front/tests/zero_repeat.rs、U/ir/schema/grammar-ir.v1.schema.json | T3: 実行契約と未使用 metadata を区別して schema・loader・golden を一括更新。数値の意図的差は維持 | S | 両 loader の固定文字列検証と旧 IR の扱いに影響。実行 semantics を metadata に合わせて戻さない |
@@ -110,7 +110,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 機能 | Classic / ubnfc の状況 | 根拠 | 今回の扱い / 両 backend への影響 |
 |---|---|---|---|
 | 通常の rule/sequence/choice/group/optional/repeat/bounded/separated、token の宣言的式 | 両方に実装。UBNF 内 lexical `CAPTURE/SAME_AS/SCOPE` と一般 owned capture は別 | C/docs/declarative-tokens.md、U/crates/ubnfc-front/src/declarative.rs、U/docs/design/08-declarative-tokens.md | T0 の共通回帰に含む。一般 capture を「既に対応済み」とはしない |
-| literal、CHAR_RANGE/NEGATION の Unicode、EOF/EMPTY、LOOKAHEAD/NEGATIVE_LOOKAHEAD、ERROR | 両方に実装。通常空 literal は常時失敗、lexical 空 literal は空一致。token profile の空 literal は L1 の追加対象 | C/docs/empty-literal.md、C/docs/error-elements.md、C/spec-corpus/codepoint-escapes/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-rust/tests/runtime.rs | syntax/CP/空白/blank ERROR/native hint は T0 で比較。低水準 pure PEG assertion を Classic MatchOnly の別名にしない |
+| literal、CHAR_RANGE/NEGATION の Unicode、EOF/EMPTY、LOOKAHEAD/NEGATIVE_LOOKAHEAD、ERROR | 両方に実装。Classic の通常空 literal は常時失敗、lexical 空 literal は空一致。T0 の実測では ubnfc の Rust 生成 parser で通常空 literal が空一致する対照がある。token profile の空 literal は L1 の追加対象 | C/docs/empty-literal.md、C/docs/error-elements.md、C/spec-corpus/codepoint-escapes/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-rust/tests/runtime.rs | syntax/CP/空白/blank ERROR/native hint は T0 で比較。低水準 pure PEG assertion を Classic MatchOnly の別名にしない |
 | flat mapping/enum/commonField/typeof/skip、結合演算子、eval/catalog/doc | 両方に実装。flat と nested を区別。数値型には D-074 の意図的差 | C/docs/ubnf-guide.md、C/docs/common-fields.md、C/docs/typeof-constraints.md、U/crates/ubnfc-front/src/lower/、U/crates/ubnfc-rust/src/evaluator.rs | 新しい Classic spec-corpus 全体の証明ではない。T0 は flat の再帰 helper・alias・family・mixed enum も漏らさず分類する |
 | root/rule recovery、scope/declares/backref | 両方に実装。ubnfc は D-018 の回復 AST 投影、D-112/113 の観測契約を持つ | C/docs/error-recovery.md、C/docs/generated-scope-effects.md、C/spec-corpus/capture-equality/、U/docs/design/04-cursor-and-diagnostics-contract.md | 回復の有無と AST policy の相違を分ける。cut との合成は C1/C2、名前 snapshot は P2 |
 | import、lexical module、named trivia | D-103 で一般 token 空白・推移依存まで対応 | C/spec-corpus/lexical-modules/、U/crates/ubnfc-front/tests/packages.rs、U/docs/reports/2026-11-01-new-pin-corpus.md | 古い D-083 の「std/layout だけ」「package 内 import は範囲外」は D-103 によって更新済み |
@@ -240,6 +240,17 @@ workspaceの全検証結果とPRのCI結果はPRにも記録し、CI greenをmer
 T0 の時点でまだ存在しない機能の差分テストは「未対応」として列挙する。その後、各子 issue は担当する
 fixture を厳密一致の集合へ移す。全機能の test を skip したまま T0 の成功を #158 完了の根拠にはしない。
 同じ fixture でも上の意図した差に属する場合は、D 番号と期待される差を併記した対照を置く。
+
+### T0 の通常 CI
+
+[#159](https://github.com/opaopa6969/ubnfc/issues/159) で、固定 Classic の引数付き規則、空リテラル、ERROR、
+common field、family、再帰 helper、capture 照合、skip mapping、trivia、回復を通常の Cargo / Maven テストへ接続した。
+引数付き規則の共通 24 入力を両生成 consumer で照合する。D-074 の数値 capture と
+D-011 / D-112 の診断表示の対照、D-085 の機能未対応、残る受理・AST・診断差を
+[case ID と実測値](../../fixtures/classic/differences.json) に記録した。
+通常空リテラル、再帰 helper の mapping、trivia 継承、scope rollback、回復同期の差を case ID で追跡する。
+補助面文字の enum variant と空の回復同期パターンは Java IR reader が拒否するため、失敗段階と本文を記録した。
+観測項目と比較手順は [差分テストの説明](../../fixtures/classic/README.md) を参照。
 
 ## 子 issue と推奨順
 

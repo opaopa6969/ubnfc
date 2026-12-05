@@ -62,6 +62,10 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
     let ab = scan_ab.is_some() || ll1_ab.is_some();
     let diagnostics = !ab;
     let lexical = lexical && !ab;
+    let memo = match options.get("memo") {
+        Some(value) => value.boolean()?,
+        None => ParseOptions::default().memo,
+    };
     let observations = request.get("observations").unwrap_or(&Json::Null);
     let family = observations.get("family").and_then(|v| v.string().ok());
     let max_depth = match options.get("maxDepth") {
@@ -91,6 +95,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             ll1,
             // driver は成功時も hints（投機的失敗）を出すので、診断を明示的に要求する。
             diagnostics,
+            memo,
             // prefix parse の出現は `lexical` のときだけ観測に出る。`lexical: true` が
             // 出現表の要求を含むので（D-035）、ここで別に要求する必要はない。value span は使わない。
             ..Default::default()
@@ -109,6 +114,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             scan,
             ll1,
             diagnostics,
+            memo,
             // AST が出たときは必ず texts / nodes / valueSpans を出すので value span を要求する。
             // 出現表は `lexical` のときだけ観測に出る（D-035。`lexical: true` が要求を含む）。
             value_spans: true,

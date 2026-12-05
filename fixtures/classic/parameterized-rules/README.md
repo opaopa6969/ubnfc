@@ -1,15 +1,5 @@
-# Classic の引数付き規則の corpus（写し）
+# Classic の引数付き規則の corpus
 
-`cases.json` は [unlaxer-parser](https://github.com/opaopa6969/unlaxer-parser) の
-`spec-corpus/parameterized-rules/cases.json` を、commit
-`d3ea73e8cfa440df8bdbb70abb29e06259435ba2`（2026-11-01 時点の master）から byte 単位で写したもの
-（MIT License、著作権表示は unlaxer-parser の `LICENSE`）。
+`cases.json` は Classic の `spec-corpus/parameterized-rules/cases.json` の原本。元コミットと SHA-256 は [manifest](../manifest.json) に記録している。
 
-期待値（受理・拒否、AST、拒否の code）は Classic が手書きで持ち、Classic の
-`ParameterizedRuleConformanceTest` と native Rust frontend のテストが満たしている。ubnfc は
-これを oracle にして、Classic の綴り（`F(x) ::=` / `F(a)`、issue #11）で書いた文法を ubnfc で
-生成した parser が、Classic と同じ入力を受理・拒否し、同じ AST を返すことを確かめる
-（`crates/ubnfc-rust/tests/classic_parameterized.rs`）。
-
-外部 fixture の pin（`scripts/external-pins.env`）とは独立に、この写しは CI で常に読む。
-Classic 側の corpus が変わったら、同じ手順で写し直してテストを回す。
+受理、AST、拒否段階と診断は [共通の差分テスト](../README.md) が検証する。共通の 24 入力を Rust と Java の生成 consumer に渡す。入れ子 capture や引数付き規則の診断に関する既存差は、担当 issue と観測値を併記する。

@@ -114,8 +114,9 @@ public final class Driver {
                 throw new IllegalArgumentException("invalid maxDepth");
             maxDepth = number.intValueExact();
         }
-        var prefixOptions = new ParseOptions(false, false, lexical, true, scanners, maxDepth);
-        var fullOptions = new ParseOptions(true, true, lexical, true, scanners, maxDepth);
+        boolean memo = !options.containsKey("memo") || flag(options, "memo");
+        var prefixOptions = new ParseOptions(false, false, lexical, memo, scanners, maxDepth);
+        var fullOptions = new ParseOptions(true, true, lexical, memo, scanners, maxDepth);
         if (scanAb || ll1Ab) {
             prefixOptions = prefixOptions.withObservations(false, false).withLl1(ll1);
             fullOptions = fullOptions.withObservations(false, false);
@@ -201,7 +202,7 @@ public final class Driver {
             response.put("scope", state);
             response.put("scopeDepth", result.scope().depth());
             if (Boolean.TRUE.equals(observations.get("parentRollback"))) {
-                var rolled = __PARSER__.parseEntryRollback(grammar, entry, input, new ParseOptions(false, false, lexical, true, scanners, maxDepth));
+                var rolled = __PARSER__.parseEntryRollback(grammar, entry, input, new ParseOptions(false, false, lexical, memo, scanners, maxDepth));
                 var rollbackScope = scope(rolled, observations); rollbackScope.remove("events"); rollbackScope.remove("mode"); rollbackScope.remove("resolutions");
                 response.put("rollback", object("cursor", List.of(rolled.consumedCp(), rolled.matchedCp()), "scope", rollbackScope));
             }

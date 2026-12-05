@@ -42,5 +42,15 @@
       "path": "spec-corpus/skip-mapping/corpus.json",
       "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
     }
+  },
+  "partialCoverage": {
+    "empty-literal/AutoCommit": "#170 autoCommit による失敗伝播",
+    "empty-literal/TokenStream": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamChoice": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamCommitRepeat": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertOptional": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertRepeat": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertRoot": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertSequence": "#176 token stream の空リテラル"
   }
 }
