@@ -46,7 +46,14 @@ class DriverTest {
                 }
             }
             assertEquals(0, process.waitFor());
-            assertEquals("", Files.readString(h.directory.resolve("driver.stderr")));
+            String stderr = Files.readString(h.directory.resolve("driver.stderr"));
+            // JVM 自身の環境通知は driver の出力ではない。実際に注入した値と完全一致する先頭行だけ除く。
+            String options = System.getenv("JAVA_TOOL_OPTIONS");
+            if (options != null) {
+                String banner = "Picked up JAVA_TOOL_OPTIONS: " + options + System.lineSeparator();
+                if (stderr.startsWith(banner)) stderr = stderr.substring(banner.length());
+            }
+            assertEquals("", stderr);
             return result;
         } finally { process.destroyForcibly(); }
     }
