@@ -1,0 +1,1741 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 115,
+              "start": 115
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 9,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:63:68:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 115,
+              "start": 115
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:69:72:body/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 40,
+              "start": 40
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 49,
+              "start": 49
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 49,
+              "start": 49
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": "trie:expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice"
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 49,
+              "start": 49
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:85:88:body/3/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 44,
+              "start": 44
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 51,
+              "start": 50
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 51,
+              "start": 50
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": "trie:expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice"
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 50,
+              "start": 50
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 51,
+              "start": 51
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:101:104:body/5/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 41,
+              "start": 41
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:105:108:body/6/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [
+      {
+        "id": "trie:expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+        "maxDepth": 1,
+        "nodes": [
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+              "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 49,
+                "target": 2
+              },
+              {
+                "codePoint": 128512,
+                "target": 1
+              }
+            ],
+            "index": 0,
+            "unknownCandidateExprIds": []
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal"
+            ],
+            "edges": [],
+            "index": 1,
+            "unknownCandidateExprIds": []
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal"
+            ],
+            "edges": [],
+            "index": 2,
+            "unknownCandidateExprIds": []
+          }
+        ]
+      },
+      {
+        "id": "trie:expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+        "maxDepth": 1,
+        "nodes": [
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+              "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 50,
+                "target": 1
+              },
+              {
+                "codePoint": 51,
+                "target": 2
+              }
+            ],
+            "index": 0,
+            "unknownCandidateExprIds": []
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal"
+            ],
+            "edges": [],
+            "index": 1,
+            "unknownCandidateExprIds": []
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal"
+            ],
+            "edges": [],
+            "index": 2,
+            "unknownCandidateExprIds": []
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Extensions::Root",
+        "sccId": "scc:0"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Extensions::Root"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:Extensions",
+    "ruleId": "Extensions::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:Extensions",
+      "name": "Extensions",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": "javaStyle"
+      },
+      "source": {
+        "end": 111,
+        "sourceId": "fixtures/lsp/extensions.ubnf",
+        "start": 0
+      },
+      "sourceId": "fixtures/lsp/extensions.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [
+      {
+        "candidateOrder": [
+          "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+          "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal"
+        ],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+        "fallback": "none",
+        "proof": {
+          "explanation": "非 nullable・trivia なしの単文字 literal の mayStart が EOF を含め pairwise disjoint。元順で訪問される不一致候補は入口で失敗し consume(0) するため、その診断と M リセットを再生できる。採用枝より後は ordered choice と同じく訪問しない。",
+          "exprIds": [
+            "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+            "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal"
+          ],
+          "kind": "exclusiveCandidates"
+        },
+        "strategy": "predict",
+        "trieId": "trie:expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice"
+      },
+      {
+        "candidateOrder": [
+          "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+          "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal"
+        ],
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+        "fallback": "none",
+        "proof": {
+          "explanation": "非 nullable・trivia なしの単文字 literal の mayStart が EOF を含め pairwise disjoint。元順で訪問される不一致候補は入口で失敗し consume(0) するため、その診断と M リセットを再生できる。採用枝より後は ordered choice と同じく訪問しない。",
+          "exprIds": [
+            "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+            "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal"
+          ],
+          "kind": "exclusiveCandidates"
+        },
+        "strategy": "predict",
+        "trieId": "trie:expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice"
+      }
+    ],
+    "lexical": [],
+    "ll1": [
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:63:68:body/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "sum",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:69:72:body/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "(",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+        "operation": {
+          "kind": "sequence",
+          "targets": [
+            3
+          ]
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+        "operation": {
+          "kind": "choice",
+          "transitions": [
+            {
+              "ranges": [
+                {
+                  "end": 128512,
+                  "start": 128512
+                }
+              ],
+              "target": 4
+            },
+            {
+              "ranges": [
+                {
+                  "end": 49,
+                  "start": 49
+                }
+              ],
+              "target": 5
+            }
+          ]
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "1",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:85:88:body/3/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ",",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+        "operation": {
+          "kind": "sequence",
+          "targets": [
+            8
+          ]
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+        "operation": {
+          "kind": "choice",
+          "transitions": [
+            {
+              "ranges": [
+                {
+                  "end": 50,
+                  "start": 50
+                }
+              ],
+              "target": 9
+            },
+            {
+              "ranges": [
+                {
+                  "end": 51,
+                  "start": 51
+                }
+              ],
+              "target": 10
+            }
+          ]
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "2",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "3",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:101:104:body/5/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ")",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/extensions.ubnf:105:108:body/6/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "root": true
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:63:68:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:63:68:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:69:72:body/1/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:69:72:body/1/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+              "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+              "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+              "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+              "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+              "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:85:88:body/3/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:85:88:body/3/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+              "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+              "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+              "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+              "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+              "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:101:104:body/5/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:101:104:body/5/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:105:108:body/6/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+              "expr:fixtures/lsp/extensions.ubnf:105:108:body/6/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "cursorFrameFlag",
+    "dualCursor",
+    "memoReplay",
+    "orderedChoice",
+    "predictiveChoice",
+    "structuredOccurrences",
+    "triviaInsertion"
+  ],
+  "semantics": {
+    "astTypes": [],
+    "captures": [],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "attemptChildBeforeCheckingMax",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:63:68:body/0/literal",
+          "java": "'sum'",
+          "rust": "sum"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:69:72:body/1/literal",
+          "java": "'('",
+          "rust": "("
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+          "java": "'😀'",
+          "rust": "😀"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal",
+          "java": "'1'",
+          "rust": "1"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:85:88:body/3/literal",
+          "java": "','",
+          "rust": ","
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+          "java": "'2'",
+          "rust": "2"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal",
+          "java": "'3'",
+          "rust": "3"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:101:104:body/5/literal",
+          "java": "')'",
+          "rust": ")"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/extensions.ubnf:105:108:body/6/literal",
+          "java": "';'",
+          "rust": ";"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/extensions.ubnf:63:68:body/0/literal",
+            "expr:fixtures/lsp/extensions.ubnf:69:72:body/1/literal",
+            "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+            "expr:fixtures/lsp/extensions.ubnf:85:88:body/3/literal",
+            "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+            "expr:fixtures/lsp/extensions.ubnf:101:104:body/5/literal",
+            "expr:fixtures/lsp/extensions.ubnf:105:108:body/6/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 108,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 63
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'sum'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:63:68:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "sum",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 68,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 63
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'('",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:69:72:body/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "(",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 72,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 69
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:73:84:body/2/group",
+        "node": {
+          "child": "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+          "kind": "group"
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 84,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 73
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:74:83:body/2/0/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+            "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 83,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 74
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:74:77:body/2/0/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 77,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 74
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'1'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:80:83:body/2/0/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "1",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 83,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 80
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "','",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:85:88:body/3/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ",",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 88,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 85
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:89:100:body/4/group",
+        "node": {
+          "child": "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+          "kind": "group"
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 100,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 89
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:90:99:body/4/0/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+            "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 99,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 90
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'2'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:90:93:body/4/0/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "2",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 93,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 90
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'3'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:96:99:body/4/0/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "3",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 99,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 96
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "')'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:101:104:body/5/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ")",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 104,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 101
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/extensions.ubnf:105:108:body/6/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "Extensions::Root",
+        "source": {
+          "end": 108,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 105
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 53,
+              "sourceId": "fixtures/lsp/extensions.ubnf",
+              "start": 48
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Extensions::Root",
+        "triviaPolicyId": "trivia:javaStyle"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:Extensions",
+        "id": "Extensions::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "Extensions::Root",
+        "source": {
+          "end": 109,
+          "sourceId": "fixtures/lsp/extensions.ubnf",
+          "start": 54
+        },
+        "sourceId": "fixtures/lsp/extensions.ubnf"
+      }
+    ],
+    "tokens": [],
+    "trivia": {
+      "insertionPlan": [
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 3,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 4,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 5,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 6,
+            "ownerExprId": "expr:fixtures/lsp/extensions.ubnf:63:108:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        }
+      ],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [
+            {
+              "codePoints": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                32
+              ],
+              "kind": "characters"
+            },
+            {
+              "kind": "lineComment",
+              "lineEndProfile": "legacyLineTerminator",
+              "open": "//"
+            },
+            {
+              "close": "*/",
+              "kind": "blockComment",
+              "open": "/*"
+            }
+          ],
+          "id": "trivia:javaStyle",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": "javaStyle"
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 112,
+      "id": "fixtures/lsp/extensions.ubnf",
+      "path": "fixtures/lsp/extensions.ubnf",
+      "sha256": "ee162d79db05b068d941efd82e3b169098db15b5970494eddc7c8ec9ff196b39"
+    }
+  ],
+  "version": 1
+}

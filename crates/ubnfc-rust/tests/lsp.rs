@@ -2,25 +2,21 @@ use serde_json::Value;
 use std::{
     fs,
     io::Write,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 
-#[test]
-fn generated_stdio_matches_shared_java_fixture() {
-    let fixture: Value =
-        serde_json::from_str(include_str!("../../../fixtures/lsp/stdio.json")).unwrap();
+fn generate(name: &str, ir: &str, extension: bool) -> PathBuf {
     let base =
         PathBuf::from(std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "../../target".into()))
-            .join(format!("lsp-test-{}", std::process::id()));
+            .join(format!("lsp-{name}-{}", std::process::id()));
     let base = if base.is_absolute() {
         base
     } else {
         std::env::current_dir().unwrap().join(base)
     };
     fs::create_dir_all(&base).unwrap();
-    let ir =
-        ubnfc_front::ir::from_json(include_str!("../../../fixtures/lsp/parity.ir.json")).unwrap();
+    let ir = ubnfc_front::ir::from_json(ir).unwrap();
     let plain = ubnfc_rust::emit(&ir, &Default::default()).unwrap();
     let generated = ubnfc_rust::emit(
         &ir,
@@ -43,36 +39,50 @@ fn generated_stdio_matches_shared_java_fixture() {
         include_str!("support/lsp_assertions.rs"),
     )
     .unwrap();
-    let tests = Command::new("cargo")
-        .args(["test", "--offline"])
-        .current_dir(&base)
-        .env("CARGO_TARGET_DIR", base.join("target"))
-        .output()
+    if extension {
+        fs::write(
+            base.join("src/bin/extensions.rs"),
+            include_str!("support/lsp_extension_server.rs"),
+        )
         .unwrap();
-    assert!(
-        tests.status.success(),
-        "{}\n{}",
-        String::from_utf8_lossy(&tests.stdout),
-        String::from_utf8_lossy(&tests.stderr)
-    );
-    let build = Command::new("cargo")
-        .args(["build", "--offline", "--bin", "lsp"])
-        .current_dir(&base)
-        .env("CARGO_TARGET_DIR", base.join("target"))
-        .output()
+        let mut file = fs::OpenOptions::new()
+            .append(true)
+            .open(base.join("Cargo.toml"))
+            .unwrap();
+        writeln!(
+            file,
+            "\n[[bin]]\nname = \"extensions\"\npath = \"src/bin/extensions.rs\""
+        )
         .unwrap();
-    assert!(
-        build.status.success(),
-        "{}",
-        String::from_utf8_lossy(&build.stderr)
-    );
-    let mut child = Command::new(base.join("target/debug/lsp"))
+    }
+    for args in [
+        &["test", "--offline"][..],
+        &["build", "--offline", "--bins"][..],
+    ] {
+        let output = Command::new("cargo")
+            .args(args)
+            .current_dir(&base)
+            .env("CARGO_TARGET_DIR", base.join("target"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    base
+}
+fn exchange(binary: &Path, args: &[&str], rows: &Value) {
+    let mut child = Command::new(binary)
+        .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
     let mut input = child.stdin.take().unwrap();
-    for row in fixture["exchanges"].as_array().unwrap() {
+    for row in rows.as_array().unwrap() {
         let body = row["request"].to_string();
         write!(input,"Content-Length: {}\r\nContent-Type: application/vscode-jsonrpc; charset=utf-8\r\n\r\n{}",body.len(),body).unwrap();
     }
@@ -92,12 +102,52 @@ fn generated_stdio_matches_shared_java_fixture() {
         actual.push(serde_json::from_slice::<Value>(&bytes[end + 4..end + 4 + length]).unwrap());
         bytes = &bytes[end + 4 + length..];
     }
-    let expected: Vec<_> = fixture["exchanges"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .flat_map(|r| r["expected"].as_array().unwrap().iter().cloned())
-        .collect();
-    assert_eq!(actual, expected);
+    let mut actual = actual.into_iter();
+    for row in rows.as_array().unwrap() {
+        for expected in row["expected"].as_array().unwrap() {
+            let mut value = actual.next().expect("応答不足");
+            if row["projection"] == "uri" {
+                value["params"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("diagnostics");
+            }
+            assert_eq!(
+                &value, expected,
+                "要求={} provider={args:?}",
+                row["request"]
+            );
+        }
+    }
+    assert!(actual.next().is_none(), "余分な応答");
+}
+#[test]
+fn generated_stdio_matches_shared_java_fixture() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../fixtures/lsp/stdio.json")).unwrap();
+    let base = generate(
+        "stdio",
+        include_str!("../../../fixtures/lsp/parity.ir.json"),
+        false,
+    );
+    exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+    fs::remove_dir_all(base).unwrap();
+}
+#[test]
+fn injected_extensions_match_shared_java_fixture() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../fixtures/lsp/extensions.json")).unwrap();
+    let base = generate(
+        "extensions",
+        include_str!("../../../fixtures/lsp/extensions.ir.json"),
+        true,
+    );
+    for session in fixture["sessions"].as_array().unwrap() {
+        exchange(
+            &base.join("target/debug/extensions"),
+            &[session["provider"].as_str().unwrap()],
+            &session["exchanges"],
+        );
+    }
     fs::remove_dir_all(base).unwrap();
 }

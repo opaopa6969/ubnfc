@@ -1,0 +1,1802 @@
+{
+  "sessions": [
+    {
+      "provider": "none",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "openClose": true,
+                    "change": 1,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "/* 😀 */ sum(😀,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 13
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 16
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 19
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 20,
+                "text": "/* 😀 */ sum(😀, 2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 21,
+                "text": "/* 😀 */\r\nsum(😀,2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 21,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "sum(😀,,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            },
+            "id": 6
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 7
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 0
+              }
+            },
+            "id": 8
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 9
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 10
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "normal",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "openClose": true,
+                    "change": 1,
+                    "save": {
+                      "includeText": false
+                    }
+                  },
+                  "signatureHelpProvider": {
+                    "triggerCharacters": [
+                      "(",
+                      ","
+                    ]
+                  },
+                  "documentFormattingProvider": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "/* 😀 */ sum(😀,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 13
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0,
+                "activeParameter": 0
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 16
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0,
+                "activeParameter": 1
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 19
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": [
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 19
+                    }
+                  },
+                  "newText": "/* 😀 */ sum(😀, 2);"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 20,
+                "text": "/* 😀 */ sum(😀, 2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 21,
+                "text": "/* 😀 */\r\nsum(😀,2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 21,
+              "result": [
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 10
+                    }
+                  },
+                  "newText": "/* 😀 */\r\nsum(😀, 2);"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "sum(😀,,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            },
+            "id": 6
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 7
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 0
+              }
+            },
+            "id": 8
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 9
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 10
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "mutating",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "openClose": true,
+                    "change": 1,
+                    "save": {
+                      "includeText": false
+                    }
+                  },
+                  "signatureHelpProvider": {
+                    "triggerCharacters": [
+                      "(",
+                      ","
+                    ]
+                  },
+                  "documentFormattingProvider": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "/* 😀 */ sum(😀,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 13
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0,
+                "activeParameter": 0
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 16
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0,
+                "activeParameter": 1
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 19
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 20,
+                "text": "/* 😀 */ sum(😀, 2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 21,
+                "text": "/* 😀 */\r\nsum(😀,2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 21,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "sum(😀,,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            },
+            "id": 6
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 7
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 0
+              }
+            },
+            "id": 8
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 9
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 10
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "invalid",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "openClose": true,
+                    "change": 1,
+                    "save": {
+                      "includeText": false
+                    }
+                  },
+                  "signatureHelpProvider": {
+                    "triggerCharacters": [
+                      "(",
+                      ","
+                    ]
+                  },
+                  "documentFormattingProvider": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "/* 😀 */ sum(😀,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 13
+              }
+            },
+            "id": 2
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0,
+                "activeParameter": 0
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 16
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0,
+                "activeParameter": 1
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 19
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 20,
+                "text": "/* 😀 */ sum(😀, 2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "languageId": "extensions",
+                "version": 21,
+                "text": "/* 😀 */\r\nsum(😀,2);"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 21,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo",
+                "text": "sum(😀,,2);",
+                "version": 1,
+                "languageId": "extensions"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          ],
+          "projection": "uri"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            },
+            "id": 6
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "signatures": [
+                  {
+                    "label": "sum(left, right)",
+                    "parameters": [
+                      {
+                        "label": "left"
+                      },
+                      {
+                        "label": "right"
+                      }
+                    ]
+                  }
+                ],
+                "activeSignature": 0
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 7
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///extensions.demo",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/signatureHelp",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 0
+              }
+            },
+            "id": 8
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/formatting",
+            "params": {
+              "textDocument": {
+                "uri": "file:///extensions.demo"
+              },
+              "options": {
+                "tabSize": 2,
+                "insertSpaces": true
+              }
+            },
+            "id": 9
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 10
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    }
+  ]
+}
