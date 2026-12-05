@@ -1,0 +1,1325 @@
+{
+  "ir": "ir/fixtures/tools__tinyexpression-p4-lsp-vscode__grammar__tinyexpression-p4.ubnf.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "capabilities": {
+              "hoverProvider": true,
+              "completionProvider": {
+                "resolveProvider": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo",
+            "version": 1,
+            "languageId": "parity",
+            "text": "// 😀\r\nvar $price as number set 10;\r\nvar $count as number set 3;\r\n$price + $count"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 1,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**price** — 宣言\n\n種類: `NumberVariableDeclaration`\n\ndesc"
+            },
+            "range": {
+              "start": {
+                "line": 1,
+                "character": 5
+              },
+              "end": {
+                "line": 1,
+                "character": 10
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**count** — 宣言\n\n種類: `NumberVariableDeclaration`\n\ndesc"
+            },
+            "range": {
+              "start": {
+                "line": 2,
+                "character": 5
+              },
+              "end": {
+                "line": 2,
+                "character": 10
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**price** — 参照\n\n宣言: 2 行 6 桁"
+            },
+            "range": {
+              "start": {
+                "line": 3,
+                "character": 1
+              },
+              "end": {
+                "line": 3,
+                "character": 6
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**count** — 宣言\n\n種類: `NumberVariableDeclaration`\n\ndesc"
+            },
+            "range": {
+              "start": {
+                "line": 2,
+                "character": 5
+              },
+              "end": {
+                "line": 2,
+                "character": 10
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 1,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "`var`\n\n規則: `NumberVariableDeclaration`\n\ndesc"
+            },
+            "range": {
+              "start": {
+                "line": 1,
+                "character": 0
+              },
+              "end": {
+                "line": 1,
+                "character": 3
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "result": [
+            {
+              "label": "count",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "price",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 2
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "result": [
+            {
+              "label": "price",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 10
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 11,
+          "result": [
+            {
+              "label": "count",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "price",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "result": [
+            {
+              "label": "count",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 15
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 13,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**count** — 参照\n\n宣言: 3 行 6 桁"
+            },
+            "range": {
+              "start": {
+                "line": 3,
+                "character": 10
+              },
+              "end": {
+                "line": 3,
+                "character": 15
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 15
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "result": [
+            {
+              "label": "count",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "// 😀\r\nvar $price as number set 10;\r\nvar $count as number set 3;\r\n$price + $count + "
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 3,
+            "character": 18
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 15,
+          "result": [
+            {
+              "label": "$",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ")",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ",",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".length",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".toLowerCase",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".toUpperCase",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".trim",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ":",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "?",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "String",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "[",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "]",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "abs",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "as",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "call",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "ceil",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "cos",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "count",
+              "kind": 6,
+              "detail": "宣言済みの記号（正常前半の部分索引）"
+            },
+            {
+              "label": "else",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "exp",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "external",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "floor",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "if",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "internal",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "len",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "length",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "log",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "match",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "max",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "min",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "pow",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "price",
+              "kind": 6,
+              "detail": "宣言済みの記号（正常前半の部分索引）"
+            },
+            {
+              "label": "random",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "round",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "sin",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "sqrt",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "string",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "tan",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "toLowerCase",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "toNum",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "toUpperCase",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "trim",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "{",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "}",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 1,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 16,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**price** — 宣言\n\n種類: `NumberVariableDeclaration`\n\ndesc"
+            },
+            "range": {
+              "start": {
+                "line": 1,
+                "character": 5
+              },
+              "end": {
+                "line": 1,
+                "character": 10
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "?"
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 17,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 18,
+          "result": [
+            {
+              "label": "$",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ")",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ",",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".contains",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".endsWith",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".in",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".length",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".startsWith",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".toLowerCase",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".toUpperCase",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".trim",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ":",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ";",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "?",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "@",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "String",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "[",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "]",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "abs",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "as",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "boolean",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "call",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "ceil",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "contains",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "cos",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "else",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "endsWith",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "exp",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "external",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "false",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "floor",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "if",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "import",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "inDayTimeRange",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "inTimeRange",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "internal",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "isPresent",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "len",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "length",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "log",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "match",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "max",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "min",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "not",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "object",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "pow",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "random",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "round",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "sin",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "sqrt",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "startsWith",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "string",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "tan",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "toLowerCase",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "toNum",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "toUpperCase",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "trim",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "true",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "var",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "variable",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "{",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "}",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": "zzzzzz"
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 6
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didClose",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 20,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 21,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 22,
+        "method": "shutdown",
+        "params": {}
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 22,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}

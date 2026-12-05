@@ -27,6 +27,9 @@ class RustParityTest {
     @Test void presentation(@TempDir Path work) throws Exception {
         for (String name : List.of("presentation", "presentation-empty")) run(work.resolve(name), name, name);
     }
+    @Test void language(@TempDir Path work) throws Exception {
+        for (String name : List.of("language-doc", "language-ubnf", "language-p4", "language-scope")) run(work.resolve(name), name, name);
+    }
     private void run(Path work, String grammar, String fixtureName) throws Exception {
         Path fixture = Path.of("../fixtures/lsp");
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
@@ -51,6 +54,8 @@ class RustParityTest {
             var object=session.getAsJsonObject();
             exchange(classes,cp,object.get("provider").getAsString(),object.getAsJsonArray("exchanges"),true);
         }
+        if (Boolean.getBoolean("ubnfc.golden.update"))
+            Files.writeString(fixture.resolve(fixtureName+".json"), new GsonBuilder().serializeNulls().setPrettyPrinting().disableHtmlEscaping().create().toJson(fixtureJson)+"\n");
     }
     private static void exchange(Path classes, String cp, String mode, JsonArray rows, boolean extensions) throws Exception {
         var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes+File.pathSeparator+cp,"parity.lsp.ServerMain"));
@@ -87,7 +92,11 @@ class RustParityTest {
                     }
                     if (row.has("projection") && row.get("projection").getAsString().equals("uri"))
                         actual.getAsJsonObject("params").remove("diagnostics");
-                    assertEquals(expected,actual,mode+": "+row.get("request"));
+                    if (Boolean.getBoolean("ubnfc.golden.update")) {
+                        var saved=expected.getAsJsonObject();
+                        new ArrayList<>(saved.keySet()).forEach(saved::remove);
+                        actual.entrySet().forEach(e -> saved.add(e.getKey(), e.getValue()));
+                    } else assertEquals(expected,actual,mode+": "+row.get("request"));
                 }
             }
         } finally {
