@@ -1,0 +1,210 @@
+{
+  "ir": "fixtures/editor/line-endings.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "capabilities": {
+              "textDocumentSync": {
+                "change": 1,
+                "openClose": true,
+                "save": {
+                  "includeText": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 1,
+            "languageId": "parity",
+            "text": "😀\r\nx\r\ny\nz\r\n"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "😀\r\nx\r\n!"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "Root",
+                "message": "構文エラー: 'y\nz\r' を期待しました",
+                "range": {
+                  "end": {
+                    "character": 0,
+                    "line": 2
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 2
+                  }
+                },
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "range": {
+                        "end": {
+                          "character": 0,
+                          "line": 2
+                        },
+                        "start": {
+                          "character": 0,
+                          "line": 2
+                        }
+                      },
+                      "uri": "file:///parity.demo"
+                    },
+                    "message": "最深規則: Root"
+                  }
+                ],
+                "severity": 1,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "😀\r\nx\r\ny\nz\r\n!"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "trailing_input",
+                "data": {
+                  "analysis": "prefix",
+                  "indexedThroughCp": 11
+                },
+                "message": "構文エラー: 入力の終わりを期待しました（余分な入力）（正常な前半だけを索引化）",
+                "range": {
+                  "end": {
+                    "character": 0,
+                    "line": 4
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 4
+                  }
+                },
+                "severity": 1,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didClose",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "shutdown",
+        "id": 2,
+        "params": {}
+      },
+      "expected": [
+        {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}

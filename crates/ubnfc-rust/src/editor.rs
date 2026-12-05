@@ -25,7 +25,7 @@ pub(crate) fn generate(
         writeln!(support, "{:?} => {:?},", symbol.id, symbol.name).unwrap();
     }
     support.push_str("other => other }}\n");
-    if options.emit_editor {
+    if options.emit_editor || options.emit_lsp {
         // Java LspEmitter と同じ IR の分類。実行時の依存は std のみ。
         let value = serde_json::to_value(ir).expect("IR の直列化");
         let semantics = &value["semantics"];
@@ -116,6 +116,8 @@ pub(crate) fn generate(
             "editor.rs".into(),
             include_str!("../templates/editor.rs").into(),
         );
+    }
+    if options.emit_editor {
         files.insert("wasm.rs".into(), "#![deny(unsafe_code)]\n#[path = \"mod.rs\"] mod generated;\npub use generated::*;\n#[cfg(target_arch = \"wasm32\")]\n#[allow(unsafe_code)]\n#[path = \"editor_abi.rs\"] mod abi;\n".into());
         files.insert(
             "editor_abi.rs".into(),
