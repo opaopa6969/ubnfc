@@ -1,5 +1,6 @@
 //! D-101: 明示された front の JSON CLI で未保存文書を検査する。
-use super::{editor_json, range, Json, ToJson};
+use super::super::editor_json;
+use super::{range, Json, ToJson};
 use std::{
     fs, io,
     path::{Component, Path, PathBuf},
@@ -164,7 +165,7 @@ pub(crate) fn file_path(uri: &str) -> io::Result<Option<PathBuf>> {
         String::from_utf8(bytes).map_err(|_| invalid())?,
     )))
 }
-fn normalize(path: &Path) -> PathBuf {
+pub(crate) fn normalize(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in path.components() {
         match part {

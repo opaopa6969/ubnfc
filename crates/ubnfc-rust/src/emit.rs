@@ -329,6 +329,10 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
             "lsp_validation.rs".into(),
             include_str!("../templates/lsp_validation.rs").into(),
         );
+        files.insert(
+            "lsp_catalog.rs".into(),
+            include_str!("../templates/lsp_catalog.rs").into(),
+        );
         files.insert("lsp.rs".into(), lsp);
         files.insert(
             "lsp_extensions.rs".into(),

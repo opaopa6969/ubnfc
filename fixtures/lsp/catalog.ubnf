@@ -1,0 +1,12 @@
+// context 別照合、補助面文字と成功した前半を比較する。
+grammar CatalogParity {
+  @whitespace: javaStyle
+  token IDENT = IDENTIFIER
+  token EOF = END_OF_INPUT
+  @root
+  Program ::= { Name | Color } EOF ;
+  @catalog(context='names')
+  Name ::= ('😀' | 'item😀' | IDENT) @name ';' ;
+  @catalog(context='colors')
+  Color ::= '#' IDENT @color ';' ;
+}

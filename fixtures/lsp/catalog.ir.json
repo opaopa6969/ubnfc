@@ -1,0 +1,2267 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 35,
+              "start": 35
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "atEof"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 35,
+              "start": 35
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 35,
+              "start": 35
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:161:165:body/0/0/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:168:173:body/0/0/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 35,
+              "start": 35
+            },
+            {
+              "end": 47,
+              "start": 47
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "preserve",
+          "failure": "restore",
+          "flagEffect": "contextual",
+          "matchedMode": "preserve",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:176:179:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [],
+          "zeroConsumeCondition": "atEof"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": "trie:expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice"
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 105,
+              "start": 105
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:251:254:body/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 35,
+              "start": 35
+            },
+            {
+              "end": 47,
+              "start": 47
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:298:301:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 35,
+              "start": 35
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:315:318:body/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [
+      {
+        "id": "trie:expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+        "maxDepth": 5,
+        "nodes": [
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 105,
+                "target": 2
+              },
+              {
+                "codePoint": 128512,
+                "target": 1
+              }
+            ],
+            "index": 0,
+            "unknownCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ]
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal"
+            ],
+            "edges": [],
+            "index": 1,
+            "unknownCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ]
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 116,
+                "target": 3
+              }
+            ],
+            "index": 2,
+            "unknownCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ]
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 101,
+                "target": 4
+              }
+            ],
+            "index": 3,
+            "unknownCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ]
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 109,
+                "target": 5
+              }
+            ],
+            "index": 4,
+            "unknownCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ]
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 128512,
+                "target": 6
+              }
+            ],
+            "index": 5,
+            "unknownCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ]
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal"
+            ],
+            "edges": [],
+            "index": 6,
+            "unknownCandidateExprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ]
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": false,
+        "ruleId": "CatalogParity::Program",
+        "sccId": "scc:0"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "CatalogParity::Name",
+        "sccId": "scc:1"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "CatalogParity::Color",
+        "sccId": "scc:2"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "CatalogParity::Program"
+        ]
+      },
+      {
+        "id": "scc:1",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "CatalogParity::Name"
+        ]
+      },
+      {
+        "id": "scc:2",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "CatalogParity::Color"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:CatalogParity",
+    "ruleId": "CatalogParity::Program"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:CatalogParity",
+      "name": "CatalogParity",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": "javaStyle"
+      },
+      "source": {
+        "end": 322,
+        "sourceId": "fixtures/lsp/catalog.ubnf",
+        "start": 34
+      },
+      "sourceId": "fixtures/lsp/catalog.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [
+      {
+        "candidateOrder": [
+          "expr:fixtures/lsp/catalog.ubnf:161:165:body/0/0/0/ruleRef",
+          "expr:fixtures/lsp/catalog.ubnf:168:173:body/0/0/1/ruleRef"
+        ],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice",
+        "fallback": "none",
+        "proof": null,
+        "strategy": "ordered",
+        "trieId": null
+      },
+      {
+        "candidateOrder": [
+          "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+          "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+          "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+        ],
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+        "fallback": "none",
+        "proof": null,
+        "strategy": "ordered",
+        "trieId": "trie:expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice"
+      }
+    ],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "CatalogParity::IDENT"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "CatalogParity::EOF"
+      }
+    ],
+    "ll1": [
+      {
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:176:179:body/1/tokenRef",
+        "operation": {
+          "kind": "eof"
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "item😀",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:251:254:body/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:298:301:body/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "#",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:315:318:body/2/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "root": true
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat",
+              "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:161:165:body/0/0/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat",
+              "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice",
+              "expr:fixtures/lsp/catalog.ubnf:161:165:body/0/0/0/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:168:173:body/0/0/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat",
+              "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice",
+              "expr:fixtures/lsp/catalog.ubnf:168:173:body/0/0/1/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:176:179:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:176:179:body/1/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+              "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+              "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+              "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+              "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+              "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+              "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+              "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:251:254:body/1/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:251:254:body/1/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:298:301:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:298:301:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:315:318:body/2/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq",
+              "expr:fixtures/lsp/catalog.ubnf:315:318:body/2/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "catalog",
+    "cursorFrameFlag",
+    "dualCursor",
+    "memoReplay",
+    "orderedChoice",
+    "structuredOccurrences",
+    "triviaInsertion"
+  ],
+  "semantics": {
+    "astTypes": [],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+        "name": "name",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "CatalogParity::Name",
+        "siteId": "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      },
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef",
+        "name": "color",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "CatalogParity::Color",
+        "siteId": "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [
+      {
+        "captureSiteId": "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group/capture/0",
+        "context": "names",
+        "ruleId": "CatalogParity::Name"
+      },
+      {
+        "captureSiteId": "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef/capture/0",
+        "context": "colors",
+        "ruleId": "CatalogParity::Color"
+      }
+    ],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "attemptChildBeforeCheckingMax",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+          "java": "'😀'",
+          "rust": "😀"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+          "java": "'item😀'",
+          "rust": "item😀"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:251:254:body/1/literal",
+          "java": "';'",
+          "rust": ";"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:298:301:body/0/literal",
+          "java": "'#'",
+          "rust": "#"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/catalog.ubnf:315:318:body/2/literal",
+          "java": "';'",
+          "rust": ";"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat",
+            "expr:fixtures/lsp/catalog.ubnf:176:179:body/1/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "CatalogParity::Program",
+        "source": {
+          "end": 179,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 159
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:159:175:body/0/repeat",
+        "node": {
+          "child": "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "CatalogParity::Program",
+        "source": {
+          "end": 175,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 159
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:161:173:body/0/0/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/lsp/catalog.ubnf:161:165:body/0/0/0/ruleRef",
+            "expr:fixtures/lsp/catalog.ubnf:168:173:body/0/0/1/ruleRef"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "CatalogParity::Program",
+        "source": {
+          "end": 173,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 161
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:161:165:body/0/0/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "CatalogParity::Name"
+        },
+        "ruleId": "CatalogParity::Program",
+        "source": {
+          "end": 165,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 161
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:168:173:body/0/0/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "CatalogParity::Color"
+        },
+        "ruleId": "CatalogParity::Program",
+        "source": {
+          "end": 173,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 168
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:176:179:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "CatalogParity::EOF"
+        },
+        "ruleId": "CatalogParity::Program",
+        "source": {
+          "end": 179,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 176
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+            "expr:fixtures/lsp/catalog.ubnf:251:254:body/1/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "CatalogParity::Name",
+        "source": {
+          "end": 254,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 221
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:221:244:body/0/group",
+        "node": {
+          "child": "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+          "kind": "group"
+        },
+        "ruleId": "CatalogParity::Name",
+        "source": {
+          "end": 244,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 221
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:222:243:body/0/0/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+            "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+            "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "CatalogParity::Name",
+        "source": {
+          "end": 243,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 222
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:222:225:body/0/0/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "ruleId": "CatalogParity::Name",
+        "source": {
+          "end": 225,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 222
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'item😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:228:235:body/0/0/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "item😀",
+          "wordBoundary": false
+        },
+        "ruleId": "CatalogParity::Name",
+        "source": {
+          "end": 235,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 228
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:238:243:body/0/0/2/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "CatalogParity::IDENT"
+        },
+        "ruleId": "CatalogParity::Name",
+        "source": {
+          "end": 243,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 238
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:251:254:body/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "CatalogParity::Name",
+        "source": {
+          "end": 254,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 251
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/catalog.ubnf:298:301:body/0/literal",
+            "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef",
+            "expr:fixtures/lsp/catalog.ubnf:315:318:body/2/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "CatalogParity::Color",
+        "source": {
+          "end": 318,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 298
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'#'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:298:301:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "#",
+          "wordBoundary": false
+        },
+        "ruleId": "CatalogParity::Color",
+        "source": {
+          "end": 301,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 298
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:302:307:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "CatalogParity::IDENT"
+        },
+        "ruleId": "CatalogParity::Color",
+        "source": {
+          "end": 307,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 302
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/catalog.ubnf:315:318:body/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "CatalogParity::Color",
+        "source": {
+          "end": 318,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 315
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 144,
+              "sourceId": "fixtures/lsp/catalog.ubnf",
+              "start": 139
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "CatalogParity::Program",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "context": "names"
+            },
+            "name": "catalog",
+            "source": {
+              "end": 209,
+              "sourceId": "fixtures/lsp/catalog.ubnf",
+              "start": 184
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "CatalogParity::Name",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "context": "colors"
+            },
+            "name": "catalog",
+            "source": {
+              "end": 285,
+              "sourceId": "fixtures/lsp/catalog.ubnf",
+              "start": 259
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "CatalogParity::Color",
+        "triviaPolicyId": "trivia:javaStyle"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:CatalogParity",
+        "id": "CatalogParity::IDENT",
+        "kind": "token",
+        "name": "IDENT",
+        "originalName": "IDENT",
+        "qualifiedSymbolId": "CatalogParity::IDENT",
+        "source": {
+          "end": 109,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 85
+        },
+        "sourceId": "fixtures/lsp/catalog.ubnf"
+      },
+      {
+        "grammarId": "grammar:CatalogParity",
+        "id": "CatalogParity::EOF",
+        "kind": "token",
+        "name": "EOF",
+        "originalName": "EOF",
+        "qualifiedSymbolId": "CatalogParity::EOF",
+        "source": {
+          "end": 136,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 112
+        },
+        "sourceId": "fixtures/lsp/catalog.ubnf"
+      },
+      {
+        "grammarId": "grammar:CatalogParity",
+        "id": "CatalogParity::Program",
+        "kind": "rule",
+        "name": "Program",
+        "originalName": "Program",
+        "qualifiedSymbolId": "CatalogParity::Program",
+        "source": {
+          "end": 181,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 147
+        },
+        "sourceId": "fixtures/lsp/catalog.ubnf"
+      },
+      {
+        "grammarId": "grammar:CatalogParity",
+        "id": "CatalogParity::Name",
+        "kind": "rule",
+        "name": "Name",
+        "originalName": "Name",
+        "qualifiedSymbolId": "CatalogParity::Name",
+        "source": {
+          "end": 256,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 212
+        },
+        "sourceId": "fixtures/lsp/catalog.ubnf"
+      },
+      {
+        "grammarId": "grammar:CatalogParity",
+        "id": "CatalogParity::Color",
+        "kind": "rule",
+        "name": "Color",
+        "originalName": "Color",
+        "qualifiedSymbolId": "CatalogParity::Color",
+        "source": {
+          "end": 320,
+          "sourceId": "fixtures/lsp/catalog.ubnf",
+          "start": 288
+        },
+        "sourceId": "fixtures/lsp/catalog.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaIdentifier",
+          "rust": "legacyRustIdentifier"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token IDENT = IDENTIFIER",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "組込み語彙 IDENTIFIER の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "Identifier"
+        },
+        "symbolId": "CatalogParity::IDENT"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaEndOfSource",
+          "rust": "legacyRustEndOfSource"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token EOF = END_OF_INPUT",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "組込み語彙 END_OF_INPUT の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "EndOfSource"
+        },
+        "symbolId": "CatalogParity::EOF"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:159:179:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:221:254:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/lsp/catalog.ubnf:298:318:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        }
+      ],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [
+            {
+              "codePoints": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                32
+              ],
+              "kind": "characters"
+            },
+            {
+              "kind": "lineComment",
+              "lineEndProfile": "legacyLineTerminator",
+              "open": "//"
+            },
+            {
+              "close": "*/",
+              "kind": "blockComment",
+              "open": "/*"
+            }
+          ],
+          "id": "trivia:javaStyle",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": "javaStyle"
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 323,
+      "id": "fixtures/lsp/catalog.ubnf",
+      "path": "fixtures/lsp/catalog.ubnf",
+      "sha256": "0f76b8d3f8de7558e031e6239b4f4cf994f2ea60ca9b6e78654f380ab410cbb9"
+    }
+  ],
+  "version": 1
+}
