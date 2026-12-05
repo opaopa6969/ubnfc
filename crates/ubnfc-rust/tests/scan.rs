@@ -1,10 +1,14 @@
 //! D-072: `plan.scans` が front で何を証明し、Rust backend がそれをどう畳むか。
 //!
 //! 実行時の同値（走査 on / off で観測が一致すること）は差分ファジングの
-//! in-backend A/B（`crates/ubnfc-fuzz`、`options.scan`）が担う。ここでは
-//! 「どの形が走査の対象になり、どの形が対象にならないか」を固定する。
+//! in-backend A/B と、Java と共通の JSON 境界 fixture でも検証する。
+use serde_json::{json, Value};
+use std::fs::File;
+use std::io::{BufWriter, Write};
+use std::process::Command;
 use ubnfc_front::ir::{GrammarIr, ScanPlanKind};
 use ubnfc_front::pipeline::compile;
+use ubnfc_harness::runner::{Artifact, Backend, Runner, Scratch};
 
 fn ir(body: &str) -> GrammarIr {
     let text = format!(
@@ -161,4 +165,109 @@ fn a_terminal_only_sequence_of_optionals_and_repetitions_becomes_one_scan() {
         vec!["Scan::Frac".to_owned(), "Scan::Int".to_owned()],
         "走査が畳み込む規則を記録する"
     );
+}
+
+#[test]
+fn generated_driver_matches_shared_swar_boundaries() {
+    let ir = serde_json::from_str(include_str!("../../../ir/examples/json-v2.ir.json")).unwrap();
+    let generated = ubnfc_rust::emit(&ir, &Default::default()).unwrap();
+    assert_eq!(
+        generated.files["parser.rs"].contains("u64::from_le_bytes(chunk"),
+        cfg!(feature = "swar"),
+        "JSON の走査経路を生成時の feature で切り替える"
+    );
+    let scratch = Scratch::new().unwrap();
+    let sources = scratch.0.join("sources");
+    generated.write_to(&sources).unwrap();
+    let driver = Runner {
+        backend: Backend::Rust,
+        build_dir: scratch.0.join("build"),
+    }
+    .build(Artifact::Prebuilt { dir: sources })
+    .unwrap();
+
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../fixtures/driver-parity/swar.json")).unwrap();
+    let mut cases = Vec::new();
+    for length in fixture["lengths"].as_array().unwrap() {
+        let head = "a".repeat(length.as_u64().unwrap() as usize);
+        for separator in fixture["separators"].as_array().unwrap() {
+            let separator = separator.as_str().unwrap();
+            for tail in fixture["tailLengths"].as_array().unwrap() {
+                let text = format!(
+                    "{head}{separator}{}",
+                    "z".repeat(tail.as_u64().unwrap() as usize)
+                );
+                let input = format!("\"{text}\"");
+                let span = json!([0, input.chars().count()]);
+                let ast = json!({"type":"JsonDocument", "span":span, "fields":{"value":{
+                    "type":"StringNode", "span":span, "fields":{"text":text}
+                }}});
+                cases.push((input, ast, json!([])));
+            }
+        }
+    }
+    for case in fixture["invalid"].as_array().unwrap() {
+        let diagnostic = &fixture["diagnostics"][case["diagnostic"].as_str().unwrap()];
+        let diagnostics = json!([{
+            "kind":"syntax", "origin":"Mapper.diagnose",
+            "offset":case["offset"], "farthestOffset":case["offset"],
+            "farthestExpected":diagnostic["farthestExpected"],
+            // D-112: 主候補の内部名と規則経路は Rust の公開投影。
+            "expected":diagnostic["rustExpected"], "rulePath":diagnostic["rustRulePath"],
+            "deepestRule":diagnostic["rustRulePath"].as_array().unwrap().last().unwrap()
+        }]);
+        cases.push((
+            case["input"].as_str().unwrap().to_owned(),
+            Value::Null,
+            diagnostics,
+        ));
+    }
+
+    let requests = scratch.0.join("requests.jsonl");
+    let mut writer = BufWriter::new(File::create(&requests).unwrap());
+    for (id, (input, _, _)) in cases.iter().enumerate() {
+        for scan in [false, true] {
+            let request = json!({
+                "id":id, "grammar":"Json", "entry":null, "input":input,
+                "options":{"lexical":false, "scope":false, "scan":scan},
+            });
+            writeln!(writer, "{request}").unwrap();
+        }
+    }
+    writer.flush().unwrap();
+    let output = Command::new(driver.program)
+        .args(driver.args)
+        .stdin(File::open(requests).unwrap())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let rows: Vec<Value> = std::str::from_utf8(&output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 2 * cases.len());
+    for (id, ((input, ast, diagnostics), pair)) in
+        cases.iter().zip(rows.chunks_exact(2)).enumerate()
+    {
+        let row = &pair[0];
+        assert_eq!(row, &pair[1], "{input:?}: options.scan off/on");
+        assert!(row.get("error").is_none(), "{input:?}: {row}");
+        assert_eq!(row["id"], id, "{input:?}");
+        let accepted = !ast.is_null();
+        let consumed = if accepted { input.chars().count() } else { 0 };
+        for key in ["accepted", "allConsumed"] {
+            assert_eq!(row[key], accepted, "{input:?}: {key}");
+        }
+        for key in ["consumed", "matched", "fullConsumed", "fullMatched"] {
+            assert_eq!(row[key], consumed, "{input:?}: {key}");
+        }
+        assert_eq!(&row["ast"], ast, "{input:?}");
+        assert_eq!(&row["diagnostics"], diagnostics, "{input:?}");
+    }
 }

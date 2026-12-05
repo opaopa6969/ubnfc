@@ -1,0 +1,28 @@
+{
+  "lengths": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 24, 25, 26],
+  "separators": ["", "\u007f", "\u0080", "\u07ff", "\u0800", "\uffff", "\ud800\udc00", "😀", "\udbff\udfff", "\\\"", "\\\\", "\\uD83D\\uDE00"],
+  "tailLengths": [0, 17],
+  "invalid": [
+    {"input": "\"aaaaaaaa😀", "offset": 10, "diagnostic": "closingQuote"},
+    {"input": "\"aaaaaaaaa😀\nzz\"", "offset": 11, "diagnostic": "closingQuote"},
+    {"input": "\"aaaaaaaaa😀\\x\"", "offset": 12, "diagnostic": "escape"},
+    {"input": "\"aaaaaaaaaa😀\"x", "offset": 13, "diagnostic": "endOfSource"}
+  ],
+  "diagnostics": {
+    "closingQuote": {
+      "farthestExpected": ["'\"'", "'/'", "'\\'", "SAFE_BMPParser", "SAFE_MIDParser", "SAFE_SPParser", "SAFE_SUPPParser"],
+      "rustExpected": ["\\", "SAFE_SP", "SAFE_MID", "SAFE_BMP", "SAFE_SUPP", "\""],
+      "rustRulePath": ["Json::Json", "Json::Value", "Json::String", "Json::Char", "Json::Escape"]
+    },
+    "escape": {
+      "farthestExpected": ["'\"'", "'/'", "'\\'", "ESC_BParser", "ESC_FParser", "ESC_NParser", "ESC_RParser", "ESC_TParser", "ESC_UParser"],
+      "rustExpected": ["\"", "\\", "/", "ESC_B", "ESC_F", "ESC_N", "ESC_R", "ESC_T", "ESC_U"],
+      "rustRulePath": ["Json::Json", "Json::Value", "Json::String", "Json::Char", "Json::Escape"]
+    },
+    "endOfSource": {
+      "farthestExpected": ["'\t'", "'\n'", "'\r'", "' '", "EndOfSourceParser"],
+      "rustExpected": [" ", "\t", "\n", "\r", "EOF"],
+      "rustRulePath": ["Json::Json", "Json::Ws"]
+    }
+  }
+}
