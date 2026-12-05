@@ -14,3 +14,6 @@ swar = []
 serde.workspace = true
 serde_json.workspace = true
 ubnfc-front = { path = "../ubnfc-front" }
+
+[dev-dependencies]
+ubnfc-harness = { path = "../ubnfc-harness" }

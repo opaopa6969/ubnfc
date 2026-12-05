@@ -15,8 +15,22 @@ final class ValuePositions {
 
     private final Map<AstEvent, Positioned> nodes = new IdentityHashMap<>();
     private final Session session;
+    private Map<String, Span> scannerSpans;
 
     ValuePositions(Session session) { this.session = session; }
+
+    String scannerText(String text, int start, int end) {
+        // A scanner may return identical or empty lexemes at different positions.
+        String occurrence = new String(text);
+        if (scannerSpans == null) scannerSpans = new IdentityHashMap<>();
+        scannerSpans.put(occurrence, session.span(start, end));
+        return occurrence;
+    }
+
+    private Span textSpan(AstEvent.Value raw) {
+        Span scanned = scannerSpans == null ? null : scannerSpans.get(raw.text());
+        return scanned == null ? session.span(raw.start(), raw.end()) : scanned;
+    }
 
     void remember(AstEvent event, List<Field> fields) {
         nodes.put(event, new Positioned(session.span(event.start(), event.end()), null, fields));
@@ -30,11 +44,11 @@ final class ValuePositions {
         if (mapped == null) return;
         Positioned value;
         if (mapped instanceof String text) {
-            value = new Positioned(session.span(raw.start(), raw.end()), text, List.of());
+            value = new Positioned(textSpan(raw), text, List.of());
         } else if (mapped instanceof Number) {
             // Legacy numeric IR maps to an int in Java. The table still carries the lexeme.
             String text = raw.text() == null ? session.source.substring(raw.start(), raw.end()).strip() : raw.text();
-            value = new Positioned(session.span(raw.start(), raw.end()), text, List.of());
+            value = new Positioned(textSpan(raw), text, List.of());
         } else if (!raw.nodes().isEmpty()) {
             value = nodes.get(raw.nodes().get(0));
             if (value == null) throw new IllegalStateException("Missing mapped node position");

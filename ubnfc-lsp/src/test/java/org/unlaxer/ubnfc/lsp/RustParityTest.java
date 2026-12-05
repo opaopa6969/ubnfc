@@ -16,8 +16,10 @@ import org.unlaxer.ubnfc.java.ir.IrReader;
 class RustParityTest {
     @Test void stdio(@TempDir Path work) throws Exception { run(work,"parity","stdio"); }
     @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
+    @Test void quickfix(@TempDir Path work) throws Exception { run(work,"extensions","quickfix"); }
     @Test void navigationScope(@TempDir Path work) throws Exception { run(work,"navigation-scope","navigation-scope"); }
     @Test void navigationLexical(@TempDir Path work) throws Exception { run(work,"navigation-lexical","navigation-lexical"); }
+
     @Test void diagnostics(@TempDir Path work) throws Exception {
         for (String name : List.of("diagnostics", "line-diagnostics", "recovery-auto", "recovery-sync", "recovery-skip"))
             run(work.resolve(name), name, name);
@@ -30,7 +32,7 @@ class RustParityTest {
         Path ir = fixtureJson.has("ir") ? Path.of("..").resolve(fixtureJson.get("ir").getAsString()) : fixture.resolve(grammar+".ir.json");
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir",ir.toString(),"--out",sources.toString(),"--package","parity.generated","--no-emit-driver"});
         new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",null,null,null).write(sources);
-        if (fixtureName.equals("extensions")) {
+        if (fixtureName.equals("extensions") || fixtureName.equals("quickfix")) {
             try (var paths=Files.list(fixture.resolve("providers"))) {
                 for (Path source:paths.sorted().toList()) Files.copy(source,sources.resolve(source.getFileName()));
             }
@@ -49,7 +51,10 @@ class RustParityTest {
     }
     private static void exchange(Path classes, String cp, String mode, JsonArray rows, boolean extensions) throws Exception {
         var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes+File.pathSeparator+cp,"parity.lsp.ServerMain"));
-        if (!mode.equals("none")) {
+        if (mode.startsWith("quickfix")) {
+            String provider = switch (mode) { case "quickfix-invalid" -> "$Invalid"; case "quickfix-empty" -> "$Empty"; case "quickfix-blank" -> "$Blank"; default -> ""; };
+            command.addAll(List.of("--syntax-quick-fix", "parity.lsp.TestQuickFix" + provider));
+        } else if (!mode.equals("none")) {
             String formatter=switch(mode) {case "mutating" -> "MutatingFormatter"; case "invalid" -> "InvalidFormatter"; default -> "TestFormatter";};
             command.addAll(List.of("--signature-help","parity.lsp.TestSignatures","--formatter","parity.lsp."+formatter));
         }
@@ -69,7 +74,7 @@ class RustParityTest {
                         for (String key:expected.getAsJsonObject().getAsJsonObject("result").getAsJsonObject("capabilities").keySet())
                             if (caps.has(key)) selected.add(key,caps.get(key));
                         // provider 未設定時に余分な能力を通知していないことも確認する。
-                        for (String key:List.of("signatureHelpProvider","documentFormattingProvider"))
+                        for (String key:List.of("signatureHelpProvider","documentFormattingProvider","codeActionProvider"))
                             if (caps.has(key)) selected.add(key,caps.get(key));
                         JsonObject result=new JsonObject(); result.add("capabilities",selected); actual.add("result",result);
                     }

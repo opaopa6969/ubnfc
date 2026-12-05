@@ -1389,7 +1389,9 @@ public final class Session {
         if (f.matched) f.m = result.matchedEnd(); else { f.c = result.consumedEnd(); f.m = result.matchedEnd(); }
         replay(result.effects());
         if (plain) return OK;
-        return new Match(List.of(), List.of(), List.of(), List.of(), valueStart, valueEnd, false, List.of(), List.of(), source.substring(valueStart, valueEnd));
+        String text = source.substring(valueStart, valueEnd);
+        if (valuePositions != null) text = valuePositions.scannerText(text, valueStart, valueEnd);
+        return new Match(List.of(), List.of(), List.of(), List.of(), valueStart, valueEnd, false, List.of(), List.of(), text);
     }
     /**
      * Each failing round registers the hints of its failing delimiter prefix as one group id

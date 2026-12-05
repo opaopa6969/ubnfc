@@ -444,6 +444,45 @@ class DriverTest {
         return spans.entrySet().stream().map(e -> e.getKey().getClass().getName() + " " + e.getValue()).sorted().toList();
     }
 
+    @Test @Timeout(180) void sharedAstContract() throws Exception {
+        Path root = Path.of("..");
+        Path fixture = root.resolve("fixtures/ast-contract");
+        var groups = Json.array(Json.read(Files.readString(fixture.resolve("cases.json"))));
+        var sources = Map.of("target/contract/AstProbe.java", Files.readString(fixture.resolve("AstProbe.java")),
+            "ubnfc/scanners/Registry.java", Files.readString(root.resolve("scanners/java/Registry.java")).replace("generated.", "target."));
+        for (Object value : groups) {
+            var group = Json.object(value);
+            var cases = Json.array(group.get("cases")).stream().map(Json::object).toList();
+            var requests = new ArrayList<Map<String, Object>>();
+            for (var item : cases) {
+                Object input = item.get("inputFile") instanceof String path ? Files.readString(root.resolve(path)) : item.get("input");
+                requests.add(obj("entry", item.get("entry"), "input", input));
+            }
+            try (var h = new CompilerHarness(IrReader.read(root.resolve((String) group.get("ir"))), "target", sources)) {
+                var run = h.loader.loadClass("target.contract.AstProbe").getMethod("run", String.class, List.class);
+                var rows = (List<?>) run.invoke(null, group.get("grammar"), requests);
+                assertEquals(cases.size(), rows.size());
+                for (int i = 0; i < cases.size(); i++) {
+                    var expected = cases.get(i);
+                    var actual = Json.object(Json.read(Json.write(rows.get(i))));
+                    Object ast = expected.get("astFile") instanceof String path
+                        ? Json.read(Files.readString(root.resolve(path))) : expected.get("ast");
+                    String context = group.get("grammar") + " case " + i;
+                    assertEquals(ast, actual.get("ast"), context);
+                    assertEquals(expected.get("ok"), actual.get("ok"), context);
+                    assertEquals(expected.get("recoveries"), actual.get("recoveries"), context);
+                    if (expected.containsKey("steps")) assertEquals(expected.get("steps"), actual.get("steps"), context);
+                    if (expected.containsKey("javaStringNodeSpans")) {
+                        assertEquals(expected.get("javaStringNodeSpans"), actual.get("javaStringNodeSpans"), context);
+                    }
+                    if (expected.containsKey("scannerValueSpan")) {
+                        assertTrue(Json.array(actual.get("valueSpans")).contains(expected.get("scannerValueSpan")), context);
+                    }
+                }
+            }
+        }
+    }
+
     @Test void sharedMappingFailureContract() throws Exception {
         Path fixture = Path.of("../fixtures/driver-parity");
         var cases = Json.array(Json.read(Files.readString(fixture.resolve("mapping.json"))));

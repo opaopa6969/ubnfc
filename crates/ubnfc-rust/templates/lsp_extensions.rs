@@ -151,3 +151,151 @@ pub fn formatting(provider: &dyn DocumentFormatter, document: &Analysis<'_>) -> 
         ("newText", candidate.to_json()),
     ])])
 }
+
+/// 言語側が主構文診断に対応付ける挿入候補。
+pub struct Insertion {
+    pub title: String,
+    pub text: String,
+}
+pub trait SyntaxQuickFix {
+    fn for_diagnostic(
+        &self,
+        document: &Analysis<'_>,
+        diagnostic: &super::super::Diagnostic,
+    ) -> Option<Insertion>;
+}
+fn point_key(value: &Json) -> Option<(usize, usize)> {
+    fn number(value: &Json) -> Option<usize> {
+        if let Json::Number(n) = value {
+            n.parse().ok()
+        } else {
+            None
+        }
+    }
+    Some((
+        number(value.get("line")?)?,
+        number(value.get("character")?)?,
+    ))
+}
+pub fn code_actions(
+    provider: &dyn SyntaxQuickFix,
+    analysis: &Analysis<'_>,
+    version: &Json,
+    diagnostics: &Json,
+    params: &Json,
+) -> Json {
+    let empty = || Json::Array(vec![]);
+    if analysis.primary.ok {
+        return empty();
+    }
+    let Some(info) = analysis.primary.diagnostics.first() else {
+        return empty();
+    };
+    let Some(context) = params.get("context") else {
+        return empty();
+    };
+    if let Some(Json::Array(only)) = context.get("only") {
+        if !only.contains(&"quickfix".to_json()) {
+            return empty();
+        }
+    }
+    let Json::Array(current) = diagnostics else {
+        return empty();
+    };
+    let Some(current) = current.first() else {
+        return empty();
+    };
+    let Some(start) = current.get("range").and_then(|r| r.get("start")) else {
+        return empty();
+    };
+    let Some(point) = point_key(start) else {
+        return empty();
+    };
+    let requested = params.get("range");
+    let bounds =
+        requested.and_then(|r| Some((point_key(r.get("start")?)?, point_key(r.get("end")?)?)));
+    if !bounds.is_some_and(|(low, high)| low <= point && point <= high) {
+        return empty();
+    }
+    let id = |d: &Json| {
+        d.get("data")
+            .and_then(|d| d.get("quickFixDiagnosticId"))
+            .cloned()
+    };
+    let Some(Json::String(_)) = id(current) else {
+        return empty();
+    };
+    let Some(Json::Array(sent)) = context.get("diagnostics") else {
+        return empty();
+    };
+    if !sent.iter().any(|d| {
+        ["source", "code", "range"]
+            .iter()
+            .all(|k| d.get(k) == current.get(k))
+            && id(d) == id(current)
+    }) {
+        return empty();
+    }
+    let Some(insertion) = provider.for_diagnostic(analysis, info) else {
+        return empty();
+    };
+    // Java String.isBlank と同じ空白集合（NBSP / NEL は空白扱いしない）。
+    let blank = insertion.title.chars().all(|c| {
+        matches!(c,
+        '\u{9}'..='\u{d}' | '\u{1c}'..='\u{20}' | '\u{1680}' |
+        '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}' |
+        '\u{2028}'..='\u{2029}' | '\u{205f}' | '\u{3000}')
+    });
+    if blank || insertion.text.is_empty() {
+        return empty();
+    }
+    let positions = super::super::editor_support::Positions::new(analysis.text);
+    if point.1 > positions.width(point.0) {
+        return empty();
+    }
+    let cut = offset(analysis.text, start);
+    let chars: Vec<_> = analysis.text.chars().collect();
+    let candidate = chars[..cut].iter().collect::<String>()
+        + &insertion.text
+        + &chars[cut..].iter().collect::<String>();
+    let parsed = parse_with_options(
+        &candidate,
+        ParseOptions {
+            build_ast: false,
+            ..Default::default()
+        },
+    );
+    if !parsed.ok || !parsed.recoveries.is_empty() {
+        return empty();
+    }
+    Json::Array(vec![Json::object([
+        ("title", insertion.title.to_json()),
+        ("kind", "quickfix".to_json()),
+        ("diagnostics", Json::Array(vec![current.clone()])),
+        (
+            "edit",
+            Json::object([(
+                "documentChanges",
+                Json::Array(vec![Json::object([
+                    (
+                        "textDocument",
+                        Json::object([
+                            ("uri", analysis.uri.to_json()),
+                            ("version", version.clone()),
+                        ]),
+                    ),
+                    (
+                        "edits",
+                        Json::Array(vec![Json::object([
+                            (
+                                "range",
+                                Json::object([("start", start.clone()), ("end", start.clone())]),
+                            ),
+                            ("newText", insertion.text.to_json()),
+                        ])]),
+                    ),
+                ])]),
+            )]),
+        ),
+    ])])
+}
