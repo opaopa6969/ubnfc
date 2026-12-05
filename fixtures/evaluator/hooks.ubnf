@@ -1,0 +1,10 @@
+grammar HookProbe {
+  @package: parity.evaluator
+  token Digits = REGEX('[0-9]+')
+  @root @mapping(Binary, params=[left,op,right]) @eval(kind='binary_arithmetic')
+  Expr ::= Term @left ('+' @op Term @right)*;
+  @mapping(Operand) Term ::= Literal | Reference;
+  @mapping(Literal, params=[value]) @eval(kind='literal') Literal ::= Digits @value;
+  @mapping(Reference, params=[name]) @eval(kind='variable_ref', strip_prefix='$')
+  Reference ::= ('$' ('x' | 'y' | 'missing')) @name;
+}

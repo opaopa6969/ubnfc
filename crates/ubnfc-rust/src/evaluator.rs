@@ -7,14 +7,25 @@ use std::{collections::BTreeMap, fmt::Write};
 use ubnfc_front::ir::*;
 
 pub(crate) fn generate(ir: &GrammarIr) -> Result<String, EmitError> {
-    let mut s = String::from("//! Typed evaluator dispatch. Rust numeric captures remain lexemes.\n#![allow(non_snake_case,unused_imports)]\nuse super::ast::*;\n#[derive(Clone,Debug,PartialEq)] pub enum Value {Text(String),Number(f64),Bool(bool),Node(Box<Ast>),Null}\n#[derive(Clone,Debug,PartialEq,Eq)] pub struct EvalError(pub String);\nimpl std::fmt::Display for EvalError {fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result {self.0.fmt(f)}}\nimpl std::error::Error for EvalError {}\npub type EvalResult=Result<Value,EvalError>;\npub trait Evaluator {\nfn eval(&mut self,node:&Ast)->EvalResult {match node {Ast::Text(text)=>Ok(Value::Text(text.clone())),Ast::Null=>Ok(Value::Null),\n");
+    let mut s = String::from("//! Typed evaluator dispatch. Rust numeric captures remain lexemes.\n#![allow(non_snake_case,unused_imports)]\nuse super::ast::*;\n#[derive(Clone,Debug,PartialEq)] pub enum Value {Text(String),Number(f64),Bool(bool),Node(Box<Ast>),Null}\n#[derive(Clone,Debug,PartialEq,Eq)] pub struct EvalError(pub String);\nimpl std::fmt::Display for EvalError {fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result {self.0.fmt(f)}}\nimpl std::error::Error for EvalError {}\npub type EvalResult=Result<Value,EvalError>;\npub trait Evaluator {\n");
+    s.push_str(concat!(
+        "    /// Called before dispatch, including recursive calls through `eval`.\n",
+        "    fn on_enter(&mut self, _node: &Ast) {}\n",
+        "    /// Called after successful dispatch, with the value that `eval` returns.\n",
+        "    fn on_exit(&mut self, _node: &Ast, _value: &Value) {}\n",
+        "    fn eval(&mut self, node: &Ast) -> EvalResult {\n",
+        "        self.on_enter(node);\n",
+        "        let value = match node {\n",
+        "            Ast::Text(text) => Value::Text(text.clone()),\n",
+        "            Ast::Null => Value::Null,\n",
+    ));
     for ty in &ir.semantics.ast_types {
         if !matches!(ty, AstType::TransparentUnion { .. }) {
             let n = type_ident(ty);
-            writeln!(s, "Ast::{n}(node)=>self.eval_{n}(node),").unwrap();
+            writeln!(s, "            Ast::{n}(node) => self.eval_{n}(node)?,").unwrap();
         }
     }
-    s.push_str("}}\n");
+    s.push_str("        };\n        self.on_exit(node, &value);\n        Ok(value)\n    }\n");
     let mut required = BTreeMap::new();
     let mut binary = false;
     let mut variable = false;
