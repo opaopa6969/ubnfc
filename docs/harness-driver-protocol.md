@@ -82,8 +82,8 @@ artifact は一つの文法 variant を実装する。runner の既定は各ケ�
 - `references`: `{name, offset, length, ...}` の列。位置・長さも code point。
 - `diagnostics`: 全入力解析で得た `{kind, offset, expected:[...], ...}` の順序付き列。
   parser が成功経路内の失敗を保持する場合もそのまま返す。
-- `mappingError`: mapping 例外の文字列、または `null`。通常の構文失敗と分ける。
-- `value`: 全入力解析の評価値、または `null`。NaN/Infinity は JSON 数値ではないため
+- `mappingError`: mapping 例外の互換文字列、または `null`。失敗の範囲と公開メッセージは `mappingFailure` を参照する。
+- `value`: 全入力解析の評価値、または `null`。評価対象がなければキーを省略する。NaN/Infinity は JSON 数値ではないため
   手書き driver はエラー応答する。文字列や配列の値も利用できる。
 
 手書き API は prefix と全入力を別オプションで実行するため、driver は
@@ -510,7 +510,8 @@ D-110 の差分 fixture は同じ Operators IR から生成した Java / Rust dr
 - `accepted` / `consumed` / `matched` は prefix 解析、`allConsumed` /
   `fullConsumed` / `fullMatched` / `ast` は全入力解析を表す（D-024）。
   全入力不受理では `ast: null`、`value: null`。評価値を返す成功では値を
-  設定し、評価対象のない成功では `value` を省略する（D-028）。単独の
+  設定し、評価対象のない成功や mapping 失敗では `value` を省略する（D-028 /
+  D-114）。単独の
   text を返す unmapped entry は Rust では AST の文字列値、Java の型付き
   AST API では `ast: null` になる。どちらも評価対象外。
 - Java の `nativeFailure` は D-019 の補助観測で、Rust 応答には存在しない。
@@ -560,3 +561,30 @@ D-110 の差分 fixture は同じ Operators IR から生成した Java / Rust dr
 両方が使用する IR は [文法](../fixtures/driver-parity/scope.ubnf) を
 `ubnfc ir` で変換し、`ScopeProbe::Clear` に lexical mode の clear 効果を
 `afterDeclarations` で追加したもの。clear は IR から検証し、文法注釈は加えていない。
+
+## mapping 失敗の観測
+
+全入力の構文解析が成功して AST の構築で失敗した場合、`allConsumed: true` と
+構文カーソルを保ち、`ast: null` と `mappingFailure: {span, message}` を返す。
+`span` は失敗した recipe や変換対象の Unicode code point 半開区間。
+位置を特定できない Rust の診断は全入力の消費カーソルを長さ 0 の span として返す。
+`message` は例外クラス名と span の文字列表現を含まない。型違反のある枝を
+含む AST は公開せず、`value` はキーごと省略する。
+
+Java では `MappingException.syntax()` が構文結果を保持し、`span()` と
+`publicMessage()` が共通項目に対応する。Rust では `DiagnosticKind::Mapping`
+の `offset_cp`、`length_cp`、`message` を使う。mapping 失敗は driver の
+構文・回復の `diagnostics` 配列とは別に返す。
+
+`mappingError` は既存クライアント用の文字列。D-028 の `@typeof` 互換値は
+両方で `java.lang.IllegalArgumentException: ...` を維持する。その他では Java
+の例外や cause の文字列表現と Rust の診断本文が残る。Java 固有の
+`mappingErrorKind` と `mappingMessage` も例外の観測として保持する。
+旧 IR が Java の `int32Exact` を要求する場合は Java の変換例外が起こり得る。
+現行の数値字句の契約は D-074 に従う。
+
+AST を作らない成功では `ast: null` と `mappingError: null` を返し、
+`value` と `mappingFailure` は省略する。構文不受理では `value: null`。
+[共通 fixture](../fixtures/driver-parity/mapping.json) は補助面の後にある
+`@typeof` の成功と不一致、空の AST の成功、enum 変換の失敗と成功、構文不受理
+を Cargo と Maven から検証する。
