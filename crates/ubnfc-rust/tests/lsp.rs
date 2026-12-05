@@ -42,7 +42,11 @@ fn generate(name: &str, ir: &str, extension: bool) -> PathBuf {
     if extension {
         fs::write(
             base.join("src/bin/extensions.rs"),
-            include_str!("support/lsp_extension_server.rs"),
+            if name == "quickfix" {
+                include_str!("support/lsp_quickfix_server.rs")
+            } else {
+                include_str!("support/lsp_extension_server.rs")
+            },
         )
         .unwrap();
         let mut file = fs::OpenOptions::new()
@@ -171,4 +175,23 @@ fn diagnostics_match_shared_java_fixtures() {
         exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
         fs::remove_dir_all(base).unwrap();
     }
+}
+
+#[test]
+fn quickfix_matches_shared_java_fixture() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../fixtures/lsp/quickfix.json")).unwrap();
+    let base = generate(
+        "quickfix",
+        include_str!("../../../fixtures/lsp/extensions.ir.json"),
+        true,
+    );
+    for session in fixture["sessions"].as_array().unwrap() {
+        exchange(
+            &base.join("target/debug/extensions"),
+            &[session["provider"].as_str().unwrap()],
+            &session["exchanges"],
+        );
+    }
+    fs::remove_dir_all(base).unwrap();
 }
