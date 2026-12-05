@@ -320,6 +320,15 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         );
         let mut lsp = include_str!("../templates/lsp.rs").to_owned();
         lsp.push_str("\nuse super::editor_support::{display, rule_name};\n");
+        let ubnf = ir
+            .grammar_units
+            .iter()
+            .any(|g| g.id == ir.entry.grammar_id && g.name == "UBNF");
+        writeln!(lsp, "const UBNF_SERVER: bool = {ubnf};").unwrap();
+        files.insert(
+            "lsp_validation.rs".into(),
+            include_str!("../templates/lsp_validation.rs").into(),
+        );
         files.insert("lsp.rs".into(), lsp);
         files.insert(
             "lsp_extensions.rs".into(),
@@ -329,7 +338,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
             "editor_json.rs".into(),
             include_str!("../templates/driver_json.rs").into(),
         );
-        files.insert("src/bin/lsp.rs".into(), "fn main() -> std::io::Result<()> { let code=ubnfc_generated::lsp::serve(std::io::stdin().lock(), std::io::stdout().lock())?; std::process::exit(code) }\n".into());
+        files.insert("src/bin/lsp.rs".into(), "fn main() -> std::io::Result<()> { let code=ubnfc_generated::lsp::main_stdio()?; std::process::exit(code) }\n".into());
     }
     if options.emit_dap {
         manifest.push_str("\n[[bin]]\nname = \"dap\"\npath = \"src/bin/dap.rs\"\n");

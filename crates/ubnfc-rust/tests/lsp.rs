@@ -152,6 +152,11 @@ fn generated_stdio_matches_shared_java_fixture() {
         false,
     );
     exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+    let rejected = Command::new(base.join("target/debug/lsp"))
+        .args(["--validator", "/unused-front"])
+        .output()
+        .unwrap();
+    assert!(!rejected.status.success() && rejected.stdout.is_empty());
     fs::remove_dir_all(base).unwrap();
 }
 #[test]
@@ -242,6 +247,53 @@ fn quickfix_matches_shared_java_fixture() {
             &session["exchanges"],
         );
     }
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn validation_matches_shared_java_fixture() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let base = generate(
+        "validation",
+        include_str!("../../../ir/fixtures/unlaxer-dsl__grammar__ubnf.ubnf.ir.json"),
+        false,
+    );
+    let build = Command::new("cargo")
+        .args(["build", "--bin", "ubnfc", "--message-format=json"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    assert!(
+        build.status.success(),
+        "{}",
+        String::from_utf8_lossy(&build.stderr)
+    );
+    let front = String::from_utf8(build.stdout)
+        .unwrap()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .find_map(|value| {
+            if value["target"]["name"] == "ubnfc" {
+                value["executable"].as_str().map(str::to_owned)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let output = Command::new("python3")
+        .arg(root.join("scripts/check-lsp-validation.py"))
+        .arg("--fixture")
+        .arg(root.join("fixtures/lsp/validation.json"))
+        .args(["--front", &front, "--backend", "rust", "--"])
+        .arg(base.join("target/debug/lsp"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
     fs::remove_dir_all(base).unwrap();
 }
 

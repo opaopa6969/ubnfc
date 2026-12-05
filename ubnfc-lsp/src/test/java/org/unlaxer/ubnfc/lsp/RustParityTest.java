@@ -14,6 +14,7 @@ import org.unlaxer.ubnfc.java.ir.IrReader;
 
 /** Rust の cargo test と同じ fixture を、生成 Java の実 stdio に流す。 */
 class RustParityTest {
+    @Test void validation(@TempDir Path work) throws Exception { run(work,"ubnf","validation"); }
     @Test void stdio(@TempDir Path work) throws Exception { run(work,"parity","stdio"); }
     @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
     @Test void quickfix(@TempDir Path work) throws Exception { run(work,"extensions","quickfix"); }
@@ -48,6 +49,34 @@ class RustParityTest {
         try (var manager=compiler.getStandardFileManager(null,null,null); var paths=Files.walk(sources)) {
             assertTrue(compiler.getTask(null,manager,null,List.of("--release","21","-encoding","UTF-8","-classpath",cp,"-d",classes.toString()),null,
                 manager.getJavaFileObjectsFromPaths(paths.filter(p->p.toString().endsWith(".java")).sorted().toList())).call());
+        }
+        if (fixtureName.equals("stdio")) {
+            var rejected = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin/java").toString(), "-cp",
+                classes+File.pathSeparator+cp, "parity.lsp.ServerMain", "--validator", "/unused-front")
+                .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            assertTrue(rejected.waitFor(20, TimeUnit.SECONDS));
+            assertNotEquals(0, rejected.exitValue()); assertEquals(0, rejected.getInputStream().readAllBytes().length);
+        }
+        if (fixtureName.equals("validation")) {
+            var build = new ProcessBuilder("cargo", "build", "--bin", "ubnfc", "--message-format=json")
+                .directory(Path.of("..").toFile()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            Path front = null;
+            try (var output = build.inputReader(StandardCharsets.UTF_8)) {
+                String line;
+                while ((line = output.readLine()) != null) {
+                    var artifact = JsonParser.parseString(line).getAsJsonObject();
+                    if (artifact.has("executable") && !artifact.get("executable").isJsonNull()
+                            && artifact.getAsJsonObject("target").get("name").getAsString().equals("ubnfc"))
+                        front = Path.of(artifact.get("executable").getAsString()).toAbsolutePath();
+                }
+            }
+            assertEquals(0, build.waitFor()); assertNotNull(front);
+            var command = new ArrayList<>(List.of("python3", "../scripts/check-lsp-validation.py", "--fixture", fixture.resolve("validation.json").toString(),
+                "--front", front.toString(), "--backend", "java"));
+            command.addAll(List.of("--", Path.of(System.getProperty("java.home"),"bin/java").toString(), "-cp", classes+File.pathSeparator+cp, "parity.lsp.ServerMain"));
+            var process = new ProcessBuilder(command).inheritIO().start();
+            assertTrue(process.waitFor(180, TimeUnit.SECONDS)); assertEquals(0, process.exitValue());
+            return;
         }
         if (fixtureJson.has("exchanges")) exchange(classes,cp,"none",fixtureJson.getAsJsonArray("exchanges"),false);
         else for (var session:fixtureJson.getAsJsonArray("sessions")) {

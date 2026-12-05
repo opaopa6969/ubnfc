@@ -314,6 +314,12 @@ Cargo の `ubnfc-rust/tests/lsp.rs` が同じ stdio 要求・期待応答とし�
 scope fixture の IR は #100 の `fixtures/driver-parity/scope.ir.json` と同一である。
 言語固有の応答差は設けていない。実機操作を必要とする受け入れ条件はない。
 
+### B8（#117）意味検査
+
+Rust の生成 UBNF LSP も D-101 の明示絶対パス `--validator` と front JSON CLI を利用する。未保存文書を一時領域に保存し、相対 import / pkg import を元文書基準で解決する。元文書・import 先は変更しない。10 秒・1 MiB の上限、起動失敗・不正 JSON・異常終了の明示診断、更新通知での再診断を Java と揃えた。
+
+共通 `fixtures/lsp/validation.json` を `scripts/check-lsp-validation.py` で生成 Java / Rust の stdio に流す。Maven `RustParityTest` と Cargo `tests/lsp.rs` に組み込み、front の診断全体（先頭位置・Unicode 文面・配列順）を同じ期待値で照合する。主構文診断の既存差のみ D-014 / D-020 / D-027 / D-112 に従う明示期待値に残す。
+
 ### #114: Rust LSP の folding・semantic tokens・inlay
 
 `--emit-lsp` に foldingRange、semanticTokens/full、inlayHint を追加した。
