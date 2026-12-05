@@ -4,6 +4,8 @@ use super::editor_json::{Json, ToJson};
 mod extensions;
 #[path = "lsp_navigation.rs"]
 mod navigation;
+#[path = "lsp_presentation.rs"]
+mod presentation;
 pub use extensions::*;
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
@@ -299,6 +301,14 @@ impl Server {
         ] {
             caps.insert(key.into(), Json::Bool(true));
         }
+        caps.insert("foldingRangeProvider".into(), Json::Bool(true));
+        caps.insert(
+            "semanticTokensProvider".into(),
+            presentation::semantic_capability(),
+        );
+        if super::editor_support::HAS_INLAY {
+            caps.insert("inlayHintProvider".into(), Json::Bool(true));
+        }
         if let Some(provider) = &self.signatures {
             caps.insert(
                 "signatureHelpProvider".into(),
@@ -386,6 +396,11 @@ impl Server {
                 self.documents.get(uri).map(String::as_str),
                 params,
             ),
+            "textDocument/foldingRange"
+            | "textDocument/semanticTokens/full"
+            | "textDocument/inlayHint" => {
+                presentation::request(method, self.documents.get(uri).map(String::as_str), params)
+            }
             "shutdown" => {
                 self.shutdown = true;
                 Json::Null

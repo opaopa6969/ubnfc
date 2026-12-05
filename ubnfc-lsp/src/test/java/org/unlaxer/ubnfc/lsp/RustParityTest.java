@@ -24,6 +24,9 @@ class RustParityTest {
         for (String name : List.of("diagnostics", "line-diagnostics", "recovery-auto", "recovery-sync", "recovery-skip"))
             run(work.resolve(name), name, name);
     }
+    @Test void presentation(@TempDir Path work) throws Exception {
+        for (String name : List.of("presentation", "presentation-empty")) run(work.resolve(name), name, name);
+    }
     private void run(Path work, String grammar, String fixtureName) throws Exception {
         Path fixture = Path.of("../fixtures/lsp");
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
@@ -76,6 +79,10 @@ class RustParityTest {
                         // provider 未設定時に余分な能力を通知していないことも確認する。
                         for (String key:List.of("signatureHelpProvider","documentFormattingProvider","codeActionProvider"))
                             if (caps.has(key)) selected.add(key,caps.get(key));
+                        if (row.has("capabilityKeys")) for (var keyValue : row.getAsJsonArray("capabilityKeys")) {
+                            String key=keyValue.getAsString();
+                            if (caps.has(key)) selected.add(key,caps.get(key));
+                        }
                         JsonObject result=new JsonObject(); result.add("capabilities",selected); actual.add("result",result);
                     }
                     if (row.has("projection") && row.get("projection").getAsString().equals("uri"))
