@@ -1,0 +1,957 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 11,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:39:42:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:43:47:body/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 13
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:48:52:body/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 10,
+              "start": 10
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:53:58:body/3/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 120,
+              "start": 120
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:59:63:body/4/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 10,
+              "start": 10
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:64:72:body/5/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 121,
+              "start": 121
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 4,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:73:77:body/6/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 10,
+              "start": 10
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "LineEndings::Root",
+        "sccId": "scc:0"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "LineEndings::Root"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:LineEndings",
+    "ruleId": "LineEndings::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:LineEndings",
+      "name": "LineEndings",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": null
+      },
+      "source": {
+        "end": 80,
+        "sourceId": "fixtures/editor/line-endings.ubnf",
+        "start": 0
+      },
+      "sourceId": "fixtures/editor/line-endings.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [],
+    "lexical": [],
+    "ll1": [
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+        "operation": {
+          "kind": "sequence",
+          "targets": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:39:42:body/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:43:47:body/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "\r",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:48:52:body/2/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "\n",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:53:58:body/3/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "x\r",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:59:63:body/4/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "\n",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:64:72:body/5/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "y\nz\r",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/editor/line-endings.ubnf:73:77:body/6/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "\n",
+          "wordBoundary": false
+        },
+        "root": false
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:39:42:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+              "expr:fixtures/editor/line-endings.ubnf:39:42:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:43:47:body/1/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+              "expr:fixtures/editor/line-endings.ubnf:43:47:body/1/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:48:52:body/2/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+              "expr:fixtures/editor/line-endings.ubnf:48:52:body/2/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:53:58:body/3/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+              "expr:fixtures/editor/line-endings.ubnf:53:58:body/3/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:59:63:body/4/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+              "expr:fixtures/editor/line-endings.ubnf:59:63:body/4/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:64:72:body/5/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+              "expr:fixtures/editor/line-endings.ubnf:64:72:body/5/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:73:77:body/6/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+              "expr:fixtures/editor/line-endings.ubnf:73:77:body/6/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "cursorFrameFlag",
+    "dualCursor",
+    "memoReplay",
+    "structuredOccurrences"
+  ],
+  "semantics": {
+    "astTypes": [],
+    "captures": [],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "attemptChildBeforeCheckingMax",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:39:42:body/0/literal",
+          "java": "'😀'",
+          "rust": "😀"
+        },
+        {
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:43:47:body/1/literal",
+          "java": "'\r'",
+          "rust": "\r"
+        },
+        {
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:48:52:body/2/literal",
+          "java": "'\n'",
+          "rust": "\n"
+        },
+        {
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:53:58:body/3/literal",
+          "java": "'x\r'",
+          "rust": "x\r"
+        },
+        {
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:59:63:body/4/literal",
+          "java": "'\n'",
+          "rust": "\n"
+        },
+        {
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:64:72:body/5/literal",
+          "java": "'y\nz\r'",
+          "rust": "y\nz\r"
+        },
+        {
+          "exprId": "expr:fixtures/editor/line-endings.ubnf:73:77:body/6/literal",
+          "java": "'\n'",
+          "rust": "\n"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/editor/line-endings.ubnf:39:42:body/0/literal",
+            "expr:fixtures/editor/line-endings.ubnf:43:47:body/1/literal",
+            "expr:fixtures/editor/line-endings.ubnf:48:52:body/2/literal",
+            "expr:fixtures/editor/line-endings.ubnf:53:58:body/3/literal",
+            "expr:fixtures/editor/line-endings.ubnf:59:63:body/4/literal",
+            "expr:fixtures/editor/line-endings.ubnf:64:72:body/5/literal",
+            "expr:fixtures/editor/line-endings.ubnf:73:77:body/6/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 77,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 39
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:39:42:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 42,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 39
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'\r'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:43:47:body/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "\r",
+          "wordBoundary": false
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 47,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 43
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'\n'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:48:52:body/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "\n",
+          "wordBoundary": false
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 52,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 48
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'x\r'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:53:58:body/3/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "x\r",
+          "wordBoundary": false
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 58,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 53
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'\n'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:59:63:body/4/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "\n",
+          "wordBoundary": false
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 63,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 59
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'y\nz\r'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:64:72:body/5/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "y\nz\r",
+          "wordBoundary": false
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 72,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 64
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'\n'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/editor/line-endings.ubnf:73:77:body/6/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "\n",
+          "wordBoundary": false
+        },
+        "ruleId": "LineEndings::Root",
+        "source": {
+          "end": 77,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 73
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 29,
+              "sourceId": "fixtures/editor/line-endings.ubnf",
+              "start": 24
+            }
+          }
+        ],
+        "body": "expr:fixtures/editor/line-endings.ubnf:39:77:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "LineEndings::Root",
+        "triviaPolicyId": "trivia:none"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:LineEndings",
+        "id": "LineEndings::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "LineEndings::Root",
+        "source": {
+          "end": 78,
+          "sourceId": "fixtures/editor/line-endings.ubnf",
+          "start": 30
+        },
+        "sourceId": "fixtures/editor/line-endings.ubnf"
+      }
+    ],
+    "tokens": [],
+    "trivia": {
+      "insertionPlan": [],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [],
+          "id": "trivia:none",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": null
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 81,
+      "id": "fixtures/editor/line-endings.ubnf",
+      "path": "fixtures/editor/line-endings.ubnf",
+      "sha256": "95f0025f0eca97f08cad36e2889e4c5510591324bde0a99e16052c94e987ca10"
+    }
+  ],
+  "version": 1
+}

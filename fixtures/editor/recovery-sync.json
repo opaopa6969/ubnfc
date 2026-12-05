@@ -1,0 +1,189 @@
+[
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "😀;x"
+    },
+    "expected": [
+      {
+        "expected": [
+          "';'",
+          "'ok'",
+          "__CaptureSite"
+        ],
+        "kind": "trailing_input",
+        "message": "構文エラー: ';' | 'ok' | __CaptureSite を期待しました",
+        "range": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          2,
+          2
+        ],
+        "severity": 1
+      },
+      {
+        "kind": "recovery",
+        "message": "構文エラーから回復しました",
+        "mode": "SYNC",
+        "range": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          0,
+          2
+        ],
+        "recoveryId": 0,
+        "severity": 1,
+        "skippedRange": {
+          "end": {
+            "character": 2,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "skippedRangeCp": [
+          0,
+          1
+        ],
+        "syncRange": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "syncRangeCp": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "😀;x;ok;"
+    },
+    "expected": [
+      {
+        "kind": "recovery",
+        "message": "構文エラーから回復しました",
+        "mode": "SYNC",
+        "range": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          0,
+          2
+        ],
+        "recoveryId": 0,
+        "severity": 1,
+        "skippedRange": {
+          "end": {
+            "character": 2,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "skippedRangeCp": [
+          0,
+          1
+        ],
+        "syncRange": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "syncRangeCp": [
+          1,
+          2
+        ]
+      },
+      {
+        "kind": "recovery",
+        "message": "構文エラーから回復しました",
+        "mode": "SYNC",
+        "range": {
+          "end": {
+            "character": 5,
+            "line": 0
+          },
+          "start": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          2,
+          4
+        ],
+        "recoveryId": 1,
+        "severity": 1,
+        "skippedRange": {
+          "end": {
+            "character": 4,
+            "line": 0
+          },
+          "start": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "skippedRangeCp": [
+          2,
+          3
+        ],
+        "syncRange": {
+          "end": {
+            "character": 5,
+            "line": 0
+          },
+          "start": {
+            "character": 4,
+            "line": 0
+          }
+        },
+        "syncRangeCp": [
+          3,
+          4
+        ]
+      }
+    ]
+  }
+]

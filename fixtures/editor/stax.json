@@ -1,0 +1,429 @@
+[
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "/* 😀 */\r\n: main ( -- ) 12 \"😀\r\n文字\" drop drop ;"
+    },
+    "expected": []
+  },
+  {
+    "request": {
+      "method": "semantic_tokens",
+      "text": "/* 😀 */\r\n: main ( -- ) 12 \"😀\r\n文字\" drop drop ;"
+    },
+    "expected": {
+      "data": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        2,
+        4,
+        4,
+        0,
+        0,
+        5,
+        1,
+        1,
+        0,
+        0,
+        2,
+        2,
+        1,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0,
+        2,
+        2,
+        3,
+        0,
+        0,
+        3,
+        3,
+        2,
+        0,
+        1,
+        0,
+        3,
+        2,
+        0,
+        0,
+        4,
+        4,
+        0,
+        0,
+        0,
+        5,
+        4,
+        0,
+        0,
+        0,
+        5,
+        1,
+        1,
+        0
+      ],
+      "tokenTypes": [
+        "keyword",
+        "operator",
+        "string",
+        "number",
+        "variable"
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "completions",
+      "text": "",
+      "cursor": 0
+    },
+    "expected": [
+      {
+        "detail": "ここに書ける終端",
+        "kind": 24,
+        "label": "("
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 24,
+        "label": ")"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 24,
+        "label": ":"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 24,
+        "label": ";"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 24,
+        "label": "="
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 14,
+        "label": "macro"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 14,
+        "label": "struct"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 14,
+        "label": "type"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 14,
+        "label": "use"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 24,
+        "label": "{"
+      },
+      {
+        "detail": "ここに書ける終端",
+        "kind": 24,
+        "label": "}"
+      }
+    ]
+  },
+  {
+    "request": {
+      "method": "hover",
+      "text": "/* 😀 */\r\n: main ( -- ) 12 \"😀\r\n文字\" drop drop ;",
+      "cursor": 9
+    },
+    "expected": {
+      "contents": {
+        "kind": "markdown",
+        "value": "`:`\n\n規則: `WordDef`\n\n語の定義。`: name ( 入力 -- 出力 ) 本体 ;`。本体から自分の名前は見えない（recurse を使う）"
+      },
+      "range": {
+        "end": {
+          "character": 1,
+          "line": 1
+        },
+        "start": {
+          "character": 0,
+          "line": 1
+        }
+      },
+      "rangeCp": [
+        9,
+        10
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "/* 😀 */\r\n: main ( -- ) 😀 ;"
+    },
+    "expected": [
+      {
+        "expected": [
+          "'['",
+          "NUMBER",
+          "STRING",
+          "'true'",
+          "'false'",
+          "'let'",
+          "'.'",
+          "'!'",
+          "'dup'",
+          "'drop'",
+          "'swap'",
+          "'over'",
+          "'rot'",
+          "'nip'",
+          "'and'",
+          "'or'",
+          "'not'",
+          "'mod'",
+          "'neg'",
+          "'concat'",
+          "'str_len'",
+          "'int_to_str'",
+          "'print'",
+          "'newline'",
+          "'call'",
+          "'choose'",
+          "'recurse'",
+          "'<>'",
+          "'<='",
+          "'>='",
+          "'<'",
+          "'>'",
+          "'='",
+          "'+'",
+          "'-'",
+          "'*'",
+          "'/'",
+          "IDENT",
+          "';'"
+        ],
+        "kind": "syntax",
+        "message": "構文エラー: '[' | NUMBER | STRING | 'true' | 'false' | 'let' | '.' | '!' | 'dup' | 'drop' | 'swap' | 'over' | 'rot' | 'nip' | 'and' | 'or' | 'not' | 'mod' | 'neg' | 'concat' | 'str_len' | 'int_to_str' | 'print' | 'newline' | 'call' | 'choose' | 'recurse' | '<>' | '<=' | '>=' | '<' | '>' | '=' | '+' | '-' | '*' | '/' | IDENT | ';' を期待しました",
+        "range": {
+          "end": {
+            "character": 14,
+            "line": 1
+          },
+          "start": {
+            "character": 14,
+            "line": 1
+          }
+        },
+        "rangeCp": [
+          23,
+          23
+        ],
+        "severity": 1
+      }
+    ]
+  },
+  {
+    "request": {
+      "method": "semantic_tokens",
+      "text": "/* 😀 */\r\n: main ( -- ) 12 \"😀\r\n文字\" drop drop ;\r\n😀"
+    },
+    "expected": {
+      "data": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        2,
+        4,
+        4,
+        0,
+        0,
+        5,
+        1,
+        1,
+        0,
+        0,
+        2,
+        2,
+        1,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0,
+        2,
+        2,
+        3,
+        0,
+        0,
+        3,
+        3,
+        2,
+        0,
+        1,
+        0,
+        3,
+        2,
+        0,
+        0,
+        4,
+        4,
+        0,
+        0,
+        0,
+        5,
+        4,
+        0,
+        0,
+        0,
+        5,
+        1,
+        1,
+        0
+      ],
+      "tokenTypes": [
+        "keyword",
+        "operator",
+        "string",
+        "number",
+        "variable"
+      ]
+    }
+  },
+  {
+    "request": {
+      "method": "hover",
+      "text": "/* 😀 */\r\n: main ( -- ) 12 \"😀\r\n文字\" drop drop ;",
+      "cursor": 0
+    },
+    "expected": null
+  },
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "/* 😀 */ : main ( -- ) 😀 ;"
+    },
+    "expected": [
+      {
+        "expected": [
+          "'['",
+          "NUMBER",
+          "STRING",
+          "'true'",
+          "'false'",
+          "'let'",
+          "'.'",
+          "'!'",
+          "'dup'",
+          "'drop'",
+          "'swap'",
+          "'over'",
+          "'rot'",
+          "'nip'",
+          "'and'",
+          "'or'",
+          "'not'",
+          "'mod'",
+          "'neg'",
+          "'concat'",
+          "'str_len'",
+          "'int_to_str'",
+          "'print'",
+          "'newline'",
+          "'call'",
+          "'choose'",
+          "'recurse'",
+          "'<>'",
+          "'<='",
+          "'>='",
+          "'<'",
+          "'>'",
+          "'='",
+          "'+'",
+          "'-'",
+          "'*'",
+          "'/'",
+          "IDENT",
+          "';'"
+        ],
+        "kind": "syntax",
+        "message": "構文エラー: '[' | NUMBER | STRING | 'true' | 'false' | 'let' | '.' | '!' | 'dup' | 'drop' | 'swap' | 'over' | 'rot' | 'nip' | 'and' | 'or' | 'not' | 'mod' | 'neg' | 'concat' | 'str_len' | 'int_to_str' | 'print' | 'newline' | 'call' | 'choose' | 'recurse' | '<>' | '<=' | '>=' | '<' | '>' | '=' | '+' | '-' | '*' | '/' | IDENT | ';' を期待しました",
+        "range": {
+          "end": {
+            "character": 23,
+            "line": 0
+          },
+          "start": {
+            "character": 23,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          22,
+          22
+        ],
+        "severity": 1
+      }
+    ]
+  },
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "/* 😀 */ : main ( -- ) missing ;"
+    },
+    "expected": [
+      {
+        "kind": "scope",
+        "message": "未定義のシンボル: 'missing'",
+        "range": {
+          "end": {
+            "character": 30,
+            "line": 0
+          },
+          "start": {
+            "character": 23,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          22,
+          29
+        ],
+        "severity": 2
+      }
+    ]
+  },
+  {
+    "request": {
+      "method": "completions",
+      "text": "ma",
+      "cursor": 2
+    },
+    "expected": [
+      {
+        "detail": "ここに書ける終端",
+        "kind": 14,
+        "label": "macro"
+      }
+    ]
+  }
+]

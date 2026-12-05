@@ -565,3 +565,7 @@ report は日付 + 話題で名前が付いている。性能の出発点は
 ## ライセンス
 
 MIT License（[LICENSE](LICENSE)）。第三者由来のテスト入力の出典は [NOTICE](NOTICE) にある。
+
+Rust のブラウザ向け生成物には `ubnfc-rust --emit-editor` を指定できる。
+`diagnostics`・`completions`・`semantic_tokens`・`hover` と意味側の trait、依存を増やさない wasm C ABI を追加する。
+既定のパーサ出力は変わらない。使い方と JSON / メモリー所有権の契約は [Rust エディタ API](docs/rust-editor.md) を参照。

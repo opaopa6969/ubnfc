@@ -1,0 +1,44 @@
+[
+  {
+    "request": {
+      "method": "semantic_tokens",
+      "text": "😀\r\nx\r\ny\nz\r\n"
+    },
+    "expected": {
+      "tokenTypes": [
+        "keyword",
+        "operator",
+        "string",
+        "number",
+        "variable"
+      ],
+      "data": [
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        2,
+        1,
+        1,
+        0,
+        1,
+        0,
+        2,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        2,
+        1,
+        0
+      ]
+    }
+  }
+]

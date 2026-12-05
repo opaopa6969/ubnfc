@@ -1,0 +1,89 @@
+[
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "😀;ok;"
+    },
+    "expected": [
+      {
+        "kind": "recovery",
+        "message": "構文エラーから回復しました",
+        "mode": "AUTO",
+        "range": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          0,
+          2
+        ],
+        "recoveryId": 0,
+        "severity": 1,
+        "skippedRange": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "skippedRangeCp": [
+          0,
+          2
+        ],
+        "syncRange": {
+          "end": {
+            "character": 5,
+            "line": 0
+          },
+          "start": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "syncRangeCp": [
+          2,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": ""
+    },
+    "expected": [
+      {
+        "expected": [
+          "'ok'"
+        ],
+        "kind": "syntax",
+        "message": "構文エラー: 'ok' を期待しました",
+        "range": {
+          "end": {
+            "character": 0,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          0,
+          0
+        ],
+        "severity": 1
+      }
+    ]
+  }
+]
