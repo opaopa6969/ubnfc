@@ -157,6 +157,26 @@ mod review {
                     let input = format!("{}a{}", "(".repeat(2000), ")".repeat(2000));
                     let r = parse!(recursive, &input, true);
                     assert!(r.ok, "{r:?}");
+                    let scanned = recursive::parse_with_scanner(
+                        &input,
+                        recursive::ParseOptions {
+                            build_ast: false,
+                            ..Default::default()
+                        },
+                        &mut recursive::RejectExtern,
+                    );
+                    assert!(!scanned.ok);
+                    assert_eq!((scanned.consumed_cp, scanned.matched_cp), (0, 0));
+                    assert_eq!(
+                        scanned.diagnostics[0].kind,
+                        recursive::DiagnosticKind::Syntax
+                    );
+                    assert!(scanned.diagnostics[0].offset_cp < 2000);
+                    assert_eq!(
+                        scanned.diagnostics[0].expected,
+                        ["maximum parse depth exceeded"]
+                    );
+                    assert!(scanned.scope.events.is_empty());
                     let input = format!("{}a{}", "(".repeat(20_000), ")".repeat(20_000));
                     let r = parse!(recursive, &input, true);
                     assert!(!r.ok);

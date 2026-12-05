@@ -35,7 +35,13 @@ class DriverTest {
     }
     private static Map<String, Object> request(String input) { return request("test", "Operators", null, input, true, true); }
     private static List<Map<String, Object>> exchange(CompilerHarness h, List<String> requests) throws Exception {
-        var process = new ProcessBuilder("java", "-cp", h.directory.resolve("classes").toString(), h.pkg + ".driver.Driver")
+        return exchange(h, requests, List.of());
+    }
+    private static List<Map<String, Object>> exchange(CompilerHarness h, List<String> requests, List<String> jvmOptions) throws Exception {
+        var command = new ArrayList<>(List.of("java"));
+        command.addAll(jvmOptions);
+        command.addAll(List.of("-cp", h.directory.resolve("classes").toString(), h.pkg + ".driver.Driver"));
+        var process = new ProcessBuilder(command)
             .redirectError(h.directory.resolve("driver.stderr").toFile()).start();
         var result = new ArrayList<Map<String, Object>>();
         try {
@@ -59,6 +65,89 @@ class DriverTest {
         return exchange(h, List.of(Json.write(request))).getFirst();
     }
     private static int integer(Object value) { return ((Number) value).intValue(); }
+
+    @Test void sharedLogicalDepthAndRollback() throws Exception {
+        Path fixtures = Path.of("../fixtures/driver-parity");
+        var cases = Json.array(Json.read(Files.readString(fixtures.resolve("depth.json"))));
+        var requests = new ArrayList<String>();
+        for (int id = 0; id < cases.size(); id++) {
+            var row = Json.object(cases.get(id));
+            int nesting = integer(row.get("nesting"));
+            String input = "😀" + "(".repeat(nesting) + "a" + ")".repeat(nesting);
+            var req = request(id, "DepthProbe", null, input, false, true);
+            if (row.containsKey("maxDepth"))
+                req.put("options", obj("lexical", false, "scope", true, "maxDepth", row.get("maxDepth")));
+            req.put("observations", obj("queries", List.of("😀"), "parentRollback", true));
+            requests.add(Json.write(req));
+        }
+        try (var driver = new CompilerHarness(IrReader.read(fixtures.resolve("depth.ir.json")), "shared.depth")) {
+            var responses = exchange(driver, requests, List.of("-Xss256k"));
+            for (int id = 0; id < cases.size(); id++) {
+                var row = Json.object(cases.get(id));
+                var response = responses.get(id);
+                String context = "case " + id + ": " + row + " → " + response;
+                boolean accepted = Boolean.TRUE.equals(row.get("accepted"));
+                assertEquals(id, integer(response.get("id")), context);
+                assertEquals(accepted, response.get("accepted"), context);
+                assertEquals(accepted, response.get("allConsumed"), context);
+                int end = accepted ? 2 * integer(row.get("nesting")) + 2 : 0;
+                for (String key : List.of("consumed", "matched", "fullConsumed", "fullMatched"))
+                    assertEquals(end, integer(response.get(key)), context);
+                var state = Json.object(response.get("scope"));
+                assertEquals(accepted ? 3 : 0, Json.array(state.get("events")).size(), context);
+                assertEquals(accepted ? 1 : 0, Json.array(state.get("declarations")).size(), context);
+                var resolved = Json.object(Json.array(state.get("resolved")).getFirst());
+                assertEquals(accepted, resolved.get("symbol") != null, context);
+                var rollback = Json.object(response.get("rollback"));
+                assertEquals(Json.read("[0,0]"), rollback.get("cursor"), context);
+                assertEquals(Json.read("""
+                    {"depth":0,"declarations":[],"references":[],"diagnostics":[],"resolved":[{"query":"😀","symbol":null}]}
+                    """), rollback.get("scope"), context);
+                var diagnostics = Json.array(response.get("diagnostics"));
+                assertEquals(accepted ? 0 : 1, diagnostics.size(), context);
+                if (!accepted) {
+                    var diagnostic = Json.object(diagnostics.getFirst());
+                    var labels = List.of("maximum parse depth exceeded (maxDepth=" + row.get("maxDepth") + ")");
+                    assertEquals("syntax", diagnostic.get("kind"), context);
+                    assertEquals(row.get("offset"), diagnostic.get("offset"), context);
+                    assertEquals(row.get("offset"), diagnostic.get("farthestOffset"), context);
+                    assertEquals(labels, diagnostic.get("expected"), context);
+                    assertEquals(labels, diagnostic.get("farthestExpected"), context);
+                }
+            }
+        }
+    }
+
+    @Test void registeredScannerKeepsParsingOnTheCallerStack() throws Exception {
+        Path ir = Path.of("../fixtures/driver-parity/depth.ir.json");
+        var sources = Map.of("shared/depth/ScannerDepth.java", """
+            package shared.depth;
+            import java.util.Map;
+            import shared.depth.api.ParseOptions;
+            public class ScannerDepth {
+                public static void main(String[] args) {
+                    var options = new ParseOptions(false, false, false, true,
+                        Map.of("external", (text, state) -> { throw new AssertionError("unused scanner"); }));
+                    var parsed = DepthProbeParser.parse(args[0], options);
+                    if (parsed.ok() || parsed.consumedCp() != 0 || parsed.matchedCp() != 0
+                            || !parsed.scope().events().isEmpty()
+                            || !parsed.diagnostics().expected().equals(
+                                java.util.List.of("maximum parse depth exceeded (JVM stack limit; maxDepth=10000)"))) {
+                        throw new AssertionError(parsed.diagnostics());
+                    }
+                }
+            }
+            """);
+        try (var driver = new CompilerHarness(IrReader.read(ir), "shared.depth", sources)) {
+            var process = new ProcessBuilder("java", "-Xss256k", "-cp", driver.directory.resolve("classes").toString(),
+                "shared.depth.ScannerDepth", "😀" + "(".repeat(2000) + "a" + ")".repeat(2000))
+                .redirectErrorStream(true).start();
+            try {
+                String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                assertEquals(0, process.waitFor(), output);
+            } finally { process.destroyForcibly(); }
+        }
+    }
 
     @Test void sharedRegexDfaContract() throws Exception {
         checkRuntimeCases("regex", "RegexProbe");

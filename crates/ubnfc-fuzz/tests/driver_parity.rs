@@ -92,6 +92,102 @@ fn assert_wire_row(backend: &str, response: &Value, expected: &Value, request: &
     }
 }
 
+#[test]
+fn generated_drivers_share_logical_depth_and_rollback() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("depth");
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../../../fixtures/driver-parity/depth.json")).unwrap();
+    let mut requests = String::new();
+    for (id, case) in cases.iter().enumerate() {
+        let nesting = case["nesting"].as_u64().unwrap() as usize;
+        let mut request = json!({
+            "id": id, "grammar": "DepthProbe", "entry": null,
+            "input": format!("😀{}a{}", "(".repeat(nesting), ")".repeat(nesting)),
+            "options": {"lexical": false, "scope": true},
+            "observations": {"queries": ["😀"], "parentRollback": true},
+        });
+        if let Some(limit) = case.get("maxDepth") {
+            request["options"]["maxDepth"] = limit.clone();
+        }
+        requests.push_str(&format!("{request}\n"));
+    }
+    let java = exchange(&build(Backend::Java, &ir, &scratch), &requests);
+    let rust = exchange(&build(Backend::Rust, &ir, &scratch), &requests);
+    for (id, case) in cases.iter().enumerate() {
+        let java = &java[id];
+        let rust = &rust[id];
+        let context = format!("case {id}: {case}");
+        let accepted = case["accepted"].as_bool().unwrap();
+        let end = if accepted {
+            2 * case["nesting"].as_u64().unwrap() + 2
+        } else {
+            0
+        };
+        let symbol = if accepted {
+            json!({"name": "😀", "sourceOffset": 0})
+        } else {
+            Value::Null
+        };
+        let declarations = if accepted { json!([symbol]) } else { json!([]) };
+        for (backend, row) in [("Java", java), ("Rust", rust)] {
+            assert_eq!(row["id"], id, "{backend} {context}: {row}");
+            assert_eq!(row["accepted"], accepted, "{backend} {context}: {row}");
+            assert_eq!(row["allConsumed"], accepted, "{backend} {context}");
+            for key in ["consumed", "matched", "fullConsumed", "fullMatched"] {
+                assert_eq!(row[key], end, "{backend} {context}: {key}");
+            }
+            assert_eq!(
+                row["scope"]["declarations"], declarations,
+                "{backend} {context}"
+            );
+            assert_eq!(
+                row["scope"]["resolved"],
+                json!([{"query": "😀", "symbol": symbol}]),
+                "{backend} {context}"
+            );
+            assert_eq!(
+                row["rollback"],
+                json!({
+                    "cursor": [0, 0],
+                    "scope": {"depth": 0, "declarations": [], "references": [], "diagnostics": [],
+                        "resolved": [{"query": "😀", "symbol": null}]}
+                }),
+                "{backend} {context}"
+            );
+        }
+        assert_eq!(java["scope"], rust["scope"], "{context}");
+        if accepted {
+            assert_eq!(
+                java["scope"]["events"].as_array().unwrap().len(),
+                3,
+                "{context}"
+            );
+            assert_eq!(java["diagnostics"], json!([]), "{context}");
+            assert_eq!(rust["diagnostics"], json!([]), "{context}");
+        } else {
+            assert_eq!(java["scope"]["events"], json!([]), "{context}");
+            for (row, label, farthest) in [
+                (
+                    java,
+                    "maximum parse depth exceeded (maxDepth=8)",
+                    json!(["maximum parse depth exceeded (maxDepth=8)"]),
+                ),
+                (rust, "maximum parse depth exceeded", json!([])),
+            ] {
+                let diagnostics = row["diagnostics"].as_array().unwrap();
+                assert_eq!(diagnostics.len(), 1, "{context}: {diagnostics:?}");
+                let d = &diagnostics[0];
+                assert_eq!(d["kind"], "syntax", "{context}: {d}");
+                assert_eq!(d["offset"], case["offset"], "{context}: {d}");
+                assert_eq!(d["farthestOffset"], case["offset"], "{context}: {d}");
+                assert_eq!(d["expected"], json!([label]), "{context}: {d}");
+                assert_eq!(d["farthestExpected"], farthest, "{context}: {d}");
+            }
+        }
+    }
+}
+
 fn checked_runtime_fixture(stem: &str) -> PathBuf {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let source = workspace.join(format!("fixtures/driver-parity/{stem}.ubnf"));

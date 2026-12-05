@@ -1,5 +1,4 @@
 use std::io::{self, BufRead, Write};
-#[cfg(not(feature = "scanners"))]
 use ubnfc_generated::parse_entry_with_options;
 use ubnfc_generated::rt::scope::{Decl, Diagnostic as ScopeDiagnostic, Reference, ScopeStore};
 use ubnfc_generated::{ast::*, DiagnosticKind, ParseOptions, Severity};
@@ -20,6 +19,10 @@ fn parse_registered(
     input: &str,
     options: ParseOptions,
 ) -> Result<ubnfc_generated::ParseResult, &'static str> {
+    // 字句 scanner を使わない文法には、native の深さ再試行を持つ公開入口を使う。
+    if EXTERN_CLASSES.is_empty() {
+        return parse_entry_with_options(grammar, entry, input, options);
+    }
     #[cfg(feature = "scanners")]
     {
         let mut registry = scanners::Registry::new(EXTERN_CLASSES)?;
@@ -27,10 +30,7 @@ fn parse_registered(
     }
     #[cfg(not(feature = "scanners"))]
     {
-        if !EXTERN_CLASSES.is_empty() {
-            return Err("Extern scanner 未登録: scanners feature が必要です");
-        }
-        parse_entry_with_options(grammar, entry, input, options)
+        Err("Extern scanner 未登録: scanners feature が必要です")
     }
 }
 fn execute(request: &Json) -> Result<Json, &'static str> {
