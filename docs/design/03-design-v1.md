@@ -352,7 +352,7 @@ Rust `trait TokenScanner`。`ScanState { consumed, matched, mode, invertMatch, r
 | D-005 memo 判定 | 決定 | 既定 memo あり、省略は証明ベース、SCC 単位 |
 | D-006 Java AST | 決定 | 公開は record 維持、位置は別表、内部 arena は計測後 |
 | D-007 span | 決定 | 内部 UTF-16/byte、公開 code point、入力ごとの変換表 |
-| D-008 Extern | 決定 | interface/trait + ScanResult、純粋性宣言 |
+| D-008 Extern | 決定 | interface/trait + ScanResult、純粋性宣言。issue #102。同じ scanner fixture から cursor・value・scope 効果・最遠診断を code point へ投影する。scanner 自体の状態は rollback しないため、ホストは再実行可能な scanner と replay 可能な効果を供給する。診断用再解析は同じインスタンスを使う。Java の登録 Map とクラス/JAR、Rust の mutable trait と feature registry、未登録時の Java 設定例外 / Rust 構文失敗を維持する。scanner 付き入口は両方とも stack 増量再試行の対象外。[共通 fixture と契約](../harness-driver-protocol.md#extern-scanner-の観測と再試行)。 |
 | D-009 IR の太さ | 決定 | 意味論は front、最適化計画は分離、バックエンドは再解釈しない |
 | D-010 左再帰 | 決定 | 直接左再帰は書き換え（**明示的拡張**。既存は StackOverflow）、間接はエラー。対象形は D-016 |
 | D-011 診断契約の範囲 | 決定 | offset は診断の主位置（syntax: Java は frame 内 max(C,M) の最遠、Rust は fail_at 最遠 / trailing_input: 採用 prefix 末尾）。言語別 oracle。詳細 `04-cursor-and-diagnostics-contract.md` §2。oracle 系統の Rust 側 oracle は既存 Rust 実装（`unlaxer-parser/rust`）を実走して `corpus/oracle/rust/diagnostics.json` に固定し、harness は Rust backend の比較でだけ主位置 `diagnostics[i].offset` を置換する（`numeric/7`=2、`lookahead-failure/1`=0、`predictive-nullable/3`=0。`farthestOffset` は D-014 の最遠到達として Java 採取値を共有。Java 採取 JSON は不変） |
