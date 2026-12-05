@@ -127,6 +127,46 @@ class DriverTest {
         return fixture.build();
     }
 
+    @Test void sharedScopeCaptureAndContextContract() throws Exception {
+        Path fixture = Path.of("../fixtures/driver-parity");
+        var cases = Json.array(Json.read(Files.readString(fixture.resolve("scope.json"))));
+        var requests = new ArrayList<String>();
+        for (int id = 0; id < cases.size(); id++) {
+            var row = Json.object(cases.get(id));
+            for (int mode = 0; mode < 3; mode++) {
+                var req = request(id, "ScopeProbe", null, (String) row.get("input"), mode != 1, mode != 2);
+                req.put("observations", obj("queries", row.get("queries"), "parentRollback", true));
+                requests.add(Json.write(req));
+            }
+        }
+        try (var driver = new CompilerHarness(IrReader.read(fixture.resolve("scope.ir.json")), "shared.scope")) {
+            var responses = exchange(driver, requests);
+            for (int i = 0; i < responses.size(); i++) {
+                var response = responses.get(i);
+                var expected = Json.object(Json.object(cases.get(i / 3)).get("expected"));
+                String context = requests.get(i);
+                boolean lexical = i % 3 != 1, scope = i % 3 != 2;
+                assertEquals(i / 3, integer(response.get("id")), context);
+                assertFalse(response.containsKey("error"), context);
+                expected.forEach((key, value) -> {
+                    boolean enabled = switch (key) {
+                        case "scope", "rollback" -> scope;
+                        case "captures", "occurrences", "catalogOccurrences" -> lexical;
+                        default -> true;
+                    };
+                    assertEquals(enabled, response.containsKey(key), context + ": " + key);
+                    if (enabled) assertEquals(value, response.get(key), context + ": " + key);
+                });
+                assertEquals(lexical, response.containsKey("lexical"), context);
+                if (lexical) assertTrue(Json.object(Json.array(response.get("lexical")).getFirst()).containsKey("token"), context);
+                for (String key : List.of("declarations", "references")) {
+                    assertEquals(scope, response.containsKey(key), context + ": " + key);
+                    if (scope) assertEquals(Json.object(expected.get("scope")).get(key), response.get(key), context + ": " + key);
+                }
+            }
+        }
+    }
+
     @Test void framingIdsErrorsAndContinuation() throws Exception {
         var id = Json.object(Json.read("{\"nested\":[1.2300,null,\"😀\\n\"],\"large\":9007199254740993}"));
         id.put("surrogate", String.valueOf((char) 0xd800));
@@ -192,7 +232,10 @@ class DriverTest {
             var diagnostic = Json.object(Json.array(on.get("diagnostics")).getFirst());
             assertEquals("WARNING", diagnostic.get("kind")); assertEquals(1, integer(diagnostic.get("offset")));
             assertEquals(List.of(), diagnostic.get("expected"));
-            for (String key : List.of("captures", "prefixCaptures", "lexical", "declarations", "references", "scope", "scopeDepth")) { assertFalse(off.containsKey(key)); on.remove(key); }
+            for (String key : List.of("captures", "prefixCaptures", "lexical", "occurrences", "catalogOccurrences",
+                "declarations", "references", "scope", "scopeDepth")) {
+                assertFalse(off.containsKey(key)); on.remove(key);
+            }
             assertEquals(on, off); assertEquals(true, on.get("allConsumed"));
         }
     }

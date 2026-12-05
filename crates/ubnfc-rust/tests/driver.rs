@@ -261,11 +261,11 @@ fn scope_events_and_farthest_diagnostics_are_public_protocol_fields() {
     );
     assert_eq!(
         rows[0]["scope"],
-        // D-025: `scope` は両 driver で同じ 6 キー。
+        // D-025 / D-113: scope の骨格と参照時の解決結果を返す。
         json!({"depth":0,"mode":["dynamic"],"events":[
             {"order":0,"action":"enter","mode":"dynamic","name":null,"offset":0,"length":0},
             {"order":1,"action":"leave","mode":"dynamic","name":null,"offset":1,"length":0}
-        ],"declarations":[],"references":[],"diagnostics":[]})
+        ],"declarations":[],"references":[],"diagnostics":[],"resolutions":[]})
     );
     assert!(rows[1].get("scope").is_none());
     assert_eq!(
