@@ -296,10 +296,11 @@ pub fn code_actions(
 }
 
 pub(crate) fn java_blank(text: &str) -> bool {
-    text.chars().all(|c| {
-        matches!(c,
+    text.chars().all(java_whitespace)
+}
+pub(crate) fn java_whitespace(c: char) -> bool {
+    matches!(c,
         '\u{9}'..='\u{d}' | '\u{1c}'..='\u{20}' | '\u{1680}' |
         '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}' |
         '\u{2028}'..='\u{2029}' | '\u{205f}' | '\u{3000}')
-    })
 }

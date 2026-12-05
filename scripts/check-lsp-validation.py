@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Java/Rust 共通の front CLI・ファイル更新を含む stdio fixture。標準ライブラリのみ。"""
 import argparse, json, pathlib, queue, subprocess, sys, tempfile, threading
-p=argparse.ArgumentParser();p.add_argument('--fixture',required=True);p.add_argument('--front',required=True);p.add_argument('--backend',choices=['java','rust'],required=True);p.add_argument('--record',action='store_true');p.add_argument('server',nargs=argparse.REMAINDER);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--fixture',required=True);p.add_argument('--front');p.add_argument('--backend',choices=['java','rust'],required=True);p.add_argument('--record',action='store_true');p.add_argument('server',nargs=argparse.REMAINDER);a=p.parse_args()
 fixture=pathlib.Path(a.fixture);data=json.loads(fixture.read_text());server=a.server[1:] if a.server[:1]==['--'] else a.server
 
 def replace(value,root):
@@ -10,8 +10,8 @@ def replace(value,root):
     if isinstance(value,dict):return {k:replace(v,root) for k,v in value.items()}
     return value
 
-def front_rows(responses):
-    return [d for response in responses for d in response.get('params',{}).get('diagnostics',[]) if d.get('source')=='ubnfc-front']
+def external_rows(responses):
+    return [d for response in responses for d in response.get('params',{}).get('diagnostics',[]) if d.get('source') in ['ubnfc-front','ubnfc-catalog']]
 
 def frames(stream,messages):
     try:
@@ -30,7 +30,13 @@ for session in data['sessions']:
         root=pathlib.Path(directory)
         def write(files):
             for name,content in files.items():
-                path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(replace(content,root))
+                path=root/name;path.parent.mkdir(parents=True,exist_ok=True)
+                if content is None:path.unlink(missing_ok=True)
+                elif isinstance(content,dict):
+                    if content.get('directory'):path.mkdir(exist_ok=True)
+                    elif 'bytes' in content:path.write_bytes(bytes(content['bytes']))
+                    else:path.write_text(content['repeat']*content['count'])
+                else:path.write_text(replace(content,root))
         write(session.get('files',{}))
         mode=session['validator'];command=server[:]
         if mode!='none':
@@ -59,19 +65,19 @@ for session in data['sessions']:
                         caps=value['result']['capabilities'];value['result']={'capabilities':{'textDocumentSync':caps['textDocumentSync']}}
                     actual.append(value)
                 if 'codes' in row:
-                    codes=[d['code'] for response in actual for d in response.get('params',{}).get('diagnostics',[]) if d.get('source')=='ubnfc-front']
+                    codes=[d['code'] for response in actual for d in response.get('params',{}).get('diagnostics',[]) if d.get('source')==data.get('diagnosticSource','ubnfc-front')]
                     assert codes==row['codes'],(mode,request,codes,row['codes'],actual)
                 if a.record:
                     # 一時領域に依存する URI だけを戻し、診断の全フィールドを固定する。
                     encoded=json.dumps(actual,ensure_ascii=False).replace(root.as_uri(),'$ROOT_URI').replace(str(root),'$ROOT')
                     recorded=json.loads(encoded)
-                    if a.backend=='java':assert front_rows(recorded)==front_rows(row['expected']), (recorded,row['expected'])
+                    if a.backend=='java':assert external_rows(recorded)==external_rows(row['expected']), (recorded,row['expected'])
                     if a.backend=='java' and recorded!=row['expected']:
-                        row['javaExpected']=recorded;row['difference']='D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。front の診断は共通。'
+                        row['javaExpected']=recorded;row['difference']='D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。外部診断は共通。'
                     elif a.backend=='rust':row['expected']=recorded
                 else:
                     expected=row.get('javaExpected',row['expected']) if a.backend=='java' else row['expected']
-                    assert front_rows(row.get('javaExpected',row['expected']))==front_rows(row['expected'])
+                    assert external_rows(row.get('javaExpected',row['expected']))==external_rows(row['expected'])
                     assert actual==replace(expected,root),(mode,request,actual,replace(expected,root))
             process.stdin.close()
             # Java の LSP4J executor は shutdown 後も待機するため既存 stdio テストと同様に終了する。

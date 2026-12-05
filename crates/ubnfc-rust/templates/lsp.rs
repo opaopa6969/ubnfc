@@ -7,6 +7,8 @@ mod navigation;
 #[path = "lsp_presentation.rs"]
 mod presentation;
 pub use extensions::*;
+#[path = "lsp_catalog.rs"]
+mod catalog;
 #[path = "lsp_validation.rs"]
 mod validation;
 use std::collections::BTreeMap;
@@ -248,6 +250,7 @@ pub struct Server {
     quick_fix: Option<Box<dyn SyntaxQuickFix>>,
     versioned_edits: bool,
     validator: Option<std::path::PathBuf>,
+    catalogs: catalog::Catalogs,
     shutdown: bool,
     signatures: Option<Box<dyn SignatureHelpProvider>>,
     formatter: Option<Box<dyn DocumentFormatter>>,
@@ -301,6 +304,7 @@ impl Server {
         if let Some(executable) = &self.validator {
             rows.extend(validation::diagnostics(text, uri, executable));
         }
+        rows.extend(self.catalogs.diagnostics(text));
         Some(Json::Array(rows))
     }
     fn capabilities(&self) -> Json {
@@ -369,6 +373,8 @@ impl Server {
         let mut notification = None;
         let result = match method {
             "initialize" => {
+                self.catalogs
+                    .configure(params.get("initializationOptions").unwrap_or(&Json::Null));
                 self.versioned_edits = params
                     .get("capabilities")
                     .and_then(|j| j.get("workspace"))
@@ -378,6 +384,10 @@ impl Server {
                 Json::object([("capabilities", self.capabilities())])
             }
             "workspace/didChangeWatchedFiles" | "workspace/didChangeConfiguration" => {
+                if method == "workspace/didChangeConfiguration" {
+                    self.catalogs
+                        .configure(params.get("settings").unwrap_or(&Json::Null));
+                }
                 return self
                     .documents
                     .keys()
