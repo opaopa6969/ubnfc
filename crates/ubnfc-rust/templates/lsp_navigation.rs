@@ -1,5 +1,5 @@
 //! Java Symbols と同じ文書内索引。綴りによる編集と scope による解決を分ける。
-use super::super::{editor_support::*, parse_with_options, ParseOptions, ParseResult};
+use super::super::{editor, editor_support::*, parse_with_options, ParseOptions, ParseResult};
 use super::{offset, range, Json, ToJson};
 use std::collections::BTreeMap;
 
@@ -131,6 +131,23 @@ impl<'a> Index<'a> {
                 .cloned()
                 .collect();
         }
+        self.replay(s.start, true)
+            .into_iter()
+            .filter(|d| d.name == s.name)
+            .collect()
+    }
+    fn visible_at(&self, cp: usize) -> Vec<Symbol> {
+        if self.lexical || self.parsed.scope.events.is_empty() {
+            return self
+                .symbols
+                .iter()
+                .filter(|s| s.declaration && s.end <= cp)
+                .cloned()
+                .collect();
+        }
+        self.replay(cp, false)
+    }
+    fn replay(&self, cp: usize, reference: bool) -> Vec<Symbol> {
         let mut stack: Vec<BTreeMap<String, Vec<Symbol>>> = vec![BTreeMap::new()];
         let mut clock = 0;
         for e in &self.parsed.scope.events {
@@ -139,13 +156,21 @@ impl<'a> Index<'a> {
             } else {
                 e.offset_cp
             });
-            if clock > s.start || (e.action == "use" && e.offset_cp == s.start) {
+            if clock > cp || (reference && e.action == "use" && e.offset_cp == cp) {
                 break;
             }
             match e.action {
                 "enter" => stack.push(BTreeMap::new()),
                 "leave" => {
-                    if stack.len() > 1 {
+                    let entry_end = !reference
+                        && e.name.as_deref() == Some(ENTRY_NAME)
+                        && e.offset_cp
+                            == if self.primary_ok {
+                                self.text.chars().count()
+                            } else {
+                                self.parsed.consumed_cp
+                            };
+                    if !entry_end && stack.len() > 1 {
                         stack.pop();
                     }
                 }
@@ -168,12 +193,117 @@ impl<'a> Index<'a> {
                 _ => {}
             }
         }
-        stack
+        let mut visible = BTreeMap::new();
+        for frame in stack {
+            visible.extend(frame);
+        }
+        visible.into_values().flatten().collect()
+    }
+    fn terminal_at(&self, cp: usize) -> Option<&super::super::LexicalOccurrence> {
+        self.parsed
+            .tokens
             .iter()
-            .rev()
-            .find_map(|f| f.get(&s.name))
-            .cloned()
-            .unwrap_or_default()
+            .filter(|t| t.span[0] <= cp && cp <= t.span[1])
+            .min_by_key(|t| t.span[1] - t.span[0])
+    }
+    fn hover(&self, cp: usize) -> Json {
+        if let Some(s) = self.at(cp) {
+            let mut lines = vec![format!(
+                "**{}** — {}",
+                s.name,
+                if s.declaration { "宣言" } else { "参照" }
+            )];
+            let mut rule = self.terminal_at(s.start).map(|t| t.rule_id);
+            if !s.declaration {
+                let declarations = self.definitions(s);
+                if declarations.is_empty() {
+                    lines.push("宣言が見つかりません。".into());
+                }
+                for d in declarations {
+                    let (line, column) = Positions::new(self.text).at(d.start);
+                    lines.push(format!("宣言: {} 行 {} 桁", line + 1, column + 1));
+                    if rule.is_none() {
+                        rule = self.terminal_at(d.start).map(|t| t.rule_id);
+                    }
+                }
+            }
+            if let Some(rule) = rule {
+                if let Some(kind) = rule_kind(rule) {
+                    lines.push(format!("種類: `{kind}`"));
+                }
+                if let Some(doc) = rule_doc(rule).or_else(|| rule_description(rule)) {
+                    lines.push(doc.into());
+                }
+            }
+            return Json::object([
+                (
+                    "contents",
+                    Json::object([
+                        ("kind", "markdown".to_json()),
+                        ("value", lines.join("\n\n").to_json()),
+                    ]),
+                ),
+                ("range", range(self.text, s.start, s.end)),
+            ]);
+        }
+        let Some(t) = self.terminal_at(cp).filter(|_| self.parsed.ok) else {
+            return Json::Null;
+        };
+        // LSP は終端の右端も含めて最短の終端を選ぶ。本文と @doc は共通 API に任せる。
+        let mut value = editor::hover(self.text, t.span[0]);
+        if let Json::Object(ref mut object) = value {
+            object.remove("rangeCp");
+            if rule_doc(t.rule_id).is_none() {
+                if let Some(doc) = rule_description(t.rule_id) {
+                    if let Some(Json::Object(contents)) = object.get_mut("contents") {
+                        if let Some(Json::String(text)) = contents.get_mut("value") {
+                            text.push_str("\n\n");
+                            text.push_str(doc);
+                        }
+                    }
+                }
+            }
+        }
+        value
+    }
+    fn completions(&self, cp: usize) -> Json {
+        let chars: Vec<_> = self.text.chars().collect();
+        let cursor = cp.min(chars.len());
+        let start = editor::word_start(&chars, cursor);
+        let prefix: String = chars[start..cursor].iter().collect();
+        let mut items = BTreeMap::new();
+        if let Json::Array(expected) = editor::completions(self.text, cp) {
+            for item in expected {
+                let name = item
+                    .get("label")
+                    .and_then(|j| j.string().ok())
+                    .unwrap_or("")
+                    .to_owned();
+                items.insert(name, item);
+            }
+        }
+        for d in self.visible_at(start) {
+            if !editor::prefix_matches(&d.name, &prefix) {
+                continue;
+            }
+            let item = Json::object([
+                ("label", d.name.to_json()),
+                ("kind", 6usize.to_json()),
+                (
+                    "detail",
+                    if self.primary_ok {
+                        "宣言済みの記号"
+                    } else {
+                        "宣言済みの記号（正常前半の部分索引）"
+                    }
+                    .to_json(),
+                ),
+            ]);
+            items.insert(d.name, item);
+        }
+        let mut items: Vec<_> = items.into_iter().collect();
+        items.sort_by(|(a, _), (b, _)| a.encode_utf16().cmp(b.encode_utf16()));
+        Json::Array(items.into_iter().map(|(_, item)| item).collect())
     }
     fn node(
         &self,
@@ -261,7 +391,9 @@ impl<'a> Index<'a> {
 pub fn request(method: &str, uri: &str, text: Option<&str>, params: &Json) -> Json {
     let empty_edit = || Json::object([("changes", Json::Object(BTreeMap::new()))]);
     let Some(text) = text else {
-        return if method == "textDocument/rename" {
+        return if method == "textDocument/hover" {
+            Json::Null
+        } else if method == "textDocument/rename" {
             empty_edit()
         } else {
             Json::Array(vec![])
@@ -271,7 +403,14 @@ pub fn request(method: &str, uri: &str, text: Option<&str>, params: &Json) -> Js
     if method == "textDocument/documentSymbol" {
         return index.document_symbols();
     }
-    let symbol = index.at(offset(text, params.get("position").unwrap_or(&Json::Null)));
+    let cp = offset(text, params.get("position").unwrap_or(&Json::Null));
+    if method == "textDocument/hover" {
+        return index.hover(cp);
+    }
+    if method == "textDocument/completion" {
+        return index.completions(cp);
+    }
+    let symbol = index.at(cp);
     if method == "textDocument/rename" {
         let name = params
             .get("newName")

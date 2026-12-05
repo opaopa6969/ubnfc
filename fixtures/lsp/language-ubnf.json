@@ -1,0 +1,1006 @@
+{
+  "ir": "ir/fixtures/unlaxer-dsl__grammar__ubnf.ubnf.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "capabilities": {
+              "hoverProvider": true,
+              "completionProvider": {
+                "resolveProvider": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo",
+            "version": 1,
+            "languageId": "parity",
+            "text": "// 😀\r\ngrammar Refs {\r\n  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser\r\n  token UNSIGNED_INTEGER = org.unlaxer.parser.elementary.NumberParser\r\n  Start ::= Item { ',' Item } ;\r\n  Item ::= Name | Number ;\r\n  Name ::= IDENTIFIER ;\r\n  Number ::= UNSIGNED_INTEGER ;\r\n}\r\n"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 4,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**Item** — 参照\n\n宣言: 6 行 3 桁"
+            },
+            "range": {
+              "start": {
+                "line": 4,
+                "character": 12
+              },
+              "end": {
+                "line": 4,
+                "character": 16
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 5,
+            "character": 2
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**Item** — 宣言\n\n種類: `RuleDecl`"
+            },
+            "range": {
+              "start": {
+                "line": 5,
+                "character": 2
+              },
+              "end": {
+                "line": 5,
+                "character": 6
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 5,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**Name** — 参照\n\n宣言: 7 行 3 桁"
+            },
+            "range": {
+              "start": {
+                "line": 5,
+                "character": 11
+              },
+              "end": {
+                "line": 5,
+                "character": 15
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 6,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "**IDENTIFIER** — 参照\n\n宣言が見つかりません。"
+            },
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 11
+              },
+              "end": {
+                "line": 6,
+                "character": 21
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 1,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "`grammar`\n\n規則: `GrammarDecl`"
+            },
+            "range": {
+              "start": {
+                "line": 1,
+                "character": 0
+              },
+              "end": {
+                "line": 1,
+                "character": 7
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 4,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "result": [
+            {
+              "label": "(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ")",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ",",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "@typeof",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CAPTURE(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CAPTURE_SCOPE(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CATCH(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "COMMIT(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "ERROR",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "LABEL(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "SAME_AS(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "Start",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "[",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "]",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "{",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "}",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 4,
+            "character": 13
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 5,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 11,
+          "result": [
+            {
+              "label": "(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ")",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ",",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "@typeof",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CAPTURE(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CAPTURE_SCOPE(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CATCH(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "COMMIT(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "ERROR",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "Item",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "LABEL(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "SAME_AS(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "Start",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "[",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "]",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "{",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "}",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 5,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 5,
+            "character": 18
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 13,
+          "result": [
+            {
+              "label": "(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ")",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ",",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": ".",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "@typeof",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CAPTURE(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CAPTURE_SCOPE(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "CATCH(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "COMMIT(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "ERROR",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "Item",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "LABEL(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "SAME_AS(",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "Start",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "[",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "]",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "{",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "}",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 5,
+            "character": 19
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 9,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 15,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 9,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 16,
+          "result": [
+            {
+              "label": "Item",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "Name",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "Number",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "Start",
+              "kind": 6,
+              "detail": "宣言済みの記号"
+            },
+            {
+              "label": "grammar",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "{",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "}",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "?"
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 17,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 18,
+          "result": [
+            {
+              "label": "grammar",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "{",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "}",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": "zzzzzz"
+            }
+          ]
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 6
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didClose",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          }
+        }
+      },
+      "projection": "uri",
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///language.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 20,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///language.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 21,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 22,
+        "method": "shutdown",
+        "params": {}
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 22,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}
