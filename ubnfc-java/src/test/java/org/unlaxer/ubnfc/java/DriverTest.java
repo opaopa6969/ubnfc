@@ -38,9 +38,14 @@ class DriverTest {
         return exchange(h, requests, List.of());
     }
     private static List<Map<String, Object>> exchange(CompilerHarness h, List<String> requests, List<String> jvmOptions) throws Exception {
+        return exchange(h, requests, jvmOptions, List.of());
+    }
+    private static List<Map<String, Object>> exchange(CompilerHarness h, List<String> requests, List<String> jvmOptions,
+                                                     List<String> driverArguments) throws Exception {
         var command = new ArrayList<>(List.of("java"));
         command.addAll(jvmOptions);
         command.addAll(List.of("-cp", h.directory.resolve("classes").toString(), h.pkg + ".driver.Driver"));
+        command.addAll(driverArguments);
         var process = new ProcessBuilder(command)
             .redirectError(h.directory.resolve("driver.stderr").toFile()).start();
         var result = new ArrayList<Map<String, Object>>();
@@ -65,6 +70,53 @@ class DriverTest {
         return exchange(h, List.of(Json.write(request))).getFirst();
     }
     private static int integer(Object value) { return ((Number) value).intValue(); }
+
+    @Test @Timeout(180) void nativeJsonAndP4DistributionContract() throws Exception {
+        Path root = Path.of("..");
+        var fixtures = Json.array(Json.read(Files.readString(root.resolve("fixtures/driver-parity/distribution.json"))));
+        for (Object fixture : fixtures) {
+            var target = Json.object(fixture);
+            String grammar = (String) target.get("grammar");
+            boolean hasScanners = Boolean.TRUE.equals(target.get("scanners"));
+            var sources = hasScanners ? Map.of("ubnfc/scanners/Registry.java",
+                Files.readString(root.resolve("scanners/java/Registry.java")).replace("generated.", "shared.distribution.")) : Map.<String, String>of();
+            var cases = Json.array(target.get("cases"));
+            var requests = new ArrayList<String>();
+            for (int id = 0; id < cases.size(); id++) {
+                var row = Json.object(cases.get(id));
+                String input = row.get("inputFile") instanceof String path
+                    ? Files.readString(root.resolve(path)) : (String) row.get("input");
+                requests.add(Json.write(request(id, grammar, null, input, false, false)));
+            }
+            var ir = IrReader.read(root.resolve((String) target.get("ir")));
+            try (var driver = new CompilerHarness(ir, "shared.distribution", sources)) {
+                var args = hasScanners ? List.of("--scanners", driver.directory.resolve("classes").toString()) : List.<String>of();
+                var responses = exchange(driver, requests, List.of(), args);
+                for (int id = 0; id < cases.size(); id++) {
+                    var row = Json.object(cases.get(id));
+                    var response = responses.get(id);
+                    String context = grammar + " case " + id + ": " + response;
+                    assertEquals(id, integer(response.get("id")), context);
+                    assertFalse(response.containsKey("error"), context);
+                    for (String key : List.of("accepted", "allConsumed"))
+                        assertEquals(row.get("accepted"), response.get(key), context);
+                    for (String key : List.of("consumed", "matched", "fullConsumed", "fullMatched"))
+                        assertEquals(row.get("consumed"), response.get(key), context);
+                    Object ast = row.get("astFile") instanceof String path
+                        ? Json.read(Files.readString(root.resolve(path))) : row.get("ast");
+                    assertEquals(ast, response.get("ast"), context);
+                    List<?> diagnostics = List.of();
+                    if (row.containsKey("diagnostic")) {
+                        var diagnostic = Json.object(row.get("diagnostic"));
+                        diagnostics = List.of(obj("kind", "syntax", "origin", "Mapper.diagnose",
+                            "offset", diagnostic.get("offset"), "farthestOffset", diagnostic.get("offset"),
+                            "expected", diagnostic.get("farthestExpected"), "farthestExpected", diagnostic.get("farthestExpected")));
+                    }
+                    assertEquals(diagnostics, response.get("diagnostics"), context);
+                }
+            }
+        }
+    }
 
     @Test void sharedLogicalDepthAndRollback() throws Exception {
         Path fixtures = Path.of("../fixtures/driver-parity");

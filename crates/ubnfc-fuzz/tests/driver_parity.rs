@@ -7,6 +7,75 @@ use ubnfc_harness::runner::{Artifact, Backend, Executable, Runner, Scratch};
 
 const REQUESTS: &str = include_str!("../../../fixtures/driver-parity/wire.jsonl");
 
+#[test]
+fn native_json_and_p4_distribution_contract() {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixtures: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/driver-parity/distribution.json"
+    ))
+    .unwrap();
+    for fixture in fixtures {
+        let scratch = Scratch::new().unwrap();
+        let ir = workspace.join(fixture["ir"].as_str().unwrap());
+        let cases = fixture["cases"].as_array().unwrap();
+        let mut requests = String::new();
+        for (id, case) in cases.iter().enumerate() {
+            let input = match case["inputFile"].as_str() {
+                Some(path) => std::fs::read_to_string(workspace.join(path)).unwrap(),
+                None => case["input"].as_str().unwrap().to_owned(),
+            };
+            let request = json!({
+                "id": id, "grammar": fixture["grammar"], "entry": null, "input": input,
+                "options": {"lexical": false, "scope": false}
+            });
+            requests.push_str(&format!("{request}\n"));
+        }
+        let java = exchange(&build(Backend::Java, &ir, &scratch), &requests);
+        let rust = exchange(&build(Backend::Rust, &ir, &scratch), &requests);
+        for (id, case) in cases.iter().enumerate() {
+            let ast = match case["astFile"].as_str() {
+                Some(path) => {
+                    serde_json::from_slice(&std::fs::read(workspace.join(path)).unwrap()).unwrap()
+                }
+                None => case["ast"].clone(),
+            };
+            for (backend, row) in [("Java", &java[id]), ("Rust", &rust[id])] {
+                let context = format!("{backend} {} case {id}", fixture["grammar"]);
+                assert_eq!(row["id"], id, "{context}: {row}");
+                assert!(row.get("error").is_none(), "{context}: {row}");
+                for key in ["accepted", "allConsumed"] {
+                    assert_eq!(row[key], case["accepted"], "{context}: {key}");
+                }
+                for key in ["consumed", "matched", "fullConsumed", "fullMatched"] {
+                    assert_eq!(row[key], case["consumed"], "{context}: {key}");
+                }
+                assert_eq!(row["ast"], ast, "{context}");
+                let mut diagnostics = json!([]);
+                if let Some(expected) = case.get("diagnostic") {
+                    let mut diagnostic = json!({
+                        "kind":"syntax", "origin":"Mapper.diagnose",
+                        "offset":expected["offset"], "farthestOffset":expected["offset"],
+                        "expected":expected["farthestExpected"],
+                        "farthestExpected":expected["farthestExpected"]
+                    });
+                    if backend == "Rust" {
+                        diagnostic["expected"] = expected["rustExpected"].clone();
+                        diagnostic["rulePath"] = expected["rustRulePath"].clone();
+                        diagnostic["deepestRule"] = expected["rustRulePath"]
+                            .as_array()
+                            .unwrap()
+                            .last()
+                            .unwrap()
+                            .clone();
+                    }
+                    diagnostics = json!([diagnostic]);
+                }
+                assert_eq!(row["diagnostics"], diagnostics, "{context}");
+            }
+        }
+    }
+}
+
 fn build(backend: Backend, ir: &Path, scratch: &Scratch) -> Executable {
     try_build(backend, ir, scratch).unwrap()
 }
