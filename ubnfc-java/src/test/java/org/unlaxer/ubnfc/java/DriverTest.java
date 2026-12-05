@@ -1,6 +1,8 @@
 package org.unlaxer.ubnfc.java;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.unlaxer.ubnfc.java.CompilerHarness.get;
+import static org.unlaxer.ubnfc.java.CompilerHarness.ok;
 import static org.unlaxer.ubnfc.java.IrFixture.*;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -297,6 +299,60 @@ class DriverTest {
                 }
             }
         }
+    }
+
+    @Test void sharedMappedValuePositions() throws Exception {
+        Path fixture = Path.of("../fixtures/value-spans");
+        var cases = Json.array(Json.read(Files.readString(fixture.resolve("positions.json"))));
+        try (var h = new CompilerHarness(IrReader.read(fixture.resolve("positions.ir.json")), "parity.positions")) {
+            var parse = h.parser.getMethod("parseEntry", String.class, String.class, CharSequence.class, h.options);
+            var observe = h.options.getMethod("withValueSpans", boolean.class);
+            var session = h.loader.loadClass(h.pkg + ".internal.Session");
+            for (boolean direct : List.of(true, false)) {
+                session.getField("directAst").setBoolean(null, direct);
+                for (boolean memo : List.of(true, false)) {
+                    Object defaults = h.options(true, true, false, memo, Map.of());
+                    Object enabled = observe.invoke(defaults, true);
+                    for (Object value : cases) {
+                        var row = Json.object(value);
+                        String input = (String) row.get("input");
+                        Object off = parse.invoke(null, "ValueProbe", row.get("entry"), input, defaults);
+                        Object on = parse.invoke(null, "ValueProbe", row.get("entry"), input, enabled);
+                        assertEquals(row.get("ok"), ok(on), input);
+                        assertEquals(ok(off), ok(on), input);
+                        assertEquals(row.get("ast"), h.canonical(on), input);
+                        assertEquals(h.canonical(off), h.canonical(on), input);
+                        assertEquals(List.of(), get(off, "valueSpans"), input);
+
+                        var rows = new ArrayList<>();
+                        for (Object span : (List<?>) get(on, "valueSpans")) {
+                            rows.add(obj("path", get(span, "path"), "span", coordinates(get(span, "span")),
+                                "text", get(span, "text")));
+                        }
+                        assertEquals(row.get("valueSpans"), Json.read(Json.write(rows)), input);
+
+                        Map<?, ?> nodes = (Map<?, ?>) get(on, "nodeSpans");
+                        Map<?, ?> priorNodes = (Map<?, ?>) get(off, "nodeSpans");
+                        assertEquals(nodeSpanEntries(priorNodes), nodeSpanEntries(nodes), input);
+                        var enums = new ArrayList<List<Integer>>();
+                        for (var item : nodes.entrySet()) {
+                            if (item.getKey() instanceof Enum<?>) enums.add(coordinates(item.getValue()));
+                        }
+                        enums.sort(java.util.Comparator.comparingInt((List<Integer> span) -> span.get(0))
+                            .thenComparingInt(span -> span.get(1)));
+                        assertEquals(row.get("javaEnumSpans"), Json.read(Json.write(enums)), input);
+                    }
+                }
+            }
+        }
+    }
+
+    private static List<Integer> coordinates(Object span) throws Exception {
+        return List.of((Integer) get(span, "start"), (Integer) get(span, "end"));
+    }
+
+    private static List<String> nodeSpanEntries(Map<?, ?> spans) {
+        return spans.entrySet().stream().map(e -> e.getKey().getClass().getName() + " " + e.getValue()).sorted().toList();
     }
 
     @Test void sharedMappingFailureContract() throws Exception {

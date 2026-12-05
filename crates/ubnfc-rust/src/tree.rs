@@ -262,9 +262,9 @@ fn value_spans(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
                 let field = f.name.replace('~', "~0").replace('/', "~1");
                 let repr = Repr::of(f);
                 let walk = match repr {
-                    Repr::Text => format!("self.text_value_span(self.slot(id, {offset}), path, out);"),
-                    Repr::OptText => format!("let v = self.slot(id, {offset}); if v != NONE {{ self.text_value_span(v, path, out); }}"),
-                    Repr::TextList => format!("for (i, &v) in self.items(id, {offset}).iter().enumerate() {{ let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!(\"/{{i}}\")); self.text_value_span(v, path, out); path.truncate(len); }}"),
+                    Repr::Text => format!("self.text_value_span(source, self.slot(id, {offset}), path, out);"),
+                    Repr::OptText => format!("let v = self.slot(id, {offset}); if v != NONE {{ self.text_value_span(source, v, path, out); }}"),
+                    Repr::TextList => format!("for (i, &v) in self.items(id, {offset}).iter().enumerate() {{ let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!(\"/{{i}}\")); self.text_value_span(source, v, path, out); path.truncate(len); }}"),
                     Repr::Node => format!("self.collect_value_spans(source, self.slot(id, {offset}), path, out);"),
                     Repr::OptNode => format!("let v = self.slot(id, {offset}); if v != NONE {{ self.collect_value_spans(source, v, path, out); }}"),
                     Repr::NodeList => format!("for (i, &v) in self.items(id, {offset}).iter().enumerate() {{ let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!(\"/{{i}}\")); self.collect_value_spans(source, v, path, out); path.truncate(len); }}"),

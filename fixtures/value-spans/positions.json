@@ -1,0 +1,54 @@
+[
+  {
+    "entry": null,
+    "input": "😀?😀;😀;😀:[😀][😀]|+on+on",
+    "ok": true,
+    "ast": {
+      "type": "Document", "span": [0, 21], "fields": {
+        "headline": "😀", "maybe": "😀", "repeats": ["😀", "😀"],
+        "nodes": [
+          {"type": "Leaf", "span": [8, 11], "fields": {"value": "😀"}},
+          {"type": "Leaf", "span": [11, 14], "fields": {"value": "😀"}}
+        ],
+        "flags": ["ON", "ON"]
+      }
+    },
+    "valueSpans": [
+      {"path": "", "span": [0, 21], "text": null},
+      {"path": "/fields/headline", "span": [0, 1], "text": "😀"},
+      {"path": "/fields/maybe", "span": [2, 3], "text": "😀"},
+      {"path": "/fields/repeats/0", "span": [4, 5], "text": "😀"},
+      {"path": "/fields/repeats/1", "span": [6, 7], "text": "😀"},
+      {"path": "/fields/nodes/0", "span": [8, 11], "text": null},
+      {"path": "/fields/nodes/0/fields/value", "span": [9, 10], "text": "😀"},
+      {"path": "/fields/nodes/1", "span": [11, 14], "text": null},
+      {"path": "/fields/nodes/1/fields/value", "span": [12, 13], "text": "😀"},
+      {"path": "/fields/flags/0", "span": [16, 18], "text": null},
+      {"path": "/fields/flags/1", "span": [19, 21], "text": null}
+    ],
+    "javaEnumSpans": [[19, 21]],
+    "rustEnumSpans": [[16, 18], [19, 21]]
+  },
+  {
+    "entry": null,
+    "input": "😀:|",
+    "ok": true,
+    "ast": {"type": "Document", "span": [0, 3], "fields": {
+      "headline": "😀", "maybe": null, "repeats": [], "nodes": [], "flags": []
+    }},
+    "valueSpans": [
+      {"path": "", "span": [0, 3], "text": null},
+      {"path": "/fields/headline", "span": [0, 1], "text": "😀"}
+    ],
+    "javaEnumSpans": [],
+    "rustEnumSpans": []
+  },
+  {
+    "entry": "Empty", "input": "x", "ok": true, "ast": null,
+    "valueSpans": [], "javaEnumSpans": [], "rustEnumSpans": []
+  },
+  {
+    "entry": null, "input": "😀", "ok": false, "ast": null,
+    "valueSpans": [], "javaEnumSpans": [], "rustEnumSpans": []
+  }
+]

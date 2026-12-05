@@ -135,7 +135,7 @@ jobs:
         run: cd ubnfc-java && mvn -q -DskipTests package
 
       - name: Java の driver 契約と opt-in SWAR・LL(1) の境界差分を検証
-        run: mvn -q -pl ubnfc-java test -Dtest=DriverTest,SwarScanTest,Ll1EquivalenceTest,ExternParityTest
+        run: mvn -q -pl ubnfc-java test -Dtest=DriverTest,SwarScanTest,Ll1EquivalenceTest,ExternParityTest,OptimizationParityTest,PlainMatchEquivalenceTest
 
       - name: LSP / DAP の生成・opt-in 不変条件・段階 5 golden
         run: |
