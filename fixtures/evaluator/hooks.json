@@ -1,0 +1,17 @@
+[
+  {
+    "input": "$x+2+$y",
+    "result": "value 10",
+    "trace": ["enter Binary", "enter Reference", "exit Reference 3", "enter Literal", "exit Literal 2", "enter Reference", "exit Reference 5", "exit Binary 10"]
+  },
+  {
+    "input": "$x+$missing+$y",
+    "result": "error unknown variable: missing",
+    "trace": ["enter Binary", "enter Reference", "exit Reference 3", "enter Reference"]
+  },
+  {
+    "input": "$y",
+    "result": "value 5",
+    "trace": ["enter Binary", "enter Reference", "exit Reference 5", "exit Binary 5"]
+  }
+]
