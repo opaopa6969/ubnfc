@@ -147,6 +147,9 @@ jobs:
       # driver_timeout is retried (max 2) and then counted as unobserved, never as a failure.
       # If a run still goes red only on driver_timeout, rerun the failed job once.
       - name: cargo test --workspace
+        env:
+          # A fresh runner may need the stax LSP example's Maven packaging plugins.
+          MAVEN_FLAGS: ""
         run: |
           # Nested test builds discover generated binaries in each crate's own target directory.
           unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
