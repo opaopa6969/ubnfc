@@ -328,3 +328,17 @@ folding は scope と終端間の block comment、inlay は skip でない明示
 `fixtures/lsp/presentation*.json` を Rust と Java の生成 stdio サーバーに流し、CRLF・補助面文字、
 入れ子 scope、リテラル中の偽コメント、複数行 token、範囲端の inlay、正常前半、未読込・空入力・close 後の空結果と能力通知を比較する。
 言語固有の差は追加していない。
+
+### #112: Rust LSP の hover・completion
+
+`--emit-lsp` に hover と completion を追加した。#92 の終端 hover・期待候補を再利用し、
+#113 の索引から宣言・参照の説明と可視名を加える。scope の登録時刻、内側の同名宣言、
+正常前半の部分索引、UTF-16 座標と補完順を Java と同じ規則で扱う。
+共通エディタ関数も builtin parser の quoted literal（数値の `.` など）を候補に含め、
+trivia の区切りを除外し、文法の keyword 表で候補種別を決める。
+
+`fixtures/lsp/language-*.json` を両 backend の生成 stdio サーバーで比較する。
+実際の UBNF/P4 IR、doc-demo、scope fixture により、`@doc`、宣言 description、宣言位置、
+可視名・期待候補・並び順、終端の右端、CRLF・補助面文字、正常前半、未読込・該当なし・close 後を検証する。
+UBNF/P4 の原文法には `@doc` がないため、その経路は既存 doc-demo を使う。
+言語固有の差は追加していない。

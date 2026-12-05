@@ -191,10 +191,7 @@ impl Editor<'_> {
     pub fn completions(&self, text: &str, cursor_cp: usize) -> Json {
         let chars: Vec<_> = text.chars().collect();
         let cursor = cursor_cp.min(chars.len());
-        let mut start = cursor;
-        while start > 0 && word(chars[start - 1]) {
-            start -= 1;
-        }
+        let start = word_start(&chars, cursor);
         let prefix: String = chars[start..cursor].iter().collect();
         let head: String = chars[..start].iter().collect();
         let parsed = super::parse_with_options(
@@ -218,21 +215,12 @@ impl Editor<'_> {
                 &d.farthest_expected
             };
             for label in labels {
-                if let Some(value) = literal(label) {
-                    if !value.trim().is_empty() {
+                if let Some(value) = completion_literal(label) {
+                    if !value.trim().is_empty() && !trivia_literal(value) {
                         items.insert(
                             value.to_owned(),
                             (
-                                if value
-                                    .chars()
-                                    .next()
-                                    .is_some_and(|c| c.is_alphabetic() || c == '_')
-                                    && value.chars().all(word)
-                                {
-                                    14
-                                } else {
-                                    24
-                                },
+                                if keyword_literal(value) { 14 } else { 24 },
                                 "ここに書ける終端",
                             ),
                         );
@@ -247,7 +235,7 @@ impl Editor<'_> {
         }
         let mut items: Vec<_> = items
             .into_iter()
-            .filter(|(name, _)| name.to_lowercase().starts_with(&prefix.to_lowercase()))
+            .filter(|(name, _)| prefix_matches(name, &prefix))
             .collect();
         items.sort_by(|(a, _), (b, _)| a.encode_utf16().cmp(b.encode_utf16()));
         Json::Array(
@@ -310,6 +298,23 @@ impl Editor<'_> {
             ("range", utf16),
         ])
     }
+}
+fn completion_literal(label: &str) -> Option<&str> {
+    if let Some(value) = literal(label) {
+        Some(value)
+    } else {
+        label.strip_prefix('\'').and_then(|s| s.strip_suffix('\''))
+    }
+}
+pub(crate) fn word_start(chars: &[char], cursor: usize) -> usize {
+    let mut start = cursor.min(chars.len());
+    while start > 0 && word(chars[start - 1]) {
+        start -= 1;
+    }
+    start
+}
+pub(crate) fn prefix_matches(name: &str, prefix: &str) -> bool {
+    name.to_lowercase().starts_with(&prefix.to_lowercase())
 }
 fn word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'

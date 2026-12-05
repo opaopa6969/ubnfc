@@ -1,0 +1,8 @@
+grammar LeftRecursionProbe {
+  @package: parity.leftrecursion
+  @root @mapping(Document, params=[value])
+  Root ::= '[' (Sum) @value ']';
+  Sum ::= Sum Add Atom | Atom;
+  Add ::= '+';
+  Atom ::= 'x';
+}

@@ -1,0 +1,6 @@
+grammar DepthProbe {
+  @package: parity.depth
+  @root Root ::= Decl [ Nest ];
+  @scopeTree(mode=lexical) @declares(symbol=name) Decl ::= ('😀' | 'x') @name;
+  Nest ::= '(' Nest ')' | 'a';
+}

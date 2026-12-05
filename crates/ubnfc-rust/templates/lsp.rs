@@ -365,9 +365,14 @@ impl Server {
             "referencesProvider",
             "renameProvider",
             "documentSymbolProvider",
+            "hoverProvider",
         ] {
             caps.insert(key.into(), Json::Bool(true));
         }
+        caps.insert(
+            "completionProvider".into(),
+            Json::object([("resolveProvider", Json::Bool(false))]),
+        );
         caps.insert("foldingRangeProvider".into(), Json::Bool(true));
         caps.insert(
             "semanticTokensProvider".into(),
@@ -467,7 +472,9 @@ impl Server {
             "textDocument/definition"
             | "textDocument/references"
             | "textDocument/rename"
-            | "textDocument/documentSymbol" => navigation::request(
+            | "textDocument/documentSymbol"
+            | "textDocument/hover"
+            | "textDocument/completion" => navigation::request(
                 method,
                 uri,
                 self.documents.get(uri).map(String::as_str),

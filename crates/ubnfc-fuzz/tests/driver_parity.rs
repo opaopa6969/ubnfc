@@ -92,6 +92,102 @@ fn assert_wire_row(backend: &str, response: &Value, expected: &Value, request: &
     }
 }
 
+#[test]
+fn generated_drivers_share_logical_depth_and_rollback() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("depth");
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../../../fixtures/driver-parity/depth.json")).unwrap();
+    let mut requests = String::new();
+    for (id, case) in cases.iter().enumerate() {
+        let nesting = case["nesting"].as_u64().unwrap() as usize;
+        let mut request = json!({
+            "id": id, "grammar": "DepthProbe", "entry": null,
+            "input": format!("😀{}a{}", "(".repeat(nesting), ")".repeat(nesting)),
+            "options": {"lexical": false, "scope": true},
+            "observations": {"queries": ["😀"], "parentRollback": true},
+        });
+        if let Some(limit) = case.get("maxDepth") {
+            request["options"]["maxDepth"] = limit.clone();
+        }
+        requests.push_str(&format!("{request}\n"));
+    }
+    let java = exchange(&build(Backend::Java, &ir, &scratch), &requests);
+    let rust = exchange(&build(Backend::Rust, &ir, &scratch), &requests);
+    for (id, case) in cases.iter().enumerate() {
+        let java = &java[id];
+        let rust = &rust[id];
+        let context = format!("case {id}: {case}");
+        let accepted = case["accepted"].as_bool().unwrap();
+        let end = if accepted {
+            2 * case["nesting"].as_u64().unwrap() + 2
+        } else {
+            0
+        };
+        let symbol = if accepted {
+            json!({"name": "😀", "sourceOffset": 0})
+        } else {
+            Value::Null
+        };
+        let declarations = if accepted { json!([symbol]) } else { json!([]) };
+        for (backend, row) in [("Java", java), ("Rust", rust)] {
+            assert_eq!(row["id"], id, "{backend} {context}: {row}");
+            assert_eq!(row["accepted"], accepted, "{backend} {context}: {row}");
+            assert_eq!(row["allConsumed"], accepted, "{backend} {context}");
+            for key in ["consumed", "matched", "fullConsumed", "fullMatched"] {
+                assert_eq!(row[key], end, "{backend} {context}: {key}");
+            }
+            assert_eq!(
+                row["scope"]["declarations"], declarations,
+                "{backend} {context}"
+            );
+            assert_eq!(
+                row["scope"]["resolved"],
+                json!([{"query": "😀", "symbol": symbol}]),
+                "{backend} {context}"
+            );
+            assert_eq!(
+                row["rollback"],
+                json!({
+                    "cursor": [0, 0],
+                    "scope": {"depth": 0, "declarations": [], "references": [], "diagnostics": [],
+                        "resolved": [{"query": "😀", "symbol": null}]}
+                }),
+                "{backend} {context}"
+            );
+        }
+        assert_eq!(java["scope"], rust["scope"], "{context}");
+        if accepted {
+            assert_eq!(
+                java["scope"]["events"].as_array().unwrap().len(),
+                3,
+                "{context}"
+            );
+            assert_eq!(java["diagnostics"], json!([]), "{context}");
+            assert_eq!(rust["diagnostics"], json!([]), "{context}");
+        } else {
+            assert_eq!(java["scope"]["events"], json!([]), "{context}");
+            for (row, label, farthest) in [
+                (
+                    java,
+                    "maximum parse depth exceeded (maxDepth=8)",
+                    json!(["maximum parse depth exceeded (maxDepth=8)"]),
+                ),
+                (rust, "maximum parse depth exceeded", json!([])),
+            ] {
+                let diagnostics = row["diagnostics"].as_array().unwrap();
+                assert_eq!(diagnostics.len(), 1, "{context}: {diagnostics:?}");
+                let d = &diagnostics[0];
+                assert_eq!(d["kind"], "syntax", "{context}: {d}");
+                assert_eq!(d["offset"], case["offset"], "{context}: {d}");
+                assert_eq!(d["farthestOffset"], case["offset"], "{context}: {d}");
+                assert_eq!(d["expected"], json!([label]), "{context}: {d}");
+                assert_eq!(d["farthestExpected"], farthest, "{context}: {d}");
+            }
+        }
+    }
+}
+
 fn checked_runtime_fixture(stem: &str) -> PathBuf {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let source = workspace.join(format!("fixtures/driver-parity/{stem}.ubnf"));
@@ -126,6 +222,9 @@ fn check_runtime_cases(driver: &Executable, grammar: &str, cases: &str, variant:
         assert!(response.get("error").is_none(), "{context}: {response}");
         for key in ["accepted", "allConsumed", "consumed"] {
             assert_eq!(response[key], expected[key], "{context}: {key}");
+        }
+        if let Some(ast) = expected.get("ast") {
+            assert_eq!(response.get("ast"), Some(ast), "{context}: ast");
         }
         let captures: Vec<_> = response["prefixCaptures"]
             .as_array()
@@ -204,6 +303,80 @@ fn generated_drivers_share_case_insensitive_contract() {
             include_str!("../../../fixtures/driver-parity/case-insensitive.json"),
             before_unicode_16.then_some("beforeUnicode16"),
         );
+    }
+}
+
+#[test]
+fn generated_drivers_share_left_recursion_rewrite_contract() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("left-recursion");
+    let mut required: Value = serde_json::from_slice(&std::fs::read(&ir).unwrap()).unwrap();
+    let features = required["requiredFeatures"].as_array_mut().unwrap();
+    assert!(!features.contains(&json!("leftRecursionRewrite")));
+    features.push(json!("leftRecursionRewrite"));
+    features.sort_by(|a, b| a.as_str().unwrap().cmp(b.as_str().unwrap()));
+
+    let write_variant = |name: &str, document: &Value| {
+        let path = scratch.0.join(format!("{name}.ir.json"));
+        std::fs::write(&path, serde_json::to_vec(document).unwrap()).unwrap();
+        path
+    };
+    let with_feature = write_variant("required", &required);
+    for variant in [&ir, &with_feature] {
+        for backend in [Backend::Java, Backend::Rust] {
+            check_runtime_cases(
+                &build(backend, variant, &scratch),
+                "LeftRecursionProbe",
+                include_str!("../../../fixtures/driver-parity/left-recursion.json"),
+                None,
+            );
+        }
+    }
+
+    let mut wrong_proof = required.clone();
+    wrong_proof["semantics"]["normalizations"][0]["proof"]["kind"] = json!("none");
+    let mut dangling_proof = required.clone();
+    dangling_proof["semantics"]["normalizations"][0]["proof"]["exprIds"][0] =
+        json!("missing-proof-expression");
+    let mut incomplete_proof = required.clone();
+    incomplete_proof["semantics"]["normalizations"][0]["proof"]["exprIds"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
+
+    let mut unlowered = required;
+    let rewrite = &mut unlowered["semantics"]["normalizations"][0];
+    let rule_id = rewrite["ruleId"].clone();
+    let original_body = rewrite["originalBody"].clone();
+    // 履歴の書換え先と実行本体が一致していても、消費前の再帰を拒否する。
+    rewrite["rewrittenBody"] = original_body.clone();
+    let rule = unlowered["semantics"]["rules"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|rule| rule["symbolId"] == rule_id)
+        .unwrap();
+    rule["body"] = original_body;
+
+    for (name, document, expected) in [
+        ("wrong-proof", &wrong_proof, "proof required"),
+        (
+            "dangling-proof",
+            &dangling_proof,
+            "missing-proof-expression",
+        ),
+        (
+            "incomplete-proof",
+            &incomplete_proof,
+            "proof must reference both bodies",
+        ),
+        ("unlowered", &unlowered, "unloweredLeftRecursion"),
+    ] {
+        let path = write_variant(name, document);
+        for backend in [Backend::Java, Backend::Rust] {
+            let message = try_build(backend, &path, &scratch).unwrap_err().to_string();
+            assert!(message.contains(expected), "{backend:?} {name}: {message}");
+        }
     }
 }
 

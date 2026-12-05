@@ -35,7 +35,13 @@ class DriverTest {
     }
     private static Map<String, Object> request(String input) { return request("test", "Operators", null, input, true, true); }
     private static List<Map<String, Object>> exchange(CompilerHarness h, List<String> requests) throws Exception {
-        var process = new ProcessBuilder("java", "-cp", h.directory.resolve("classes").toString(), h.pkg + ".driver.Driver")
+        return exchange(h, requests, List.of());
+    }
+    private static List<Map<String, Object>> exchange(CompilerHarness h, List<String> requests, List<String> jvmOptions) throws Exception {
+        var command = new ArrayList<>(List.of("java"));
+        command.addAll(jvmOptions);
+        command.addAll(List.of("-cp", h.directory.resolve("classes").toString(), h.pkg + ".driver.Driver"));
+        var process = new ProcessBuilder(command)
             .redirectError(h.directory.resolve("driver.stderr").toFile()).start();
         var result = new ArrayList<Map<String, Object>>();
         try {
@@ -60,6 +66,89 @@ class DriverTest {
     }
     private static int integer(Object value) { return ((Number) value).intValue(); }
 
+    @Test void sharedLogicalDepthAndRollback() throws Exception {
+        Path fixtures = Path.of("../fixtures/driver-parity");
+        var cases = Json.array(Json.read(Files.readString(fixtures.resolve("depth.json"))));
+        var requests = new ArrayList<String>();
+        for (int id = 0; id < cases.size(); id++) {
+            var row = Json.object(cases.get(id));
+            int nesting = integer(row.get("nesting"));
+            String input = "😀" + "(".repeat(nesting) + "a" + ")".repeat(nesting);
+            var req = request(id, "DepthProbe", null, input, false, true);
+            if (row.containsKey("maxDepth"))
+                req.put("options", obj("lexical", false, "scope", true, "maxDepth", row.get("maxDepth")));
+            req.put("observations", obj("queries", List.of("😀"), "parentRollback", true));
+            requests.add(Json.write(req));
+        }
+        try (var driver = new CompilerHarness(IrReader.read(fixtures.resolve("depth.ir.json")), "shared.depth")) {
+            var responses = exchange(driver, requests, List.of("-Xss256k"));
+            for (int id = 0; id < cases.size(); id++) {
+                var row = Json.object(cases.get(id));
+                var response = responses.get(id);
+                String context = "case " + id + ": " + row + " → " + response;
+                boolean accepted = Boolean.TRUE.equals(row.get("accepted"));
+                assertEquals(id, integer(response.get("id")), context);
+                assertEquals(accepted, response.get("accepted"), context);
+                assertEquals(accepted, response.get("allConsumed"), context);
+                int end = accepted ? 2 * integer(row.get("nesting")) + 2 : 0;
+                for (String key : List.of("consumed", "matched", "fullConsumed", "fullMatched"))
+                    assertEquals(end, integer(response.get(key)), context);
+                var state = Json.object(response.get("scope"));
+                assertEquals(accepted ? 3 : 0, Json.array(state.get("events")).size(), context);
+                assertEquals(accepted ? 1 : 0, Json.array(state.get("declarations")).size(), context);
+                var resolved = Json.object(Json.array(state.get("resolved")).getFirst());
+                assertEquals(accepted, resolved.get("symbol") != null, context);
+                var rollback = Json.object(response.get("rollback"));
+                assertEquals(Json.read("[0,0]"), rollback.get("cursor"), context);
+                assertEquals(Json.read("""
+                    {"depth":0,"declarations":[],"references":[],"diagnostics":[],"resolved":[{"query":"😀","symbol":null}]}
+                    """), rollback.get("scope"), context);
+                var diagnostics = Json.array(response.get("diagnostics"));
+                assertEquals(accepted ? 0 : 1, diagnostics.size(), context);
+                if (!accepted) {
+                    var diagnostic = Json.object(diagnostics.getFirst());
+                    var labels = List.of("maximum parse depth exceeded (maxDepth=" + row.get("maxDepth") + ")");
+                    assertEquals("syntax", diagnostic.get("kind"), context);
+                    assertEquals(row.get("offset"), diagnostic.get("offset"), context);
+                    assertEquals(row.get("offset"), diagnostic.get("farthestOffset"), context);
+                    assertEquals(labels, diagnostic.get("expected"), context);
+                    assertEquals(labels, diagnostic.get("farthestExpected"), context);
+                }
+            }
+        }
+    }
+
+    @Test void registeredScannerKeepsParsingOnTheCallerStack() throws Exception {
+        Path ir = Path.of("../fixtures/driver-parity/depth.ir.json");
+        var sources = Map.of("shared/depth/ScannerDepth.java", """
+            package shared.depth;
+            import java.util.Map;
+            import shared.depth.api.ParseOptions;
+            public class ScannerDepth {
+                public static void main(String[] args) {
+                    var options = new ParseOptions(false, false, false, true,
+                        Map.of("external", (text, state) -> { throw new AssertionError("unused scanner"); }));
+                    var parsed = DepthProbeParser.parse(args[0], options);
+                    if (parsed.ok() || parsed.consumedCp() != 0 || parsed.matchedCp() != 0
+                            || !parsed.scope().events().isEmpty()
+                            || !parsed.diagnostics().expected().equals(
+                                java.util.List.of("maximum parse depth exceeded (JVM stack limit; maxDepth=10000)"))) {
+                        throw new AssertionError(parsed.diagnostics());
+                    }
+                }
+            }
+            """);
+        try (var driver = new CompilerHarness(IrReader.read(ir), "shared.depth", sources)) {
+            var process = new ProcessBuilder("java", "-Xss256k", "-cp", driver.directory.resolve("classes").toString(),
+                "shared.depth.ScannerDepth", "😀" + "(".repeat(2000) + "a" + ")".repeat(2000))
+                .redirectErrorStream(true).start();
+            try {
+                String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                assertEquals(0, process.waitFor(), output);
+            } finally { process.destroyForcibly(); }
+        }
+    }
+
     @Test void sharedRegexDfaContract() throws Exception {
         checkRuntimeCases("regex", "RegexProbe");
     }
@@ -72,15 +161,66 @@ class DriverTest {
         checkRuntimeCases("case-insensitive", "CaseInsensitiveProbe");
     }
 
+    @Test void sharedLeftRecursionRewriteContract() throws Exception {
+        String stem = "left-recursion", grammar = "LeftRecursionProbe";
+        var document = Json.object(Json.read(Files.readString(Path.of("../fixtures/driver-parity/left-recursion.ir.json"))));
+        checkRuntimeCases(stem, grammar, IrReader.read(Json.write(document)));
+        var features = new ArrayList<String>();
+        for (Object feature : Json.array(document.get("requiredFeatures"))) features.add((String) feature);
+        assertFalse(features.contains("leftRecursionRewrite"));
+        features.add("leftRecursionRewrite");
+        features.sort(String::compareTo);
+        document.put("requiredFeatures", features);
+        checkRuntimeCases(stem, grammar, IrReader.read(Json.write(document)));
+
+        var semantics = Json.object(document.get("semantics"));
+        var rewrite = Json.object(Json.array(semantics.get("normalizations")).getFirst());
+        var proof = Json.object(rewrite.get("proof"));
+        semantics.put("normalizations", List.of(rewrite));
+        document.put("semantics", semantics);
+
+        var wrongProof = Json.object(proof);
+        wrongProof.put("kind", "none");
+        rewrite.put("proof", wrongProof);
+        assertRejectedIr(document, "proof required");
+        var danglingProof = Json.object(proof);
+        var ids = new ArrayList<Object>(Json.array(proof.get("exprIds")));
+        ids.set(0, "missing-proof-expression");
+        danglingProof.put("exprIds", ids);
+        rewrite.put("proof", danglingProof);
+        assertRejectedIr(document, "missing-proof-expression");
+        var incompleteProof = Json.object(proof);
+        incompleteProof.put("exprIds", ids.subList(1, ids.size()));
+        rewrite.put("proof", incompleteProof);
+        assertRejectedIr(document, "proof must reference both bodies");
+
+        rewrite.put("proof", proof);
+        rewrite.put("rewrittenBody", rewrite.get("originalBody"));
+        var rules = Json.array(semantics.get("rules")).stream().map(Json::object).toList();
+        var rule = rules.stream().filter(row -> row.get("symbolId").equals(rewrite.get("ruleId"))).findFirst().orElseThrow();
+        rule.put("body", rewrite.get("originalBody"));
+        semantics.put("rules", rules);
+        assertRejectedIr(document, "unloweredLeftRecursion");
+    }
+
+    private static void assertRejectedIr(Map<String, Object> document, String message) {
+        var error = assertThrows(IllegalArgumentException.class, () -> IrReader.read(Json.write(document)));
+        assertTrue(error.getMessage().contains(message), error::getMessage);
+    }
+
     private static void checkRuntimeCases(String stem, String grammar) throws Exception {
         Path fixtures = Path.of("../fixtures/driver-parity");
-        var cases = Json.array(Json.read(Files.readString(fixtures.resolve(stem + ".json"))));
+        checkRuntimeCases(stem, grammar, IrReader.read(fixtures.resolve(stem + ".ir.json")));
+    }
+
+    private static void checkRuntimeCases(String stem, String grammar, GrammarIr ir) throws Exception {
+        var cases = Json.array(Json.read(Files.readString(Path.of("../fixtures/driver-parity", stem + ".json"))));
         var requests = new ArrayList<String>();
         for (int id = 0; id < cases.size(); id++) {
             var row = Json.object(cases.get(id));
             requests.add(Json.write(request(id, grammar, (String) row.get("entry"), (String) row.get("input"), true, false)));
         }
-        try (var driver = new CompilerHarness(IrReader.read(fixtures.resolve(stem + ".ir.json")), "shared.runtimeprobe")) {
+        try (var driver = new CompilerHarness(ir, "shared.runtimeprobe")) {
             var responses = exchange(driver, requests);
             for (int id = 0; id < responses.size(); id++) {
                 var row = Json.object(cases.get(id));
@@ -92,6 +232,10 @@ class DriverTest {
                 assertFalse(response.containsKey("error"), context);
                 for (String key : List.of("accepted", "allConsumed", "consumed")) {
                     assertEquals(expected.get(key), response.get(key), context + ": " + key);
+                }
+                if (expected.containsKey("ast")) {
+                    assertTrue(response.containsKey("ast"), context);
+                    assertEquals(expected.get("ast"), response.get("ast"), context + ": ast");
                 }
                 var captures = Json.array(response.get("prefixCaptures")).stream().map(item -> {
                     var capture = Json.object(item);

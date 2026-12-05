@@ -73,6 +73,52 @@ pub(crate) fn generate(
             }
         }
         support.push_str("_ => false }}\n");
+        writeln!(
+            support,
+            "pub const ENTRY_NAME: &str = {:?};",
+            ir.entry.rule_id.rsplit("::").next().unwrap()
+        )
+        .unwrap();
+        support.push_str("#[allow(clippy::match_single_binding)]\npub fn rule_kind(id: &str) -> Option<&'static str> { match id {\n");
+        for effect in semantics["scope"]["effects"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            if effect["events"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|e| e["action"] == "declare")
+            {
+                let id = effect["ruleId"].as_str().unwrap();
+                writeln!(
+                    support,
+                    "{id:?} => Some({:?}),",
+                    id.rsplit("::").next().unwrap()
+                )
+                .unwrap();
+            }
+        }
+        support.push_str("_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn rule_description(id: &str) -> Option<&'static str> { match id {\n");
+        for rule in semantics["rules"].as_array().unwrap() {
+            let description = rule["annotations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|a| a["name"] == "declares")
+                .filter_map(|a| a["arguments"]["description"].as_str())
+                .rfind(|s| !s.trim().is_empty());
+            if let Some(description) = description {
+                writeln!(
+                    support,
+                    "{:?} => Some({description:?}),",
+                    rule["symbolId"].as_str().unwrap()
+                )
+                .unwrap();
+            }
+        }
+        support.push_str("_ => None }}\n");
         let mut delimiters = Vec::new();
         for policy in semantics["trivia"]["policies"]
             .as_array()
@@ -215,9 +261,6 @@ pub(crate) fn generate(
                 .unwrap();
             }
         }
-        support.push_str(
-            "_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn literal(label: &str) -> Option<&'static str> { match label {\n",
-        );
         let mut literals = BTreeMap::new();
         for e in semantics["expressions"].as_array().unwrap() {
             if e["node"]["kind"] == "literal" {
@@ -227,6 +270,35 @@ pub(crate) fn generate(
                 }
             }
         }
+        let keywords: std::collections::BTreeSet<_> =
+            literals.values().filter(|v| is_word(v)).copied().collect();
+        support.push_str("_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn keyword_literal(value: &str) -> bool { match value {\n");
+        for keyword in keywords {
+            writeln!(support, "{keyword:?} => true,").unwrap();
+        }
+        support.push_str("_ => false }}\n#[allow(clippy::match_single_binding)]\npub fn trivia_literal(value: &str) -> bool { match value {\n");
+        let mut trivia = std::collections::BTreeSet::new();
+        for policy in semantics["trivia"]["policies"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            for delimiter in policy["effectiveDelimiterSet"]
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                for key in ["open", "close"] {
+                    if let Some(value) = delimiter[key].as_str() {
+                        trivia.insert(value);
+                    }
+                }
+            }
+        }
+        for value in trivia {
+            writeln!(support, "{value:?} => true,").unwrap();
+        }
+        support.push_str("_ => false }}\n#[allow(clippy::match_single_binding)]\npub fn literal(label: &str) -> Option<&'static str> { match label {\n");
         for (label, value) in literals {
             writeln!(support, "{label:?} => Some({value:?}),").unwrap();
         }
