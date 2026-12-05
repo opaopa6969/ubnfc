@@ -287,3 +287,12 @@ Cargo の `ubnfc-rust/tests/lsp.rs` が同じ stdio 要求・期待応答とし�
 空・空白・null の新名、未読込・閉じた文書、無効文書、CRLF・補助面文字、能力通知を比較する。
 scope fixture の IR は #100 の `fixtures/driver-parity/scope.ir.json` と同一である。
 言語固有の応答差は設けていない。実機操作を必要とする受け入れ条件はない。
+
+### #114: Rust LSP の folding・semantic tokens・inlay
+
+`--emit-lsp` に foldingRange、semanticTokens/full、inlayHint を追加した。
+semantic tokens の分類と delta 化は #92 のエディタ API を再利用し、legend も同じ定数を参照する。
+folding は scope と終端間の block comment、inlay は skip でない明示 tokenRef capture を対象とする。
+`fixtures/lsp/presentation*.json` を Rust と Java の生成 stdio サーバーに流し、CRLF・補助面文字、
+入れ子 scope、リテラル中の偽コメント、複数行 token、範囲端の inlay、正常前半、未読込・空入力・close 後の空結果と能力通知を比較する。
+言語固有の差は追加していない。

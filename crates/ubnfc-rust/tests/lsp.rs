@@ -112,6 +112,9 @@ fn exchange(binary: &Path, args: &[&str], rows: &Value) {
                     .unwrap()
                     .retain(|key, _| {
                         expected["result"]["capabilities"].get(key).is_some()
+                            || row["capabilityKeys"].as_array().is_some_and(|keys| {
+                                keys.iter().any(|k| k.as_str() == Some(key.as_str()))
+                            })
                             || matches!(
                                 key.as_str(),
                                 "signatureHelpProvider" | "documentFormattingProvider"
@@ -191,6 +194,21 @@ fn diagnostics_match_shared_java_fixtures() {
         "recovery-sync",
         "recovery-skip",
     ] {
+        let fixture: Value = serde_json::from_str(
+            &fs::read_to_string(root.join(format!("fixtures/lsp/{name}.json"))).unwrap(),
+        )
+        .unwrap();
+        let ir = fs::read_to_string(root.join(fixture["ir"].as_str().unwrap())).unwrap();
+        let base = generate(name, &ir, false);
+        exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+        fs::remove_dir_all(base).unwrap();
+    }
+}
+
+#[test]
+fn presentation_matches_java() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for name in ["presentation", "presentation-empty"] {
         let fixture: Value = serde_json::from_str(
             &fs::read_to_string(root.join(format!("fixtures/lsp/{name}.json"))).unwrap(),
         )
