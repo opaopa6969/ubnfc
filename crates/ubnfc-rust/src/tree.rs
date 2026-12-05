@@ -132,6 +132,7 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, EmitError> {
         writeln!(s, "{} => Node::{n}({n} {{ tree, id }}),", kind_const(ty)).unwrap();
     }
     s.push_str("_ => unreachable!(\"unknown AST node kind\"), } }\n}\n");
+    child_walk(&mut s, types);
     for &(index, _) in &kinds {
         view(&mut s, &types[index]);
     }
@@ -140,6 +141,59 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, EmitError> {
     canonical(&mut s, types, &kinds);
     s.push_str("}\n");
     Ok(s)
+}
+
+fn child_walk(s: &mut String, types: &[AstType]) {
+    let mut arms = String::new();
+    for ty in types {
+        let AstType::Record { fields, .. } = ty else {
+            continue;
+        };
+        let mut children = String::new();
+        let mut offset = 0;
+        for field in fields {
+            let repr = Repr::of(field);
+            match repr {
+                Repr::Node | Repr::OptNode => {
+                    writeln!(children, "                child(tree.slot(id, {offset}));").unwrap();
+                }
+                Repr::NodeList => {
+                    writeln!(
+                        children,
+                        "                for &item in tree.items(id, {offset}) {{ child(item); }}"
+                    )
+                    .unwrap();
+                }
+                _ => {}
+            }
+            offset += repr.slots();
+        }
+        if !children.is_empty() {
+            writeln!(arms, "            {} => {{", kind_const(ty)).unwrap();
+            arms.push_str(&children);
+            arms.push_str("            }\n");
+        }
+    }
+    s.push_str(concat!(
+        "impl<'t> NodeRef<'t> {\n",
+        "    /// Visits immediate typed children in field declaration and list order.\n",
+        "    /// Text, null and missing values are skipped. Each occurrence is visited,\n",
+        "    /// including repeated enum values. No owned AST is needed.\n",
+    ));
+    if arms.is_empty() {
+        s.push_str("    pub fn for_each_child(&self, _visit: impl FnMut(Self)) {}\n}\n");
+        return;
+    }
+    s.push_str(concat!(
+        "    pub fn for_each_child(&self, mut visit: impl FnMut(Self)) {\n",
+        "        let (tree, id) = (self.tree, self.id);\n",
+        "        let mut child = |id| {\n",
+        "            if id != NONE && tree.kind(id) > KIND_NULL { visit(Self { tree, id }); }\n",
+        "        };\n",
+        "        match tree.kind(id) {\n",
+    ));
+    s.push_str(&arms);
+    s.push_str("            _ => {}\n        }\n    }\n}\n");
 }
 
 fn view(s: &mut String, ty: &AstType) {

@@ -1,0 +1,6 @@
+grammar Power {
+  token Digit = REGEX('[0-9]+')
+  @root @mapping(Power, params=[left,op,right]) @rightAssoc @precedence(level=30)
+  Expr ::= Atom @left { '^' @op Expr @right };
+  @mapping(Number, params=[value]) Atom ::= Digit @value;
+}
