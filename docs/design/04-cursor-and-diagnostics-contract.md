@@ -88,3 +88,33 @@ front が resolve より前に**優先順位塔へ脱糖**するので、実行�
 - 直列化: キー順・UTF-8・escape・改行・パス正規化・意味を持つ配列順を `description` に規定。
 - TinyCalc 例: 7 rules、40 Expr、11 capture、27 trivia 境界、3 trie。recovery FOLLOW 不要は `null`（空集合と区別）。
 - スキーマ適合は解析値の正しさを証明しない（検証責務は harness）。
+
+## 診断の観測と回復の対応付け
+
+生成 driver の通常要求は診断観測を有効にする。D-023 の観測なし経路は、
+構文失敗・余剰入力で診断付きの同じ解析に戻る。Rust は回復が発生した場合も
+再解析して診断を復元する。Java の回復を含む生成パーサは最初から診断を採取する。
+同じ応答では次の規則を使う。
+
+- `diagnostics` の `kind`、`farthestOffset` と `farthestExpected` は共有する
+  （D-027）。位置は code point。余剰入力の主位置は採用 prefix の消費末尾、
+  `expected` は `["end of input"]`。
+- D-011 / D-014 に従い、`syntax` の主位置と primary `expected` は言語別
+  oracle に従う。例として lookahead 後の拒否 `a` は Java が主位置 1 / 候補
+  `["'x'"]`、Rust が主位置 0 / 候補 `["x"]`、共有の最遠位置は 1。
+  Rust の `deepestRule` / `rulePath` は補助情報。Rust の `hints` は投機的失敗を
+  別配列に返し、診断が必要にならなかった fast mode の成功では空になる。
+  Java の同じ応答には `hints` キーがなく、D-019 の `nativeFailure` を返し得る。
+- 回復診断を `recoveries` と同じ順で先に並べる。診断の `recoveryId` は対応する
+  回復の 0 始まりの添字。D-025 / D-069 の `ruleId`、位置、候補と
+  `captureOccurrences` を共有する。capture ID は回復領域を直接の値として持つ
+  出現を指し、`lexical: false` でも返す。範囲は半開区間。
+- AUTO / SKIP が FOLLOW の同期文字列を残すときは `span` が同期文字列の
+  手前で終わる。SYNC が同期文字列を消費するときは `span` に含み、
+  `skippedSpan` はその手前まで。同期なしの SKIP では `syncSpan` と
+  `syncPattern` が null。詳細な消費条件は D-031 に従う。
+
+[差分 fixture](../../fixtures/driver-parity/diagnostics.json) は空入力、余剰入力、
+補助面の文字、lookahead 後の拒否、三つの回復モードを通常要求と
+`options.scan: false` の初回観測なし要求の両方で実行する。同じ入力に複数の
+回復があるときも診断・回復・capture の対応を検証する。

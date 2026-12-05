@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.unlaxer.ubnfc.java.emit.JavaEmitter;
+import org.unlaxer.ubnfc.java.ir.GrammarIr;
 import org.unlaxer.ubnfc.java.ir.IrReader;
 import org.unlaxer.ubnfc.java.ir.Json;
 
@@ -83,6 +84,47 @@ class DriverTest {
                 }
             }
         }
+    }
+
+    @Test void sharedDiagnosticsAndRecoveryContract() throws Exception {
+        Path fixtures = Path.of("../fixtures/driver-parity/diagnostics.json");
+        for (Object value : Json.array(Json.read(Files.readString(fixtures)))) {
+            var fixture = Json.object(value);
+            String variant = (String) fixture.get("ir");
+            var ir = variant.equals("lookahead-failure") ? lookaheadFailureIr()
+                : IrReader.read(Path.of("src/test/resources/ir", variant + ".ir.json"));
+            var cases = Json.array(fixture.get("cases"));
+            var requests = new ArrayList<String>();
+            for (int id = 0; id < cases.size(); id++) {
+                String input = (String) Json.object(cases.get(id)).get("input");
+                var req = request(id, (String) fixture.get("grammar"), null, input, false, false);
+                requests.add(Json.write(req));
+                req.put("options", obj("lexical", false, "scope", false, "scan", false));
+                requests.add(Json.write(req));
+            }
+            try (var driver = new CompilerHarness(ir, "shared.diagnostics")) {
+                var responses = exchange(driver, requests);
+                for (int i = 0; i < responses.size(); i++) {
+                    var response = responses.get(i);
+                    var expected = Json.object(cases.get(i / 2));
+                    String context = variant + ": " + requests.get(i);
+                    assertEquals(i / 2, integer(response.get("id")), context);
+                    assertFalse(response.containsKey("error"), context);
+                    assertFalse(response.containsKey("hints"), context);
+                    for (String key : List.of("accepted", "allConsumed", "diagnostics", "recoveries")) {
+                        assertEquals(expected.get(key), response.get(key), context + ": " + key);
+                    }
+                }
+            }
+        }
+    }
+
+    private static GrammarIr lookaheadFailureIr() throws Exception {
+        // 同じ oracle の L 'x' を、front を必要としない Maven テスト用に組み立てる。
+        var fixture = new IrFixture();
+        String lookahead = fixture.token("Root", "L", obj("kind", "lookahead", "pattern", "a"));
+        fixture.rule("Root", fixture.seq("Root", lookahead, fixture.literal("Root", "x")));
+        return fixture.build();
     }
 
     @Test void framingIdsErrorsAndContinuation() throws Exception {

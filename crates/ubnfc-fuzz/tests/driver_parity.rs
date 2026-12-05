@@ -1,5 +1,5 @@
 //! 同じ IR と JSON Lines の要求列を二つの生成 driver に渡す。
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -90,5 +90,88 @@ fn generated_drivers_share_the_json_lines_contract() {
             }
         }
         assert!(rust[index].get("nativeFailure").is_none(), "{request}");
+    }
+}
+
+#[test]
+fn generated_drivers_share_diagnostics_and_recoveries() {
+    let scratch = Scratch::new().unwrap();
+    let fixtures: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/driver-parity/diagnostics.json"
+    ))
+    .unwrap();
+    let ir_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ubnfc-java/src/test/resources/ir");
+    for fixture in fixtures {
+        let variant = fixture["ir"].as_str().unwrap();
+        let ir = if variant == "lookahead-failure" {
+            let oracle: Value = serde_json::from_str(include_str!(
+                "../../../corpus/oracle/lookahead-failure.json"
+            ))
+            .unwrap();
+            let source = scratch.0.join("lookahead-failure.ubnf");
+            std::fs::write(&source, oracle["grammar"].as_str().unwrap()).unwrap();
+            let compiled =
+                ubnfc_front::pipeline::compile(&source, &|path| std::fs::read_to_string(path))
+                    .unwrap();
+            let ir = scratch.0.join("lookahead-failure.ir.json");
+            std::fs::write(&ir, ubnfc_front::ir::to_canonical_json(&compiled.ir)).unwrap();
+            ir
+        } else {
+            ir_dir.join(format!("{variant}.ir.json"))
+        };
+        let cases = fixture["cases"].as_array().unwrap();
+        let mut requests = String::new();
+        for (id, case) in cases.iter().enumerate() {
+            let mut request = json!({
+                "id": id, "grammar": fixture["grammar"], "entry": null, "input": case["input"],
+                "options": {"lexical": false, "scope": false}
+            });
+            requests.push_str(&format!("{request}\n"));
+            request["options"]["scan"] = Value::Bool(false);
+            requests.push_str(&format!("{request}\n"));
+        }
+        let java = exchange(&build(Backend::Java, &ir, &scratch), &requests);
+        let rust = exchange(&build(Backend::Rust, &ir, &scratch), &requests);
+        for (id, case) in cases.iter().enumerate() {
+            let mut rust_diagnostics = case["diagnostics"].clone();
+            if let Some(primary) = case["rustSyntax"].as_object() {
+                assert_eq!(rust_diagnostics[0]["kind"], "syntax");
+                rust_diagnostics[0]
+                    .as_object_mut()
+                    .unwrap()
+                    .extend(primary.clone());
+            }
+            for (mode_index, mode) in ["既定", "初回観測なし"].into_iter().enumerate() {
+                let context = format!("{variant}, {} ({mode})", case["input"]);
+                let java = &java[2 * id + mode_index];
+                let rust = &rust[2 * id + mode_index];
+                for (backend, response) in [("Java", java), ("Rust", rust)] {
+                    assert_eq!(response["id"], id, "{backend} {context}");
+                    assert!(
+                        response.get("error").is_none(),
+                        "{backend} {context}: {response}"
+                    );
+                    for key in ["accepted", "allConsumed", "recoveries"] {
+                        assert_eq!(response[key], case[key], "{backend} {context}: {key}");
+                    }
+                }
+                assert_eq!(java["diagnostics"], case["diagnostics"], "Java {context}");
+                assert!(java.get("hints").is_none(), "Java {context}");
+                let mut diagnostics = rust["diagnostics"].clone();
+                for diagnostic in diagnostics.as_array_mut().unwrap() {
+                    let fields = diagnostic.as_object_mut().unwrap();
+                    assert!(fields.remove("deepestRule").is_some(), "Rust {context}");
+                    assert!(fields.remove("rulePath").is_some(), "Rust {context}");
+                }
+                assert_eq!(diagnostics, rust_diagnostics, "Rust {context}");
+                let hints = if mode_index == 0 {
+                    &case["rustHints"]
+                } else {
+                    case.get("rustFastHints").unwrap_or(&case["rustHints"])
+                };
+                assert_eq!(rust["hints"], *hints, "Rust {context}: hints");
+            }
+        }
     }
 }

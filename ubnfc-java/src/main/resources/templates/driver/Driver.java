@@ -139,10 +139,11 @@ public final class Driver {
         }
         if (ast == null && result.ok() && mapping == null) value = UNOBSERVED;
         var diagnostics = new ArrayList<Object>();
-        for (var recovery : result.recoveries()) {
+        for (int recoveryId = 0; recoveryId < result.recoveries().size(); recoveryId++) {
+            var recovery = result.recoveries().get(recoveryId);
             Diagnostic d = recovery.diagnostic();
             diagnostics.add(object("kind", d.kind(), "offset", d.offset(), "length", d.length(), "severity", d.severity(),
-                "origin", d.origin(), "ruleId", recovery.ruleId(), "expected", d.expected(),
+                "origin", d.origin(), "ruleId", recovery.ruleId(), "recoveryId", recoveryId, "expected", d.expected(),
                 "farthestOffset", d.farthestCp(), "farthestExpected", d.farthestExpected()));
         }
         Diagnostic diagnostic = result.diagnostics();
