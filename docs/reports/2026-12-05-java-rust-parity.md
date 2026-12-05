@@ -240,6 +240,22 @@ CI の追加ランナーでは stable が新規自動導入された直後に wa
 
 追加ランナーの native ジョブでも JDK が release 21 を扱えず、Java ビルド前提が満たされていなかった。`actions/setup-java` で JDK 21 を明示し、従来ランナーの事前インストールへの依存も取り除く。
 
+## B2: Rust LSP の診断通知（#111）
+
+`--emit-lsp` で #92 のエディタ診断を同梱し、解析済み結果を渡す API を共用する。
+採用済み AUTO / SYNC / SKIP 回復は成功文書でも通知し、`data` の ruleId / mode /
+expected / skippedRange と relatedInformation を Java と照合する。
+全文失敗時は D-062 と同じく最遠位置以下の成功する最長前半を再解析し、
+構文診断の prefix 情報と scope-prefix を付ける。元のパーサ観測は変更しない。
+
+`fixtures/lsp/{diagnostics,line-diagnostics,recovery-auto,recovery-sync,recovery-skip}.json`
+を Rust の `tests/lsp.rs` と Java の `RustParityTest` が実 stdio に流す。
+補助面文字・CRLF の UTF-16 範囲、文面、code、severity、relatedInformation、data、
+複数 scope 診断の順序、文書変更と close による診断クリアを比較する。
+回復文法に空文字を与えた構文エラーの primary 候補だけは D-014 / D-027 / D-112 の
+言語固有契約を維持し、fixture の `javaExpected` と `difference` に具体値を記録する。
+それ以外の診断項目を投影・除外せず比較する。実機操作が必要な受け入れ条件はない。
+
 ## A8 完了: Extern scanner（#102）
 
 同じ `extern` IR と JSON fixture を Maven / Cargo の自動テストから読み、UTF-16 /

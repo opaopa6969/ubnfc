@@ -1,0 +1,9 @@
+grammar Diagnostics {
+  @whitespace: javaStyle
+  token ID = org.unlaxer.parser.clang.IdentifierParser
+  @root
+  @scopeTree(mode=lexical)
+  Root ::= { Ref ';' } ;
+  @symbolRef(name=name)
+  Ref ::= ID @name ;
+}

@@ -74,6 +74,10 @@ impl Editor<'_> {
                 ..Default::default()
             },
         );
+        self.diagnostics_from_parse(text, &parsed)
+    }
+    /// 既存の解析結果を使う。LSP でも診断の座標・回復範囲を共用する。
+    pub fn diagnostics_from_parse(&self, text: &str, parsed: &ParseResult) -> Json {
         let mut rows = Vec::new();
         for d in parsed
             .diagnostics
@@ -171,7 +175,7 @@ impl Editor<'_> {
             )));
         }
         if let Some(validator) = self.validator {
-            for d in validator.validate(text, &parsed) {
+            for d in validator.validate(text, parsed) {
                 rows.push(Json::Object(diagnostic(
                     text,
                     d.start_cp,
