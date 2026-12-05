@@ -99,9 +99,9 @@ public final class JavaEmitter {
         result.put(prefix + parser + ".java", parserSource());
         result.put(prefix + grammar + "Evaluator.java", evaluatorSource());
         result.put(prefix + grammar + "Result.java", "package " + pkg + ";\nimport " + pkg + ".api.ParseResult;\npublic record " + grammar + "Result(ParseResult<" + ast + "> result) {}\n");
-        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "TokenScanner", "Json", "SourceName"))
+        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "TokenScanner", "Json", "SourceName", "ValueSpan"))
             result.put(prefix + "api/" + name + ".java", resource("/templates/api/" + name + ".java").replace("generated.", pkg + "."));
-        for (String name : List.of("AstEvent", "Recipe", "Session", "Ll1Machine")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", pkg + "."));
+        for (String name : List.of("AstEvent", "Recipe", "Session", "Ll1Machine", "ValuePositions")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", pkg + "."));
         result.put(prefix + "internal/LexicalExpression.java", resource("/templates/internal/LexicalExpression.java").replace("generated.", pkg + "."));
         for (String name : List.of("Input", "Cursor", "MemoTable", "ScopeStore", "Diagnostics", "Severity"))
             result.put(prefix + "rt/" + name + ".java", resource("/runtime/ubnfc/rt/" + name + ".java").replace("package ubnfc.rt;", "package " + pkg + ".rt;"));
@@ -367,7 +367,8 @@ public final class JavaEmitter {
             .append("        if (!syntax.ok() || !options.buildAst()) return syntax;\n")
             .append("        if (match.mappingFailure()) throw s.mapping(match.start(), match.end(), \"Recovered input cannot be mapped\", null);\n")
             .append("        if (match.nodes().isEmpty()) return syntax;\n")
-            .append("        return syntax.withAst((").append(ast).append(") build(match.nodes().get(0), s), s.spans());\n    }\n");
+            .append("        AstEvent root = match.nodes().get(0);\n")
+            .append("        return syntax.withAst((").append(ast).append(") build(root, s), s.spans(), s.valueSpans(root));\n    }\n");
         emitBuild(out);
         for (Rule rule : rules.values()) emitRule(out, rule);
         for (Expr expr : expressions.values()) emitExpr(out, expr);
@@ -859,7 +860,8 @@ public final class JavaEmitter {
             }
             String method = "b" + methodIndex++;
             out.append(method).append("(r, s);\n");
-            methods.append("    private static Object ").append(method).append("(AstEvent r, Session s) {\n");
+            methods.append("    private static Object ").append(method).append("(AstEvent r, Session s) {\n")
+                .append("        ValueFields positions = s.valueFields();\n");
             var locals = new LinkedHashMap<String, String>();
             for (AstField field : type.fields()) {
                 int n = locals.size();
@@ -868,17 +870,27 @@ public final class JavaEmitter {
                 // Session.rule は recipe.fields() の順で値列を詰めるので、添字は生成時に確定する。
                 int index = recipe.fields().indexOf(mapping);
                 String javaType = fieldType(field);
+                String path = q("/fields/" + field.name().replace("~", "~0").replace("/", "~1"));
                 switch (mapping.cardinality()) {
                     case "scalar" -> methods.append("        AstEvent.Value v").append(n).append(" = s.scalarValue(r,").append(index).append(',').append(q(field.name())).append(");\n")
                         .append("        ").append(javaType).append(' ').append(local).append(" = s.present(")
-                        .append(convert(field.valueType(), mapping.conversion(), "v" + n, leaf)).append(", v").append(n).append(");\n");
+                        .append(convert(field.valueType(), mapping.conversion(), "v" + n, leaf)).append(", v").append(n).append(");\n")
+                        .append("        if (positions != null) s.addValuePosition(positions, ").append(path)
+                        .append(", -1, v").append(n).append(", ").append(local).append(");\n");
                     case "optional" -> methods.append("        AstEvent.Value v").append(n).append(" = s.firstValue(r,").append(index).append(");\n")
                         .append("        ").append(javaType).append(' ').append(local).append(" = v").append(n).append(" == null ? java.util.Optional.empty() : java.util.Optional.ofNullable(")
-                        .append(convert(field.valueType(), mapping.conversion(), "v" + n, leaf)).append(");\n");
+                        .append(convert(field.valueType(), mapping.conversion(), "v" + n, leaf)).append(");\n")
+                        .append("        if (positions != null && ").append(local).append(".isPresent()) s.addValuePosition(positions, ").append(path)
+                        .append(", -1, v").append(n).append(", ").append(local).append(".get());\n");
                     case "list" -> methods.append("        List<AstEvent.Value> l").append(n).append(" = s.fieldValues(r,").append(index).append(");\n")
                         .append("        Object[] a").append(n).append(" = l").append(n).append(".isEmpty() ? null : new Object[l").append(n).append(".size()]; int k").append(n).append(" = 0;\n")
-                        .append("        for (int i = 0, n = l").append(n).append(".size(); i < n; i++) { AstEvent.Value v = l").append(n).append(".get(i); Object x = ")
-                        .append(convert(field.valueType(), mapping.conversion(), "v", leaf)).append("; if (x != null) a").append(n).append("[k").append(n).append("++] = x; }\n")
+                        .append("        for (int i = 0, n = l").append(n).append(".size(); i < n; i++) {\n")
+                        .append("            AstEvent.Value v = l").append(n).append(".get(i);\n")
+                        .append("            Object x = ").append(convert(field.valueType(), mapping.conversion(), "v", leaf)).append(";\n")
+                        .append("            if (x != null) {\n")
+                        .append("                if (positions != null) s.addValuePosition(positions, ").append(path).append(", k").append(n).append(", v, x);\n")
+                        .append("                a").append(n).append("[k").append(n).append("++] = x;\n")
+                        .append("            }\n        }\n")
                         .append("        ").append(javaType).append(' ').append(local).append(" = s.listOf(a").append(n).append(", k").append(n).append(");\n");
                     default -> throw new IllegalArgumentException(mapping.cardinality());
                 }
@@ -889,7 +901,8 @@ public final class JavaEmitter {
                     .append(q(own.name())).append(',').append(locals.get(own.name())).append(',')
                     .append(q(referenced.name())).append(',').append(locals.get(referenced.name())).append(");\n");
             }
-            methods.append("        return new ").append(typeName(type.id())).append('(')
+            methods.append("        if (positions != null) s.rememberValueFields(r, positions);\n")
+                .append("        return new ").append(typeName(type.id())).append('(')
                 .append(String.join(", ", locals.values())).append(");\n    }\n");
         }
         for (String fallback : fallbacks.keySet()) out.append("            case ").append(q("#leaf:" + fallback)).append(" -> new ").append(typeName(fallback)).append("(null, List.of(s.source.substring(r.start(), r.end()).strip()), List.of());\n");

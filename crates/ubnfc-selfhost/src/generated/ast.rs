@@ -938,11 +938,11 @@ impl AstTree {
         let node = &self.nodes[id as usize];
         &source[node.a as usize..node.b as usize]
     }
-    fn text_value_span(&self, id: u32, path: &str, out: &mut Vec<ValueSpan>) {
+    fn text_value_span(&self, source: &str, id: u32, path: &str, out: &mut Vec<ValueSpan>) {
         out.push(ValueSpan {
             path: path.to_owned(),
             span: span_of(&self.nodes[id as usize]),
-            text: None,
+            text: Some(self.text_in(source, id).to_owned()),
         });
     }
 }
@@ -2149,18 +2149,18 @@ K_g_UBNFAST_2e_UBNFFile => { out.push(ValueSpan { path: path.clone(), span: span
 { let len = path.len(); path.push_str("/fields/grammars"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_ImportDecl => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/alias"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/path"); self.text_value_span(self.slot(id, 1), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/alias"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/path"); self.text_value_span(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_GrammarDecl => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/imports"); for (i, &v) in self.items(id, 1).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/settings"); for (i, &v) in self.items(id, 3).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/tokens"); for (i, &v) in self.items(id, 5).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/rules"); for (i, &v) in self.items(id, 7).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_GlobalSetting => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/key"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/key"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/value"); self.collect_value_spans(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_StringSettingValue => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
@@ -2170,11 +2170,11 @@ K_g_UBNFAST_2e_BlockSettingValue => { out.push(ValueSpan { path: path.clone(), s
 { let len = path.len(); path.push_str("/fields/entries"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_KeyValuePair => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/key"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/value"); self.text_value_span(self.slot(id, 1), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/key"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/value"); self.text_value_span(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_TokenDecl => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/value"); self.collect_value_spans(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_DeclarativeTokenValue => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
@@ -2191,33 +2191,33 @@ K_g_UBNFAST_2e_LexicalElement => { out.push(ValueSpan { path: path.clone(), span
 { let len = path.len(); path.push_str("/fields/suffix"); let v = self.slot(id, 1); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_LexicalSuffix => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/text"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/text"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_LexicalAtom => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/value"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_UntilExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/terminator"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/terminator"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_NegationExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/chars"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/chars"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_LookaheadExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/pattern"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/pattern"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_NegativeLookaheadExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/pattern"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/pattern"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_CharRangeExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/min"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/max"); self.text_value_span(self.slot(id, 1), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/min"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/max"); self.text_value_span(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_CIExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/word"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/word"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_AdapterExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/id"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/version"); self.text_value_span(self.slot(id, 1), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/id"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/version"); self.text_value_span(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_AnyExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
@@ -2227,40 +2227,40 @@ K_g_UBNFAST_2e_EmptyExpression => { out.push(ValueSpan { path: path.clone(), spa
 },
 K_g_UBNFAST_2e_RuleDecl => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/annotations"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 2), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 2), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 3), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_RootAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
 K_g_UBNFAST_2e_MappingAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/className"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/paramNames"); for (i, &v) in self.items(id, 1).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/className"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/paramNames"); for (i, &v) in self.items(id, 1).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_EvalAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/entries"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_WhitespaceAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/style"); let v = self.slot(id, 0); if v != NONE { self.text_value_span(v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/style"); let v = self.slot(id, 0); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_LexicalContextAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/tokens"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(v, path, out); path.truncate(len); } path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/literals"); for (i, &v) in self.items(id, 2).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/tokens"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/literals"); for (i, &v) in self.items(id, 2).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_InterleaveAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/profile"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/profile"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_BackrefAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_ScopeTreeAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/mode"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/mode"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_DeclaresAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/symbol"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/description"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/symbol"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/description"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_CatalogAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/context"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/context"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_LeftAssocAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
@@ -2271,35 +2271,35 @@ K_g_UBNFAST_2e_LongestChoiceAnnotation => { out.push(ValueSpan { path: path.clon
 K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
 K_g_UBNFAST_2e_NamePredicateAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/snapshot"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/version"); self.text_value_span(self.slot(id, 1), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 2), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/kind"); self.text_value_span(self.slot(id, 3), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/snapshot"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/version"); self.text_value_span(source, self.slot(id, 1), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 2), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/kind"); self.text_value_span(source, self.slot(id, 3), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_PredicateAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_PredictiveChoiceAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
 K_g_UBNFAST_2e_PrecedenceAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/level"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/level"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_DocAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/text"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/text"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_RecoveryAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/mode"); let v = self.slot(id, 0); if v != NONE { self.text_value_span(v, path, out); } path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/syncTokens"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/mode"); let v = self.slot(id, 0); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/syncTokens"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_SkipAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
 K_g_UBNFAST_2e_CommonFieldAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/fieldNames"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/fieldNames"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_EnumAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
 K_g_UBNFAST_2e_SimpleAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_ChoiceBody => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/alternatives"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
@@ -2309,31 +2309,31 @@ K_g_UBNFAST_2e_SequenceBody => { out.push(ValueSpan { path: path.clone(), span: 
 },
 K_g_UBNFAST_2e_AnnotatedElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/element"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/captureName"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/captureName"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/typeofConstraint"); let v = self.slot(id, 2); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_OwnedCaptureElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_ReplayElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_CaptureScopeElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_CommitElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/message"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/message"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_LabelElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/label"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/label"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_CatchElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/alternative"); self.collect_value_spans(source, self.slot(id, 1), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/labels"); for (i, &v) in self.items(id, 2).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/labels"); for (i, &v) in self.items(id, 2).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_GroupElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
@@ -2345,16 +2345,16 @@ K_g_UBNFAST_2e_RepeatElement => { out.push(ValueSpan { path: path.clone(), span:
 { let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_ErrorElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/message"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/message"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_TerminalElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/value"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/value"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_TypeofElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/captureName"); self.text_value_span(self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/captureName"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_DottedIdentifier => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/parts"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/parts"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 _ => unreachable!("unknown AST node kind"), } }
 }
