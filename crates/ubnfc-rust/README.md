@@ -153,10 +153,12 @@ requiredFeatures は生成前に検査する。以下は対応するが、括弧
   CI は input.rs の Java simple-case 近似（é/É、İ/ı、ſ、K、sigma、非 BMP）。複数文字展開はしない。
   Rust/JDK の Unicode バージョン差は残る。Space token は **1 文字**、trivia は反復。
 - `regex` は plan.lexical の DFA がある場合に対応。最長 prefix、ゼロ幅受理は失敗。
+- `leftRecursionRewrite` は D-016 の脱糖済み規則を受理する。実行本体は正規形を使い、
+  書換え履歴の式参照と proof の種別を検証する。未脱糖の実行本体は生成時に拒否する。
 - `imports` は解決済み symbols を利用。`enum`, `commonField`、enclosingTypeId に対応。
 
 次は **機能名を含む EmitError::Unsupported** で拒否する。
-`leftRecursionRewrite`、frontendTransform、precedenceClimbing、DFA のない regex / Java Pattern fallback、
+frontendTransform、precedenceClimbing、DFA のない regex / Java Pattern fallback、未脱糖の左再帰、
 ValueType 自体にさらに入れ子にした Optional/List（field cardinality の Optional/List は対応）。
 不正な参照、重複、memo の安全性違反・省略証明不足、重複 DFA 遷移、commonField の型不一致、
 Choice plan の候補欠落・順序変更、空 trivia delimiter は InvalidIr。

@@ -161,15 +161,66 @@ class DriverTest {
         checkRuntimeCases("case-insensitive", "CaseInsensitiveProbe");
     }
 
+    @Test void sharedLeftRecursionRewriteContract() throws Exception {
+        String stem = "left-recursion", grammar = "LeftRecursionProbe";
+        var document = Json.object(Json.read(Files.readString(Path.of("../fixtures/driver-parity/left-recursion.ir.json"))));
+        checkRuntimeCases(stem, grammar, IrReader.read(Json.write(document)));
+        var features = new ArrayList<String>();
+        for (Object feature : Json.array(document.get("requiredFeatures"))) features.add((String) feature);
+        assertFalse(features.contains("leftRecursionRewrite"));
+        features.add("leftRecursionRewrite");
+        features.sort(String::compareTo);
+        document.put("requiredFeatures", features);
+        checkRuntimeCases(stem, grammar, IrReader.read(Json.write(document)));
+
+        var semantics = Json.object(document.get("semantics"));
+        var rewrite = Json.object(Json.array(semantics.get("normalizations")).getFirst());
+        var proof = Json.object(rewrite.get("proof"));
+        semantics.put("normalizations", List.of(rewrite));
+        document.put("semantics", semantics);
+
+        var wrongProof = Json.object(proof);
+        wrongProof.put("kind", "none");
+        rewrite.put("proof", wrongProof);
+        assertRejectedIr(document, "proof required");
+        var danglingProof = Json.object(proof);
+        var ids = new ArrayList<Object>(Json.array(proof.get("exprIds")));
+        ids.set(0, "missing-proof-expression");
+        danglingProof.put("exprIds", ids);
+        rewrite.put("proof", danglingProof);
+        assertRejectedIr(document, "missing-proof-expression");
+        var incompleteProof = Json.object(proof);
+        incompleteProof.put("exprIds", ids.subList(1, ids.size()));
+        rewrite.put("proof", incompleteProof);
+        assertRejectedIr(document, "proof must reference both bodies");
+
+        rewrite.put("proof", proof);
+        rewrite.put("rewrittenBody", rewrite.get("originalBody"));
+        var rules = Json.array(semantics.get("rules")).stream().map(Json::object).toList();
+        var rule = rules.stream().filter(row -> row.get("symbolId").equals(rewrite.get("ruleId"))).findFirst().orElseThrow();
+        rule.put("body", rewrite.get("originalBody"));
+        semantics.put("rules", rules);
+        assertRejectedIr(document, "unloweredLeftRecursion");
+    }
+
+    private static void assertRejectedIr(Map<String, Object> document, String message) {
+        var error = assertThrows(IllegalArgumentException.class, () -> IrReader.read(Json.write(document)));
+        assertTrue(error.getMessage().contains(message), error::getMessage);
+    }
+
     private static void checkRuntimeCases(String stem, String grammar) throws Exception {
         Path fixtures = Path.of("../fixtures/driver-parity");
-        var cases = Json.array(Json.read(Files.readString(fixtures.resolve(stem + ".json"))));
+        checkRuntimeCases(stem, grammar, IrReader.read(fixtures.resolve(stem + ".ir.json")));
+    }
+
+    private static void checkRuntimeCases(String stem, String grammar, GrammarIr ir) throws Exception {
+        var cases = Json.array(Json.read(Files.readString(Path.of("../fixtures/driver-parity", stem + ".json"))));
         var requests = new ArrayList<String>();
         for (int id = 0; id < cases.size(); id++) {
             var row = Json.object(cases.get(id));
             requests.add(Json.write(request(id, grammar, (String) row.get("entry"), (String) row.get("input"), true, false)));
         }
-        try (var driver = new CompilerHarness(IrReader.read(fixtures.resolve(stem + ".ir.json")), "shared.runtimeprobe")) {
+        try (var driver = new CompilerHarness(ir, "shared.runtimeprobe")) {
             var responses = exchange(driver, requests);
             for (int id = 0; id < responses.size(); id++) {
                 var row = Json.object(cases.get(id));
@@ -181,6 +232,10 @@ class DriverTest {
                 assertFalse(response.containsKey("error"), context);
                 for (String key : List.of("accepted", "allConsumed", "consumed")) {
                     assertEquals(expected.get(key), response.get(key), context + ": " + key);
+                }
+                if (expected.containsKey("ast")) {
+                    assertTrue(response.containsKey("ast"), context);
+                    assertEquals(expected.get("ast"), response.get("ast"), context + ": ast");
                 }
                 var captures = Json.array(response.get("prefixCaptures")).stream().map(item -> {
                     var capture = Json.object(item);

@@ -223,6 +223,9 @@ fn check_runtime_cases(driver: &Executable, grammar: &str, cases: &str, variant:
         for key in ["accepted", "allConsumed", "consumed"] {
             assert_eq!(response[key], expected[key], "{context}: {key}");
         }
+        if let Some(ast) = expected.get("ast") {
+            assert_eq!(response.get("ast"), Some(ast), "{context}: ast");
+        }
         let captures: Vec<_> = response["prefixCaptures"]
             .as_array()
             .unwrap()
@@ -300,6 +303,80 @@ fn generated_drivers_share_case_insensitive_contract() {
             include_str!("../../../fixtures/driver-parity/case-insensitive.json"),
             before_unicode_16.then_some("beforeUnicode16"),
         );
+    }
+}
+
+#[test]
+fn generated_drivers_share_left_recursion_rewrite_contract() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("left-recursion");
+    let mut required: Value = serde_json::from_slice(&std::fs::read(&ir).unwrap()).unwrap();
+    let features = required["requiredFeatures"].as_array_mut().unwrap();
+    assert!(!features.contains(&json!("leftRecursionRewrite")));
+    features.push(json!("leftRecursionRewrite"));
+    features.sort_by(|a, b| a.as_str().unwrap().cmp(b.as_str().unwrap()));
+
+    let write_variant = |name: &str, document: &Value| {
+        let path = scratch.0.join(format!("{name}.ir.json"));
+        std::fs::write(&path, serde_json::to_vec(document).unwrap()).unwrap();
+        path
+    };
+    let with_feature = write_variant("required", &required);
+    for variant in [&ir, &with_feature] {
+        for backend in [Backend::Java, Backend::Rust] {
+            check_runtime_cases(
+                &build(backend, variant, &scratch),
+                "LeftRecursionProbe",
+                include_str!("../../../fixtures/driver-parity/left-recursion.json"),
+                None,
+            );
+        }
+    }
+
+    let mut wrong_proof = required.clone();
+    wrong_proof["semantics"]["normalizations"][0]["proof"]["kind"] = json!("none");
+    let mut dangling_proof = required.clone();
+    dangling_proof["semantics"]["normalizations"][0]["proof"]["exprIds"][0] =
+        json!("missing-proof-expression");
+    let mut incomplete_proof = required.clone();
+    incomplete_proof["semantics"]["normalizations"][0]["proof"]["exprIds"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
+
+    let mut unlowered = required;
+    let rewrite = &mut unlowered["semantics"]["normalizations"][0];
+    let rule_id = rewrite["ruleId"].clone();
+    let original_body = rewrite["originalBody"].clone();
+    // 履歴の書換え先と実行本体が一致していても、消費前の再帰を拒否する。
+    rewrite["rewrittenBody"] = original_body.clone();
+    let rule = unlowered["semantics"]["rules"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|rule| rule["symbolId"] == rule_id)
+        .unwrap();
+    rule["body"] = original_body;
+
+    for (name, document, expected) in [
+        ("wrong-proof", &wrong_proof, "proof required"),
+        (
+            "dangling-proof",
+            &dangling_proof,
+            "missing-proof-expression",
+        ),
+        (
+            "incomplete-proof",
+            &incomplete_proof,
+            "proof must reference both bodies",
+        ),
+        ("unlowered", &unlowered, "unloweredLeftRecursion"),
+    ] {
+        let path = write_variant(name, document);
+        for backend in [Backend::Java, Backend::Rust] {
+            let message = try_build(backend, &path, &scratch).unwrap_err().to_string();
+            assert!(message.contains(expected), "{backend:?} {name}: {message}");
+        }
     }
 }
 

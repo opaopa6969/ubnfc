@@ -19,14 +19,6 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
             format!("unknown UBNF language version {}", ir.language_version),
         ));
     }
-    for feature in &ir.required_features {
-        if matches!(feature, RequiredFeature::LeftRecursionRewrite) {
-            return Err(unsupported(
-                serde_json::to_value(feature).unwrap().as_str().unwrap(),
-                "not implemented in this backend",
-            ));
-        }
-    }
     let errors = validate_references(ir);
     if !errors.is_empty() {
         return Err(EmitError::InvalidIr(

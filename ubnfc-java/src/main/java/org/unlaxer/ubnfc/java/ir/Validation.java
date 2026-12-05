@@ -185,8 +185,14 @@ public final class Validation {
         }
         for (var normalization : s.normalizations()) {
             reference(rules, normalization.ruleId()); reference(expressions, normalization.originalBody()); reference(expressions, normalization.rewrittenBody());
+            require(expressions.get(normalization.originalBody()).ruleId().equals(normalization.ruleId())
+                && expressions.get(normalization.rewrittenBody()).ruleId().equals(normalization.ruleId()),
+                "leftRecursionRewrite bodies must belong to the normalized rule");
             require(rules.get(normalization.ruleId()).body().equals(normalization.rewrittenBody()), "leftRecursionRewrite body mismatch");
             require(normalization.proof().kind().equals("leftRecursionNormalization"), "leftRecursionRewrite proof required");
+            for (String id : normalization.proof().exprIds()) reference(expressions, id);
+            require(normalization.proof().exprIds().contains(normalization.originalBody())
+                && normalization.proof().exprIds().contains(normalization.rewrittenBody()), "proof must reference both bodies");
         }
         for (var analysis : ir.analysis().rules()) if (analysis.leftRecursion().equals("indirectRejected")) unsupported("indirectLeftRecursion:" + analysis.ruleId());
         for (var plan : ir.plan().operators()) if (!plan.strategy().equals("tierFunctions")) unsupported("precedenceClimbing");
