@@ -35,14 +35,13 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
-      - name: prepare and check stable Rust, JDK and Maven
+      - name: prepare and check stable Rust
         run: |
           rustc --version && cargo --version
           rustup target add --toolchain "$RUSTUP_TOOLCHAIN" wasm32-unknown-unknown
-          java -version 2>&1 | head -1 && mvn -v | head -1
 
       - name: build ubnfc / ubnfc-rust CLI (host)
-        run: cargo build --release --bin ubnfc --bin ubnfc-rust
+        run: cargo build --release --target-dir target --bin ubnfc --bin ubnfc-rust
 
       # examples/json is not a committed crate: generate it (with its JSON Lines driver
       # bin) the same way benchmarks/scripts/prepare-external.sh does, then link it for
@@ -52,7 +51,7 @@ jobs:
           work=$(mktemp -d)
           ./target/release/ubnfc ir --grammar examples/json/json.ubnf --out "$work/json.ir.json"
           ./target/release/ubnfc-rust --ir "$work/json.ir.json" --out "$work/json"
-          (cd "$work/json" && cargo build --release --target wasm32-unknown-unknown)
+          (cd "$work/json" && cargo build --release --target-dir target --target wasm32-unknown-unknown)
           ls -l "$work/json/target/wasm32-unknown-unknown/release/"*.wasm
 
       # examples/p4-rust and ubnfc-selfhost embed the generated parser as a library
@@ -69,6 +68,20 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
+      - name: check for JDK 21
+        id: jdk
+        run: |
+          if [[ $(javac -version 2>&1) =~ ^javac[[:space:]]21(\.|$) ]] &&
+             grep -Eq 'Java version: 21([.,]|$)' <<< "$(mvn -v)"; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v6
+        if: steps.jdk.outputs.available != 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          overwrite-settings: false
+
       - name: prepare and check stable Rust, JDK and Maven
         run: |
           rustc --version && cargo --version
@@ -116,12 +129,16 @@ jobs:
       # driver_timeout is retried (max 2) and then counted as unobserved, never as a failure.
       # If a run still goes red only on driver_timeout, rerun the failed job once.
       - name: cargo test --workspace
-        run: cargo test --workspace --no-fail-fast
+        run: |
+          # Nested test builds discover generated binaries in each crate's own target directory.
+          unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
+          cargo test --workspace --no-fail-fast
 
       # 既定の scalar は上の workspace 検査で確認し、opt-in の SWAR も
       # 同じ生成検査・固定 seed の scan on/off 差分を通す（issue #31）。
       - name: opt-in SWAR の生成と境界差分を検証
         run: |
+          unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
           cargo build -j 8 --bin ubnfc-rust --features ubnfc-rust/swar
           cargo test -j 8 -p ubnfc-rust --features swar --test scan
           cargo test -j 8 -p ubnfc-fuzz --test swar_scan
