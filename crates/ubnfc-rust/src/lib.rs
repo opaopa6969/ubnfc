@@ -28,6 +28,8 @@ pub struct EmitOptions {
     pub emit_driver: bool,
     /// stdio LSP を生成する（既定 false）。
     pub emit_lsp: bool,
+    /// stdio DAP を生成する（既定 false）。LSP の生成も有効にする。
+    pub emit_dap: bool,
     /// エディタ関数と wasm C ABI を生成する（既定 false）。
     pub emit_editor: bool,
 }
@@ -38,6 +40,7 @@ impl Default for EmitOptions {
             documentation: None,
             emit_driver: true,
             emit_lsp: false,
+            emit_dap: false,
             emit_editor: false,
         }
     }
