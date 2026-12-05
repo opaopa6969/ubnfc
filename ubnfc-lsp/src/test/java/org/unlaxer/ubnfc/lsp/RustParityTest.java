@@ -16,6 +16,8 @@ import org.unlaxer.ubnfc.java.ir.IrReader;
 class RustParityTest {
     @Test void stdio(@TempDir Path work) throws Exception { run(work,"parity","stdio"); }
     @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
+    @Test void navigationScope(@TempDir Path work) throws Exception { run(work,"navigation-scope","navigation-scope"); }
+    @Test void navigationLexical(@TempDir Path work) throws Exception { run(work,"navigation-lexical","navigation-lexical"); }
     private void run(Path work, String grammar, String fixtureName) throws Exception {
         Path fixture = Path.of("../fixtures/lsp");
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
@@ -35,7 +37,7 @@ class RustParityTest {
                 manager.getJavaFileObjectsFromPaths(paths.filter(p->p.toString().endsWith(".java")).sorted().toList())).call());
         }
         var fixtureJson=JsonParser.parseString(Files.readString(fixture.resolve(fixtureName+".json"))).getAsJsonObject();
-        if (fixtureName.equals("stdio")) exchange(classes,cp,"none",fixtureJson.getAsJsonArray("exchanges"),false);
+        if (fixtureJson.has("exchanges")) exchange(classes,cp,"none",fixtureJson.getAsJsonArray("exchanges"),false);
         else for (var session:fixtureJson.getAsJsonArray("sessions")) {
             var object=session.getAsJsonObject();
             exchange(classes,cp,object.get("provider").getAsString(),object.getAsJsonArray("exchanges"),true);
@@ -57,10 +59,10 @@ class RustParityTest {
                 for (var expected:row.getAsJsonArray("expected")) {
                     JsonObject actual=pool.submit(()->read(input)).get(30,TimeUnit.SECONDS);
                     if (row.getAsJsonObject("request").get("method").getAsString().equals("initialize")) {
-                        // 比較対象は B1/B6 の能力。Java の既存の他の能力は後続 issue で比較する。
+                        // fixture が宣言した能力を両 backend で同じように投影する。
                         JsonObject caps=actual.getAsJsonObject("result").getAsJsonObject("capabilities");
-                        JsonObject selected=new JsonObject(); selected.add("textDocumentSync",caps.get("textDocumentSync"));
-                        if (extensions) for (String key:List.of("signatureHelpProvider","documentFormattingProvider"))
+                        JsonObject selected=new JsonObject();
+                        for (String key:expected.getAsJsonObject().getAsJsonObject("result").getAsJsonObject("capabilities").keySet())
                             if (caps.has(key)) selected.add(key,caps.get(key));
                         JsonObject result=new JsonObject(); result.add("capabilities",selected); actual.add("result",result);
                     }

@@ -1,0 +1,7 @@
+grammar Navigation {
+  @whitespace: javaStyle
+  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser
+  @root Root ::= '😀' { Decl | Ref };
+  @declares(symbol=name) Decl ::= 'let' IDENTIFIER @name ';';
+  @backref(name=name) Ref ::= 'use' IDENTIFIER @name ';';
+}

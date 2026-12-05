@@ -239,3 +239,18 @@ CRLF の途中で終わる終端の semantic tokens も Java の座標規則に�
 CI の追加ランナーでは stable が新規自動導入された直後に wasm target がなく、先行 master run が準備段階で失敗した。wasm32 受け入れ試験を環境の事前状態に依存させないため、両ジョブで `rustup target add --toolchain stable wasm32-unknown-unknown` を明示する。
 
 追加ランナーの native ジョブでも JDK が release 21 を扱えず、Java ビルド前提が満たされていなかった。`actions/setup-java` で JDK 21 を明示し、従来ランナーの事前インストールへの依存も取り除く。
+
+## #113 文書内ナビゲーション
+
+Rust の生成 LSP に definition / references / rename / documentSymbol を追加した。
+Java と同じ scope event の再生と、scope 記号が無い文法の capture site / lexical fallback を使用する。
+定義は参照時の scope で解決し、references と rename は文書内の綴り単位とする。
+rename は全文の解析成功かつ空白だけではない新名に限り、重複位置を除いた昇順の編集を返す。
+無効文書の索引は解析に成功する最長の前半から作る。
+
+`fixtures/lsp/navigation-{scope,lexical}.json` を Maven の `RustParityTest` と
+Cargo の `ubnfc-rust/tests/lsp.rs` が同じ stdio 要求・期待応答として使用する。
+入れ子の同名宣言、宣言位置からの照会、宣言を含む参照、綴り単位の rename、
+空・空白・null の新名、未読込・閉じた文書、無効文書、CRLF・補助面文字、能力通知を比較する。
+scope fixture の IR は #100 の `fixtures/driver-parity/scope.ir.json` と同一である。
+言語固有の応答差は設けていない。実機操作を必要とする受け入れ条件はない。

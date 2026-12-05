@@ -2,6 +2,8 @@
 use super::editor_json::{self, Json, ToJson};
 #[path = "lsp_extensions.rs"]
 mod extensions;
+#[path = "lsp_navigation.rs"]
+mod navigation;
 pub use extensions::*;
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
@@ -161,6 +163,14 @@ impl Server {
                 ("save", Json::object([("includeText", Json::Bool(false))])),
             ]),
         )]);
+        for key in [
+            "definitionProvider",
+            "referencesProvider",
+            "renameProvider",
+            "documentSymbolProvider",
+        ] {
+            caps.insert(key.into(), Json::Bool(true));
+        }
         if let Some(provider) = &self.signatures {
             caps.insert(
                 "signatureHelpProvider".into(),
@@ -205,6 +215,15 @@ impl Server {
                 }
                 _ => Json::Array(vec![]),
             },
+            "textDocument/definition"
+            | "textDocument/references"
+            | "textDocument/rename"
+            | "textDocument/documentSymbol" => navigation::request(
+                method,
+                uri,
+                self.documents.get(uri).map(String::as_str),
+                params,
+            ),
             "shutdown" => {
                 self.shutdown = true;
                 Json::Null
