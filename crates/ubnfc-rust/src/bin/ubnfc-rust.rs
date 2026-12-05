@@ -3,6 +3,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1).peekable();
     let (mut ir, mut out) = (None, None);
     let mut emit_driver = true;
+    let mut emit_lsp = false;
     let mut driver_seen = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -19,8 +20,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     };
                 }
             }
+            "--emit-lsp" if !emit_lsp => emit_lsp = true,
             "--help" | "-h" => {
-                println!("ubnfc-rust --ir grammar.ir.json --out DIR [--emit-driver [true|false]] [--no-emit-driver]");
+                println!("ubnfc-rust --ir grammar.ir.json --out DIR [--emit-driver [true|false]] [--no-emit-driver] [--emit-lsp]");
                 return Ok(());
             }
             _ => return Err(format!("unknown or duplicate argument: {arg}").into()),
@@ -33,6 +35,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         &grammar,
         &ubnfc_rust::EmitOptions {
             emit_driver,
+            emit_lsp,
             ..Default::default()
         },
     )?

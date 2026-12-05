@@ -111,6 +111,7 @@ fn scanner_hook(ir: &GrammarIr, out: &mut String) {
         &crate::EmitOptions {
             documentation: None,
             emit_driver: false,
+            ..Default::default()
         },
     )
     .expect("検証済み IR の driver scanner hook");
