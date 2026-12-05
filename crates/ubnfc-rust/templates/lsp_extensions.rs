@@ -240,12 +240,7 @@ pub fn code_actions(
         return empty();
     };
     // Java String.isBlank と同じ空白集合（NBSP / NEL は空白扱いしない）。
-    let blank = insertion.title.chars().all(|c| {
-        matches!(c,
-        '\u{9}'..='\u{d}' | '\u{1c}'..='\u{20}' | '\u{1680}' |
-        '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}' |
-        '\u{2028}'..='\u{2029}' | '\u{205f}' | '\u{3000}')
-    });
+    let blank = java_blank(&insertion.title);
     if blank || insertion.text.is_empty() {
         return empty();
     }
@@ -298,4 +293,13 @@ pub fn code_actions(
             )]),
         ),
     ])])
+}
+
+pub(crate) fn java_blank(text: &str) -> bool {
+    text.chars().all(|c| {
+        matches!(c,
+        '\u{9}'..='\u{d}' | '\u{1c}'..='\u{20}' | '\u{1680}' |
+        '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}' |
+        '\u{2028}'..='\u{2029}' | '\u{205f}' | '\u{3000}')
+    })
 }

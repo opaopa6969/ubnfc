@@ -5,6 +5,8 @@ mod extensions;
 #[path = "lsp_navigation.rs"]
 mod navigation;
 pub use extensions::*;
+#[path = "lsp_validation.rs"]
+mod validation;
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
@@ -291,6 +293,7 @@ pub struct Server {
     revision: u64,
     quick_fix: Option<Box<dyn SyntaxQuickFix>>,
     versioned_edits: bool,
+    validator: Option<std::path::PathBuf>,
     shutdown: bool,
     signatures: Option<Box<dyn SignatureHelpProvider>>,
     formatter: Option<Box<dyn DocumentFormatter>>,
@@ -311,6 +314,16 @@ impl Server {
         self.quick_fix = Some(provider);
         self
     }
+    pub fn with_validator(mut self, executable: std::path::PathBuf) -> io::Result<Self> {
+        if !UBNF_SERVER || !executable.is_absolute() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "--validator は UBNF サーバに実行ファイルの絶対パスを指定してください",
+            ));
+        }
+        self.validator = Some(executable);
+        Ok(self)
+    }
     fn store_version(&mut self, uri: &str, document: &Json) {
         self.revision += 1;
         self.revisions.insert(uri.into(), self.revision);
@@ -328,7 +341,13 @@ impl Server {
         } else {
             None
         };
-        Some(diagnostics_with_id(text, uri, id.as_deref()))
+        let Json::Array(mut rows) = diagnostics_with_id(text, uri, id.as_deref()) else {
+            unreachable!()
+        };
+        if let Some(executable) = &self.validator {
+            rows.extend(validation::diagnostics(text, uri, executable));
+        }
+        Some(Json::Array(rows))
     }
     fn capabilities(&self) -> Json {
         let mut caps = BTreeMap::from([(
@@ -390,6 +409,16 @@ impl Server {
                     .and_then(|j| j.get("documentChanges"))
                     == Some(&Json::Bool(true));
                 Json::object([("capabilities", self.capabilities())])
+            }
+            "workspace/didChangeWatchedFiles" | "workspace/didChangeConfiguration" => {
+                return self
+                    .documents
+                    .keys()
+                    .filter_map(|uri| {
+                        self.document_diagnostics(uri)
+                            .map(|rows| publish(uri, rows))
+                    })
+                    .collect();
             }
             "textDocument/codeAction" => {
                 match (
@@ -504,14 +533,7 @@ impl Server {
             ]));
         }
         if let Some(diags) = notification {
-            out.push(Json::object([
-                ("jsonrpc", "2.0".to_json()),
-                ("method", "textDocument/publishDiagnostics".to_json()),
-                (
-                    "params",
-                    Json::object([("uri", uri.to_json()), ("diagnostics", diags)]),
-                ),
-            ]));
+            out.push(publish(uri, diags));
         }
         out
     }
@@ -534,4 +556,36 @@ pub fn serve_with(
         }
     }
     Ok(if server.shutdown { 0 } else { 1 })
+}
+
+fn publish(uri: &str, diagnostics: Json) -> Json {
+    Json::object([
+        ("jsonrpc", "2.0".to_json()),
+        ("method", "textDocument/publishDiagnostics".to_json()),
+        (
+            "params",
+            Json::object([("uri", uri.to_json()), ("diagnostics", diagnostics)]),
+        ),
+    ])
+}
+/// 生成 stdio バイナリの明示設定。
+pub fn main_stdio() -> io::Result<i32> {
+    let mut server = Server::default();
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg != "--validator" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "不明な LSP オプション",
+            ));
+        }
+        let path = args.next().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "--validator の絶対パスが必要です",
+            )
+        })?;
+        server = server.with_validator(path.into())?;
+    }
+    serve_with(server, std::io::stdin().lock(), std::io::stdout().lock())
 }
