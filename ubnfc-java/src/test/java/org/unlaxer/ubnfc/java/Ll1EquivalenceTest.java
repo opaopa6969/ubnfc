@@ -43,6 +43,34 @@ class Ll1EquivalenceTest {
             () -> "認識表の on/off で観測が違う: " + input + " / " + options);
     }
 
+    @Test void sharedDefaultsAndObservedFallbacks() throws Exception {
+        Path fixtures = Path.of("../fixtures/driver-parity");
+        var ir = IrReader.read(fixtures.resolve("ll1.ir.json"));
+        assertTrue(new JavaEmitter(ir, "ll1.shared").sources().get("ll1/shared/Ll1ProbeParser.java")
+            .contains("recognizeLl1(LL1,"));
+        try (var h = new CompilerHarness(ir, "ll1.shared")) {
+            assertEquals(false, get(h.options.getField("RECOGNIZE").get(null), "ll1"));
+            var cases = Json.array(Json.read(Files.readString(fixtures.resolve("ll1.json"))));
+            for (Object item : cases) {
+                var row = Json.object(item);
+                String input = (String) row.get("input");
+                int depth = ((Number) row.getOrDefault("maxDepth", 10_000)).intValue();
+                Object prefix = recognize(h, false, depth);
+                Object observed = h.options.getConstructor(boolean.class, boolean.class, boolean.class, boolean.class,
+                        Map.class, int.class).newInstance(true, true, true, true, Map.of(), depth);
+                for (Object options : List.of(prefix, observed)) {
+                    Object reference = observe(h, input, enabled(h, options, false));
+                    assertEquals(reference, observe(h, input, options), input);
+                    assertEquals(reference, observe(h, input, enabled(h, options, true)), input);
+                }
+                Object prefixResult = h.parse(input, enabled(h, prefix, true));
+                assertEquals(row.get("accepted"), ok(prefixResult), input);
+                assertEquals(((Number) row.get("consumed")).intValue(), get(prefixResult, "consumedCp"), input);
+                assertEquals(row.get("allConsumed"), ok(h.parse(input, enabled(h, observed, true))), input);
+            }
+        }
+    }
+
     @Test void jsonRootCoversAllStatesAndRuns() throws Exception {
         var table = json.parser.getDeclaredField("LL1");
         table.setAccessible(true);

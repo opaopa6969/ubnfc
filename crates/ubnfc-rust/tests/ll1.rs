@@ -111,18 +111,21 @@ fn generated_table_matches_the_reference_including_partial_failure_unicode_and_l
     let json = compile("../../examples/json/json.ubnf", &|p| fs::read_to_string(p))
         .unwrap()
         .ir;
+    let shared = from_json(include_str!("../../../fixtures/driver-parity/ll1.ir.json")).unwrap();
     fs::create_dir(temp.0.join("src")).unwrap();
-    for (name, ir) in [("nested", &ir), ("json", &json)] {
-        ubnfc_rust::emit(
+    for (name, ir) in [("nested", &ir), ("json", &json), ("shared", &shared)] {
+        let generated = ubnfc_rust::emit(
             ir,
             &ubnfc_rust::EmitOptions {
                 emit_driver: false,
                 ..Default::default()
             },
         )
-        .unwrap()
-        .write_to(temp.0.join("src").join(name))
         .unwrap();
+        if name == "shared" {
+            assert!(generated.files["parser.rs"].contains("self.options.ll1"));
+        }
+        generated.write_to(temp.0.join("src").join(name)).unwrap();
     }
     fs::write(temp.0.join("Cargo.toml"), "[workspace]\n[package]\nname=\"ll1-check\"\nversion=\"0.0.0\"\nedition=\"2021\"\n[features]\njson=[]\n").unwrap();
     fs::write(
@@ -130,8 +133,17 @@ fn generated_table_matches_the_reference_including_partial_failure_unicode_and_l
         include_str!("support/ll1_assertions.rs"),
     )
     .unwrap();
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../../fixtures/driver-parity/ll1.json")).unwrap();
+    let arguments = cases.iter().flat_map(|case| {
+        [
+            case["input"].as_str().unwrap().to_owned(),
+            case["maxDepth"].as_u64().unwrap_or(10_000).to_string(),
+        ]
+    });
     let output = Command::new(env!("CARGO"))
-        .args(["run", "--offline", "--quiet"])
+        .args(["run", "--offline", "--quiet", "--"])
+        .args(arguments)
         .current_dir(&temp.0)
         .output()
         .unwrap();

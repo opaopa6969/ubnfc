@@ -8,6 +8,109 @@ use ubnfc_harness::runner::{Artifact, Backend, Executable, Runner, Scratch};
 const REQUESTS: &str = include_str!("../../../fixtures/driver-parity/wire.jsonl");
 
 #[test]
+fn generated_drivers_share_ll1_fallbacks() {
+    let scratch = Scratch::new().unwrap();
+    let ir = checked_runtime_fixture("ll1");
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../../../fixtures/driver-parity/ll1.json")).unwrap();
+    let modes = [None, Some(true), Some(false)];
+    let mut requests = String::new();
+    for (id, case) in cases.iter().enumerate() {
+        for mode in modes {
+            let mut request = json!({
+                "id": id, "grammar": "Ll1Probe", "entry": null, "input": case["input"],
+                "options": {"lexical": true, "scope": false},
+            });
+            if let Some(depth) = case.get("maxDepth") {
+                request["options"]["maxDepth"] = depth.clone();
+            }
+            if let Some(ll1) = mode {
+                request["options"]["ll1"] = json!(ll1);
+                request["options"]["scan"] = json!(false);
+            }
+            requests.push_str(&format!("{request}\n"));
+        }
+    }
+    let java = exchange(&build(Backend::Java, &ir, &scratch), &requests);
+    let rust = exchange(&build(Backend::Rust, &ir, &scratch), &requests);
+    for (id, case) in cases.iter().enumerate() {
+        let context = format!("case {id}: {case}");
+        let consumed = case["consumed"].as_u64().unwrap() as usize;
+        let text = case["input"].as_str().unwrap();
+        let expected_ast = if case["allConsumed"] == true {
+            json!({"type":"Document", "span":[0, consumed], "fields":{"text":text}})
+        } else {
+            Value::Null
+        };
+        let java = &java[id * modes.len()..(id + 1) * modes.len()];
+        let rust = &rust[id * modes.len()..(id + 1) * modes.len()];
+        for (backend, rows) in [("Java", java), ("Rust", rust)] {
+            assert_eq!(rows[1], rows[2], "{backend} {context}: LL(1) on/off");
+            for (mode, row) in modes.into_iter().zip(rows) {
+                assert_eq!(row["id"], id, "{backend} {context}: {row}");
+                assert!(row.get("error").is_none(), "{backend} {context}: {row}");
+                for key in ["accepted", "allConsumed"] {
+                    assert_eq!(row[key], case[key], "{backend} {context}: {key}");
+                }
+                for key in ["consumed", "matched", "fullConsumed", "fullMatched"] {
+                    assert_eq!(row[key], consumed, "{backend} {context}: {key}");
+                }
+                assert_eq!(row["ast"], expected_ast, "{backend} {context}");
+                let mut diagnostics = json!([]);
+                if let Some(expected) = case.get("diagnostic") {
+                    let primary = expected
+                        .get("expected")
+                        .unwrap_or(&expected["farthestExpected"]);
+                    let mut diagnostic = json!({
+                        "kind":expected["kind"], "origin":"Mapper.diagnose",
+                        "offset":expected["offset"], "farthestOffset":expected["offset"],
+                        "expected":primary, "farthestExpected":expected["farthestExpected"]
+                    });
+                    if backend == "Rust" {
+                        diagnostic["expected"] =
+                            expected.get("rustExpected").unwrap_or(primary).clone();
+                        diagnostic["farthestExpected"] = expected
+                            .get("rustFarthestExpected")
+                            .unwrap_or(&expected["farthestExpected"])
+                            .clone();
+                        diagnostic["rulePath"] = expected["rustRulePath"].clone();
+                        diagnostic["deepestRule"] = expected["rustRulePath"]
+                            .as_array()
+                            .unwrap()
+                            .last()
+                            .cloned()
+                            .unwrap_or(Value::Null);
+                    }
+                    diagnostics = json!([diagnostic]);
+                }
+                assert_eq!(row["diagnostics"], diagnostics, "{backend} {context}");
+                assert_eq!(
+                    row.get("occurrences").is_some(),
+                    mode.is_none(),
+                    "{backend} {context}"
+                );
+                if mode.is_none() {
+                    let captures = row["prefixCaptures"].as_array().unwrap();
+                    if case["accepted"] == true {
+                        let prefix: String = text.chars().take(consumed).collect();
+                        assert_eq!(captures.len(), 1, "{backend} {context}");
+                        assert_eq!(captures[0]["text"], prefix, "{backend} {context}");
+                        assert_eq!(
+                            captures[0]["span"],
+                            json!([0, consumed]),
+                            "{backend} {context}"
+                        );
+                    } else {
+                        assert!(captures.is_empty(), "{backend} {context}");
+                    }
+                }
+            }
+        }
+        assert_eq!(java[0]["occurrences"], rust[0]["occurrences"], "{context}");
+    }
+}
+
+#[test]
 fn native_json_and_p4_distribution_contract() {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let fixtures: Vec<Value> = serde_json::from_str(include_str!(

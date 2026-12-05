@@ -1,0 +1,10 @@
+grammar Ll1Probe {
+  @ubnf: 2
+  @package: parity.llone
+  @whitespace: none
+  @literalBoundary: none
+
+  @root @mapping(Document, params=[text])
+  Root ::= Node @text;
+  Node ::= '(' Node ')' | '😀' [ 'a' 'b' ] { 'x' 'y' } ( 'a' | 'x' | 'c' );
+}
