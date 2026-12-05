@@ -151,3 +151,24 @@ fn injected_extensions_match_shared_java_fixture() {
     }
     fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn diagnostics_match_shared_java_fixtures() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for name in [
+        "diagnostics",
+        "line-diagnostics",
+        "recovery-auto",
+        "recovery-sync",
+        "recovery-skip",
+    ] {
+        let fixture: Value = serde_json::from_str(
+            &fs::read_to_string(root.join(format!("fixtures/lsp/{name}.json"))).unwrap(),
+        )
+        .unwrap();
+        let ir = fs::read_to_string(root.join(fixture["ir"].as_str().unwrap())).unwrap();
+        let base = generate(name, &ir, false);
+        exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+        fs::remove_dir_all(base).unwrap();
+    }
+}

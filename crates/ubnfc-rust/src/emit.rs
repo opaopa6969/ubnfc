@@ -254,7 +254,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
             "#[allow(dead_code)] pub mod editor_json;\n#[allow(dead_code)] mod editor_support;\n",
         );
     }
-    if options.emit_editor {
+    if options.emit_editor || options.emit_lsp {
         root.push_str("pub mod editor;\n");
     }
     files.insert("mod.rs".into(), root);
