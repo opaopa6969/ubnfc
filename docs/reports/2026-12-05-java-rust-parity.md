@@ -257,6 +257,15 @@ UTF-8 の境界から公開 code point cursor、capture、内側の mapped text�
 共有 `CARGO_TARGET_DIR` は生成 crate の `target/debug/driver` を使う既存 E2E にも
 影響するため、CI の shell 全体で継承しない。直接参照する wasm 出力先の指定も維持する。
 
+## A13 完了: 最適化の意味同値と計数（#107）
+
+共通 `optimization` fixture で、Java の内部 5 スイッチと memo、Rust の predict /
+factor / memo / lexical cache / buffer reuse の組合せを検証する。AST・出現・診断の
+要求別に受理・cursor・診断・scope・canonical AST を固定し、Rust の memo / lexical
+cache が実際に働くことと、factor によって実行回数だけが減ることも確かめる。
+Statistics は返却 attempt 内の計数とし、Java への同名 API の追加は行わない。
+判断と個々のフィールドの範囲は D-106 と [観測契約](../optimization-observations.md)に記録した。
+
 ## B2: Rust LSP の診断通知（#111）
 
 `--emit-lsp` で #92 のエディタ診断を同梱し、解析済み結果を渡す API を共用する。
