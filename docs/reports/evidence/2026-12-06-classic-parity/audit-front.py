@@ -17,5 +17,5 @@ for label, dirname in [('pin','unlaxer-parser'),('master','classic-master')]:
   except subprocess.TimeoutExpired: row['timeout']=True
   # 絶対パスを証跡に残さない。
   rows.append(json.loads(json.dumps(row,ensure_ascii=False).replace(str(root),'CLASSIC')))
- (out/(label+'-front.json')).write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
+ (out/(label+'-front.json')).write_text('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in rows)+'\n]\n')
  print(label,len(rows),dict(collections.Counter((x.get('validate_exit'),x.get('ir_exit')) for x in rows)),flush=True)

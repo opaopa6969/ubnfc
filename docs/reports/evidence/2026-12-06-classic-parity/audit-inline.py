@@ -30,6 +30,6 @@ def check(item):
   except subprocess.TimeoutExpired:row['timeout']=True
   return json.loads(json.dumps(row,ensure_ascii=False).replace(str(p),'INLINE.ubnf'))
 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool: rows=list(pool.map(check,sorted(grams.items(),key=lambda x:x[1][0])))
-(dest/'pin-inline-front.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
+(dest/'pin-inline-front.json').write_text('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in rows)+'\n]\n')
 print(len(rows),collections.Counter((r.get('validate_exit'),r.get('ir_exit'),r.get('timeout')) for r in rows))
 print(collections.Counter(i['code'] for r in rows for i in r.get('diagnostics',{}).get('issues',[])))

@@ -34,7 +34,7 @@
       "T0"
     ],
     "sources": "spec-corpus/simple-annotations/; docs/simple-annotations.md",
-    "scope": "plain/未知/専用注釈の分類、W-ANNOTATION-IGNOREDの本文・提案・CP位置・出現順・strictを揃える。autoCommitの解析を妨げるSimple注釈情報を失わない。注釈を無視する場合の受理とAST不変を両生成物で確認する。",
+    "scope": "plain/未知/専用注釈の分類、W-ANNOTATION-IGNOREDの本文・提案・CP位置・出現順・strictを揃える。autoCommitの解析を妨げるSimple注釈情報を失わない。注釈を無視する場合の受理とAST不変を両生成物で確認する。 機能を持つSimpleの空白付きnestedCaptures/autoCommitを無視せず、引数なしnamePredicateはClassicと同じ構文拒否にする。未実装の意味はD-085拒否に接続し、無視で通さない。",
     "rejection": "plain-formは拒否コードなし。W-ANNOTATION-UNKNOWNとの相違を解消しD-085の記述を更新",
     "url": "https://github.com/opaopa6969/ubnfc/issues/161",
     "sub_issue_linked": true
@@ -193,7 +193,8 @@
     "size": "M",
     "depends_on": [
       "T0",
-      "T3"
+      "T3",
+      "T2"
     ],
     "sources": "spec-corpus/typed-nested-captures/; conformance/capture-boundaries/runtime.tsv; docs/typed-nested-captures.md",
     "scope": "Optional/List/Leafのshapeとcapture boundary treeを追加し、text/i32、group、optional、repeat/boundedを生成する。None/Some(None)/Some(empty list)、重複・順序・CP spanを実typed consumerで比較する。flat D-074は維持し新opt-inのi32はClassicに従う。未対応node/mixed等は専用位置付き拒否を残す。",
