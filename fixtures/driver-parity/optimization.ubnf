@@ -1,0 +1,10 @@
+grammar OptimizationProbe {
+  @root @mapping(Document, params=[name])
+  @scopeTree(mode=lexical)
+  Root ::= (Decl @name '#' | Decl @name ':') Ref;
+  @declares(symbol=name)
+  Decl ::= Word @name;
+  @backref(name=name)
+  Ref ::= Word @name;
+  Word ::= ('a' 'b' | 'a' 'c' | '😀') @unused;
+}
