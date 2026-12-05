@@ -1,0 +1,19 @@
+[
+  {"common":{"id":{"large":9007199254740993,"nested":[1.2300,null,"😀\n"]},"accepted":true,"allConsumed":true,"consumed":11,"matched":11,"fullConsumed":11,"fullMatched":11,"ast":{"fields":{"left":{"fields":{"left":{"fields":{"value":"2/*😀*/"},"span":[0,6],"type":"Number"},"op":[],"right":[]},"span":[0,6],"type":"Binary"},"op":["+"],"right":[{"fields":{"left":{"fields":{"value":"3"},"span":[7,9],"type":"Number"},"op":["*"],"right":[{"fields":{"value":"4"},"span":[10,11],"type":"Number"}]},"span":[7,11],"type":"Binary"}]},"span":[0,11],"type":"Binary"},"mappingError":null,"value":14.0}},
+  {"common":{"id":null,"accepted":true,"allConsumed":false,"consumed":1,"matched":1,"fullConsumed":1,"fullMatched":1,"ast":null,"mappingError":null,"value":null},"java":{"nativeFailure":{"consumed":2,"expected":["' '","'('","')'","'*/'","'.'","'/*'","'//'","Chain","DigitParser","NumberParser","OneOrMore","SignParser","TermParser","__CaptureSite"],"matched":2,"offset":2}}},
+  {"common":{"id":"literal","accepted":true,"allConsumed":true,"consumed":1,"matched":1,"fullConsumed":1,"fullMatched":1,"ast":{"fields":{"value":"1"},"span":[0,1],"type":"Number"},"mappingError":null,"value":1.0}},
+  {"common":{"id":["unmapped",false],"accepted":true,"allConsumed":true,"consumed":1,"matched":1,"fullConsumed":1,"fullMatched":1,"mappingError":null},"java":{"ast":null},"rust":{"ast":"+"},"absent":["value"]},
+  {"common":{"id":"reject","accepted":false,"allConsumed":false,"consumed":0,"matched":0,"fullConsumed":0,"fullMatched":0,"ast":null,"mappingError":null,"value":null}},
+  {"common":{"id":null},"java":{"error":"java.lang.IllegalArgumentException: JSON at 1: missing key"},"rust":{"error":"expected string"}},
+  {"common":{"id":null},"java":{"error":"java.lang.IllegalArgumentException: JSON at 13: duplicate key: id"},"rust":{"error":"duplicate JSON key"}},
+  {"common":{"id":null},"java":{"error":"java.lang.IllegalArgumentException: JSON at 9: trailing input"},"rust":{"error":"trailing JSON input"}},
+  {"common":{"id":null},"java":{"error":"java.lang.IllegalArgumentException: Expected JSON object"},"rust":{"error":"missing request field"}},
+  {"common":{"id":null},"java":{"error":"java.lang.IllegalArgumentException: Missing id"},"rust":{"error":"missing request field"}},
+  {"common":{"id":"grammar"},"java":{"error":"java.lang.IllegalArgumentException: Unsupported grammar: Unknown"},"rust":{"error":"unsupported grammar or entry"}},
+  {"common":{"id":"entry"},"java":{"error":"java.lang.IllegalArgumentException: Unsupported entry: "},"rust":{"error":"unsupported grammar or entry"}},
+  {"common":{"id":"missing-entry"},"java":{"error":"java.lang.IllegalArgumentException: Missing entry"},"rust":{"error":"missing request field"}},
+  {"common":{"id":"option"},"java":{"error":"java.lang.IllegalArgumentException: lexical must be a boolean"},"rust":{"error":"expected boolean"}},
+  {"common":{"id":"max-depth-type"},"java":{"error":"java.lang.IllegalArgumentException: invalid maxDepth"},"rust":{"error":"invalid maxDepth"}},
+  {"common":{"id":"max-depth-zero"},"java":{"error":"java.lang.IllegalArgumentException: maxDepth must be positive"},"rust":{"error":"maxDepth must be positive"}},
+  {"common":{"id":"continued","accepted":true,"allConsumed":true,"consumed":3,"matched":3,"fullConsumed":3,"fullMatched":3,"ast":{"fields":{"left":{"fields":{"value":"2"},"span":[0,1],"type":"Number"},"op":["*"],"right":[{"fields":{"value":"3"},"span":[2,3],"type":"Number"}]},"span":[0,3],"type":"Binary"},"mappingError":null,"value":6.0}}
+]

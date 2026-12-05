@@ -487,3 +487,38 @@ report は一時ディレクトリ外へ保存する。生成 crate や build �
 別ケースでは javac stub を失敗させる。両方とも外部開発者 tree を参照せず、
 seed・文法識別子・backend・本文が JSON、Markdown、stderr に残ること、および
 CLI の一時ディレクトリ削除後にも report が読めることを検証する。
+
+## 生成 driver の共通契約
+
+D-110 の差分 fixture は同じ Operators IR から生成した Java / Rust driver
+それぞれ一プロセスに同じ [要求列](../fixtures/driver-parity/wire.jsonl) を送り、
+[期待値](../fixtures/driver-parity/wire-expected.json) と照合する。Cargo の
+`ubnfc-fuzz` 統合テストは両 driver を実行し、Maven の `DriverTest` は Java で同じ
+期待値を検証する。
+
+- UTF-8 の一行につき JSON object 一つを受け付ける。応答にも一行ずつ、要求の
+  `id` を JSON 値のまま返す（null、配列、object、大きな整数を含む）。Unicode
+  scalar で構成する文字列が共通範囲。孤立 surrogate の受理や JSON reader の
+  ネスト上限は各 backend の JSON 実装に従う。
+- 必須キーは `id`、文字列の `grammar`、null または文字列の `entry`、
+  文字列の `input`、boolean の `lexical` と `scope` を持つ `options`。
+  `options.maxDepth` の共通形式は 1 以上 2,147,483,647 以下の JSON 整数字句。
+- 不正 JSON（重複キー、後続の値を含む）、不正型、必須キーの欠落、未対応の
+  grammar / entry は `{id, error}` を返し、次の行に進む。JSON を読めないか
+  ID がなければ `id: null`。読み取れた ID はエラー時も返す。`error` は各
+  backend の自由記述文字列で、機械判定はキーの存在で行う。
+- `accepted` / `consumed` / `matched` は prefix 解析、`allConsumed` /
+  `fullConsumed` / `fullMatched` / `ast` は全入力解析を表す（D-024）。
+  全入力不受理では `ast: null`、`value: null`。評価値を返す成功では値を
+  設定し、評価対象のない成功では `value` を省略する（D-028）。単独の
+  text を返す unmapped entry は Rust では AST の文字列値、Java の型付き
+  AST API では `ast: null` になる。どちらも評価対象外。
+- Java の `nativeFailure` は D-019 の補助観測で、Rust 応答には存在しない。
+  Rust の `hints` や診断の経路情報は D-011 / D-014 の診断観測に従う。
+  capture・scope の詳細、mapping 例外と失敗位置、値の位置表はそれぞれの
+  観測契約に従う。
+- Java CLI の成果物は package 配下の Java ソース（JDK 17 以上）で、driver
+  class は `<package>.driver.Driver`。Rust CLI は Cargo crate（`driver`
+  bin を含む）を出力する。Rust の生成ライブラリは組み込み module も出力できる。
+  両 CLI の driver は既定で
+  有効。共通契約は driver 起動後の入出力に適用する。

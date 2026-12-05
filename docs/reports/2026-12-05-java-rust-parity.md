@@ -185,7 +185,7 @@ Rust は `--emit-lsp` で依存ゼロの stdio サーバーを追加生成する
 `fixtures/lsp/stdio.json` を cargo の生成バイナリ試験と Maven の `RustParityTest` が共有し、
 Content-Length・要求 ID・全文同期・open/change/save/close・shutdown/exit と
 BMP 外文字の診断位置を照合する。initialize は同期能力を比較し、他の能力は後続 B 作業で扱う。
-数値 ID の実装差と明示的な境界期待値は D-110 に記録した。
+数値 ID の実装差と明示的な境界期待値は D-111 に記録した。
 
 B1 のローカル検証では `mvn -q -DskipTests package` と既存 LSP Maven 試験、
 `cargo test --workspace --no-fail-fast` を実行した。作業用 `CARGO_TARGET_DIR` を

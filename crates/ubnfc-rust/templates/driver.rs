@@ -64,7 +64,13 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
     let observations = request.get("observations").unwrap_or(&Json::Null);
     let family = observations.get("family").and_then(|v| v.string().ok());
     let max_depth = match options.get("maxDepth") {
-        Some(Json::Number(n)) => n.parse().map_err(|_| "invalid maxDepth")?,
+        Some(Json::Number(n)) => {
+            let depth: i32 = n.parse().map_err(|_| "invalid maxDepth")?;
+            if depth < 1 {
+                return Err("maxDepth must be positive");
+            }
+            depth as usize
+        }
         None => ParseOptions::default().max_depth,
         _ => return Err("invalid maxDepth"),
     };

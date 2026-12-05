@@ -1,0 +1,17 @@
+{"id":{"nested":[1.2300,null,"\uD83D\uDE00\n"],"large":9007199254740993},"grammar":"Operators","entry":null,"input":"2/*😀*/+3\n*4","options":{"lexical":true,"scope":true}}
+{"id":null,"grammar":"Operators","entry":"Expression","input":"1+","options":{"lexical":false,"scope":false}}
+{"id":"literal","grammar":"Operators","entry":"Number","input":"1","options":{"lexical":false,"scope":false}}
+{"id":["unmapped",false],"grammar":"Operators","entry":"AddOp","input":"+","options":{"lexical":false,"scope":false}}
+{"id":"reject","grammar":"Operators","entry":"Number","input":"x","options":{"lexical":false,"scope":false}}
+{bad
+{"id":1,"id":2}
+{"id":1} true
+[]
+{"grammar":"Operators","entry":null,"input":"1","options":{"lexical":false,"scope":false}}
+{"id":"grammar","grammar":"Unknown","entry":null,"input":"1","options":{"lexical":false,"scope":false}}
+{"id":"entry","grammar":"Operators","entry":"","input":"1","options":{"lexical":false,"scope":false}}
+{"id":"missing-entry","grammar":"Operators","input":"1","options":{"lexical":false,"scope":false}}
+{"id":"option","grammar":"Operators","entry":null,"input":"1","options":{"lexical":"true","scope":false}}
+{"id":"max-depth-type","grammar":"Operators","entry":null,"input":"1","options":{"lexical":false,"scope":false,"maxDepth":"1"}}
+{"id":"max-depth-zero","grammar":"Operators","entry":null,"input":"1","options":{"lexical":false,"scope":false,"maxDepth":0}}
+{"id":"continued","grammar":"Operators","entry":"Term","input":"2*3","options":{"lexical":false,"scope":false}}
