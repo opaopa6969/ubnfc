@@ -209,3 +209,19 @@ B6 の検証: `cargo test -p ubnfc-rust --test lsp`、`mvn -q -DskipTests packag
 `mvn -q -Plsp -pl ubnfc-lsp -am test '-Dtest=org.unlaxer.ubnfc.lsp.*Test'`
 （作業用 ubnfc は `ubnfc.validation.command` で指定）が成功。
 生成オフ時の parser byte 一致と、従来の B1 stdio fixture も同じ実行で確認した。
+
+## #92 の実装（2026-12-05）
+
+`--emit-editor` を opt-in で追加。診断の CP / UTF-16 範囲、expected 由来の補完、Java と同じ5分類の semantic tokens、規則の `@doc` hover を std と既存 JSON のみで生成する。
+意味診断・識別子補完・追加 hover の trait を公開し、Stax の実装例を試験する。
+wasm の C ABI は alloc/request/free と UTF-8 JSON を使い、パーサの unsafe 禁止は維持した。
+詳細は [API と ABI の契約](../rust-editor.md)。
+
+#99 が導入した D-112 の AUTO / SYNC / SKIP fixture の入力と回復範囲を再利用する。
+Java と Rust の共通 golden は `fixtures/editor/`。Stax で4関数、BMP 外文字、CRLF、複数行文字列、失敗時の正常前半を検証する。
+Java LSP と診断位置・回復 skippedRange・semantic tokens・終端 hover・literal 補完が一致する。
+syntax の一般的な位置差は D-014 / D-112 の既存契約を維持する（lookahead-failure の `a` は Java CP1 / Rust CP0）。
+
+既存の scope 診断は公開 API から利用する。scope/capture/context による宣言の可視性や記号 hover は #112、
+正常前半の scope 診断と通知の統合は #111、LSP semantic tokens の接続は #114 に残す。
+#92 はそれらが再利用する関数と trait の土台であり、LSP の新しい method はここでは増やさない。

@@ -1,0 +1,140 @@
+use crate::EmitOptions;
+use std::{collections::BTreeMap, fmt::Write};
+use ubnfc_front::ir::GrammarIr;
+
+pub(crate) fn generate(
+    ir: &GrammarIr,
+    options: &EmitOptions,
+    files: &mut BTreeMap<String, String>,
+    manifest: &mut String,
+) {
+    if !options.emit_lsp && !options.emit_editor {
+        return;
+    }
+    let mut support = include_str!("../templates/editor_support.rs").to_owned();
+    support.push_str("\npub fn display(label: &str) -> &str { match label {\n");
+    let mut labels = BTreeMap::new();
+    for d in &ir.semantics.diagnostics.expected_display {
+        labels.entry(&d.rust).or_insert(&d.java);
+    }
+    for (rust, java) in labels {
+        writeln!(support, "{rust:?} => {java:?},").unwrap();
+    }
+    support.push_str("other => other }}\npub fn rule_name(id: &str) -> &str { match id {\n");
+    for symbol in &ir.semantics.symbols {
+        writeln!(support, "{:?} => {:?},", symbol.id, symbol.name).unwrap();
+    }
+    support.push_str("other => other }}\n");
+    if options.emit_editor {
+        // Java LspEmitter と同じ IR の分類。実行時の依存は std のみ。
+        let value = serde_json::to_value(ir).expect("IR の直列化");
+        let semantics = &value["semantics"];
+        let tokens: BTreeMap<_, _> = semantics["tokens"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| (t["symbolId"].as_str().unwrap(), &t["spec"]))
+            .collect();
+        support.push_str("pub fn token_type(id: &str) -> Option<usize> { match id {\n");
+        for e in semantics["expressions"].as_array().unwrap() {
+            let n = &e["node"];
+            let ty = match n["kind"].as_str().unwrap_or("") {
+                "literal" => Some(if is_word(n["value"].as_str().unwrap_or("")) {
+                    0
+                } else {
+                    1
+                }),
+                "tokenRef" => Some(tokens.get(n["symbolId"].as_str().unwrap_or("")).map_or(
+                    4,
+                    |s| match s["kind"].as_str().unwrap_or("") {
+                        "until" => 2,
+                        "builtin" => match s["which"].as_str().unwrap_or("") {
+                            "Number" | "Digit" | "UnsignedInteger" => 3,
+                            "SingleQuoted" | "DoubleQuoted" | "Quoted" => 2,
+                            _ => 4,
+                        },
+                        _ => {
+                            if s["firstChars"].as_array().is_some_and(|rs| {
+                                !rs.is_empty()
+                                    && rs.iter().all(|r| {
+                                        ["start", "end"]
+                                            .iter()
+                                            .all(|k| matches!(r[k].as_u64(), Some(34 | 39)))
+                                    })
+                            }) {
+                                2
+                            } else {
+                                4
+                            }
+                        }
+                    },
+                )),
+                _ => None,
+            };
+            if let Some(ty) = ty {
+                writeln!(support, "{:?} => Some({ty}),", e["id"].as_str().unwrap()).unwrap();
+            }
+        }
+        support.push_str(
+            "_ => None }}\npub fn rule_doc(id: &str) -> Option<&'static str> { match id {\n",
+        );
+        for r in semantics["rules"].as_array().unwrap() {
+            let docs: Vec<_> = r["annotations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|a| a["name"] == "doc")
+                .filter_map(|a| a["arguments"]["text"].as_str())
+                .collect();
+            if !docs.is_empty() {
+                writeln!(
+                    support,
+                    "{:?} => Some({:?}),",
+                    r["symbolId"].as_str().unwrap(),
+                    docs.join("\n\n")
+                )
+                .unwrap();
+            }
+        }
+        support.push_str(
+            "_ => None }}\npub fn literal(label: &str) -> Option<&'static str> { match label {\n",
+        );
+        let mut literals = BTreeMap::new();
+        for e in semantics["expressions"].as_array().unwrap() {
+            if e["node"]["kind"] == "literal" {
+                if let Some(v) = e["node"]["value"].as_str() {
+                    literals.insert(v.to_owned(), v);
+                    literals.insert(format!("'{v}'"), v);
+                }
+            }
+        }
+        for (label, value) in literals {
+            writeln!(support, "{label:?} => Some({value:?}),").unwrap();
+        }
+        support.push_str("_ => None }}\n");
+        files.insert(
+            "editor.rs".into(),
+            include_str!("../templates/editor.rs").into(),
+        );
+        files.insert("wasm.rs".into(), "#![deny(unsafe_code)]\n#[path = \"mod.rs\"] mod generated;\npub use generated::*;\n#[cfg(target_arch = \"wasm32\")]\n#[allow(unsafe_code)]\n#[path = \"editor_abi.rs\"] mod abi;\n".into());
+        files.insert(
+            "editor_abi.rs".into(),
+            include_str!("../templates/editor_abi.rs").into(),
+        );
+        *manifest = manifest.replace(
+            "path = \"mod.rs\"",
+            "path = \"wasm.rs\"\ncrate-type = [\"rlib\", \"cdylib\"]",
+        );
+    }
+    files.insert("editor_support.rs".into(), support);
+    files.insert(
+        "editor_json.rs".into(),
+        include_str!("../templates/driver_json.rs").into(),
+    );
+}
+fn is_word(s: &str) -> bool {
+    s.chars()
+        .next()
+        .is_some_and(|c| c.is_alphabetic() || c == '_')
+        && s.chars().all(|c| c.is_alphanumeric() || c == '_')
+}

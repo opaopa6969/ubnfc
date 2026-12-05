@@ -56,34 +56,7 @@ pub fn write_frame(output: &mut impl Write, message: &Json) -> io::Result<()> {
     output.flush()
 }
 
-/// Java Positions と同じ CR/LF/CRLF とサロゲートペア境界。
-pub fn position(text: &str, offset: usize) -> Json {
-    let chars: Vec<_> = text.chars().collect();
-    let target = offset.min(chars.len());
-    let (mut line, mut start, mut i) = (0usize, 0usize, 0usize);
-    while i < chars.len() {
-        let ch = chars[i];
-        i += 1;
-        if ch == '\r' && chars.get(i) == Some(&'\n') {
-            i += 1;
-        }
-        if (ch == '\r' || ch == '\n') && i <= target {
-            line += 1;
-            start = i;
-        }
-        if i > target {
-            break;
-        }
-    }
-    let character: usize = chars[start..target].iter().map(|c| c.len_utf16()).sum();
-    Json::object([("line", line.to_json()), ("character", character.to_json())])
-}
-pub fn range(text: &str, start: usize, end: usize) -> Json {
-    Json::object([
-        ("start", position(text, start)),
-        ("end", position(text, end.max(start))),
-    ])
-}
+pub use super::editor_support::{position, range};
 
 pub fn diagnostics(text: &str, uri: &str) -> Json {
     let result = super::parse(text);

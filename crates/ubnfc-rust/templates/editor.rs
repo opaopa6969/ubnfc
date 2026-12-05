@@ -1,0 +1,430 @@
+//! 言語に依らないエディタ関数。カーソルと rangeCp は code point、range は UTF-16。
+use super::{
+    api::*,
+    editor_json::{self, Json, ToJson},
+    editor_support::*,
+};
+use std::collections::BTreeMap;
+
+pub const TOKEN_TYPES: [&str; 5] = ["keyword", "operator", "string", "number", "variable"];
+/// 意味診断。範囲は半開区間、severity は LSP の 1..=4。
+#[derive(Clone, Debug)]
+pub struct SemanticDiagnostic {
+    pub start_cp: usize,
+    pub end_cp: usize,
+    pub message: String,
+    pub severity: usize,
+}
+pub trait Validator {
+    fn validate(&self, text: &str, parsed: &ParseResult) -> Vec<SemanticDiagnostic>;
+}
+pub trait CompletionProvider {
+    fn identifiers(&self, text: &str, cursor_cp: usize) -> Vec<String>;
+}
+pub trait HoverProvider {
+    fn documentation(&self, text: &str, cursor_cp: usize) -> Option<String>;
+}
+#[derive(Default)]
+pub struct Editor<'a> {
+    pub validator: Option<&'a dyn Validator>,
+    pub completion_provider: Option<&'a dyn CompletionProvider>,
+    pub hover_provider: Option<&'a dyn HoverProvider>,
+}
+pub fn diagnostics(text: &str) -> Json {
+    Editor::default().diagnostics(text)
+}
+pub fn completions(text: &str, cursor_cp: usize) -> Json {
+    Editor::default().completions(text, cursor_cp)
+}
+pub fn hover(text: &str, cursor_cp: usize) -> Json {
+    Editor::default().hover(text, cursor_cp)
+}
+fn span(text: &str, start: usize, end: usize) -> (Json, Json) {
+    let len = text.chars().count();
+    let start = start.min(len);
+    let end = end.max(start).min(len);
+    (
+        vec![start, end].as_slice().to_json(),
+        range(text, start, end),
+    )
+}
+fn diagnostic(
+    text: &str,
+    start: usize,
+    end: usize,
+    kind: &str,
+    message: &str,
+    severity: usize,
+) -> BTreeMap<String, Json> {
+    let (cp, utf16) = span(text, start, end);
+    BTreeMap::from([
+        ("rangeCp".into(), cp),
+        ("range".into(), utf16),
+        ("kind".into(), kind.to_json()),
+        ("message".into(), message.to_json()),
+        ("severity".into(), severity.to_json()),
+    ])
+}
+impl Editor<'_> {
+    pub fn diagnostics(&self, text: &str) -> Json {
+        let parsed = super::parse_with_options(
+            text,
+            ParseOptions {
+                build_ast: self.validator.is_some(),
+                ..Default::default()
+            },
+        );
+        let mut rows = Vec::new();
+        for d in parsed
+            .diagnostics
+            .iter()
+            .filter(|d| d.kind != DiagnosticKind::Recovery)
+        {
+            let trailing = d.kind == DiagnosticKind::TrailingInput;
+            let start = if trailing { d.farthest_cp } else { d.offset_cp };
+            let expected = if trailing {
+                &d.farthest_expected
+            } else {
+                &d.expected
+            };
+            let kind = match d.kind {
+                DiagnosticKind::Syntax => "syntax",
+                DiagnosticKind::TrailingInput => "trailing_input",
+                DiagnosticKind::Mapping => "mapping",
+                DiagnosticKind::Resource => "resource",
+                DiagnosticKind::Recovery => "recovery",
+            };
+            let message = d.message.clone().unwrap_or_else(|| {
+                if expected.is_empty() {
+                    "構文エラー: ここでは解析できません".into()
+                } else {
+                    format!(
+                        "構文エラー: {} を期待しました",
+                        expected
+                            .iter()
+                            .map(|s| display(s))
+                            .collect::<Vec<_>>()
+                            .join(" | ")
+                    )
+                }
+            });
+            let mut row = diagnostic(
+                text,
+                start,
+                start.saturating_add(d.length_cp),
+                kind,
+                &message,
+                1,
+            );
+            row.insert(
+                "expected".into(),
+                expected
+                    .iter()
+                    .map(|s| display(s))
+                    .collect::<Vec<_>>()
+                    .as_slice()
+                    .to_json(),
+            );
+            rows.push(Json::Object(row));
+        }
+        for (id, r) in parsed.recoveries.iter().enumerate() {
+            let mut row = diagnostic(
+                text,
+                r.span[0],
+                r.span[1],
+                "recovery",
+                "構文エラーから回復しました",
+                1,
+            );
+            row.insert("recoveryId".into(), id.to_json());
+            row.insert("mode".into(), r.mode.to_json());
+            let end = if r.mode != "SKIP" {
+                r.sync_span
+                    .map_or(r.span[1], |s| s[0].max(r.span[0]).min(r.span[1]))
+            } else {
+                r.span[1]
+            };
+            let (cp, utf16) = span(text, r.span[0], end);
+            row.insert("skippedRangeCp".into(), cp);
+            row.insert("skippedRange".into(), utf16);
+            if let Some(s) = r.sync_span {
+                let (cp, utf16) = span(text, s[0], s[1]);
+                row.insert("syncRangeCp".into(), cp);
+                row.insert("syncRange".into(), utf16);
+            }
+            rows.push(Json::Object(row));
+        }
+        for d in &parsed.scope_diagnostics {
+            let severity = match d.severity {
+                Severity::Error => 1,
+                Severity::Warning => 2,
+                Severity::Info => 3,
+                Severity::Hint => 4,
+            };
+            rows.push(Json::Object(diagnostic(
+                text,
+                d.offset,
+                d.offset.saturating_add(d.len),
+                "scope",
+                &d.msg,
+                severity,
+            )));
+        }
+        if let Some(validator) = self.validator {
+            for d in validator.validate(text, &parsed) {
+                rows.push(Json::Object(diagnostic(
+                    text,
+                    d.start_cp,
+                    d.end_cp,
+                    "semantic",
+                    &d.message,
+                    d.severity.clamp(1, 4),
+                )));
+            }
+        }
+        Json::Array(rows)
+    }
+    pub fn completions(&self, text: &str, cursor_cp: usize) -> Json {
+        let chars: Vec<_> = text.chars().collect();
+        let cursor = cursor_cp.min(chars.len());
+        let mut start = cursor;
+        while start > 0 && word(chars[start - 1]) {
+            start -= 1;
+        }
+        let prefix: String = chars[start..cursor].iter().collect();
+        let head: String = chars[..start].iter().collect();
+        let parsed = super::parse_with_options(
+            &head,
+            ParseOptions {
+                build_ast: false,
+                diagnostics: true,
+                ..Default::default()
+            },
+        );
+        let diagnostics: Vec<_> = parsed.diagnostics.iter().chain(&parsed.hints).collect();
+        let farthest = diagnostics.iter().map(|d| d.farthest_cp).max().unwrap_or(0);
+        let mut items = BTreeMap::new();
+        for d in diagnostics
+            .into_iter()
+            .filter(|d| d.farthest_cp == farthest)
+        {
+            let labels = if d.farthest_expected.is_empty() {
+                &d.expected
+            } else {
+                &d.farthest_expected
+            };
+            for label in labels {
+                if let Some(value) = literal(label) {
+                    if !value.trim().is_empty() {
+                        items.insert(
+                            value.to_owned(),
+                            (
+                                if value
+                                    .chars()
+                                    .next()
+                                    .is_some_and(|c| c.is_alphabetic() || c == '_')
+                                    && value.chars().all(word)
+                                {
+                                    14
+                                } else {
+                                    24
+                                },
+                                "ここに書ける終端",
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+        if let Some(provider) = self.completion_provider {
+            for name in provider.identifiers(text, cursor) {
+                items.entry(name).or_insert((6, "識別子"));
+            }
+        }
+        let mut items: Vec<_> = items
+            .into_iter()
+            .filter(|(name, _)| name.to_lowercase().starts_with(&prefix.to_lowercase()))
+            .collect();
+        items.sort_by(|(a, _), (b, _)| a.encode_utf16().cmp(b.encode_utf16()));
+        Json::Array(
+            items
+                .into_iter()
+                .map(|(name, (kind, detail))| {
+                    Json::object([
+                        ("label", name.to_json()),
+                        ("kind", (kind as usize).to_json()),
+                        ("detail", detail.to_json()),
+                    ])
+                })
+                .collect(),
+        )
+    }
+    pub fn hover(&self, text: &str, cursor_cp: usize) -> Json {
+        let parsed = lexical(text);
+        let terminal = parsed
+            .tokens
+            .iter()
+            .filter(|t| t.span[0] <= cursor_cp && cursor_cp < t.span[1])
+            .min_by_key(|t| t.span[1] - t.span[0]);
+        let mut lines = Vec::new();
+        let (start, end) = if let Some(t) = terminal {
+            lines.push(format!(
+                "`{}`",
+                text.chars()
+                    .skip(t.span[0])
+                    .take(t.span[1] - t.span[0])
+                    .collect::<String>()
+            ));
+            lines.push(format!("規則: `{}`", rule_name(t.rule_id)));
+            if let Some(doc) = rule_doc(t.rule_id) {
+                if !doc.trim().is_empty() {
+                    lines.push(doc.into());
+                }
+            }
+            (t.span[0], t.span[1])
+        } else {
+            (cursor_cp, cursor_cp)
+        };
+        if let Some(provider) = self.hover_provider {
+            if let Some(doc) = provider.documentation(text, cursor_cp) {
+                lines.push(doc);
+            }
+        }
+        if lines.is_empty() {
+            return Json::Null;
+        }
+        let (cp, utf16) = span(text, start, end);
+        Json::object([
+            (
+                "contents",
+                Json::object([
+                    ("kind", "markdown".to_json()),
+                    ("value", lines.join("\n\n").to_json()),
+                ]),
+            ),
+            ("rangeCp", cp),
+            ("range", utf16),
+        ])
+    }
+}
+fn word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+fn lexical(text: &str) -> ParseResult {
+    let options = ParseOptions {
+        build_ast: false,
+        lexical: true,
+        ..Default::default()
+    };
+    let parsed = super::parse_with_options(text, options);
+    if parsed.ok {
+        return parsed;
+    }
+    let chars: Vec<_> = text.chars().collect();
+    let farthest = parsed
+        .diagnostics
+        .iter()
+        .map(|d| d.offset_cp.max(d.farthest_cp))
+        .max()
+        .unwrap_or(chars.len());
+    for cut in (1..=chars.len().saturating_sub(1).min(farthest)).rev() {
+        let prefix = super::parse_with_options(&chars[..cut].iter().collect::<String>(), options);
+        if prefix.ok {
+            return prefix;
+        }
+    }
+    let mut parsed = parsed;
+    parsed.tokens.clear();
+    parsed
+}
+pub fn semantic_tokens(text: &str) -> Json {
+    let positions = Positions::new(text);
+    let mut parsed = lexical(text);
+    parsed.tokens.sort_by_key(|t| (t.span[0], t.span[1]));
+    let chars: Vec<_> = text.chars().collect();
+    let mut data = Vec::new();
+    let (mut previous_end, mut previous_line, mut previous_column) = (0, 0, 0);
+    for t in parsed.tokens {
+        let Some(kind) = token_type(t.expr_id) else {
+            continue;
+        };
+        let [start, end] = t.span;
+        if end <= start || start < previous_end || end > chars.len() {
+            continue;
+        }
+        previous_end = end;
+        let mut segment = start;
+        while segment < end {
+            if chars[segment] == '\r' || chars[segment] == '\n' {
+                segment += 1;
+                continue;
+            }
+            let mut stop = segment;
+            while stop < end && chars[stop] != '\r' && chars[stop] != '\n' {
+                stop += 1;
+            }
+            let (line, column) = positions.at(segment);
+            let width = chars[segment..stop]
+                .iter()
+                .map(|c| c.len_utf16())
+                .sum::<usize>();
+            data.extend([
+                line - previous_line,
+                if line == previous_line {
+                    column - previous_column
+                } else {
+                    column
+                },
+                width,
+                kind,
+                0,
+            ]);
+            previous_line = line;
+            previous_column = column;
+            segment = stop;
+        }
+    }
+    Json::object([
+        ("tokenTypes", TOKEN_TYPES.as_slice().to_json()),
+        ("data", data.as_slice().to_json()),
+    ])
+}
+fn number(value: Option<&Json>) -> Option<usize> {
+    match value {
+        Some(Json::Number(s)) => s.parse().ok(),
+        _ => None,
+    }
+}
+/// JSON 境界。method は diagnostics/completions/semantic_tokens/hover、cursor は code point。
+pub fn request(input: &str) -> String {
+    let result = (|| -> Result<Json, &str> {
+        let json = editor_json::read(input).map_err(|_| "JSON が不正です")?;
+        let method = json
+            .get("method")
+            .ok_or("method が必要です")?
+            .string()
+            .map_err(|_| "method は文字列です")?;
+        let text = json
+            .get("text")
+            .ok_or("text が必要です")?
+            .string()
+            .map_err(|_| "text は文字列です")?;
+        match method {
+            "diagnostics" => Ok(diagnostics(text)),
+            "semantic_tokens" => Ok(semantic_tokens(text)),
+            "completions" | "hover" => {
+                let cursor = number(json.get("cursor")).ok_or("cursor は非負整数です")?;
+                Ok(if method == "hover" {
+                    hover(text, cursor)
+                } else {
+                    completions(text, cursor)
+                })
+            }
+            _ => Err("未知の method です"),
+        }
+    })()
+    .unwrap_or_else(|e| Json::object([("error", e.to_json())]));
+    let mut out = String::new();
+    result.write(&mut out);
+    out
+}

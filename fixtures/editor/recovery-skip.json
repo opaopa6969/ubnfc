@@ -1,0 +1,102 @@
+[
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "😀;ok;"
+    },
+    "expected": [
+      {
+        "kind": "recovery",
+        "message": "構文エラーから回復しました",
+        "mode": "SKIP",
+        "range": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          0,
+          2
+        ],
+        "recoveryId": 0,
+        "severity": 1,
+        "skippedRange": {
+          "end": {
+            "character": 3,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "skippedRangeCp": [
+          0,
+          2
+        ],
+        "syncRange": {
+          "end": {
+            "character": 5,
+            "line": 0
+          },
+          "start": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "syncRangeCp": [
+          2,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "request": {
+      "method": "diagnostics",
+      "text": "😀"
+    },
+    "expected": [
+      {
+        "kind": "recovery",
+        "message": "構文エラーから回復しました",
+        "mode": "SKIP",
+        "range": {
+          "end": {
+            "character": 2,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "rangeCp": [
+          0,
+          1
+        ],
+        "recoveryId": 0,
+        "severity": 1,
+        "skippedRange": {
+          "end": {
+            "character": 2,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "skippedRangeCp": [
+          0,
+          1
+        ]
+      }
+    ]
+  }
+]

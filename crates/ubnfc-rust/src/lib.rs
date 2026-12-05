@@ -2,6 +2,7 @@
 mod ast;
 mod diagnostics;
 mod driver;
+mod editor;
 mod emit;
 mod evaluator;
 mod expressions;
@@ -27,6 +28,8 @@ pub struct EmitOptions {
     pub emit_driver: bool,
     /// stdio LSP を生成する（既定 false）。
     pub emit_lsp: bool,
+    /// エディタ関数と wasm C ABI を生成する（既定 false）。
+    pub emit_editor: bool,
 }
 
 impl Default for EmitOptions {
@@ -35,6 +38,7 @@ impl Default for EmitOptions {
             documentation: None,
             emit_driver: true,
             emit_lsp: false,
+            emit_editor: false,
         }
     }
 }

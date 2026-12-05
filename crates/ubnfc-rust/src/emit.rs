@@ -247,7 +247,15 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         }
     }
     if options.emit_lsp {
-        root.push_str("pub mod lsp;\n#[allow(dead_code)] pub mod editor_json;\n");
+        root.push_str("pub mod lsp;\n");
+    }
+    if options.emit_lsp || options.emit_editor {
+        root.push_str(
+            "#[allow(dead_code)] pub mod editor_json;\n#[allow(dead_code)] mod editor_support;\n",
+        );
+    }
+    if options.emit_editor {
+        root.push_str("pub mod editor;\n");
     }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), include_str!("../templates/api.rs").into());
@@ -300,19 +308,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
     if options.emit_lsp {
         manifest.push_str("\n[[bin]]\nname = \"lsp\"\npath = \"src/bin/lsp.rs\"\n");
         let mut lsp = include_str!("../templates/lsp.rs").to_owned();
-        lsp.push_str("\nfn display(label: &str) -> &str { match label {\n");
-        let mut labels = BTreeMap::new();
-        for d in &ir.semantics.diagnostics.expected_display {
-            labels.entry(&d.rust).or_insert(&d.java);
-        }
-        for (rust, java) in labels {
-            writeln!(lsp, "{rust:?} => {java:?},").unwrap();
-        }
-        lsp.push_str("other => other }}\nfn rule_name(id: &str) -> &str { match id {\n");
-        for symbol in &ir.semantics.symbols {
-            writeln!(lsp, "{:?} => {:?},", symbol.id, symbol.name).unwrap();
-        }
-        lsp.push_str("other => other }}\n");
+        lsp.push_str("\nuse super::editor_support::{display, rule_name};\n");
         files.insert("lsp.rs".into(), lsp);
         files.insert(
             "lsp_extensions.rs".into(),
@@ -324,6 +320,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         );
         files.insert("src/bin/lsp.rs".into(), "fn main() -> std::io::Result<()> { let code=ubnfc_generated::lsp::serve(std::io::stdin().lock(), std::io::stdout().lock())?; std::process::exit(code) }\n".into());
     }
+    crate::editor::generate(ir, options, &mut files, &mut manifest);
     files.insert("Cargo.toml".into(), manifest);
     let mut p = String::from(
         "//! IR の expression/rule ごとの静的関数。c=consumed, m=matchOnly。\n\
