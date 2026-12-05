@@ -1,6 +1,6 @@
 # Java / Rust 生成物の機能差（#93 段階 1）
 
-調査基準は master の `916d602dcab1bb239ea83fda7bc4a408cb8f4e9a`。生成器の入口、生成テンプレート、P4 の例、既存の fixture と CI の実行対象を照合した。表はこの時点の実装を示す。規模は後続の実装・fixture・CI 変更を含む概算（S は 1〜2 人日、M は 3〜5 人日）。各記号は 1 PR の作業単位に対応する。
+調査基準は master の `916d602dcab1bb239ea83fda7bc4a408cb8f4e9a`。生成器の入口、生成テンプレート、P4 の例、既存の fixture と CI の実行対象を照合した。表はこの時点の実装を示す。規模は後続の実装・fixture・CI 変更を含む概算（S は 1〜2 人日、M は 3〜5 人日）。各記号は [親 issue #93][parent] の 1 PR 分の作業単位に対応する。検証済みの既存契約は fixture や golden を根拠にし、この棚卸しで新たな Java/Rust の実行差分は採取していない。
 
 ## パーサと実行時 API
 
@@ -12,9 +12,9 @@
 | typed AST・mapping・評価器 | record / enum、node span、生成 evaluator。mapping 失敗は `MappingException` に構文結果を添える。evaluator に `DebugStrategy` | 所有 enum / struct、node span、生成 evaluator trait。mapping 失敗は結果の `DiagnosticKind::Mapping`。evaluator に共通の enter/exit フックなし | [JavaEmitter.java][je]、[MappingException.java][jmap]、[api.rs][ra]、[evaluator.rs][reval]、D-006 / D-028 / D-074 / D-078 | A3 で mapping の公開結果を比較し、既存 API の投影を明文化。A4 で evaluator の enter/exit フック順を揃える。数値 token の直接 capture は両方とも字句 | A3 S / A4 S |
 | 診断・位置・再解析 | 主診断 record と `nativeFailure`。既存構築子・`DEFAULT` は診断あり、`RECOGNIZE` は診断なし。観測なしの構文失敗を再解析 | 診断列に kind / message（任意）/ length、別の hints。既定は診断なし。失敗・回復や診断が必要な結果を診断ありで再解析 | [ParseOptions.java][jo]、[Diagnostic.java][jd]、[JavaEmitter.java][je]、[api.rs][ra]、[finish.rs][rf]、[比較契約][diag] D-011 / D-014 / D-019 / D-020 / D-023 / D-026 / D-027 | A5 で主位置・最遠到達・候補・メッセージの共有部分を固定。内部 hints と既存 oracle の意図的な主位置差は D 表と fixture で明記。LSP の表示文は B2 で wire を照合 | A5 M |
 | 回復 | IR の AUTO / SYNC / SKIP。回復位置・候補・同期文字列・飛ばした範囲・capture ID を公開 | 同じ回復規則。公開 `Recovery` は同期 span と capture ID、関連診断は別配列。同期文字列と飛ばした範囲を driver が復元 | [Session.java][js]、[ParseResult.java][jr]、[api.rs][ra]、[driver.rs][rd]、D-021 / D-025 / D-031 / D-069 | A5 で診断と回復の対応付け・同期文字の境界・補助面を同じ fixture で比較 | A5 |
-| 出現表・位置付き値 | 全観測は互換構築子で既定オン、`withObservations` で落とせる。rule / token は token 名付きの単一の lexical 表。node span はオブジェクト同一性 | `occurrences` / `value_spans` は既定オフ。lexical rule と token が別表。value span は canonical AST pointer で指定できる | [ParseOptions.java][jo]、[ParseResult.java][jr]、[api.rs][ra]、[finish.rs][rf]、D-035 / D-056 / D-057 | A6 で公開出現の共通投影と観測なしの挙動を固定。A7 で同値の text が反復する場合も個々の value span を Java から取得できるようにする | A6 M / A7 M |
+| 出現表・位置付き値 | capture 出現と診断は互換構築子で既定オン、`withObservations` で落とせる。lexical は既定オフで、要求時は token 名付きの単一の rule/token 表。node span はオブジェクト同一性 | `occurrences` / `value_spans` / `lexical` は既定オフ。lexical rule と token が別表。value span は canonical AST pointer で指定できる | [ParseOptions.java][jo]、[ParseResult.java][jr]、[api.rs][ra]、[finish.rs][rf]、D-035 / D-056 / D-057 | A6 で公開出現の共通投影と観測なしの挙動を固定。A7 で同値の text が反復する場合も個々の value span を Java から取得できるようにする | A6 M / A7 M |
 | scope・capture・context・静的 catalog | scope 宣言／参照・診断・効果・解決表。capture の context と出現を結合した catalog が結果に付く。driver に静的表 | scope 効果と宣言／参照・診断、capture の site ID と `metadata::CATALOGS` で context の結合が可能。driver は解析時 scope と静的 catalog を投影 | [ParseResult.java][jr]、[Session.java][js]、[api.rs][ra]、[metadata.rs][rm]、[両 driver の契約][wire] D-025 / D-029 | A6 で解決・rollback・context 別の出現を同じ fixture に投影する。LSP の外部 catalog 照合は B8 | A6 |
-| Extern scanner | `ScanState` は UTF-16。driver 起動時にクラス／JAR を読み込み、scanner を選択 | state は byte、mutable trait に scope 参照を渡す。driver は scanners feature で registry を組み込む。借用 scanner の入口は native stack 再試行の対象外 | [TokenScanner.java][jscan]、[api.rs][ra]、[emit.rs][re]、[driver 契約][wire] D-008 / D-023 / D-070 | A8 で scanner の境界・再実行・scope 効果・未登録時の失敗を同じ fixture で検証し、ホスト固有の登録方法を D 表に記録 | A8 M |
+| Extern scanner | `ScanState` は UTF-16。driver 起動時にクラス／JAR を読み込み、scanner を選択。scanner 付きの入口は stack 増量再試行の対象外 | state は byte、mutable trait に scope 参照を渡す。driver は scanners feature で registry を組み込む。借用 scanner の入口も stack 増量再試行の対象外 | [TokenScanner.java][jscan]、[api.rs][ra]、[emit.rs][re]、[driver 契約][wire] D-008 / D-023 / D-070 | A8 で scanner の境界・再実行・scope 効果・未登録時の失敗を同じ fixture で検証し、ホスト固有の登録方法を D 表に記録 | A8 M |
 | 資源上限・stack | `maxDepth` 既定 10,000、`Thread` での再試行 | `max_depth` 既定 10,000 に加え入力・arena・memo・診断・効果・mapping 等の個別予算。native thread 再試行と wasm32 上の保護 | [ParseOptions.java][jo]、[JavaEmitter.java][je]、[api.rs][ra]、[emit.rs][re]、D-070 / D-071 | A9 で共通の論理深さの観測を固定し、追加予算と stack 実装の扱いを D 表で決める | A9 M |
 
 ## 最適化、CLI と検証
@@ -24,7 +24,7 @@
 | LL(1) 認識表 | `withLl1(true)` で有効、既定オフ | `ll1: false` で比較経路、既定オン。AST・観測を要求した経路は表の対象外 | [Ll1.java][jl]、[Ll1EquivalenceTest.java][jlt]、[api.rs][ra]、[ll1.rs のテスト][rlt]、D-091 / D-105 | A10 で適用条件・失敗／上限時のフォールバック・driver の既定と明示値を横断テストし、既定値の統一可否を計測して決定 | A10 M |
 | bulk scan / SWAR | bulk scan 既定オン、`-Dubnfc.scan=false` で比較。生成器 `--swar` のとき UTF-16 の ASCII lane を一括走査 | bulk scan 既定オン、`scan: false` で比較。生成器 cargo feature `swar` で UTF-8 の ASCII word と word 走査前の 2 byte の表引き。両方の既定は scalar | [Scanning.java][jsc]、[Main.java][jm]、[scan.rs][rsc]、[CI][ci]、D-072 / D-080 / D-100 / D-104 | A11 で scalar / SWAR の共通差分 fixture と設定入口を揃える。短い区間の表を Java で採用するかは計測し、効かなければ言語別の判断を D 表に記録 | A11 M |
 | AST 高速経路・内部構造 | `ubnfc.directAst` 既定オン。capture event から直接 typed AST を作り、Recipe A/B に切替可能 | packed event → typed arena → 所有 AST、`ast_tree` で arena を返せる。Java の Recipe 切替に相当する経路なし | [Session.java][js]、[DirectAstEquivalenceTest.java][jat]、[api.rs][ra]、[tree.rs][rt]、D-006 / D-055 / D-068 / D-077 / D-079 / D-094 / D-107 | A12 で両言語の AST・span を比較し、arena の公開有無と内部表現を言語別に保つ理由を D 表に記録 | A12 M |
-| その他の高速化と計数 | predict / exclusive / factor / plain match / capture bypass を内部スイッチ化。Java の factor は診断なしの経路。公開の計数は Rust と同型サービスを持たない | predict / factor / memo / buffer reuse は既定オン、lexical DFA cache は既定オフ。公開 `Statistics`、DIAG の単相化、memo hash 再利用 | [Session.java][js]、[api.rs][ra]、[runtime.rs][rr]、[Rust P4][p4r]、D-036 / D-056〜D-059 / D-061 / D-066 / D-068 / D-075 / D-106 / D-107 | A13 でオン／オフの意味同値を固定し、許容する言語固有の最適化とカウンタを D 表に記録 | A13 M |
+| その他の高速化と計数 | predict / exclusive / factor / plain match / capture bypass を内部スイッチ化。Java の factor は診断なしの経路。Rust の `Statistics` に対応する公開 API は無い | predict / factor / memo / buffer reuse は既定オン、lexical DFA cache は既定オフ。公開 `Statistics`、DIAG の単相化、memo hash 再利用 | [Session.java][js]、[api.rs][ra]、[runtime.rs][rr]、[Java P4][p4j]、[Rust P4][p4r]、[共通 runtime template][rbase]、D-036 / D-056〜D-059 / D-061 / D-066 / D-068 / D-075 / D-106 / D-107 | A13 でオン／オフの意味同値を固定し、許容する言語固有の最適化とカウンタを D 表に記録 | A13 M |
 | 生成 CLI / driver の形式 | Java ソースと Java package（既定は IR 由来）、JDK 17 以上。driver は既定生成、stdin/stdout の JSON Lines | Cargo crate、または組み込み module。driver は既定生成、同じ JSON Lines。各言語内で依存ゼロ | [Java README][jread]、[Rust README][rread]、[Main.java][jm]、[Rust CLI][rc]、[driver 契約][wire] D-025 / D-076 / D-081 | A14 で起動・共通 wire・不正要求の扱いと互換性を固定。言語固有の成果物形式は D 表で明記 | A14 S |
 | driver の追加出力・比較範囲 | `nativeFailure`、`mappingErrorKind` / `mappingMessage`。両方の driver が lexical や AST 位置の観測を持つ | `hints`、診断に `deepestRule` / `rulePath` / 回復 ID。差分 fuzz は lexical・内部診断を比較対象にせず、mappingError の有無を比較 | [Driver.java][jdr]、[driver.rs][rd]、[observe.rs][fz]、[比較契約][diag] | A3 / A5 / A6 / A7 の共有観測を A14 の差分テストに接続。非契約の metadata も wire 上の存在は文書化 | A14 |
 | harness / fuzz / corpus | `ubnfc-harness` の Java runner、pinned Classic の oracle、生成 Java の LSP / DAP golden。fuzzer は Java と Rust を対で起動 | Rust runner と同じ corpus。Rust の主診断位置だけの oracle 投影あり。Rust に LSP / DAP の差分走行なし | [spec corpus][spec]、[oracle corpus][oracle]、[observe.rs][fz]、[CI][ci]、[Stage5GoldenTest.java][stage] D-011 / D-033 / D-082 / D-103 | パーサの既存比較は維持し、B1 / C1 からプロトコルの比較を別の fixture 群として native CI に追加 | B1 / C1 |
@@ -54,7 +54,7 @@ Java は LSP と組み合わせて `--emit-dap` で生成する（D-067）。Rus
 |---|---|---|---|---|---|
 | 生成・起動・AST 停止・基本ステップ | initialize / launch / configurationDone。AST を深さ優先に歩き、next / stepIn / stepOut / continue / pause / disconnect、停止・終了イベントを返す | typed AST と span。生成 adapter なし | [DapEmitter.java][de]、[DapMain.java][dm]、[Steps.java][ds]、[DebugAdapter.java][da]、[UBNF golden][ug] | C1 で AST と位置から同じ停止列を作り、差分 runner で前進・終了・capability を比較 | C1 M |
 | breakpoint / breakpointLocations / hit condition | AST の停止位置へ解決し、登録ごとに正整数 hit 条件を計数。位置はクライアントの行列基点と UTF-16 を使用 | adapter なし | [DebugAdapter.java][da]、[stage5 golden][stg]、D-109 | C2 で候補範囲、登録、再 launch、hit 条件の妥当範囲、停止理由を比較 | C2 M |
-| threads / stackTrace / scopes / variables / watch | 1 スレッド、AST の stack / fields、見えている scope。bridge 付きの REPL / 停止中の読み取り専用 watch。setExpression と setVariable は未対応応答 | adapter なし | [AstWalk.java][dw]、[DebugAdapter.java][da]、[EvaluatorBridge.java][db]、[評価器の例][ded]、[stage5 golden][stg]、D-088 / D-109 | C3 で型付きの Rust bridge と観測を生成。frame/handle の寿命、watch の状態保全、変更要求のエラーを比較 | C3 M |
+| threads / stackTrace / scopes / variables / watch | 1 スレッド、AST の stack / fields、見えている scope。bridge 付きの REPL / 停止中の読み取り専用 watch。setExpression は拒否。setVariable は capability が false で、要求を直接受けた場合は bridge に委譲（既定は拒否） | adapter なし | [AstWalk.java][dw]、[DebugAdapter.java][da]、[EvaluatorBridge.java][db]、[評価器の例][ded]、[stage5 golden][stg]、D-088 / D-109 | C3 で型付きの Rust bridge と観測を生成。frame/handle の寿命、watch の状態保全、setExpression の拒否、setVariable の既定の拒否と bridge 応答を比較 | C3 M |
 | 条件付き breakpoint / logpoint | 条件は対応 bridge が評価。平文 logpoint、対応 bridge で式展開。停止前に評価し output を発行 | adapter なし | [DebugAdapter.java][da]、[EvaluatorBridge.java][db]、[stage5 golden][stg] | C4 でヒット・条件・ログの評価順、式の拒否、停止せず継続する通知を比較 | C4 M |
 | stepBack / reverseContinue | 既定無効。対応 bridge では停止履歴と evaluator snapshot、hit 数を復元。履歴なし・復元失敗はエラー | adapter なし | [DebugAdapter.java][da]、[EvaluatorBridge.java][db]、[dap-reverse.json][drev]。D-109 の当時の記述から #80 で進展 | C5 で bridge の原子的 restore と履歴を実装し、成功・失敗・状態保存・再発進を比較 | C5 M |
 
@@ -64,7 +64,41 @@ Java は LSP と組み合わせて `--emit-dap` で生成する（D-067）。Rus
 - LSP は B1 から、#92 の API を使う B2 / B3 / B5 と索引の B4 に進む。拡張点の B6 / B7、外部診断の B8 / B9 を加え、B10 で既存のクライアントから起動を確認する。
 - DAP は B1 の framing を再利用し、C1 から C2 / C3、次いで C4 / C5 に進む。段階 5 の fixture と P4 / UBNF の golden を出発点とし、stax の span・scope も使う。
 - プロトコル比較では両方の生成実行物に同じ fixture と操作列を投入する。通知・イベントの順序、capability、成功／エラー、空配列と null / 欠落、範囲と表示文を比較する。起動ディレクトリ由来のパスや採番される相関 ID は参照関係を確かめた上で正規化する。差分 runner は既存の self-hosted native CI に載せる。既定のパーサ生成物の byte 一致と wasm ビルドも維持する。
-- 子 issue と先行条件の対応は [#93 の進捗欄][parent] を参照。
+## 子 issue と先行条件
+
+| 報告書の作業単位 | 子 issue | 先行条件 |
+|---|---|---|
+| A14 | JSON Lines driver の共通契約を差分テストで固定する [#94](https://github.com/opaopa6969/ubnfc/issues/94) | なし |
+| A1 | REGEX の DFA と Java Pattern の可搬範囲を固定する [#95](https://github.com/opaopa6969/ubnfc/issues/95) | [#94](https://github.com/opaopa6969/ubnfc/issues/94) |
+| A2 | 大小文字を無視する照合の Unicode 契約を揃える [#96](https://github.com/opaopa6969/ubnfc/issues/96) | [#94](https://github.com/opaopa6969/ubnfc/issues/94) |
+| A3 | mapping 失敗の公開観測を揃える [#97](https://github.com/opaopa6969/ubnfc/issues/97) | [#94](https://github.com/opaopa6969/ubnfc/issues/94) |
+| A4 | 生成 evaluator の巡回フックを揃える [#98](https://github.com/opaopa6969/ubnfc/issues/98) | [#97](https://github.com/opaopa6969/ubnfc/issues/97) |
+| A5 | 構文診断・回復と既定の観測契約を固定する [#99](https://github.com/opaopa6969/ubnfc/issues/99) | [#94](https://github.com/opaopa6969/ubnfc/issues/94) |
+| A6 | scope・capture・context の公開投影を揃える [#100](https://github.com/opaopa6969/ubnfc/issues/100) | [#94](https://github.com/opaopa6969/ubnfc/issues/94) |
+| A7 | mapped value の位置表を揃える [#101](https://github.com/opaopa6969/ubnfc/issues/101) | [#97](https://github.com/opaopa6969/ubnfc/issues/97)、[#100](https://github.com/opaopa6969/ubnfc/issues/100) |
+| A8 | Extern scanner の観測と再試行の契約を固定する [#102](https://github.com/opaopa6969/ubnfc/issues/102) | [#99](https://github.com/opaopa6969/ubnfc/issues/99)、[#100](https://github.com/opaopa6969/ubnfc/issues/100) |
+| A9 | 資源予算と論理深さの互換範囲を固定する [#103](https://github.com/opaopa6969/ubnfc/issues/103) | [#99](https://github.com/opaopa6969/ubnfc/issues/99) |
+| A10 | LL(1) 認識表の既定値とフォールバックを照合する [#104](https://github.com/opaopa6969/ubnfc/issues/104) | [#99](https://github.com/opaopa6969/ubnfc/issues/99)、[#94](https://github.com/opaopa6969/ubnfc/issues/94) |
+| A11 | scalar と SWAR を共通の境界 fixture で比較する [#105](https://github.com/opaopa6969/ubnfc/issues/105) | [#104](https://github.com/opaopa6969/ubnfc/issues/104) |
+| A12 | Java 直接 AST と Rust arena の公開契約を照合する [#106](https://github.com/opaopa6969/ubnfc/issues/106) | [#97](https://github.com/opaopa6969/ubnfc/issues/97)、[#101](https://github.com/opaopa6969/ubnfc/issues/101) |
+| A13 | predict・factor・cache の意味同値と計数範囲を固定する [#107](https://github.com/opaopa6969/ubnfc/issues/107) | [#99](https://github.com/opaopa6969/ubnfc/issues/99)、[#100](https://github.com/opaopa6969/ubnfc/issues/100) |
+| A15 | 生成物の wasm 対応範囲を契約に記録する [#108](https://github.com/opaopa6969/ubnfc/issues/108) | [#103](https://github.com/opaopa6969/ubnfc/issues/103) |
+| A16 | 左再帰正規化の IR 必須機能の扱いを揃える [#109](https://github.com/opaopa6969/ubnfc/issues/109) | [#94](https://github.com/opaopa6969/ubnfc/issues/94) |
+| B1 | Rust 生成 LSP の stdio と差分テスト基盤を作る [#110](https://github.com/opaopa6969/ubnfc/issues/110) | なし |
+| B2 | Rust 生成 LSP の診断通知を Java と揃える [#111](https://github.com/opaopa6969/ubnfc/issues/111) | [#110](https://github.com/opaopa6969/ubnfc/issues/110)、[#99](https://github.com/opaopa6969/ubnfc/issues/99)、[#92](https://github.com/opaopa6969/ubnfc/issues/92) |
+| B3 | Rust 生成 LSP の hover と completion を揃える [#112](https://github.com/opaopa6969/ubnfc/issues/112) | [#110](https://github.com/opaopa6969/ubnfc/issues/110)、[#100](https://github.com/opaopa6969/ubnfc/issues/100)、[#92](https://github.com/opaopa6969/ubnfc/issues/92) |
+| B4 | Rust 生成 LSP の文書内ナビゲーションを揃える [#113](https://github.com/opaopa6969/ubnfc/issues/113) | [#110](https://github.com/opaopa6969/ubnfc/issues/110)、[#100](https://github.com/opaopa6969/ubnfc/issues/100) |
+| B5 | Rust 生成 LSP の folding・semantic tokens・inlay を揃える [#114](https://github.com/opaopa6969/ubnfc/issues/114) | [#113](https://github.com/opaopa6969/ubnfc/issues/113)、[#92](https://github.com/opaopa6969/ubnfc/issues/92) |
+| B6 | Rust 生成 LSP の signature help と formatting の拡張点を揃える [#115](https://github.com/opaopa6969/ubnfc/issues/115) | [#110](https://github.com/opaopa6969/ubnfc/issues/110) |
+| B7 | Rust 生成 LSP の構文 quick fix を揃える [#116](https://github.com/opaopa6969/ubnfc/issues/116) | [#111](https://github.com/opaopa6969/ubnfc/issues/111) |
+| B8 | Rust 生成 UBNF LSP に front CLI の意味検査を付ける [#117](https://github.com/opaopa6969/ubnfc/issues/117) | [#111](https://github.com/opaopa6969/ubnfc/issues/111) |
+| B9 | Rust 生成 LSP の外部 catalog 診断を揃える [#118](https://github.com/opaopa6969/ubnfc/issues/118) | [#111](https://github.com/opaopa6969/ubnfc/issues/111)、[#100](https://github.com/opaopa6969/ubnfc/issues/100) |
+| C1 | Rust 生成 DAP の stdio と AST 前進操作を作る [#119](https://github.com/opaopa6969/ubnfc/issues/119) | [#110](https://github.com/opaopa6969/ubnfc/issues/110)、[#106](https://github.com/opaopa6969/ubnfc/issues/106) |
+| C2 | Rust 生成 DAP の breakpoint・位置照会・hit 条件を揃える [#120](https://github.com/opaopa6969/ubnfc/issues/120) | [#119](https://github.com/opaopa6969/ubnfc/issues/119) |
+| C3 | Rust 生成 DAP の stack・variables・watch を揃える [#121](https://github.com/opaopa6969/ubnfc/issues/121) | [#119](https://github.com/opaopa6969/ubnfc/issues/119)、[#100](https://github.com/opaopa6969/ubnfc/issues/100) |
+| C4 | Rust 生成 DAP の条件付き breakpoint と logpoint を揃える [#122](https://github.com/opaopa6969/ubnfc/issues/122) | [#120](https://github.com/opaopa6969/ubnfc/issues/120)、[#121](https://github.com/opaopa6969/ubnfc/issues/121) |
+| C5 | Rust 生成 DAP の stepBack と reverseContinue を揃える [#123](https://github.com/opaopa6969/ubnfc/issues/123) | [#120](https://github.com/opaopa6969/ubnfc/issues/120)、[#121](https://github.com/opaopa6969/ubnfc/issues/121) |
+| B10 | Rust 生成 LSP / DAP を既存の VS Code 例から起動する [#124](https://github.com/opaopa6969/ubnfc/issues/124) | [#112](https://github.com/opaopa6969/ubnfc/issues/112)、[#113](https://github.com/opaopa6969/ubnfc/issues/113)、[#114](https://github.com/opaopa6969/ubnfc/issues/114)、[#115](https://github.com/opaopa6969/ubnfc/issues/115)、[#116](https://github.com/opaopa6969/ubnfc/issues/116)、[#117](https://github.com/opaopa6969/ubnfc/issues/117)、[#118](https://github.com/opaopa6969/ubnfc/issues/118)、[#122](https://github.com/opaopa6969/ubnfc/issues/122)、[#123](https://github.com/opaopa6969/ubnfc/issues/123) |
 
 [parent]: https://github.com/opaopa6969/ubnfc/issues/93
 [design]: ../design/03-design-v1.md
@@ -75,6 +109,7 @@ Java は LSP と組み合わせて `--emit-dap` で生成する（D-067）。Rus
 [spec]: ../../corpus/spec/README.md
 [oracle]: ../../corpus/oracle/README.md
 [fz]: ../../crates/ubnfc-fuzz/src/observe.rs
+[p4j]: ../../examples/p4-java/README.md
 [p4r]: ../../examples/p4-rust/README.md
 [jread]: ../../ubnfc-java/README.md
 [rread]: ../../crates/ubnfc-rust/README.md
@@ -104,6 +139,7 @@ Java は LSP と組み合わせて `--emit-dap` で生成する（D-067）。Rus
 [rd]: ../../crates/ubnfc-rust/templates/driver.rs
 [rt]: ../../crates/ubnfc-rust/templates/tree.rs
 [rr]: ../../crates/ubnfc-rust/templates/runtime.rs
+[rbase]: ../../crates/ubnfc-rt-template/src/
 [rjson]: ../../crates/ubnfc-rust/templates/driver_json.rs
 [rlt]: ../../crates/ubnfc-rust/tests/ll1.rs
 [le]: ../../ubnfc-lsp/src/main/java/org/unlaxer/ubnfc/lsp/LspEmitter.java
