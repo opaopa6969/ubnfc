@@ -62,6 +62,10 @@ pub(crate) fn generate(
         "dap_breakpoints.rs".into(),
         include_str!("../templates/dap_breakpoints.rs").into(),
     );
+    files.insert(
+        "dap_reverse.rs".into(),
+        include_str!("../templates/dap_reverse.rs").into(),
+    );
     let mut variables = include_str!("../templates/dap_variables.rs").to_owned();
     write_fields(ir, &mut variables);
     files.insert("dap_variables.rs".into(), variables);

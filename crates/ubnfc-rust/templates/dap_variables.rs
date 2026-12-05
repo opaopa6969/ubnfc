@@ -1,6 +1,7 @@
 use super::super::ast::tree::{Node, NodeRef};
 use super::super::editor_support::rule_doc;
 use super::{integer, is_ast_child, text, Adapter, Json, Reply, ToJson};
+use std::any::Any;
 
 /// AST の scope に足す値、または評価結果を展開したときの子。
 #[derive(Clone, Debug)]
@@ -22,6 +23,9 @@ pub struct Evaluation {
 /// 読み取り専用の式を評価したときの実行エラー。
 #[derive(Clone, Copy, Debug)]
 pub struct EvaluationError;
+
+/// 同じ launch 内の停止点を再現する不変のスナップショット。
+pub type EvaluatorSnapshot = Box<dyn Any>;
 
 /// 生成 adapter に言語固有の評価器を組み込む。
 /// watch と変数の照会は評価器と外部の状態を変更しない。
@@ -75,6 +79,27 @@ pub trait EvaluatorBridge {
         _candidate: NodeRef<'_>,
     ) -> Result<Option<String>, EvaluationError> {
         Ok(None)
+    }
+
+    /// 評価器の状態を保存し、一括で復元できる場合にだけ有効にする。
+    /// 評価器が保持する状態のうち、復元できない外部副作用がある場合は無効にする。
+    fn supports_reverse_execution(&self) -> bool {
+        false
+    }
+
+    /// 節点へ移動した後の値、スコープ、実行状態を保存する。
+    /// 保存できない停止点では `None` を返し、それまでの履歴を無効にする。
+    fn snapshot(&self) -> Option<EvaluatorSnapshot> {
+        None
+    }
+
+    /// 保存した状態から置き換え用の評価器を構築する。
+    /// 評価器や外部の状態を変更せず、すべて復元できた場合だけ置き換え用の値を返す。
+    fn restored(&self, _snapshot: &dyn Any) -> Result<Self, EvaluationError>
+    where
+        Self: Sized,
+    {
+        Err(EvaluationError)
     }
 
     fn set_variable(

@@ -39,6 +39,35 @@ impl RegisteredBreakpoint {
     }
 }
 
+pub(super) struct BreakpointHits {
+    generation: u64,
+    counts: Vec<i32>,
+}
+
+impl BreakpointHits {
+    pub(super) fn capture(generation: u64, breakpoints: &[RegisteredBreakpoint]) -> Self {
+        Self {
+            generation,
+            counts: breakpoints
+                .iter()
+                .map(|breakpoint| breakpoint.hits)
+                .collect(),
+        }
+    }
+
+    pub(super) fn restore(&self, generation: u64, breakpoints: &mut [RegisteredBreakpoint]) {
+        // 別の setBreakpoints で登録された breakpoint は、この停止点に hit を持たない。
+        let counts = if self.generation == generation {
+            self.counts.as_slice()
+        } else {
+            &[]
+        };
+        for (index, breakpoint) in breakpoints.iter_mut().enumerate() {
+            breakpoint.hits = counts.get(index).copied().unwrap_or(0);
+        }
+    }
+}
+
 impl<B: EvaluatorBridge> Adapter<B> {
     pub(super) fn breakpoint_locations(&self, args: &Json) -> Json {
         let first_line = integer(args, "line").unwrap_or(0);
@@ -72,6 +101,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
     pub(super) fn set_breakpoints(&mut self, args: &Json) -> Json {
         let matches_source = self.matches_source(args);
         if matches_source {
+            self.breakpoint_generation = self.breakpoint_generation.wrapping_add(1);
             self.breakpoints.clear();
         }
         let requests = match args.get("breakpoints") {
