@@ -310,15 +310,11 @@ fn generated_crates_build_offline_and_match_all_golden() {
 
 #[test]
 fn unsupported_features_are_named_and_invalid_ir_is_rejected() {
-    use ubnfc_front::ir::RequiredFeature::*;
-    {
-        let f = LeftRecursionRewrite;
-        let mut ir = tiny();
-        ir.required_features.push(f);
-        let error = emit(&ir, &Default::default()).unwrap_err().to_string();
-        let name = serde_json::to_value(f).unwrap();
-        assert!(error.contains(name.as_str().unwrap()), "{error}");
-    }
+    let mut ir = tiny();
+    ir.language_version = 3;
+    let error = emit(&ir, &Default::default()).unwrap_err().to_string();
+    assert!(error.contains("languageVersion"), "{error}");
+
     let mut ir = tiny();
     ir.entry.rule_id = "missing".into();
     assert!(emit(&ir, &Default::default())
@@ -348,9 +344,11 @@ fn cli_writes_the_same_modules_and_names_errors() {
     for (name, expected) in emit(&tiny(), &Default::default()).unwrap().files {
         assert_eq!(fs::read_to_string(output.join(name)).unwrap(), expected);
     }
-    let mut ir = tiny();
-    ir.required_features
-        .push(ubnfc_front::ir::RequiredFeature::LeftRecursionRewrite);
+    let mut ir = serde_json::to_value(tiny()).unwrap();
+    ir["requiredFeatures"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("unknownRuntimeFeature"));
     fs::write(&path, serde_json::to_string(&ir).unwrap()).unwrap();
     let result = Command::new(env!("CARGO_BIN_EXE_ubnfc-rust"))
         .arg("--ir")
@@ -360,5 +358,5 @@ fn cli_writes_the_same_modules_and_names_errors() {
         .output()
         .unwrap();
     assert!(!result.status.success());
-    assert!(String::from_utf8_lossy(&result.stderr).contains("leftRecursionRewrite"));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("unknownRuntimeFeature"));
 }

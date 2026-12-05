@@ -743,6 +743,20 @@ impl<'a> Validator<'a> {
                 &format!("{p}/rewrittenBody"),
             );
             self.proof(&rewrite.proof, &format!("{p}/proof"));
+            if rewrite.proof.kind != ProofKind::LeftRecursionNormalization {
+                self.error(
+                    &format!("{p}/proof/kind"),
+                    "leftRecursionNormalization proof required",
+                );
+            }
+            if !rewrite.proof.expr_ids.contains(&rewrite.original_body)
+                || !rewrite.proof.expr_ids.contains(&rewrite.rewritten_body)
+            {
+                self.error(
+                    &format!("{p}/proof/exprIds"),
+                    "proof must reference both bodies",
+                );
+            }
             if let Some(rule) = s.rules.iter().find(|r| r.symbol_id == rewrite.rule_id) {
                 if rule.body != rewrite.rewritten_body {
                     self.error(&p, "rule body must reference rewrittenBody");

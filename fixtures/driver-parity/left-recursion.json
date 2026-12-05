@@ -1,0 +1,6 @@
+[
+  {"input":"[x]","accepted":true,"allConsumed":true,"consumed":3,"captures":[{"name":"value","text":"x","span":[1,2]}],"ast":{"type":"Document","span":[0,3],"fields":{"value":"x"}}},
+  {"input":"[x+x+x]","accepted":true,"allConsumed":true,"consumed":7,"captures":[{"name":"value","text":"x+x+x","span":[1,6]}],"ast":{"type":"Document","span":[0,7],"fields":{"value":"x+x+x"}}},
+  {"input":"[x+x]tail","accepted":true,"allConsumed":false,"consumed":5,"captures":[{"name":"value","text":"x+x","span":[1,4]}],"ast":null},
+  {"input":"[x+]","accepted":false,"allConsumed":false,"consumed":0,"captures":[],"ast":null}
+]
