@@ -1,0 +1,101 @@
+{
+  "ir": "examples/stage5-debug/stage5.ir.json",
+  "provider": "Stage5Bridge",
+  "sessions": [
+    {
+      "name": "plain",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        ["initialize", {"adapterID": "ubnfc", "linesStartAt1": true, "columnsStartAt1": true}],
+        ["launch", {"program": "<program>", "stopOnEntry": false}],
+        ["setBreakpoints", {"source": {"path": "<program>"}, "breakpoints": [{"line": 2, "condition": "true"}, {"line": 2, "logMessage": "plain {{ok}} 😀"}, {"line": 2, "logMessage": "{total}"}, {"line": 2, "logMessage": "unmatched }"}, {"line": 2, "logMessage": "{ {total}}"}, {"line": 2, "logMessage": "{　}"}, {"line": 2, "logMessage": "{{{"}, {"line": 2, "logMessage": ""}]}],
+        ["configurationDone", {}],
+        ["stackTrace", {"threadId": 1}],
+        ["disconnect", {}]
+      ],
+      "expected": [
+        {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": false, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
+        {"type": "event", "seq": 2, "event": "initialized"},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 5 AST node step(s)\n"}},
+        {"type": "response", "seq": 4, "request_seq": 2, "command": "launch", "success": true},
+        {"type": "response", "seq": 5, "request_seq": 3, "command": "setBreakpoints", "success": true, "body": {"breakpoints": [{"verified": false, "message": "条件付き breakpoint には対応する EvaluatorBridge が必要です", "line": 2}, {"verified": true, "line": 2}, {"verified": false, "message": "式付き logpoint には対応する EvaluatorBridge が必要です", "line": 2}, {"verified": false, "message": "logpoint の波括弧または式が不正です", "line": 2}, {"verified": false, "message": "logpoint の波括弧または式が不正です", "line": 2}, {"verified": false, "message": "logpoint の波括弧または式が不正です", "line": 2}, {"verified": false, "message": "logpoint の波括弧または式が不正です", "line": 2}, {"verified": true, "line": 2}]}},
+        {"type": "event", "seq": 6, "event": "output", "body": {"category": "console", "output": "plain {ok} 😀\n"}},
+        {"type": "event", "seq": 7, "event": "output", "body": {"category": "console", "output": "\n"}},
+        {"type": "event", "seq": 8, "event": "output", "body": {"category": "stdout", "output": "Completed: <program>\n"}},
+        {"type": "event", "seq": 9, "event": "terminated", "body": {}},
+        {"type": "event", "seq": 10, "event": "exited", "body": {"exitCode": 0}},
+        {"type": "response", "seq": 11, "request_seq": 4, "command": "configurationDone", "success": true},
+        {"type": "response", "seq": 12, "request_seq": 5, "command": "stackTrace", "success": true, "body": {"stackFrames": [], "totalFrames": 0}},
+        {"type": "response", "seq": 13, "request_seq": 6, "command": "disconnect", "success": true}
+      ]
+    },
+    {
+      "name": "hit-and-condition",
+      "text": "let a = 1; let b = 2; let c = 3;\n",
+      "bridge": "Stage5Bridge$Conditional",
+      "requests": [
+        ["initialize", {"adapterID": "ubnfc", "linesStartAt1": true, "columnsStartAt1": true}],
+        ["launch", {"program": "<program>", "stopOnEntry": false}],
+        ["setBreakpoints", {"source": {"path": "<program>"}, "breakpoints": [{"line": 1, "condition": "only-b", "hitCondition": "3"}]}],
+        ["configurationDone", {}],
+        ["stackTrace", {"threadId": 1}],
+        ["continue", {"threadId": 1}],
+        ["stackTrace", {"threadId": 1}],
+        ["disconnect", {}]
+      ],
+      "expected": [
+        {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": true, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
+        {"type": "event", "seq": 2, "event": "initialized"},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 4 AST node step(s)\n"}},
+        {"type": "response", "seq": 4, "request_seq": 2, "command": "launch", "success": true},
+        {"type": "response", "seq": 5, "request_seq": 3, "command": "setBreakpoints", "success": true, "body": {"breakpoints": [{"verified": true, "line": 1}]}},
+        {"type": "event", "seq": 6, "event": "stopped", "body": {"reason": "breakpoint", "threadId": 1, "allThreadsStopped": true}},
+        {"type": "response", "seq": 7, "request_seq": 4, "command": "configurationDone", "success": true},
+        {"type": "response", "seq": 8, "request_seq": 5, "command": "stackTrace", "success": true, "body": {"stackFrames": [{"id": 3, "name": "Let", "source": {"name": "hit-and-condition.demo", "path": "<program>"}, "line": 1, "column": 12, "endLine": 1, "endColumn": 23}, {"id": 1, "name": "Program", "source": {"name": "hit-and-condition.demo", "path": "<program>"}, "line": 1, "column": 1, "endLine": 2, "endColumn": 1}], "totalFrames": 2}},
+        {"type": "event", "seq": 9, "event": "output", "body": {"category": "stdout", "output": "Completed: <program>\n"}},
+        {"type": "event", "seq": 10, "event": "terminated", "body": {}},
+        {"type": "event", "seq": 11, "event": "exited", "body": {"exitCode": 0}},
+        {"type": "response", "seq": 12, "request_seq": 6, "command": "continue", "success": true, "body": {"allThreadsContinued": true}},
+        {"type": "response", "seq": 13, "request_seq": 7, "command": "stackTrace", "success": true, "body": {"stackFrames": [], "totalFrames": 0}},
+        {"type": "response", "seq": 14, "request_seq": 8, "command": "disconnect", "success": true}
+      ]
+    },
+    {
+      "name": "log-expressions",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "bridge": "Stage5Bridge$Conditional",
+      "requests": [
+        ["initialize", {"adapterID": "ubnfc", "linesStartAt1": true, "columnsStartAt1": true}],
+        ["launch", {"program": "<program>", "stopOnEntry": false}],
+        ["setBreakpoints", {"source": {"path": "<program>"}, "breakpoints": [{"line": 2, "logMessage": "total={ total } / {{{total}}}"}, {"line": 3, "condition": "unknown"}, {"line": 3, "condition": "failure"}, {"line": 3, "condition": "false"}, {"line": 3, "logMessage": "部分出力なし={total} {unknown}"}, {"line": 3, "logMessage": "抑止={failure}", "condition": "false"}, {"line": 3, "logMessage": "{failure}"}, {"line": 4}, {"line": 4, "logMessage": "併用={　total　}", "condition": "true", "hitCondition": "1"}]}],
+        ["configurationDone", {}],
+        ["stackTrace", {"threadId": 1}],
+        ["continue", {"threadId": 1}],
+        ["stackTrace", {"threadId": 1}],
+        ["disconnect", {}]
+      ],
+      "expected": [
+        {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": true, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
+        {"type": "event", "seq": 2, "event": "initialized"},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 5 AST node step(s)\n"}},
+        {"type": "response", "seq": 4, "request_seq": 2, "command": "launch", "success": true},
+        {"type": "response", "seq": 5, "request_seq": 3, "command": "setBreakpoints", "success": true, "body": {"breakpoints": [{"verified": true, "line": 2}, {"verified": true, "line": 3}, {"verified": true, "line": 3}, {"verified": true, "line": 3}, {"verified": true, "line": 3}, {"verified": true, "line": 3}, {"verified": true, "line": 3}, {"verified": true, "line": 4}, {"verified": true, "line": 4}]}},
+        {"type": "event", "seq": 6, "event": "output", "body": {"category": "console", "output": "total=5 / {5}\n"}},
+        {"type": "event", "seq": 7, "event": "output", "body": {"category": "stderr", "output": "条件付き breakpoint の式を評価できません。\n"}},
+        {"type": "event", "seq": 8, "event": "output", "body": {"category": "stderr", "output": "条件付き breakpoint の評価に失敗しました。\n"}},
+        {"type": "event", "seq": 9, "event": "output", "body": {"category": "stderr", "output": "logpoint の式を評価できません。\n"}},
+        {"type": "event", "seq": 10, "event": "output", "body": {"category": "stderr", "output": "logpoint の評価に失敗しました。\n"}},
+        {"type": "event", "seq": 11, "event": "output", "body": {"category": "console", "output": "併用=5\n"}},
+        {"type": "event", "seq": 12, "event": "stopped", "body": {"reason": "breakpoint", "threadId": 1, "allThreadsStopped": true}},
+        {"type": "response", "seq": 13, "request_seq": 4, "command": "configurationDone", "success": true},
+        {"type": "response", "seq": 14, "request_seq": 5, "command": "stackTrace", "success": true, "body": {"stackFrames": [{"id": 5, "name": "Use", "source": {"name": "log-expressions.demo", "path": "<program>"}, "line": 4, "column": 1, "endLine": 5, "endColumn": 1}, {"id": 1, "name": "Program", "source": {"name": "log-expressions.demo", "path": "<program>"}, "line": 1, "column": 1, "endLine": 5, "endColumn": 1}], "totalFrames": 2}},
+        {"type": "event", "seq": 15, "event": "output", "body": {"category": "stdout", "output": "Completed: <program>\n"}},
+        {"type": "event", "seq": 16, "event": "terminated", "body": {}},
+        {"type": "event", "seq": 17, "event": "exited", "body": {"exitCode": 0}},
+        {"type": "response", "seq": 18, "request_seq": 6, "command": "continue", "success": true, "body": {"allThreadsContinued": true}},
+        {"type": "response", "seq": 19, "request_seq": 7, "command": "stackTrace", "success": true, "body": {"stackFrames": [], "totalFrames": 0}},
+        {"type": "response", "seq": 20, "request_seq": 8, "command": "disconnect", "success": true}
+      ]
+    }
+  ]
+}

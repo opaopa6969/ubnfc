@@ -149,14 +149,9 @@ fn run(name: &str) {
             program.to_str().unwrap(),
             &session["requests"],
         );
-        let mut expected = session["expected"].as_array().unwrap().clone();
-        if let Some(capabilities) = fixture["rustCapabilities"].as_object() {
-            for (capability, value) in capabilities {
-                expected[0]["body"][capability] = value.clone();
-            }
-        }
+        let expected = session["expected"].as_array().unwrap();
         assert_eq!(messages.len(), expected.len(), "{}", session["name"]);
-        for (actual, expected) in messages.iter().zip(&expected) {
+        for (actual, expected) in messages.iter().zip(expected) {
             assert_eq!(
                 actual, expected,
                 "{} 応答 {}",
@@ -185,4 +180,9 @@ fn generated_dap_variables_match_java() {
 #[test]
 fn generated_ubnf_dap_variables_match_java() {
     run("variables-ubnf");
+}
+
+#[test]
+fn generated_dap_logpoints_match_java() {
+    run("logpoints");
 }

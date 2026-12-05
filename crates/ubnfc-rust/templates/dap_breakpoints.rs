@@ -1,4 +1,4 @@
-use super::{integer, text, Adapter, EvaluatorBridge, Json, ToJson, Wire};
+use super::{integer, text, Adapter, EvaluatorBridge, Json, NodeRef, ToJson, Wire};
 use std::{
     collections::BTreeSet,
     io::{self, Write},
@@ -17,8 +17,15 @@ impl Target {
     }
 }
 
+enum LogPart {
+    Literal(String),
+    Expression(String),
+}
+
 pub(super) struct RegisteredBreakpoint {
     target: Target,
+    condition: Option<String>,
+    log_message: Option<Vec<LogPart>>,
     hit_condition: Option<i32>,
     hits: i32,
 }
@@ -101,7 +108,8 @@ impl<B: EvaluatorBridge> Adapter<B> {
         if !matches_source {
             return Err("このソースは現在の入力ファイルではありません");
         }
-        if text(request, "condition").is_some() {
+        let condition = text(request, "condition");
+        if condition.is_some() && !self.bridge.supports_conditional_breakpoints() {
             return Err("条件付き breakpoint には対応する EvaluatorBridge が必要です");
         }
         let hit_condition = text(request, "hitCondition")
@@ -119,11 +127,24 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 "この位置から始まる AST 節点がありません"
             });
         }
-        if text(request, "logMessage").is_some() {
-            return Err("logpoint は未対応です");
-        }
+        let log_message = text(request, "logMessage")
+            .map(|message| {
+                let parts =
+                    parse_log_message(message).ok_or("logpoint の波括弧または式が不正です")?;
+                if parts
+                    .iter()
+                    .any(|part| matches!(part, LogPart::Expression(_)))
+                    && !self.bridge.supports_logpoint_expressions()
+                {
+                    return Err("式付き logpoint には対応する EvaluatorBridge が必要です");
+                }
+                Ok(parts)
+            })
+            .transpose()?;
         Ok(RegisteredBreakpoint {
             target,
+            condition: condition.map(str::to_owned),
+            log_message,
             hit_condition,
             hits: 0,
         })
@@ -133,10 +154,19 @@ impl<B: EvaluatorBridge> Adapter<B> {
         if !self.breakpoints.is_empty() {
             for at in self.cursor.map_or(0, |at| at + 1)..self.steps.len() {
                 let site = self.breakpoint_site(self.steps[at].span[0]);
+                let candidate = self.tree.node(self.steps[at].node).unwrap();
                 let mut should_stop = false;
                 for breakpoint in &mut self.breakpoints {
-                    if breakpoint.target.matches(site) && breakpoint.hit() {
-                        should_stop = true;
+                    if !breakpoint.target.matches(site) || !breakpoint.hit() {
+                        continue;
+                    }
+                    let condition = breakpoint.condition.as_deref();
+                    if let Some(parts) = &breakpoint.log_message {
+                        if condition_matches(&self.bridge, condition, candidate, wire)? {
+                            emit_logpoint(&self.bridge, parts, candidate, wire)?;
+                        }
+                    } else if !should_stop {
+                        should_stop = condition_matches(&self.bridge, condition, candidate, wire)?;
                     }
                 }
                 if should_stop {
@@ -202,4 +232,81 @@ fn number(value: i32) -> Json {
 
 fn breakpoint_list(breakpoints: impl Iterator<Item = Json>) -> Json {
     Json::object([("breakpoints", Json::Array(breakpoints.collect()))])
+}
+
+fn condition_matches(
+    bridge: &impl EvaluatorBridge,
+    condition: Option<&str>,
+    candidate: NodeRef<'_>,
+    wire: &mut Wire<impl Write>,
+) -> io::Result<bool> {
+    let Some(condition) = condition else {
+        return Ok(true);
+    };
+    let message = match bridge.evaluate_condition(condition, candidate) {
+        Ok(Some(value)) => return Ok(value),
+        Ok(None) => "条件付き breakpoint の式を評価できません。\n",
+        Err(_) => "条件付き breakpoint の評価に失敗しました。\n",
+    };
+    wire.output("stderr", message)?;
+    Ok(false)
+}
+
+fn emit_logpoint(
+    bridge: &impl EvaluatorBridge,
+    parts: &[LogPart],
+    candidate: NodeRef<'_>,
+    wire: &mut Wire<impl Write>,
+) -> io::Result<()> {
+    let mut message = String::new();
+    for part in parts {
+        match part {
+            LogPart::Literal(text) => message.push_str(text),
+            LogPart::Expression(expression) => {
+                match bridge.evaluate_logpoint_expression(expression, candidate) {
+                    Ok(Some(value)) => message.push_str(&value),
+                    Ok(None) => return wire.output("stderr", "logpoint の式を評価できません。\n"),
+                    Err(_) => return wire.output("stderr", "logpoint の評価に失敗しました。\n"),
+                }
+            }
+        }
+    }
+    message.push('\n');
+    wire.output("console", &message)
+}
+
+fn parse_log_message(mut rest: &str) -> Option<Vec<LogPart>> {
+    let mut parts = Vec::new();
+    while !rest.is_empty() {
+        let (part, tail) = if let Some(tail) = rest.strip_prefix("{{") {
+            (LogPart::Literal("{".into()), tail)
+        } else if let Some(tail) = rest.strip_prefix("}}") {
+            (LogPart::Literal("}".into()), tail)
+        } else if let Some(expression) = rest.strip_prefix('{') {
+            let end = expression.find(['{', '}'])?;
+            let (expression, close) = expression.split_at(end);
+            let tail = close.strip_prefix('}')?;
+            let expression = expression.trim_matches(java_whitespace);
+            if expression.is_empty() {
+                return None;
+            }
+            (LogPart::Expression(expression.into()), tail)
+        } else {
+            let end = rest.find(['{', '}']).unwrap_or(rest.len());
+            if end == 0 {
+                return None;
+            }
+            let (literal, tail) = rest.split_at(end);
+            (LogPart::Literal(literal.into()), tail)
+        };
+        parts.push(part);
+        rest = tail;
+    }
+    Some(parts)
+}
+
+// String.isBlank / String.strip と同じ Unicode 空白。改行しない空白は式に残す。
+fn java_whitespace(ch: char) -> bool {
+    matches!(ch, '\u{001c}'..='\u{001f}')
+        || (ch.is_whitespace() && !matches!(ch, '\u{0085}' | '\u{00a0}' | '\u{2007}' | '\u{202f}'))
 }

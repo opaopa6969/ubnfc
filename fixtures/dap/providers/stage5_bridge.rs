@@ -1,9 +1,10 @@
 use ubnfc_generated::ast::tree::{Node, NodeRef};
-use ubnfc_generated::dap::{self, Evaluation, EvaluatorBridge, NamedValue};
+use ubnfc_generated::dap::{self, Evaluation, EvaluationError, EvaluatorBridge, NamedValue};
 
 #[derive(Default)]
 struct Stage5Bridge {
     total: i32,
+    conditional: bool,
 }
 
 fn sum(node: NodeRef<'_>) -> i32 {
@@ -67,6 +68,42 @@ impl EvaluatorBridge for Stage5Bridge {
         self.read(expression)
     }
 
+    fn supports_conditional_breakpoints(&self) -> bool {
+        self.conditional
+    }
+
+    fn evaluate_condition(
+        &self,
+        expression: &str,
+        candidate: NodeRef<'_>,
+    ) -> Result<Option<bool>, EvaluationError> {
+        match expression {
+            "true" => Ok(Some(true)),
+            "false" => Ok(Some(false)),
+            "only-b" => match candidate.get() {
+                Node::g_Stage5AST_2e_Let(value) if value.g_name() == "b" => Ok(Some(true)),
+                _ => Err(EvaluationError),
+            },
+            "failure" => Err(EvaluationError),
+            _ => Ok(None),
+        }
+    }
+
+    fn supports_logpoint_expressions(&self) -> bool {
+        self.conditional
+    }
+
+    fn evaluate_logpoint_expression(
+        &self,
+        expression: &str,
+        _: NodeRef<'_>,
+    ) -> Result<Option<String>, EvaluationError> {
+        if expression == "failure" {
+            return Err(EvaluationError);
+        }
+        Ok(self.read(expression).map(|value| value.result))
+    }
+
     fn set_variable(
         &mut self,
         reference: Option<i32>,
@@ -83,9 +120,13 @@ impl EvaluatorBridge for Stage5Bridge {
 }
 
 fn main() -> std::io::Result<()> {
+    let conditional = std::env::args().nth(1).as_deref() == Some("Stage5Bridge$Conditional");
     dap::serve_with_bridge(
         std::io::stdin().lock(),
         std::io::stdout().lock(),
-        Stage5Bridge::default(),
+        Stage5Bridge {
+            conditional,
+            ..Stage5Bridge::default()
+        },
     )
 }
