@@ -1,0 +1,10 @@
+[
+  {"input":"😀ςı𐐨ẞﬀ","accepted":true,"allConsumed":true,"consumed":6,"captures":[{"name":"value","text":"ςı𐐨ẞﬀ","span":[1,6]}]},
+  {"input":"😀σİ𐐨ßﬀ!","accepted":true,"allConsumed":false,"consumed":6,"captures":[{"name":"value","text":"σİ𐐨ßﬀ","span":[1,6]}]},
+  {"input":"😀ςı𐐨SSﬀ","accepted":false,"allConsumed":false,"consumed":0,"captures":[]},
+  {"input":"😀ςı𐐨ẞff","accepted":false,"allConsumed":false,"consumed":0,"captures":[]},
+  {"input":"😀ςı𐐩ẞﬀ","accepted":false,"allConsumed":false,"consumed":0,"captures":[]},
+  {"entry":"Versioned","input":"Ᲊ","accepted":true,"allConsumed":true,"consumed":1,"captures":[{"name":"value","text":"Ᲊ","span":[0,1]}]},
+  {"entry":"Versioned","input":"ᲊ","accepted":true,"allConsumed":true,"consumed":1,"captures":[{"name":"value","text":"ᲊ","span":[0,1]}],
+   "beforeUnicode16":{"accepted":false,"allConsumed":false,"consumed":0,"captures":[]}}
+]
