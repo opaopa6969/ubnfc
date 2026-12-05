@@ -128,6 +128,45 @@ fn generated_evaluator_shares_traversal_contract() {
 }
 
 #[test]
+fn generated_value_spans_share_canonical_positions() {
+    let temp = Temp::new();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/value-spans");
+    let compiled = ubnfc_front::pipeline::compile(&fixture.join("positions.ubnf"), &|path| {
+        fs::read_to_string(path)
+    })
+    .unwrap();
+    assert_eq!(
+        ubnfc_front::ir::to_canonical_json(&compiled.ir),
+        fs::read_to_string(fixture.join("positions.ir.json")).unwrap()
+    );
+    emit(
+        &compiled.ir,
+        &EmitOptions {
+            emit_driver: false,
+            ..EmitOptions::default()
+        },
+    )
+    .unwrap()
+    .write_to(&temp.0)
+    .unwrap();
+    fs::create_dir(temp.0.join("tests")).unwrap();
+    fs::copy(
+        fixture.join("probe.rs"),
+        temp.0.join("tests/value_spans.rs"),
+    )
+    .unwrap();
+    fs::copy(
+        fixture.join("positions.json"),
+        temp.0.join("positions.json"),
+    )
+    .unwrap();
+    cargo(
+        &temp.0,
+        &["test", "--features", "json", "--test", "value_spans"],
+    );
+}
+
+#[test]
 fn generated_crates_build_offline_and_match_all_golden() {
     let temp = Temp::new();
     let dir = &temp.0;

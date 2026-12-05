@@ -1,0 +1,11 @@
+grammar ValueProbe {
+  @package: parity.positions
+  token Glyph = REGEX('😀')
+  @root @mapping(Document, params=[headline,maybe,repeats,nodes,flags])
+  Root ::= Glyph @headline ('?' Glyph @maybe)? (';' Glyph @repeats)* ':'
+           (Child @nodes)* '|' ('+' Mode @flags)*;
+  @mapping(Leaf, params=[value])
+  Child ::= '[' Glyph @value ']';
+  @enum Mode ::= 'on' | 'off';
+  @skip Empty ::= 'x';
+}

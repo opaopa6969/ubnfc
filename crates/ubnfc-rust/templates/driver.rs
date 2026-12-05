@@ -281,13 +281,13 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
                     .value_spans
                     .iter()
                     .filter_map(|v| {
-                        v.text.as_ref().map(|text| {
-                            Json::Array(vec![
-                                v.span[0].to_json(),
-                                v.span[1].to_json(),
-                                text.to_json(),
-                            ])
-                        })
+                        let text = v.text.as_ref()?;
+                        result.ast.as_ref().filter(|ast| legacy_text(ast, &v.path))?;
+                        Some(Json::Array(vec![
+                            v.span[0].to_json(),
+                            v.span[1].to_json(),
+                            text.to_json(),
+                        ]))
                     })
                     .collect(),
             ),

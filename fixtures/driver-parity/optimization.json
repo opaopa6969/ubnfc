@@ -1,0 +1,217 @@
+[
+  {
+    "input": "ab:ab",
+    "accepted": true,
+    "consumed": 5,
+    "matched": 5,
+    "ast": {
+      "type": "Document",
+      "span": [
+        0,
+        5
+      ],
+      "fields": {
+        "name": "ab"
+      }
+    },
+    "declarations": [
+      [
+        "ab",
+        0
+      ]
+    ],
+    "references": [
+      [
+        "ab",
+        3,
+        2
+      ]
+    ],
+    "scopeDiagnostics": [],
+    "diagnostics": []
+  },
+  {
+    "input": "ac:ac",
+    "accepted": true,
+    "consumed": 5,
+    "matched": 5,
+    "ast": {
+      "type": "Document",
+      "span": [
+        0,
+        5
+      ],
+      "fields": {
+        "name": "ac"
+      }
+    },
+    "declarations": [
+      [
+        "ac",
+        0
+      ]
+    ],
+    "references": [
+      [
+        "ac",
+        3,
+        2
+      ]
+    ],
+    "scopeDiagnostics": [],
+    "diagnostics": []
+  },
+  {
+    "input": "😀:😀",
+    "accepted": true,
+    "consumed": 3,
+    "matched": 3,
+    "ast": {
+      "type": "Document",
+      "span": [
+        0,
+        3
+      ],
+      "fields": {
+        "name": "😀"
+      }
+    },
+    "declarations": [
+      [
+        "😀",
+        0
+      ]
+    ],
+    "references": [
+      [
+        "😀",
+        2,
+        1
+      ]
+    ],
+    "scopeDiagnostics": [],
+    "diagnostics": []
+  },
+  {
+    "input": "ab#ab",
+    "accepted": true,
+    "consumed": 5,
+    "matched": 5,
+    "ast": {
+      "type": "Document",
+      "span": [
+        0,
+        5
+      ],
+      "fields": {
+        "name": "ab"
+      }
+    },
+    "declarations": [
+      [
+        "ab",
+        0
+      ]
+    ],
+    "references": [
+      [
+        "ab",
+        3,
+        2
+      ]
+    ],
+    "scopeDiagnostics": [],
+    "diagnostics": []
+  },
+  {
+    "input": "ab:ac",
+    "accepted": true,
+    "consumed": 5,
+    "matched": 5,
+    "ast": {
+      "type": "Document",
+      "span": [
+        0,
+        5
+      ],
+      "fields": {
+        "name": "ab"
+      }
+    },
+    "declarations": [
+      [
+        "ab",
+        0
+      ]
+    ],
+    "references": [
+      [
+        "ac",
+        3,
+        2
+      ]
+    ],
+    "scopeDiagnostics": [
+      [
+        "未定義のシンボル: 'ac'",
+        3,
+        2,
+        "WARNING"
+      ]
+    ],
+    "diagnostics": []
+  },
+  {
+    "input": "ab:",
+    "accepted": false,
+    "consumed": 0,
+    "matched": 0,
+    "ast": null,
+    "declarations": [],
+    "references": [],
+    "scopeDiagnostics": [],
+    "diagnostics": [
+      {
+        "kind": "syntax",
+        "farthest": 3,
+        "expected": [
+          "'a'",
+          "'b'",
+          "'c'",
+          "'😀'",
+          "RefParser",
+          "WordParser",
+          "__CaptureSite"
+        ]
+      }
+    ]
+  },
+  {
+    "input": "!",
+    "accepted": false,
+    "consumed": 0,
+    "matched": 0,
+    "ast": null,
+    "declarations": [],
+    "references": [],
+    "scopeDiagnostics": [],
+    "diagnostics": [
+      {
+        "kind": "syntax",
+        "farthest": 0,
+        "expected": [
+          "'#'",
+          "':'",
+          "'a'",
+          "'b'",
+          "'c'",
+          "'😀'",
+          "DeclParser",
+          "RootParser",
+          "WordParser",
+          "__CaptureSite"
+        ]
+      }
+    ]
+  }
+]
