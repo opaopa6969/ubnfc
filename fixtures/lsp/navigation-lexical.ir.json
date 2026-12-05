@@ -1,0 +1,1753 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Navigation::Decl:0",
+          "scope:Navigation::Ref:0"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:129:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Navigation::Decl:0",
+          "scope:Navigation::Ref:0"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Navigation::Decl:0",
+          "scope:Navigation::Ref:0"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Navigation::Decl:0"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:132:136:body/1/0/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Navigation::Ref:0"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:139:142:body/1/0/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Navigation::Decl:0"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:185:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:203:206:body/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Navigation::Ref:0"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:243:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:261:264:body/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Navigation::Root",
+        "sccId": "scc:0"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Navigation::Decl",
+        "sccId": "scc:1"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Navigation::Ref",
+        "sccId": "scc:2"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Navigation::Root"
+        ]
+      },
+      {
+        "id": "scc:1",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Navigation::Decl"
+        ]
+      },
+      {
+        "id": "scc:2",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Navigation::Ref"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:Navigation",
+    "ruleId": "Navigation::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:Navigation",
+      "name": "Navigation",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": "javaStyle"
+      },
+      "source": {
+        "end": 267,
+        "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+        "start": 0
+      },
+      "sourceId": "fixtures/lsp/navigation-lexical.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [
+      {
+        "candidateOrder": [
+          "expr:fixtures/lsp/navigation-lexical.ubnf:132:136:body/1/0/0/ruleRef",
+          "expr:fixtures/lsp/navigation-lexical.ubnf:139:142:body/1/0/1/ruleRef"
+        ],
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice",
+        "fallback": "none",
+        "proof": null,
+        "strategy": "ordered",
+        "trieId": null
+      }
+    ],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Navigation::IDENTIFIER"
+      }
+    ],
+    "ll1": [
+      {
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:129:body/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "root": true
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:129:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:126:129:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:132:136:body/1/0/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:132:136:body/1/0/0/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:139:142:body/1/0/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:139:142:body/1/0/1/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:185:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:180:185:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:203:206:body/2/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:203:206:body/2/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:243:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:238:243:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:261:264:body/2/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq",
+              "expr:fixtures/lsp/navigation-lexical.ubnf:261:264:body/2/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "cursorFrameFlag",
+    "dualCursor",
+    "memoReplay",
+    "orderedChoice",
+    "scopeUndo",
+    "structuredOccurrences",
+    "triviaInsertion"
+  ],
+  "semantics": {
+    "astTypes": [],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef",
+        "name": "name",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "Navigation::Decl",
+        "siteId": "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      },
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef",
+        "name": "name",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "Navigation::Ref",
+        "siteId": "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "attemptChildBeforeCheckingMax",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:129:body/0/literal",
+          "java": "'😀'",
+          "rust": "😀"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:185:body/0/literal",
+          "java": "'let'",
+          "rust": "let"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:203:206:body/2/literal",
+          "java": "';'",
+          "rust": ";"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:243:body/0/literal",
+          "java": "'use'",
+          "rust": "use"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/navigation-lexical.ubnf:261:264:body/2/literal",
+          "java": "';'",
+          "rust": ";"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/navigation-lexical.ubnf:126:129:body/0/literal",
+            "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Navigation::Root",
+        "source": {
+          "end": 144,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 126
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:126:129:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "ruleId": "Navigation::Root",
+        "source": {
+          "end": 129,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 126
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:130:144:body/1/repeat",
+        "node": {
+          "child": "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "Navigation::Root",
+        "source": {
+          "end": 144,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 130
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:132:142:body/1/0/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/lsp/navigation-lexical.ubnf:132:136:body/1/0/0/ruleRef",
+            "expr:fixtures/lsp/navigation-lexical.ubnf:139:142:body/1/0/1/ruleRef"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "Navigation::Root",
+        "source": {
+          "end": 142,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 132
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:132:136:body/1/0/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "Navigation::Decl"
+        },
+        "ruleId": "Navigation::Root",
+        "source": {
+          "end": 136,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 132
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:139:142:body/1/0/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "Navigation::Ref"
+        },
+        "ruleId": "Navigation::Root",
+        "source": {
+          "end": 142,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 139
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/navigation-lexical.ubnf:180:185:body/0/literal",
+            "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef",
+            "expr:fixtures/lsp/navigation-lexical.ubnf:203:206:body/2/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Navigation::Decl",
+        "source": {
+          "end": 206,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 180
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'let'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:180:185:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "let",
+          "wordBoundary": false
+        },
+        "ruleId": "Navigation::Decl",
+        "source": {
+          "end": 185,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 180
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Navigation::IDENTIFIER"
+        },
+        "ruleId": "Navigation::Decl",
+        "source": {
+          "end": 196,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 186
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:203:206:body/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "Navigation::Decl",
+        "source": {
+          "end": 206,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 203
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/navigation-lexical.ubnf:238:243:body/0/literal",
+            "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef",
+            "expr:fixtures/lsp/navigation-lexical.ubnf:261:264:body/2/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Navigation::Ref",
+        "source": {
+          "end": 264,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 238
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'use'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:238:243:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "use",
+          "wordBoundary": false
+        },
+        "ruleId": "Navigation::Ref",
+        "source": {
+          "end": 243,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 238
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Navigation::IDENTIFIER"
+        },
+        "ruleId": "Navigation::Ref",
+        "source": {
+          "end": 254,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 244
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/navigation-lexical.ubnf:261:264:body/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "Navigation::Ref",
+        "source": {
+          "end": 264,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 261
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 116,
+              "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+              "start": 111
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Navigation::Root",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "description": null,
+              "symbol": "name"
+            },
+            "name": "declares",
+            "source": {
+              "end": 170,
+              "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+              "start": 148
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Navigation::Decl",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "name": "name"
+            },
+            "name": "backref",
+            "source": {
+              "end": 229,
+              "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+              "start": 210
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Navigation::Ref",
+        "triviaPolicyId": "trivia:javaStyle"
+      }
+    ],
+    "scope": {
+      "effects": [
+        {
+          "events": [
+            {
+              "action": "declare",
+              "captureSiteId": "expr:fixtures/lsp/navigation-lexical.ubnf:186:196:body/1/tokenRef/capture/0",
+              "name": "name",
+              "when": "successAfterLeave"
+            }
+          ],
+          "mode": "sameRuleText",
+          "ruleId": "Navigation::Decl"
+        },
+        {
+          "events": [
+            {
+              "action": "use",
+              "captureSiteId": "expr:fixtures/lsp/navigation-lexical.ubnf:244:254:body/1/tokenRef/capture/0",
+              "name": "name",
+              "when": "afterDeclarations"
+            }
+          ],
+          "mode": "sameRuleText",
+          "ruleId": "Navigation::Ref"
+        }
+      ],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:Navigation",
+        "id": "Navigation::IDENTIFIER",
+        "kind": "token",
+        "name": "IDENTIFIER",
+        "originalName": "IDENTIFIER",
+        "qualifiedSymbolId": "Navigation::IDENTIFIER",
+        "source": {
+          "end": 108,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 48
+        },
+        "sourceId": "fixtures/lsp/navigation-lexical.ubnf"
+      },
+      {
+        "grammarId": "grammar:Navigation",
+        "id": "Navigation::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "Navigation::Root",
+        "source": {
+          "end": 145,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 117
+        },
+        "sourceId": "fixtures/lsp/navigation-lexical.ubnf"
+      },
+      {
+        "grammarId": "grammar:Navigation",
+        "id": "Navigation::Decl",
+        "kind": "rule",
+        "name": "Decl",
+        "originalName": "Decl",
+        "qualifiedSymbolId": "Navigation::Decl",
+        "source": {
+          "end": 207,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 171
+        },
+        "sourceId": "fixtures/lsp/navigation-lexical.ubnf"
+      },
+      {
+        "grammarId": "grammar:Navigation",
+        "id": "Navigation::Ref",
+        "kind": "rule",
+        "name": "Ref",
+        "originalName": "Ref",
+        "qualifiedSymbolId": "Navigation::Ref",
+        "source": {
+          "end": 265,
+          "sourceId": "fixtures/lsp/navigation-lexical.ubnf",
+          "start": 230
+        },
+        "sourceId": "fixtures/lsp/navigation-lexical.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaIdentifier",
+          "rust": "legacyRustIdentifier"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "既知の org.unlaxer.parser.clang.IdentifierParser の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "Identifier"
+        },
+        "symbolId": "Navigation::IDENTIFIER"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:126:144:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:180:206:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/lsp/navigation-lexical.ubnf:238:264:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        }
+      ],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [
+            {
+              "codePoints": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                32
+              ],
+              "kind": "characters"
+            },
+            {
+              "kind": "lineComment",
+              "lineEndProfile": "legacyLineTerminator",
+              "open": "//"
+            },
+            {
+              "close": "*/",
+              "kind": "blockComment",
+              "open": "/*"
+            }
+          ],
+          "id": "trivia:javaStyle",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": "javaStyle"
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 268,
+      "id": "fixtures/lsp/navigation-lexical.ubnf",
+      "path": "fixtures/lsp/navigation-lexical.ubnf",
+      "sha256": "156c2acc0fb5e1d75afcd5a6816683f5d5e198ccd99c24a712c66477bec60c77"
+    }
+  ],
+  "version": 1
+}

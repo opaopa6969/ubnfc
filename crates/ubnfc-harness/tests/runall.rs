@@ -32,6 +32,8 @@ fn build_front() -> PathBuf {
             "--bin",
             "ubnfc-rust",
         ])
+        .arg("--target-dir")
+        .arg(workspace.join("target"))
         .output()
         .unwrap();
     assert!(

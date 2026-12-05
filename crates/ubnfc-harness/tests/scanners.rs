@@ -12,6 +12,27 @@ fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 fn compile_ir(scratch: &Scratch, source: &str) -> PathBuf {
+    // 他の統合テストの実行順や Cargo の既定出力先に依存しない。
+    let build = Command::new("cargo")
+        .current_dir(workspace())
+        .args([
+            "build",
+            "--offline",
+            "-q",
+            "--bin",
+            "ubnfc",
+            "--bin",
+            "ubnfc-rust",
+            "--target-dir",
+        ])
+        .arg(workspace().join("target"))
+        .output()
+        .unwrap();
+    assert!(
+        build.status.success(),
+        "{}",
+        String::from_utf8_lossy(&build.stderr)
+    );
     let grammar = scratch.0.join("scanner.ubnf");
     let ir = scratch.0.join("scanner.ir.json");
     fs::write(&grammar, source).unwrap();
