@@ -25,6 +25,8 @@ pub struct EmitOptions {
     pub documentation: Option<String>,
     /// JSON Lines driver を生成する（既定 true）。
     pub emit_driver: bool,
+    /// stdio LSP を生成する（既定 false）。
+    pub emit_lsp: bool,
 }
 
 impl Default for EmitOptions {
@@ -32,6 +34,7 @@ impl Default for EmitOptions {
         Self {
             documentation: None,
             emit_driver: true,
+            emit_lsp: false,
         }
     }
 }

@@ -178,3 +178,11 @@ Java は LSP と組み合わせて `--emit-dap` で生成する（D-067）。Rus
 [uv]: ../../examples/ubnf-vscode/README.md
 [pv]: ../../examples/p4-vscode/README.md
 [sv]: ../../examples/stax/vscode/README.md
+
+### B1 の実装（#110）
+
+Rust は `--emit-lsp` で依存ゼロの stdio サーバーを追加生成する。
+`fixtures/lsp/stdio.json` を cargo の生成バイナリ試験と Maven の `RustParityTest` が共有し、
+Content-Length・要求 ID・全文同期・open/change/save/close・shutdown/exit と
+BMP 外文字の診断位置を照合する。initialize は同期能力を比較し、他の能力は後続 B 作業で扱う。
+数値 ID の実装差と明示的な境界期待値は D-110 に記録した。
