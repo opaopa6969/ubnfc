@@ -1,0 +1,1234 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:128:151:body/seq",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:128:151:body/0/group",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:129:150:body/0/0/choice",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:129:138:body/0/0/0/seq",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:129:134:body/0/0/0/0/ruleRef",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "unknown"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:135:138:body/0/0/0/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 120,
+              "start": 120
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:141:150:body/0/0/1/seq",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:141:146:body/0/0/1/0/ruleRef",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "unknown"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:147:150:body/0/0/1/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 121,
+              "start": 121
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/seq",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "unknown"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "extern:ExternProbe::SCAN"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "unknown"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "ExternProbe::Root",
+        "sccId": "scc:0"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": false,
+        "ruleId": "ExternProbe::Value",
+        "sccId": "scc:1"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "allEligible",
+        "recursive": false,
+        "ruleIds": [
+          "ExternProbe::Root"
+        ]
+      },
+      {
+        "id": "scc:1",
+        "memoPolicy": "allEligible",
+        "recursive": false,
+        "ruleIds": [
+          "ExternProbe::Value"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:ExternProbe",
+    "ruleId": "ExternProbe::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [
+        {
+          "arguments": {
+            "value": "2"
+          },
+          "name": "ubnf",
+          "source": {
+            "end": 69,
+            "sourceId": "fixtures/driver-parity/extern.ubnf",
+            "start": 61
+          }
+        }
+      ],
+      "id": "grammar:ExternProbe",
+      "name": "ExternProbe",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": null
+      },
+      "source": {
+        "end": 210,
+        "sourceId": "fixtures/driver-parity/extern.ubnf",
+        "start": 37
+      },
+      "sourceId": "fixtures/driver-parity/extern.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 2,
+  "plan": {
+    "choices": [
+      {
+        "candidateOrder": [
+          "expr:fixtures/driver-parity/extern.ubnf:129:138:body/0/0/0/seq",
+          "expr:fixtures/driver-parity/extern.ubnf:141:150:body/0/0/1/seq"
+        ],
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:129:150:body/0/0/choice",
+        "fallback": "none",
+        "proof": null,
+        "strategy": "ordered",
+        "trieId": null
+      }
+    ],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "extern",
+        "tokenId": "ExternProbe::SCAN"
+      }
+    ],
+    "ll1": [
+      {
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:135:138:body/0/0/0/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "x",
+          "wordBoundary": true
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:147:150:body/0/0/1/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "y",
+          "wordBoundary": true
+        },
+        "root": true
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:128:151:body/seq",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:128:151:body/0/group",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:129:150:body/0/0/choice",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:129:138:body/0/0/0/seq",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:129:134:body/0/0/0/0/ruleRef",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:135:138:body/0/0/0/1/literal",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:141:150:body/0/0/1/seq",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:141:146:body/0/0/1/0/ruleRef",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:147:150:body/0/0/1/1/literal",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/seq",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "conservative",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "cursorFrameFlag",
+    "deferredMapping",
+    "dualCursor",
+    "externTokens",
+    "memoReplay",
+    "orderedChoice",
+    "structuredOccurrences"
+  ],
+  "semantics": {
+    "astTypes": [
+      {
+        "enclosingTypeId": null,
+        "id": "ExternProbeAST",
+        "kind": "transparentUnion",
+        "name": "ExternProbeAST",
+        "variants": [
+          "ExternProbeAST.Item"
+        ]
+      },
+      {
+        "enclosingTypeId": null,
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "name": "text",
+            "valueType": {
+              "kind": "text"
+            }
+          }
+        ],
+        "id": "ExternProbeAST.Item",
+        "implements": [
+          "ExternProbeAST"
+        ],
+        "kind": "record",
+        "name": "Item"
+      }
+    ],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef",
+        "name": "text",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "ExternProbe::Value",
+        "siteId": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "attemptChildBeforeCheckingMax",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:135:138:body/0/0/0/1/literal",
+          "java": "'x'",
+          "rust": "x"
+        },
+        {
+          "exprId": "expr:fixtures/driver-parity/extern.ubnf:147:150:body/0/0/1/1/literal",
+          "java": "'y'",
+          "rust": "y"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:128:151:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/driver-parity/extern.ubnf:128:151:body/0/group"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 151,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 128
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:128:151:body/0/group",
+        "node": {
+          "child": "expr:fixtures/driver-parity/extern.ubnf:129:150:body/0/0/choice",
+          "kind": "group"
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 151,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 128
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:129:150:body/0/0/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/driver-parity/extern.ubnf:129:138:body/0/0/0/seq",
+            "expr:fixtures/driver-parity/extern.ubnf:141:150:body/0/0/1/seq"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 150,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 129
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:129:138:body/0/0/0/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/driver-parity/extern.ubnf:129:134:body/0/0/0/0/ruleRef",
+            "expr:fixtures/driver-parity/extern.ubnf:135:138:body/0/0/0/1/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 138,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 129
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:129:134:body/0/0/0/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "ExternProbe::Value"
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 134,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 129
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'x'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:135:138:body/0/0/0/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "x",
+          "wordBoundary": true
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 138,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 135
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:141:150:body/0/0/1/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/driver-parity/extern.ubnf:141:146:body/0/0/1/0/ruleRef",
+            "expr:fixtures/driver-parity/extern.ubnf:147:150:body/0/0/1/1/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 150,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 141
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:141:146:body/0/0/1/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "ExternProbe::Value"
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 146,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 141
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'y'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:147:150:body/0/0/1/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "y",
+          "wordBoundary": true
+        },
+        "ruleId": "ExternProbe::Root",
+        "source": {
+          "end": 150,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 147
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "ExternProbe::Value",
+        "source": {
+          "end": 201,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 197
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "ExternProbe::SCAN"
+        },
+        "ruleId": "ExternProbe::Value",
+        "source": {
+          "end": 201,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 197
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [
+      {
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "conversion": "text",
+            "field": "text",
+            "siteIds": [
+              "expr:fixtures/driver-parity/extern.ubnf:197:201:body/0/tokenRef/capture/0"
+            ]
+          }
+        ],
+        "id": "recipe:Value",
+        "kind": "construct",
+        "leafFallback": null,
+        "onFailure": "mappingFailure",
+        "phase": "selectedMapping",
+        "resultTypeId": "ExternProbeAST.Item",
+        "ruleId": "ExternProbe::Value",
+        "transformId": null
+      }
+    ],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 116,
+              "sourceId": "fixtures/driver-parity/extern.ubnf",
+              "start": 111
+            }
+          }
+        ],
+        "body": "expr:fixtures/driver-parity/extern.ubnf:128:151:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "ExternProbe::Root",
+        "triviaPolicyId": "trivia:none"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "className": "Item",
+              "params": [
+                "text"
+              ]
+            },
+            "name": "mapping",
+            "source": {
+              "end": 184,
+              "sourceId": "fixtures/driver-parity/extern.ubnf",
+              "start": 155
+            }
+          }
+        ],
+        "body": "expr:fixtures/driver-parity/extern.ubnf:197:201:body/seq",
+        "eval": null,
+        "mappingParams": [
+          "text"
+        ],
+        "mappingTypeId": "ExternProbeAST.Item",
+        "operator": null,
+        "skip": false,
+        "symbolId": "ExternProbe::Value",
+        "triviaPolicyId": "trivia:none"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:ExternProbe",
+        "id": "ExternProbe::SCAN",
+        "kind": "token",
+        "name": "SCAN",
+        "originalName": "SCAN",
+        "qualifiedSymbolId": "ExternProbe::SCAN",
+        "source": {
+          "end": 108,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 72
+        },
+        "sourceId": "fixtures/driver-parity/extern.ubnf"
+      },
+      {
+        "grammarId": "grammar:ExternProbe",
+        "id": "ExternProbe::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "ExternProbe::Root",
+        "source": {
+          "end": 152,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 119
+        },
+        "sourceId": "fixtures/driver-parity/extern.ubnf"
+      },
+      {
+        "grammarId": "grammar:ExternProbe",
+        "id": "ExternProbe::Value",
+        "kind": "rule",
+        "name": "Value",
+        "originalName": "Value",
+        "qualifiedSymbolId": "ExternProbe::Value",
+        "source": {
+          "end": 208,
+          "sourceId": "fixtures/driver-parity/extern.ubnf",
+          "start": 187
+        },
+        "sourceId": "fixtures/driver-parity/extern.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": "token SCAN = extern 'parity.Scanner'",
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "extern token: alias assertion required",
+          "success": false
+        },
+        "spec": {
+          "inputState": [
+            "consumed",
+            "matched",
+            "mode",
+            "invertMatch",
+            "resetMatchedWithConsumed"
+          ],
+          "javaBinding": "parity.Scanner",
+          "kind": "extern",
+          "logicalId": "ExternProbe::SCAN",
+          "originalClassName": "parity.Scanner",
+          "resultFields": [
+            "ok",
+            "consumedEnd",
+            "matchedEnd",
+            "valueSpan",
+            "diagnostics",
+            "effects"
+          ],
+          "rustBinding": null
+        },
+        "symbolId": "ExternProbe::SCAN"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [],
+          "id": "trivia:none",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": null
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 211,
+      "id": "fixtures/driver-parity/extern.ubnf",
+      "path": "fixtures/driver-parity/extern.ubnf",
+      "sha256": "2e384845d50ea53a2a6c251890d0e6b9873d910e29eecce4598c9e9e43289f93"
+    }
+  ],
+  "version": 1
+}
