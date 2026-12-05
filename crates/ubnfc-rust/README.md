@@ -333,3 +333,15 @@ memo の byte offset / arena index / state version は u32 で圧縮する。セ
 `tests/driver.rs` で JSON 応答も検証する。Java oracle の expected 集合を Rust 全体へ強制せず、
 Rust の診断位置と Rust 用ラベルを独立に検証する。
 memo / arena は入力長から上限付きの容量を予約し、拡張時のコピーと再確保を減らす。
+
+`--emit-lsp`（API は `EmitOptions.emit_lsp`）で std のみの stdio サーバーを生成する。
+生成ディレクトリで `cargo run --bin lsp` を実行する。JSON-RPC の入出力は stdout、
+フレームは UTF-8 byte 数の Content-Length。全文同期の open/change/save/close と
+initialize/shutdown/exit、UTF-16 診断位置を提供する。追加の LSP crate は不要。
+生成オフ時の parser/runtime/driver は byte 単位で不変。
+
+`fixtures/lsp/stdio.json` を Rust の生成バイナリと Java の生成 stdio サーバーに流し、
+同期能力・通知・応答を同じ期待値と比較する。Java の既存の他の能力と serverInfo は
+B1 の比較対象外で、Rust は実装済みの同期能力だけを通知する。
+Java lsp4j の数値 ID は i32、Rust は既存 JSON の数値字句を保持するためそれ以上も保持する。
+共通 fixture は i32 最大値、Rust の境界試験は u64 最大値を明示的に検証する。

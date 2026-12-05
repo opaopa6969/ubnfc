@@ -246,6 +246,9 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
             writeln!(root, "// {line}").unwrap();
         }
     }
+    if options.emit_lsp {
+        root.push_str("pub mod lsp;\n#[allow(dead_code)] pub mod editor_json;\n");
+    }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), include_str!("../templates/api.rs").into());
     files.insert("ast.rs".into(), crate::ast::generate(ir)?);
@@ -293,6 +296,29 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
             "src/bin/driver_json.rs".into(),
             include_str!("../templates/driver_json.rs").into(),
         );
+    }
+    if options.emit_lsp {
+        manifest.push_str("\n[[bin]]\nname = \"lsp\"\npath = \"src/bin/lsp.rs\"\n");
+        let mut lsp = include_str!("../templates/lsp.rs").to_owned();
+        lsp.push_str("\nfn display(label: &str) -> &str { match label {\n");
+        let mut labels = BTreeMap::new();
+        for d in &ir.semantics.diagnostics.expected_display {
+            labels.entry(&d.rust).or_insert(&d.java);
+        }
+        for (rust, java) in labels {
+            writeln!(lsp, "{rust:?} => {java:?},").unwrap();
+        }
+        lsp.push_str("other => other }}\nfn rule_name(id: &str) -> &str { match id {\n");
+        for symbol in &ir.semantics.symbols {
+            writeln!(lsp, "{:?} => {:?},", symbol.id, symbol.name).unwrap();
+        }
+        lsp.push_str("other => other }}\n");
+        files.insert("lsp.rs".into(), lsp);
+        files.insert(
+            "editor_json.rs".into(),
+            include_str!("../templates/driver_json.rs").into(),
+        );
+        files.insert("src/bin/lsp.rs".into(), "fn main() -> std::io::Result<()> { let code=ubnfc_generated::lsp::serve(std::io::stdin().lock(), std::io::stdout().lock())?; std::process::exit(code) }\n".into());
     }
     files.insert("Cargo.toml".into(), manifest);
     let mut p = String::from(

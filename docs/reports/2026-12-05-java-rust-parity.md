@@ -178,3 +178,19 @@ Java は LSP と組み合わせて `--emit-dap` で生成する（D-067）。Rus
 [uv]: ../../examples/ubnf-vscode/README.md
 [pv]: ../../examples/p4-vscode/README.md
 [sv]: ../../examples/stax/vscode/README.md
+
+### B1 の実装（#110）
+
+Rust は `--emit-lsp` で依存ゼロの stdio サーバーを追加生成する。
+`fixtures/lsp/stdio.json` を cargo の生成バイナリ試験と Maven の `RustParityTest` が共有し、
+Content-Length・要求 ID・全文同期・open/change/save/close・shutdown/exit と
+BMP 外文字の診断位置を照合する。initialize は同期能力を比較し、他の能力は後続 B 作業で扱う。
+数値 ID の実装差と明示的な境界期待値は D-111 に記録した。
+
+B1 のローカル検証では `mvn -q -DskipTests package` と既存 LSP Maven 試験、
+`cargo test --workspace --no-fail-fast` を実行した。作業用 `CARGO_TARGET_DIR` を
+子 crate へ継承すると既存の 6 ターゲット（harness の runall/scanners/stax_boundaries、
+Rust の classic_parameterized/driver/generated）が想定する生成バイナリ位置とずれるため、
+トップレベルには `--target-dir`、子の一時生成先には banto 配下の `TMPDIR` を指定して
+その 6 ターゲットを再試験し、すべて成功した。既存の Maven 意味検査も
+`ubnfc.validation.command` に作業用 target の ubnfc を指定して成功した。

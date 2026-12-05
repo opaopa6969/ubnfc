@@ -16,6 +16,7 @@ fn main() {
         &ubnfc_rust::EmitOptions {
             documentation: None,
             emit_driver: false,
+            ..Default::default()
         },
     )
     .expect("Rust パーサ生成")
