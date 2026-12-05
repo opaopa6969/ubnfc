@@ -8,9 +8,9 @@
 |---|---|---|---|---|---|
 | 認識、カーソル、公開位置 | prefix / 全入力、consumed / matched、内部 UTF-16、公開 code point | 同じ解析区分とカーソル、内部 UTF-8 byte、公開 code point | [JavaEmitter.java][je]、[emit.rs][re]、[D 表][design] D-007 / D-013 / D-024 | 共有契約を維持。内部座標は各言語の表現を維持する | — |
 | 正規表現・大小文字無視 | DFA に加え、IR で許可された `Pattern` フォールバック。大小文字判定は Java の文字 API | DFA が必要。大小文字無視は Java の simple case mapping の近似で Unicode 版差が残る | [Validation.java][jval]、[JavaEmitter.java][je]、[validate.rs][rval]、[input.rs][ri] | A1 でフォールバックの明示的な対象外を D 表に記録し、共通 DFA の最長 prefix・空一致・補助面を固定。A2 で Unicode 差の再現 fixture と共有契約を定義 | A1 S / A2 M |
-| 左再帰・優先順位 | front が脱糖した規則と tier 関数。間接左再帰・climbing 計画は拒否 | 同じ。未脱糖の左再帰、climbing 計画を拒否 | [Validation.java][jval]、[validate.rs][rval]、[D 表][design] D-004 / D-010 / D-016 / D-039 | 共有の受理・明示拒否を維持 | — |
+| 左再帰・優先順位 | front が脱糖した規則と tier 関数。正規化を検証し、`leftRecursionRewrite` を要求する IR を受け付ける。間接左再帰・climbing 計画は拒否 | 通常の脱糖済み規則は同様。`requiredFeatures` の `leftRecursionRewrite` は明示拒否。未脱糖の左再帰・climbing 計画も拒否 | [Validation.java][jval]、[validate.rs][rval]、[D 表][design] D-004 / D-010 / D-016 / D-039 | A16 で同じ脱糖済み IR の処理を揃えるか、契約から外す条件を D 表に記録 | A16 S |
 | typed AST・mapping・評価器 | record / enum、node span、生成 evaluator。mapping 失敗は `MappingException` に構文結果を添える。evaluator に `DebugStrategy` | 所有 enum / struct、node span、生成 evaluator trait。mapping 失敗は結果の `DiagnosticKind::Mapping`。evaluator に共通の enter/exit フックなし | [JavaEmitter.java][je]、[MappingException.java][jmap]、[api.rs][ra]、[evaluator.rs][reval]、D-006 / D-028 / D-074 / D-078 | A3 で mapping の公開結果を比較し、既存 API の投影を明文化。A4 で evaluator の enter/exit フック順を揃える。数値 token の直接 capture は両方とも字句 | A3 S / A4 S |
-| 診断・位置・再解析 | 主診断 record と `nativeFailure`。既存構築子・`DEFAULT` は診断あり、`RECOGNIZE` は診断なし。観測なしの構文失敗を再解析 | 診断列に kind / message（任意）/ length、別の hints。既定は診断なし。失敗・回復や診断が必要な結果を診断ありで再解析 | [ParseOptions.java][jo]、[Diagnostic.java][jd]、[JavaEmitter.java][je]、[api.rs][ra]、[finish.rs][rf]、[比較契約][diag] D-011 / D-014 / D-019 / D-020 / D-023 / D-026 / D-027 | A5 で主位置・最遠到達・候補・メッセージの共有部分を固定。内部 hints と既存 oracle の意図的な主位置差は D 表と fixture で明記。LSP の表示文は B1 / B3 で wire を照合 | A5 M |
+| 診断・位置・再解析 | 主診断 record と `nativeFailure`。既存構築子・`DEFAULT` は診断あり、`RECOGNIZE` は診断なし。観測なしの構文失敗を再解析 | 診断列に kind / message（任意）/ length、別の hints。既定は診断なし。失敗・回復や診断が必要な結果を診断ありで再解析 | [ParseOptions.java][jo]、[Diagnostic.java][jd]、[JavaEmitter.java][je]、[api.rs][ra]、[finish.rs][rf]、[比較契約][diag] D-011 / D-014 / D-019 / D-020 / D-023 / D-026 / D-027 | A5 で主位置・最遠到達・候補・メッセージの共有部分を固定。内部 hints と既存 oracle の意図的な主位置差は D 表と fixture で明記。LSP の表示文は B2 で wire を照合 | A5 M |
 | 回復 | IR の AUTO / SYNC / SKIP。回復位置・候補・同期文字列・飛ばした範囲・capture ID を公開 | 同じ回復規則。公開 `Recovery` は同期 span と capture ID、関連診断は別配列。同期文字列と飛ばした範囲を driver が復元 | [Session.java][js]、[ParseResult.java][jr]、[api.rs][ra]、[driver.rs][rd]、D-021 / D-025 / D-031 / D-069 | A5 で診断と回復の対応付け・同期文字の境界・補助面を同じ fixture で比較 | A5 |
 | 出現表・位置付き値 | 全観測は互換構築子で既定オン、`withObservations` で落とせる。rule / token は token 名付きの単一の lexical 表。node span はオブジェクト同一性 | `occurrences` / `value_spans` は既定オフ。lexical rule と token が別表。value span は canonical AST pointer で指定できる | [ParseOptions.java][jo]、[ParseResult.java][jr]、[api.rs][ra]、[finish.rs][rf]、D-035 / D-056 / D-057 | A6 で公開出現の共通投影と観測なしの挙動を固定。A7 で同値の text が反復する場合も個々の value span を Java から取得できるようにする | A6 M / A7 M |
 | scope・capture・context・静的 catalog | scope 宣言／参照・診断・効果・解決表。capture の context と出現を結合した catalog が結果に付く。driver に静的表 | scope 効果と宣言／参照・診断、capture の site ID と `metadata::CATALOGS` で context の結合が可能。driver は解析時 scope と静的 catalog を投影 | [ParseResult.java][jr]、[Session.java][js]、[api.rs][ra]、[metadata.rs][rm]、[両 driver の契約][wire] D-025 / D-029 | A6 で解決・rollback・context 別の出現を同じ fixture に投影する。LSP の外部 catalog 照合は B8 | A6 |
@@ -22,7 +22,7 @@
 | 機能 | Java | Rust | 根拠のファイル | 差を埋める案 | 規模 |
 |---|---|---|---|---|---|
 | LL(1) 認識表 | `withLl1(true)` で有効、既定オフ | `ll1: false` で比較経路、既定オン。AST・観測を要求した経路は表の対象外 | [Ll1.java][jl]、[Ll1EquivalenceTest.java][jlt]、[api.rs][ra]、[ll1.rs のテスト][rlt]、D-091 / D-105 | A10 で適用条件・失敗／上限時のフォールバック・driver の既定と明示値を横断テストし、既定値の統一可否を計測して決定 | A10 M |
-| bulk scan / SWAR | bulk scan 既定オン、`-Dubnfc.scan=false` で比較。生成器 `--swar` のとき UTF-16 の ASCII lane を一括走査 | bulk scan 既定オン、`scan: false` で比較。生成器 cargo feature `swar` で UTF-8 の ASCII word と短い区間の 2 byte 表。両方の既定は scalar | [Scanning.java][jsc]、[Main.java][jm]、[scan.rs][rsc]、[CI][ci]、D-072 / D-080 / D-100 / D-104 | A11 で scalar / SWAR の共通差分 fixture と設定入口を揃える。短い区間の表を Java で採用するかは計測し、効かなければ言語別の判断を D 表に記録 | A11 M |
+| bulk scan / SWAR | bulk scan 既定オン、`-Dubnfc.scan=false` で比較。生成器 `--swar` のとき UTF-16 の ASCII lane を一括走査 | bulk scan 既定オン、`scan: false` で比較。生成器 cargo feature `swar` で UTF-8 の ASCII word と word 走査前の 2 byte の表引き。両方の既定は scalar | [Scanning.java][jsc]、[Main.java][jm]、[scan.rs][rsc]、[CI][ci]、D-072 / D-080 / D-100 / D-104 | A11 で scalar / SWAR の共通差分 fixture と設定入口を揃える。短い区間の表を Java で採用するかは計測し、効かなければ言語別の判断を D 表に記録 | A11 M |
 | AST 高速経路・内部構造 | `ubnfc.directAst` 既定オン。capture event から直接 typed AST を作り、Recipe A/B に切替可能 | packed event → typed arena → 所有 AST、`ast_tree` で arena を返せる。Java の Recipe 切替に相当する経路なし | [Session.java][js]、[DirectAstEquivalenceTest.java][jat]、[api.rs][ra]、[tree.rs][rt]、D-006 / D-055 / D-068 / D-077 / D-079 / D-094 / D-107 | A12 で両言語の AST・span を比較し、arena の公開有無と内部表現を言語別に保つ理由を D 表に記録 | A12 M |
 | その他の高速化と計数 | predict / exclusive / factor / plain match / capture bypass を内部スイッチ化。Java の factor は診断なしの経路。公開の計数は Rust と同型サービスを持たない | predict / factor / memo / buffer reuse は既定オン、lexical DFA cache は既定オフ。公開 `Statistics`、DIAG の単相化、memo hash 再利用 | [Session.java][js]、[api.rs][ra]、[runtime.rs][rr]、[Rust P4][p4r]、D-036 / D-056〜D-059 / D-061 / D-066 / D-068 / D-075 / D-106 / D-107 | A13 でオン／オフの意味同値を固定し、許容する言語固有の最適化とカウンタを D 表に記録 | A13 M |
 | 生成 CLI / driver の形式 | Java ソースと Java package（既定は IR 由来）、JDK 17 以上。driver は既定生成、stdin/stdout の JSON Lines | Cargo crate、または組み込み module。driver は既定生成、同じ JSON Lines。各言語内で依存ゼロ | [Java README][jread]、[Rust README][rread]、[Main.java][jm]、[Rust CLI][rc]、[driver 契約][wire] D-025 / D-076 / D-081 | A14 で起動・共通 wire・不正要求の扱いと互換性を固定。言語固有の成果物形式は D 表で明記 | A14 S |
@@ -30,3 +30,115 @@
 | harness / fuzz / corpus | `ubnfc-harness` の Java runner、pinned Classic の oracle、生成 Java の LSP / DAP golden。fuzzer は Java と Rust を対で起動 | Rust runner と同じ corpus。Rust の主診断位置だけの oracle 投影あり。Rust に LSP / DAP の差分走行なし | [spec corpus][spec]、[oracle corpus][oracle]、[observe.rs][fz]、[CI][ci]、[Stage5GoldenTest.java][stage] D-011 / D-033 / D-082 / D-103 | パーサの既存比較は維持し、B1 / C1 からプロトコルの比較を別の fixture 群として native CI に追加 | B1 / C1 |
 | wasm | JDK 17 の Java ソースを生成。wasm ビルドや呼出し ABI の CI なし | wasm32-unknown-unknown で JSON driver・P4 lib・self-host のビルド。wasm 側は stack 増量 thread なし。エディタ API の C ABI は #92 の提案 | [wasm 報告][wasm]、[emit.rs][re]、[CI][ci]、D-070 / D-081 | A15 で配布対象・wasm の stack 観測を契約化。共通入力を Java / native Rust で比較し、Rust wasm の CI を維持。#92 の ABI を Rust エディタ機能に利用 | A15 S |
 
+## LSP とエディタ配布
+
+Java は `ubnfc-lsp` の別入口から `--emit-lsp` で生成する（D-060）。生成サーバーが lsp4j を使い、生成パーサは標準ライブラリで動く。Rust の現行生成器にはサーバー、TextMate データ、VSIX 用サーバーの生成経路がない。Rust は #92 の transport 非依存 API を再利用し、std の入出力と既存の [driver の JSON 実装][rjson] を起点に小さな stdio JSON-RPC 層を設ける。生成したサーバーを実行して Java の応答と比べる。D-093 の増分再解析は設計段階で、初期対応は両方とも全文同期とする。
+
+| 機能 | Java | Rust | 根拠のファイル | 差を埋める案 | 規模 |
+|---|---|---|---|---|---|
+| stdio と文書ライフサイクル | initialize / shutdown / exit、open/change/save/close、設定・監視ファイル更新、文書 version。失敗時は成功した前半を解析して索引化（D-062） | 生成経路なし | [LspEmitter.java][le]、[ServerMain.java][lsm]、[LanguageServerImpl.java][lsi]、[DocumentStore.java][lds]、[Analysis.java][la]、[Positions.java][lp]、[ParserUnchangedTest.java][lu] | B1 で opt-in 生成・Content-Length・要求 ID・全文同期・UTF-16 座標・プロトコル差分 runner を作る。段階ごとに実装済み capability だけを照合 | B1 M |
+| diagnostics | syntax / trailing・scope・採用済み recovery。期待ラベルを日本語に整形し UTF-16 の range、code、severity、relatedInformation と data を発行 | パーサ診断はある。Java と同じ通知を生成する経路なし | [Diagnostics.java][ld]、[Analysis.java][la]、[UBNF golden][ug]、[stax LSP golden][sg] | B2 で #92 の観測と位置変換を使い、正常・不正・回復・診断のクリアを比較。A5 の言語別位置をそのまま wire 差にしない | B2 M |
+| hover / completion | `@doc`、規則・記号・context を位置から引く。期待候補と可視シンボルで補完 | 生成サーバーなし。#92 に関数の計画 | [Hovers.java][lh]、[Completion.java][lco]、[Symbols.java][lsy]、[UBNF golden][ug] | B3 で #92 の API を包み、P4 と UBNF で候補・説明・順序・空結果を比較 | B3 M |
+| definition / references / rename / document symbols | scope または lexical fallback の文書内索引。rename は綴り単位、構文不正などでは空編集。document symbols は同じ索引から投影 | 生成サーバーなし | [Symbols.java][lsy]、[LanguageServerImpl.java][lsi]、[stage5 golden][stg]、D-086 | B4 で A6 の scope と rule/token 観測を使い、宣言・参照・rename の編集範囲と文書シンボルを比較 | B4 M |
+| folding / semantic tokens / inlay hints | scope と終端間コメントから folding。semantic tokens は full と legend。inlay は IR に該当の明示 capture がある場合だけ通知 | 生成サーバーなし。#92 に semantic tokens 関数の計画 | [FoldingRanges.java][lf]、[SemanticTokens.java][lst]、[LanguageServerImpl.java][lsi]、[stage5 golden][stg]、D-087 / D-108 | B5 で閉じた scope、偽コメント、補助面と CRLF、token の delta、範囲指定された inlay を比較 | B5 M |
+| signature help / formatting | 言語側の provider / formatter 注入時だけ advertise。formatting は既存解析を使う編集で、構文不正などは空 | 生成サーバーなし | [SignatureHelpProvider.java][lsh]、[DocumentFormatter.java][ldf]、[stage5 golden][stg] | B6 で生成 trait と同じテスト言語の hook を用意し、capability、offset、active parameter、編集の内容と空結果を比較 | B6 M |
+| code actions | `SyntaxQuickFix` 注入時だけ QuickFix。診断 ID、現在の文書、クライアントの versioned edit 対応を検証 | 生成サーバーなし | [CodeActions.java][lca]、[SyntaxQuickFix.java][lsf]、[stage5 golden][stg] | B7 で古い診断・未対応クライアント・正しい version・不正編集を比較 | B7 M |
+| 文法意味検査・外部 catalog | UBNF の明示 `--validator` が既存 front の JSON CLI を呼ぶ。編集中の相対 import を解決。context を `.tecatalog` と照合し、設定変更で再診断 | 生成サーバーなし。静的 catalog は parser metadata にある | [FrontValidation.java][lv]、[CatalogDiagnostics.java][lc]、[validation golden][vg]、D-101 / D-102 | B8 で front の起動・import とエラーを移植、B9 で catalog の設定・照合・再読込を移植。各々に Java 比較 | B8 M / B9 M |
+| TextMate と VS Code 例 | `TmLanguageEmitter`、P4 / UBNF / stax の拡張が生成 JAR を起動。VSIX 組み立ては既存ツール | Rust server を組み込んだ例なし | [TmLanguageEmitter.java][ltm]、[UBNF VS Code][uv]、[P4 VS Code][pv]、[stax VS Code][sv] | B10 で既存の TextMate データ生成・クライアントを再利用し、Rust 実行物の選択を追加。生成・起動・応答は新規 Node 依存を増やさず検査 | B10 M |
+
+## DAP
+
+Java は LSP と組み合わせて `--emit-dap` で生成する（D-067）。Rust は native の opt-in 実行物を生成し、LSP と JSON / Content-Length の処理を共有する。DAP の `seq`、`request_seq`、`command`、response / event は DAP 固有のメッセージとして実装する。
+
+| 機能 | Java | Rust | 根拠のファイル | 差を埋める案 | 規模 |
+|---|---|---|---|---|---|
+| 生成・起動・AST 停止・基本ステップ | initialize / launch / configurationDone。AST を深さ優先に歩き、next / stepIn / stepOut / continue / pause / disconnect、停止・終了イベントを返す | typed AST と span。生成 adapter なし | [DapEmitter.java][de]、[DapMain.java][dm]、[Steps.java][ds]、[DebugAdapter.java][da]、[UBNF golden][ug] | C1 で AST と位置から同じ停止列を作り、差分 runner で前進・終了・capability を比較 | C1 M |
+| breakpoint / breakpointLocations / hit condition | AST の停止位置へ解決し、登録ごとに正整数 hit 条件を計数。位置はクライアントの行列基点と UTF-16 を使用 | adapter なし | [DebugAdapter.java][da]、[stage5 golden][stg]、D-109 | C2 で候補範囲、登録、再 launch、hit 条件の妥当範囲、停止理由を比較 | C2 M |
+| threads / stackTrace / scopes / variables / watch | 1 スレッド、AST の stack / fields、見えている scope。bridge 付きの REPL / 停止中の読み取り専用 watch。setExpression と setVariable は未対応応答 | adapter なし | [AstWalk.java][dw]、[DebugAdapter.java][da]、[EvaluatorBridge.java][db]、[評価器の例][ded]、[stage5 golden][stg]、D-088 / D-109 | C3 で型付きの Rust bridge と観測を生成。frame/handle の寿命、watch の状態保全、変更要求のエラーを比較 | C3 M |
+| 条件付き breakpoint / logpoint | 条件は対応 bridge が評価。平文 logpoint、対応 bridge で式展開。停止前に評価し output を発行 | adapter なし | [DebugAdapter.java][da]、[EvaluatorBridge.java][db]、[stage5 golden][stg] | C4 でヒット・条件・ログの評価順、式の拒否、停止せず継続する通知を比較 | C4 M |
+| stepBack / reverseContinue | 既定無効。対応 bridge では停止履歴と evaluator snapshot、hit 数を復元。履歴なし・復元失敗はエラー | adapter なし | [DebugAdapter.java][da]、[EvaluatorBridge.java][db]、[dap-reverse.json][drev]。D-109 の当時の記述から #80 で進展 | C5 で bridge の原子的 restore と履歴を実装し、成功・失敗・状態保存・再発進を比較 | C5 M |
+
+## 実装順と完了判定
+
+- パーサ側では A3 / A5 / A6 / A7 で公開観測を先に固定する。各 PR は同じ文法・入力 fixture から両 backend を生成し、共有 wire / 投影を比較する。言語別を維持する場合は D 表に理由と例外を列挙し、共有部分の同値と例外の境界を自動化する。
+- LSP は B1 から、#92 の API を使う B2 / B3 / B5 と索引の B4 に進む。拡張点の B6 / B7、外部診断の B8 / B9 を加え、B10 で既存のクライアントから起動を確認する。
+- DAP は B1 の framing を再利用し、C1 から C2 / C3、次いで C4 / C5 に進む。段階 5 の fixture と P4 / UBNF の golden を出発点とし、stax の span・scope も使う。
+- プロトコル比較では両方の生成実行物に同じ fixture と操作列を投入する。通知・イベントの順序、capability、成功／エラー、空配列と null / 欠落、範囲と表示文を比較する。起動ディレクトリ由来のパスや採番される相関 ID は参照関係を確かめた上で正規化する。差分 runner は既存の self-hosted native CI に載せる。既定のパーサ生成物の byte 一致と wasm ビルドも維持する。
+- 子 issue と先行条件の対応は [#93 の進捗欄][parent] を参照。
+
+[parent]: https://github.com/opaopa6969/ubnfc/issues/93
+[design]: ../design/03-design-v1.md
+[diag]: ../design/04-cursor-and-diagnostics-contract.md
+[wire]: ../harness-driver-protocol.md
+[wasm]: 2026-09-24-wasm32-build.md
+[ci]: ../../.github/workflows/ci.yml
+[spec]: ../../corpus/spec/README.md
+[oracle]: ../../corpus/oracle/README.md
+[fz]: ../../crates/ubnfc-fuzz/src/observe.rs
+[p4r]: ../../examples/p4-rust/README.md
+[jread]: ../../ubnfc-java/README.md
+[rread]: ../../crates/ubnfc-rust/README.md
+[je]: ../../ubnfc-java/src/main/java/org/unlaxer/ubnfc/java/emit/JavaEmitter.java
+[jval]: ../../ubnfc-java/src/main/java/org/unlaxer/ubnfc/java/ir/Validation.java
+[jl]: ../../ubnfc-java/src/main/java/org/unlaxer/ubnfc/java/emit/Ll1.java
+[jsc]: ../../ubnfc-java/src/main/java/org/unlaxer/ubnfc/java/emit/Scanning.java
+[jm]: ../../ubnfc-java/src/main/java/org/unlaxer/ubnfc/java/Main.java
+[js]: ../../ubnfc-java/src/main/resources/templates/internal/Session.java
+[jmap]: ../../ubnfc-java/src/main/resources/templates/api/MappingException.java
+[jo]: ../../ubnfc-java/src/main/resources/templates/api/ParseOptions.java
+[jr]: ../../ubnfc-java/src/main/resources/templates/api/ParseResult.java
+[jd]: ../../ubnfc-java/src/main/resources/templates/api/Diagnostic.java
+[jscan]: ../../ubnfc-java/src/main/resources/templates/api/TokenScanner.java
+[jdr]: ../../ubnfc-java/src/main/resources/templates/driver/Driver.java
+[jlt]: ../../ubnfc-java/src/test/java/org/unlaxer/ubnfc/java/Ll1EquivalenceTest.java
+[jat]: ../../examples/p4-java/src/test/java/org/unlaxer/ubnfc/examples/p4/DirectAstEquivalenceTest.java
+[re]: ../../crates/ubnfc-rust/src/emit.rs
+[rval]: ../../crates/ubnfc-rust/src/validate.rs
+[reval]: ../../crates/ubnfc-rust/src/evaluator.rs
+[rm]: ../../crates/ubnfc-rust/src/metadata.rs
+[rsc]: ../../crates/ubnfc-rust/src/scan.rs
+[rc]: ../../crates/ubnfc-rust/src/bin/ubnfc-rust.rs
+[ra]: ../../crates/ubnfc-rust/templates/api.rs
+[ri]: ../../crates/ubnfc-rust/templates/input.rs
+[rf]: ../../crates/ubnfc-rust/templates/finish.rs
+[rd]: ../../crates/ubnfc-rust/templates/driver.rs
+[rt]: ../../crates/ubnfc-rust/templates/tree.rs
+[rr]: ../../crates/ubnfc-rust/templates/runtime.rs
+[rjson]: ../../crates/ubnfc-rust/templates/driver_json.rs
+[rlt]: ../../crates/ubnfc-rust/tests/ll1.rs
+[le]: ../../ubnfc-lsp/src/main/java/org/unlaxer/ubnfc/lsp/LspEmitter.java
+[de]: ../../ubnfc-lsp/src/main/java/org/unlaxer/ubnfc/lsp/DapEmitter.java
+[ltm]: ../../ubnfc-lsp/src/main/java/org/unlaxer/ubnfc/lsp/TmLanguageEmitter.java
+[lsm]: ../../ubnfc-lsp/src/main/resources/lsp-templates/ServerMain.java
+[lsi]: ../../ubnfc-lsp/src/main/resources/lsp-templates/LanguageServerImpl.java
+[lds]: ../../ubnfc-lsp/src/main/resources/lsp-templates/DocumentStore.java
+[la]: ../../ubnfc-lsp/src/main/resources/lsp-templates/Analysis.java
+[lp]: ../../ubnfc-lsp/src/main/resources/lsp-templates/Positions.java
+[ld]: ../../ubnfc-lsp/src/main/resources/lsp-templates/Diagnostics.java
+[lh]: ../../ubnfc-lsp/src/main/resources/lsp-templates/Hovers.java
+[lco]: ../../ubnfc-lsp/src/main/resources/lsp-templates/Completion.java
+[lsy]: ../../ubnfc-lsp/src/main/resources/lsp-templates/Symbols.java
+[lf]: ../../ubnfc-lsp/src/main/resources/lsp-templates/FoldingRanges.java
+[lst]: ../../ubnfc-lsp/src/main/resources/lsp-templates/SemanticTokens.java
+[lsh]: ../../ubnfc-lsp/src/main/resources/lsp-templates/SignatureHelpProvider.java
+[ldf]: ../../ubnfc-lsp/src/main/resources/lsp-templates/DocumentFormatter.java
+[lca]: ../../ubnfc-lsp/src/main/resources/lsp-templates/CodeActions.java
+[lsf]: ../../ubnfc-lsp/src/main/resources/lsp-templates/SyntaxQuickFix.java
+[lv]: ../../ubnfc-lsp/src/main/resources/lsp-templates/FrontValidation.java
+[lc]: ../../ubnfc-lsp/src/main/resources/lsp-templates/CatalogDiagnostics.java
+[dm]: ../../ubnfc-lsp/src/main/resources/dap-templates/DapMain.java
+[ds]: ../../ubnfc-lsp/src/main/resources/dap-templates/Steps.java
+[da]: ../../ubnfc-lsp/src/main/resources/dap-templates/DebugAdapter.java
+[dw]: ../../ubnfc-lsp/src/main/resources/dap-templates/AstWalk.java
+[db]: ../../ubnfc-lsp/src/main/resources/dap-templates/EvaluatorBridge.java
+[lu]: ../../ubnfc-lsp/src/test/java/org/unlaxer/ubnfc/lsp/ParserUnchangedTest.java
+[stage]: ../../ubnfc-lsp/src/test/java/org/unlaxer/ubnfc/lsp/Stage5GoldenTest.java
+[stg]: ../../ubnfc-lsp/src/test/resources/stage5/
+[vg]: ../../ubnfc-lsp/src/test/resources/validation/
+[drev]: ../../ubnfc-lsp/src/test/resources/stage5/dap-reverse.json
+[ded]: ../../examples/stage5-debug/
+[ug]: ../../examples/ubnf-vscode/server/src/test/resources/golden/
+[sg]: ../../examples/stax/lsp/golden/
+[uv]: ../../examples/ubnf-vscode/README.md
+[pv]: ../../examples/p4-vscode/README.md
+[sv]: ../../examples/stax/vscode/README.md
