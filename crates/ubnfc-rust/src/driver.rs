@@ -1,4 +1,5 @@
 use crate::ast::{ident, type_ident};
+use crate::tree::Repr;
 use std::fmt::Write;
 use ubnfc_front::ir::{AstType, GrammarIr, TokenSpec};
 
@@ -58,7 +59,9 @@ pub(crate) fn generate(ir: &GrammarIr) -> String {
             AstType::TransparentUnion { .. } => {}
         }
     }
-    s.push_str("}}}\nfn operator_ast(ast:&Ast)->bool {\n");
+    s.push_str("}}}\n");
+    legacy_driver_texts(ir, &mut s);
+    s.push_str("fn operator_ast(ast:&Ast)->bool {\n");
     let mut types = std::collections::BTreeSet::new();
     for rule in &ir.semantics.rules {
         if rule.operator.is_some() {
@@ -101,6 +104,51 @@ pub(crate) fn generate(ir: &GrammarIr) -> String {
     }
     s.push_str("];\n");
     s
+}
+
+// The legacy driver "texts" field observes Ast::Text in dynamic slots only. The public
+// value span table also contains lexemes from statically typed string slots.
+fn legacy_driver_texts(ir: &GrammarIr, out: &mut String) {
+    out.push_str(concat!(
+        "fn legacy_text(ast: &Ast, path: &str) -> bool {\n",
+        "    if path.is_empty() { return matches!(ast, Ast::Text(_)); }\n",
+        "    let Some(path) = path.strip_prefix(\"/fields/\") else { return false; };\n",
+        "    let (field, rest) = path.split_once('/').unwrap_or((path, \"\"));\n",
+        "    let _ = (field, rest);\n",
+        "    match ast {\n",
+    ));
+    for ty in &ir.semantics.ast_types {
+        let AstType::Record { fields, .. } = ty else {
+            continue;
+        };
+        let mut arms = String::new();
+        for field in fields {
+            let slot = ident(&field.name);
+            let value = match Repr::of(field) {
+                Repr::Node => format!("legacy_text(&node.{slot}, rest)"),
+                Repr::OptNode => format!(
+                    "node.{slot}.as_deref().is_some_and(|child| legacy_text(child, rest))"
+                ),
+                Repr::NodeList => format!(
+                    "{{ let (index, tail) = rest.split_once('/').unwrap_or((rest, \"\")); index.parse::<usize>().ok().and_then(|i| node.{slot}.get(i)).is_some_and(|child| legacy_text(child, tail)) }}"
+                ),
+                _ => continue,
+            };
+            let name = field.name.replace('~', "~0").replace('/', "~1");
+            writeln!(arms, "            {name:?} => {value},").unwrap();
+        }
+        if !arms.is_empty() {
+            writeln!(
+                out,
+                "        Ast::{}(node) => match field {{",
+                type_ident(ty)
+            )
+            .unwrap();
+            out.push_str(&arms);
+            out.push_str("            _ => false,\n        },\n");
+        }
+    }
+    out.push_str("        _ => false,\n    }\n}\n");
 }
 
 // driver だけに scanner 対応の entry を追加する。公開 parser API と実行意味論は変更しない。

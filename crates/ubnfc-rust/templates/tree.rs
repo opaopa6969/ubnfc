@@ -235,11 +235,11 @@ impl AstTree {
         let node = &self.nodes[id as usize];
         &source[node.a as usize..node.b as usize]
     }
-    fn text_value_span(&self, id: u32, path: &str, out: &mut Vec<ValueSpan>) {
+    fn text_value_span(&self, source: &str, id: u32, path: &str, out: &mut Vec<ValueSpan>) {
         out.push(ValueSpan {
             path: path.to_owned(),
             span: span_of(&self.nodes[id as usize]),
-            text: None,
+            text: Some(self.text_in(source, id).to_owned()),
         });
     }
 }
