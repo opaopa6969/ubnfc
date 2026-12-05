@@ -61,6 +61,9 @@ pub fn write_frame(output: &mut impl Write, message: &Json) -> io::Result<()> {
 pub use super::editor_support::{position, range};
 
 pub fn diagnostics(text: &str, uri: &str) -> Json {
+    diagnostics_with_id(text, uri, None)
+}
+fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Json {
     let result = super::parse_with_options(
         text,
         super::ParseOptions {
@@ -152,6 +155,14 @@ pub fn diagnostics(text: &str, uri: &str) -> Json {
                         ("indexedThroughCp", cut.to_json()),
                     ]),
                 );
+            }
+            if let Some(id) = diagnostic_id {
+                let data = row
+                    .entry("data".into())
+                    .or_insert_with(|| Json::Object(BTreeMap::new()));
+                if let Json::Object(data) = data {
+                    data.insert("quickFixDiagnosticId".into(), id.to_json());
+                }
             }
             out.push(Json::Object(row));
         }
@@ -275,6 +286,11 @@ fn expected_message(expected: &[&str], trailing: bool) -> String {
 #[derive(Default)]
 pub struct Server {
     documents: BTreeMap<String, String>,
+    versions: BTreeMap<String, Json>,
+    revisions: BTreeMap<String, u64>,
+    revision: u64,
+    quick_fix: Option<Box<dyn SyntaxQuickFix>>,
+    versioned_edits: bool,
     shutdown: bool,
     signatures: Option<Box<dyn SignatureHelpProvider>>,
     formatter: Option<Box<dyn DocumentFormatter>>,
@@ -290,6 +306,29 @@ impl Server {
             formatter,
             ..Default::default()
         }
+    }
+    pub fn with_quick_fix(mut self, provider: Box<dyn SyntaxQuickFix>) -> Self {
+        self.quick_fix = Some(provider);
+        self
+    }
+    fn store_version(&mut self, uri: &str, document: &Json) {
+        self.revision += 1;
+        self.revisions.insert(uri.into(), self.revision);
+        self.versions.insert(
+            uri.into(),
+            document.get("version").cloned().unwrap_or(Json::Null),
+        );
+    }
+    fn document_diagnostics(&self, uri: &str) -> Option<Json> {
+        let text = self.documents.get(uri)?;
+        let id = if self.quick_fix.is_some()
+            && matches!(self.versions.get(uri), Some(Json::Number(_)))
+        {
+            self.revisions.get(uri).map(|n| n.to_string())
+        } else {
+            None
+        };
+        Some(diagnostics_with_id(text, uri, id.as_deref()))
     }
     fn capabilities(&self) -> Json {
         let mut caps = BTreeMap::from([(
@@ -320,6 +359,12 @@ impl Server {
         if self.formatter.is_some() {
             caps.insert("documentFormattingProvider".into(), Json::Bool(true));
         }
+        if self.quick_fix.is_some() {
+            caps.insert(
+                "codeActionProvider".into(),
+                Json::object([("codeActionKinds", Json::Array(vec!["quickfix".to_json()]))]),
+            );
+        }
         Json::Object(caps)
     }
 
@@ -337,7 +382,35 @@ impl Server {
             .unwrap_or("");
         let mut notification = None;
         let result = match method {
-            "initialize" => Json::object([("capabilities", self.capabilities())]),
+            "initialize" => {
+                self.versioned_edits = params
+                    .get("capabilities")
+                    .and_then(|j| j.get("workspace"))
+                    .and_then(|j| j.get("workspaceEdit"))
+                    .and_then(|j| j.get("documentChanges"))
+                    == Some(&Json::Bool(true));
+                Json::object([("capabilities", self.capabilities())])
+            }
+            "textDocument/codeAction" => {
+                match (
+                    &self.quick_fix,
+                    self.documents.get(uri),
+                    self.versions.get(uri),
+                ) {
+                    (Some(provider), Some(text), Some(version @ Json::Number(_)))
+                        if self.versioned_edits =>
+                    {
+                        code_actions(
+                            provider.as_ref(),
+                            &Analysis::new(uri, text),
+                            version,
+                            &self.document_diagnostics(uri).unwrap(),
+                            params,
+                        )
+                    }
+                    _ => Json::Array(vec![]),
+                }
+            }
             "textDocument/signatureHelp" => match (&self.signatures, self.documents.get(uri)) {
                 (Some(provider), Some(text)) => signature_help(
                     provider.as_ref(),
@@ -372,7 +445,8 @@ impl Server {
             "textDocument/didOpen" => {
                 if let Some(text) = document.get("text").and_then(|j| j.string().ok()) {
                     self.documents.insert(uri.into(), text.into());
-                    notification = Some(diagnostics(text, uri));
+                    self.store_version(uri, document);
+                    notification = self.document_diagnostics(uri);
                 }
                 Json::Null
             }
@@ -384,17 +458,20 @@ impl Server {
                         .and_then(|j| j.string().ok())
                     {
                         self.documents.insert(uri.into(), text.into());
-                        notification = Some(diagnostics(text, uri));
+                        self.store_version(uri, document);
+                        notification = self.document_diagnostics(uri);
                     }
                 }
                 Json::Null
             }
             "textDocument/didSave" => {
-                notification = self.documents.get(uri).map(|text| diagnostics(text, uri));
+                notification = self.document_diagnostics(uri);
                 Json::Null
             }
             "textDocument/didClose" => {
                 self.documents.remove(uri);
+                self.versions.remove(uri);
+                self.revisions.remove(uri);
                 notification = Some(Json::Array(vec![]));
                 Json::Null
             }
