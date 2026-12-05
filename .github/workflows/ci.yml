@@ -35,7 +35,11 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
-      - name: toolchain versions (rustup, JDK and Maven are preinstalled on the runner)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: toolchain versions (Rust stable / JDK 21 / Maven)
         run: |
           rustc --version && cargo --version
           rustup target add --toolchain stable wasm32-unknown-unknown
@@ -85,7 +89,11 @@ jobs:
     runs-on: [self-hosted, Linux, X64, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
-      - name: toolchain versions (rustup, JDK and Maven are preinstalled on the runner)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: toolchain versions (Rust stable / JDK 21 / Maven)
         run: |
           rustc --version && cargo --version
           rustup target add --toolchain stable wasm32-unknown-unknown

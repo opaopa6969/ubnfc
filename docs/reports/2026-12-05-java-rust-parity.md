@@ -237,3 +237,5 @@ syntax の一般的な位置差は D-014 / D-112 の既存契約を維持する�
 CRLF の途中で終わる終端の semantic tokens も Java の座標規則に揃え、`fixtures/editor/line-endings.json` を native・Java・wasm の共通境界試験に追加した。
 
 CI の追加ランナーでは stable が新規自動導入された直後に wasm target がなく、先行 master run が準備段階で失敗した。wasm32 受け入れ試験を環境の事前状態に依存させないため、両ジョブで `rustup target add --toolchain stable wasm32-unknown-unknown` を明示する。
+
+追加ランナーの native ジョブでも JDK が release 21 を扱えず、Java ビルド前提が満たされていなかった。`actions/setup-java` で JDK 21 を明示し、従来ランナーの事前インストールへの依存も取り除く。
