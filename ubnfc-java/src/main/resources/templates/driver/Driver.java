@@ -122,14 +122,12 @@ public final class Driver {
         }
         var prefix = __PARSER__.parseEntry(grammar, entry, input, prefixOptions);
         ParseResult<?> result;
-        String mapping = null, mappingKind = null, mappingMessage = null;
+        MappingException failureDuringMapping = null;
         try {
             result = __PARSER__.parseEntry(grammar, entry, input, fullOptions);
         } catch (MappingException error) {
             result = error.syntax();
-            mapping = error.getCause() == null ? error.getMessage() : error.getCause().toString();
-            mappingMessage = error.getMessage();
-            mappingKind = (error.getCause() == null ? error : error.getCause()).getClass().getName();
+            failureDuringMapping = error;
         }
         Object ast = Json.canonicalValue(result);
         Object value;
@@ -140,7 +138,7 @@ public final class Driver {
             if (!observations.containsKey("family")) throw error;
             value = UNOBSERVED; evaluationError = true;
         }
-        if (ast == null && result.ok() && mapping == null) value = UNOBSERVED;
+        if (ast == null && result.ok()) value = UNOBSERVED;
         var diagnostics = new ArrayList<Object>();
         for (int recoveryId = 0; recoveryId < result.recoveries().size(); recoveryId++) {
             var recovery = result.recoveries().get(recoveryId);
@@ -166,11 +164,19 @@ public final class Driver {
             "consumed", prefix.consumedCp(), "matched", prefix.matchedCp(),
             // D-024: allConsumed は全入力解析の成否。prefix 側の consumed からは導けない。
             "fullConsumed", result.consumedCp(), "fullMatched", result.matchedCp(), "ast", ast,
-            "diagnostics", diagnostics, "mappingError", mapping, "parsedStatus", prefix.ok() ? "succeeded" : "failed",
+            "diagnostics", diagnostics, "mappingError", null, "parsedStatus", prefix.ok() ? "succeeded" : "failed",
             "catalogs", CATALOGS);
         if (value != UNOBSERVED) response.put("value", value);
         if (evaluationError) response.put("evaluationError", true);
-        if (mappingKind != null) { response.put("mappingErrorKind", mappingKind); response.put("mappingMessage", mappingMessage); }
+        if (failureDuringMapping != null) {
+            var error = failureDuringMapping;
+            var cause = error.getCause();
+            response.put("mappingError", cause == null ? error.getMessage() : cause.toString());
+            response.put("mappingErrorKind", (cause == null ? error : cause).getClass().getName());
+            response.put("mappingMessage", error.getMessage());
+            response.put("mappingFailure", object("span", List.of(error.span().start(), error.span().end()),
+                "message", error.publicMessage()));
+        }
         var failure = prefix.nativeFailure();
         if (failure != null) response.put("nativeFailure", object("offset", failure.offset(), "consumed", failure.consumed(),
             "matched", failure.matched(), "expected", failure.expected()));

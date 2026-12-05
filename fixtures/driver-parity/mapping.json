@@ -1,0 +1,41 @@
+[
+  {
+    "request": {"id":0,"grammar":"MappingProbe","entry":null,"input":"😀a:a!","options":{"lexical":false,"scope":false}},
+    "common": {"accepted":true,"allConsumed":true,"ast":{"fields":{"pair":{"fields":{"left":{"fields":{},"span":[1,2],"type":"A"},"right":{"fields":{},"span":[3,4],"type":"A"}},"span":[1,4],"type":"Pair"}},"span":[0,5],"type":"Document"},"consumed":5,"fullConsumed":5,"fullMatched":5,"id":0,"mappingError":null,"matched":5,"diagnostics":[]},
+    "absent": ["mappingFailure","value"]
+  },
+  {
+    "request": {"id":1,"grammar":"MappingProbe","entry":null,"input":"😀a:b!","options":{"lexical":false,"scope":false}},
+    "common": {"accepted":true,"allConsumed":true,"ast":null,"consumed":5,"fullConsumed":5,"fullMatched":5,"id":1,"mappingError":"java.lang.IllegalArgumentException: @typeof constraint violated: right must be same type as left, expected A but got B","mappingFailure":{"message":"@typeof constraint violated: right must be same type as left, expected A but got B","span":[1,4]},"matched":5,"diagnostics":[]},
+    "java": {"mappingErrorKind":"java.lang.IllegalArgumentException","mappingMessage":"@typeof constraint violated: right must be same type as left, expected A but got B at Span[start=1, end=4]"},
+    "absent": ["value"]
+  },
+  {
+    "request": {"id":2,"grammar":"MappingProbe","entry":null,"input":"😀b:a!","options":{"lexical":false,"scope":false}},
+    "common": {"accepted":true,"allConsumed":true,"ast":null,"consumed":5,"fullConsumed":5,"fullMatched":5,"id":2,"mappingError":"java.lang.IllegalArgumentException: @typeof constraint violated: right must be same type as left, expected B but got A","mappingFailure":{"message":"@typeof constraint violated: right must be same type as left, expected B but got A","span":[1,4]},"matched":5,"diagnostics":[]},
+    "java": {"mappingErrorKind":"java.lang.IllegalArgumentException","mappingMessage":"@typeof constraint violated: right must be same type as left, expected B but got A at Span[start=1, end=4]"},
+    "absent": ["value"]
+  },
+  {
+    "request": {"id":3,"grammar":"MappingProbe","entry":null,"input":"😀a:!","options":{"lexical":false,"scope":false}},
+    "common": {"accepted":false,"allConsumed":false,"ast":null,"consumed":0,"fullConsumed":0,"fullMatched":0,"id":3,"mappingError":null,"matched":0,"value":null},
+    "absent": ["mappingFailure"]
+  },
+  {
+    "request": {"id":4,"grammar":"MappingProbe","entry":"Empty","input":"x","options":{"lexical":false,"scope":false}},
+    "common": {"accepted":true,"allConsumed":true,"ast":null,"consumed":1,"fullConsumed":1,"fullMatched":1,"id":4,"mappingError":null,"matched":1,"diagnostics":[]},
+    "absent": ["mappingFailure","value"]
+  },
+  {
+    "request": {"id":5,"grammar":"MappingProbe","entry":"Mode","input":" on ","options":{"lexical":false,"scope":false}},
+    "common": {"accepted":true,"allConsumed":true,"ast":null,"consumed":4,"fullConsumed":4,"fullMatched":4,"id":5,"mappingFailure":{"message":"Unknown enum literal","span":[0,4]},"matched":4,"diagnostics":[]},
+    "java": {"mappingError":"Unknown enum literal at Span[start=0, end=4]","mappingErrorKind":"target.api.MappingException","mappingMessage":"Unknown enum literal at Span[start=0, end=4]"},
+    "rust": {"mappingError":"Unknown enum literal"},
+    "absent": ["value"]
+  },
+  {
+    "request": {"id":6,"grammar":"MappingProbe","entry":"Mode","input":"off","options":{"lexical":false,"scope":false}},
+    "common": {"accepted":true,"allConsumed":true,"ast":"OFF","consumed":3,"fullConsumed":3,"fullMatched":3,"id":6,"mappingError":null,"matched":3,"diagnostics":[]},
+    "absent": ["mappingFailure","value"]
+  }
+]
