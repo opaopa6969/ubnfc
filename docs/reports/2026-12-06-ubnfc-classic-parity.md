@@ -1,0 +1,302 @@
+# ubnfc と Classic の UBNF 機能差（#158 段階 1）
+
+対象は [#158](https://github.com/opaopa6969/ubnfc/issues/158)。両 backend の対称性は
+[#93](https://github.com/opaopa6969/ubnfc/issues/93) と
+[前回の報告](2026-12-05-java-rust-parity.md)を引き継ぐ。本報告は実装完了の宣言ではない。
+
+## 調査対象と再現性
+
+| 対象 | 固定した commit |
+|---|---|
+| ubnfc（調査開始時） | `63851c50f7618707a4ed2a76692882540f96b309` |
+| Classic（`scripts/external-pins.env`） | `d3ea73e8cfa440df8bdbb70abb29e06259435ba2` |
+| Classic（2026-12-06 に取得した master） | `721a4b1f0f6318429391645245398e53d265fb65` |
+| tinyexpression（外部テスト用 pin） | `c736c2c66e4569ebc5e22f1f0c5125a045679d35` |
+
+外部 fixture は `scripts/fetch-external-fixtures.sh` で取得した。Classic master は同じ
+外部 repository に fetch し、`git archive` で別ディレクトリへ展開した。pin の checkout は変更していない。
+`spec/SPEC.md` は 3.0.2 で凍結した旧仕様で、現仕様として使わない旨が書かれている。
+`docs/`、`unlaxer-dsl/specs/`、`spec-corpus/`、`conformance/` と
+`rust/unlaxer-generator/src/`・`tests/` を照合した。
+
+両版に含まれる `.ubnf` 全 194 ファイルを `ubnfc validate --format json` と `ubnfc ir` に通した。
+結果、ソース hash、診断は版間で同一だった。各版とも validate 成功 121、IR 成功 112、
+validate 拒否 73。validate 成功・IR 拒否の 9 件は token 専用ライブラリ 8 件と
+`portability/left-recursion.ubnf` 1 件である。token 専用ライブラリを単体 entry として生成できないことを、
+import の機能欠落には数えない。不正文法を意図した fixture も含むので、73 件を互換性バグ数にはしない。
+
+証跡: [pin](evidence/2026-12-06-classic-parity/pin-front.json)、
+[master](evidence/2026-12-06-classic-parity/master-front.json)、
+[採取スクリプト](evidence/2026-12-06-classic-parity/audit-front.py)。
+スクリプトは `BANTO_WORK/external/{unlaxer-parser,classic-master}` と
+`CARGO_TARGET_DIR/debug/ubnfc` を使う。出力の絶対パスは `CLASSIC` に置換した。
+これは front の検査と IR 生成の観測であり、全 Classic runtime の同値性試験ではない。
+
+追加で、pin の `spec-corpus/`・`conformance/`・`unlaxer-dsl/src/test/resources/` のJSONから
+文法らしい文字列を探索し、内容hashで重複を除いた2,689件を検査した。validate拒否1,714、
+validate成功後IR成功896、IR拒否77、IR実行8秒の採取上限で未観測2件。
+これは不正文法・文法断片・CLI fixtureの補助ファイルも含む探索であり、受理率やバグ件数ではない。
+相対module/package fixtureはこの補助検査では展開しないため、import拒否を互換性差と断定しない。
+未観測は `spec-corpus/cli-stderr.json` の cases/629 と631の `files/main.ubnf` で、合格には含めない。
+[結果](evidence/2026-12-06-classic-parity/pin-inline-front.json)と
+[再現スクリプト](evidence/2026-12-06-classic-parity/audit-inline.py)を保存した。
+この探索から、成功用fixtureを元文書と照合してF1/F2/F3のIR拒否、拒否用fixtureからT4の検査段階差を確定した。
+
+## 既知一覧の訂正
+
+- `F(=x)` は**定義側**の綴り。呼出しは `F(arg)`。`F(=arg)` は Classic も構文エラー。
+- 「上限 4 件」は展開回数を 4 回に制限する意味ではない。Classic だけが拒否する
+  `limit-unused-argument-growth` / `limit-chain-flat` / `limit-chain-nested` /
+  `limit-argument-nesting` の 4 fixture を指す。名前衝突は別の 1 件。
+- `ce002-self-argument` / `nullable-prefix-after-expansion` は両者が拒否するが、
+  ubnfc のコードは `E-LOWER-D016`。これを左再帰受理の新機能と混同しない。
+- `classic_parameterized.rs` は受理 10 文法・26 入力を読み込むが、nested capture の
+  1 文法・2 入力を除外するため、実際の Rust 受理・AST 比較は 9 文法・24 入力。
+  診断の同値性と Java backend の同じ fixture による確認はこのテストにはない。
+- `@autoCommit` の無視は受理・AST の同値性だけなら許容できても、Classic の
+  `commit` 診断・位置が消える。#158 の診断同値条件では解消対象とする。
+- `@ leftAssoc` 等のplain-formの無視はClassicと同じ。ただしClassicのSimple注釈には
+  機能を持つ `nestedCaptures` / `autoCommit` がある。`@ nestedCaptures` をubnfcは警告だけで
+  無視する。また引数なし `@namePredicate` をubnfcは受理するがClassicは構文拒否する。
+  これらと未知Simpleの警告コード・本文・順序・autoCommit解析除外をT2/N1/C3で扱う。
+  [ubnfcの最小probe](evidence/2026-12-06-classic-parity/simple-probes.json)とClassicの
+  `docs/simple-annotations.md`・`rust/unlaxer-generator/src/simple_annotations.rs` が根拠。
+
+## 機能差の表
+
+`C/` は [Classic pin](https://github.com/opaopa6969/unlaxer-parser/tree/d3ea73e8cfa440df8bdbb70abb29e06259435ba2)、
+`M/` は [Classic master](https://github.com/opaopa6969/unlaxer-parser/tree/721a4b1f0f6318429391645245398e53d265fb65)、
+`U/` は本 repository の相対パス。表の Classic 欄は、明記した版間差を除き pin/master 共通。
+S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
+複数の作業記号がある行は、その記号ごとに 1 PR に分ける。見積りは調査時点の概算。
+「共通部分あり」は全入力・全組合せの同値性を意味しない。
+
+| 機能 | Classic | ubnfc | 根拠のファイル | 埋める案 | 規模 | Rust・Java の両 backend への影響 |
+|---|---|---|---|---|---|---|
+| 比較の網羅性 | 新機能ごとの spec-corpus と conformance。異常系の段階・位置も固定 | `fixtures/classic/parameterized-rules` は Rust だけ。従来 run-all は新機能の corpus 全体を読まない | C/spec-corpus/parameterized-rules/cases.json、U/crates/ubnfc-rust/tests/classic_parameterized.rs、U/crates/ubnfc-harness/src/corpus/ | T0: 同じ入力・期待値を両生成 consumer に流す共通 runner。未対応と意図した差を ID 単位で明示 | M | AST 全 field/span、失敗段階・code・CP 範囲・順序を同じ投影で比較。未対応を成功に数えない |
+| 引数付き規則・検査 | instance の正規化鍵、名前衝突、未使用実引数も含む要素/連鎖上限、`E-PARAM-*`、左再帰は `E-LEFT-RECURSION` | inlining。5 件の `not_rejected`、未定義参照は `E-RULE-UNDEFINED`、2 件は `E-LOWER-D016` | C/docs/parameterized-rules.md、C/spec-corpus/parameterized-rules/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-rust/tests/classic_parameterized.rs | T1: Classic の事前検査を inlining 前に行う。生成に instance を使わなくても衝突・上限の意味を再現できる。拒否位置も合わせる | M | front 共通。受理後の両生成物を比較。D-043/084 の説明を更新 |
+| plain-form / 未知 Simple 注釈 | 無視し `W-ANNOTATION-IGNORED`。autoCommit の解析を妨げる効果、提案文と安定順あり | 通常plain-formは同じだが、空白付きnestedCapturesと引数なしnamePredicateに差。未知名は `W-ANNOTATION-UNKNOWN`、autoCommit 連携なし | C/docs/simple-annotations.md、C/spec-corpus/simple-annotations/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-front/src/validate/general.rs | T2: plain/未知/機能を持つSimpleの分類、namePredicateの必須引数、本文・strict・順序を合わせる | S | 意味を持たない注釈で両 AST が変わらないことも確認 |
+| IR の契約 metadata | 通常 `{0}` は子を実行しない。直接数値 capture は i32 | 実行は D-103 のゼロ回。IR の `repeatZeroMax=attemptChildBeforeCheckingMax`、`ValueTypeNumberJava=int32Exact` は D-103/074 と齟齬 | C/docs/zero-repetition.md、U/crates/ubnfc-front/src/ir/constants.rs、U/crates/ubnfc-front/tests/zero_repeat.rs、U/ir/schema/grammar-ir.v1.schema.json | T3: 実行契約と未使用 metadata を区別して schema・loader・golden を一括更新。数値の意図的差は維持 | S | 両 loader の固定文字列検証と旧 IR の扱いに影響。実行 semantics を metadata に合わせて戻さない |
+| 一般 owned capture | `CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`。束縛は choice で rollback、scope 出口で復元、未定義は通常失敗、空 replay は成功 | 構文受理、`E-OWNED-CAPTURE-UNSUPPORTED`。token 内の私有 capture と AST capture は既に別機構 | C/docs/general-owned-capture-syntax.md、C/spec-corpus/owned-capture/cases.json、U/crates/ubnfc-front/src/resolve/mod.rs、U/crates/ubnfc-front/src/ir/types.rs | O1: 入力由来の束縛/undo log/replay を式 IR と両 runtime に追加。状態依存の memo/predict/LL1/scan は保守的に除外 | M | 両 cursor・rollback・空 replay・Unicode・scope lifetime。`@sameText` への置換は禁止 |
+| owned capture の source 由来 | Input / Projected / Generated の値を保持。AST field は入力由来だけ。master は collector と規則参照の返却 source をさらに整備 | extern は入力 span 中心で、投影/生成 text の source union がない | C/docs/owned-capture-replay.md、M/conformance/owned-capture-virtual/、M/conformance/collector-source/、U/crates/ubnfc-front/src/ir/types.rs（TokenSpec::Extern） | O2: A2 の source 型を owned 値へ接続。pin と master の期待値を混ぜない | M | 原文と生成 text の区別、anchor、field capture 拒否、後続 parse 後の所有値保持 |
+| 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | 脱糖はあるが最後に owned capture 拒否。Classic 固有検査・位置の完全同値は未検証 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
+| COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | 構文受理、`E-CUT-UNSUPPORTED`。成功/失敗の既存経路だけでは種類を保持できない | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
+| CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | 同じ `E-CUT-UNSUPPORTED` | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
+| autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | 受理して無視。IR plan/analysis/body が不変であるテストあり | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_spelling.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
+| unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | `E-ANNOTATION-UNSUPPORTED`。既存 longest は同率を宣言順で選ぶ | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
+| nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | `E-ANNOTATION-UNSUPPORTED`。flat cardinality と structured occurrences は実装済みだが再帰型ではない | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
+| nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 同じ注釈拒否。既存 flat mixed 値に直接読み替えられない | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
+| nested shared/commonField/typeof | 共有 shape の完全一致、typeof は外側の意味型を浅く比較。private capture も対象 | flat 版だけ実装 | C/docs/nested-shared-fields.md、C/docs/nested-typeof.md、C/spec-corpus/nested-shared-fields/、C/spec-corpus/nested-typeof/、U/crates/ubnfc-front/src/lower/schema.rs | N3: shape の合流検査と比較用 capture を追加 | M | Java の nominal 型と Rust の enum 表現の差を吸収。mapping 失敗は構文再試行にしない |
+| nested evaluator | manual には集約値全体、auto は対応 shape/strategy を検証 | flat evaluator のみ | C/spec-corpus/nested-auto-eval/、C/rust/unlaxer-generator/src/evaluation.rs、U/crates/ubnfc-rust/src/evaluator.rs | N4: 対応 strategy の再帰型を生成し、非対応合成を Classic と同じく拒否 | S | 両公開 evaluator の型・引数・結果、auto/manual の境界 |
+| ADAPTER / tokenContract / feature | `(id,version)`、両 host binding、accepts/failure/consumes/context、未知/重複 feature を検査 | ADAPTER は拒否。設定 block は読めても実行契約にならず、`feature` は既知キー扱いだけ | C/docs/token-adapters.md、C/docs/ubnf-format-2.md、C/spec-corpus/token-adapters/、C/spec-corpus/feature-diagnostics/、U/crates/ubnfc-front/src/validate/general.rs | A1: registry と token 契約を明示 IR 化。組込み 4 adapter と独自 adapter を既存 scanner へ明示接続 | M | 登録不在/版不一致、失敗 cursor/進捗契約、診断順を両 backend で一致 |
+| adapter の context・parse bindings | read-only source/remaining/position/matchedPosition/bindings、所有 snapshot、custom が virtual source を返すことも可能 | extern scanner API はあるが Classic accessor/immutable binding/source 契約ではない | C/docs/parse-composition.md、C/spec-corpus/parse-bindings/runtime.json、C/docs/portable-token-metadata.md、U/crates/ubnfc-rust/templates/api.rs、U/ubnfc-java/src/main/resources/templates/api/TokenScanner.java | A2: immutable bindings と source result union、登録 API を追加 | M | code point accessor、戻り値・failure・rollback・再診断時の snapshot 同一性 |
+| token stream | `@tokenStream: enabled`、DIRECT/TRIVIA_CACHE/LAZY/EAGER。literal 優先・token 宣言順の最長一致で受理言語も変わる | 設定を実装せず metadata/警告。lexical DFA cache や lexical occurrences は代替にならない | C/docs/token-stream.md、C/spec-corpus/token-stream/、C/rust/unlaxer-generator/src/token_stream.rs、U/crates/ubnfc-front/src/validate/general.rs | L1: profile 検査・inventory・DIRECT/TRIVIA_CACHE/LAZY。L2: EAGER と lossless lexemes 公開・lazy 同値 | M + S | raw CP 境界、trivia/error entry、literal capture、EOF/EMPTY、空 literal の別契約。最適化スイッチではない |
+| lexical context | rule の間だけ terminal goal を切替、最長完全一致、復帰時に goal を戻す | `E-ANNOTATION-UNSUPPORTED` | C/docs/contextual-lexing.md、C/spec-corpus/contextual-lexing/、C/rust/unlaxer-generator/src/lexical_contexts.rs | L3: rule→goal ID と goal-aware lexing/cache、import alias 解決 | M | scannerless と token mode の双方、nested rollback・named trivia・独立 entry |
+| 汎用 predicate | `@predicate(name)` は成功候補の text/span を純粋 callback へ渡す。false は通常失敗、未登録/例外/source 不適合は sticky entry failure | `E-ANNOTATION-UNSUPPORTED`（引数は括弧の釣合いしか見ない） | C/docs/semantic-predicates.md、C/unlaxer-dsl/src/test/resources/semantic-predicate/、M/conformance/semantic-predicate-source/ | P1: predicate と entry requirement、専用 failure、immutable registry | M | 両 callback API、false と異常の区別、再試行、source provenance。callback 自体の副作用は巻戻せない |
+| name predicate | exact version snapshot の TYPE/VALUE/resolved。UNKNOWN 等は entry を失敗させ、recovery でも消えない | `E-ANNOTATION-UNSUPPORTED`。scope lookup は snapshot 判定の代替ではない | C/docs/versioned-name-snapshots.md、C/spec-corpus/name-snapshots/runtime.json、C/unlaxer-dsl/src/test/resources/name-predicate/ | P2: entry requirements と typed snapshot/制限・専用診断 | M | 両 root API、memo/FIRST 無効化、CP span、欠落/衝突/version 境界 |
+| packages | lock/cache 検証・推移依存・named trivia・std/layout に加え builtin lang/java/typescript/rust | D-103 で相対 import・推移依存・一般 lexical trivia は実装済み。builtin は std/layout だけ。全拒否診断・文書上限の一致は未保証 | C/docs/ubnf-packages.md、C/rust/unlaxer-generator/src/packages.rs、C/spec-corpus/package-json-acceptance.json、U/crates/ubnfc-front/src/packages.rs、U/crates/ubnfc-front/tests/packages.rs | K1: builtin 3 package の固定 artifact 追加。K2: read-only loader の検証順・拒否・上限・path を Classic fixture で揃える | S + M | front 共通の解決済み文法を両 backend へ。取得 CLI の新設は下の意図的な範囲外 |
+| 埋め込み文法 | `@embedded` の直接 body capture を bounded child に渡す。`@embedding: enabled` は provider API 生成。原文範囲・language identity を保持 | 設定の綴りは読めるが provider/region の意味を生成しない | C/docs/embedded-grammar-declarations.md、C/docs/fixtures/embedded-grammars/、C/rust/unlaxer-generator/src/embedded.rs | E1: 宣言検査・provider entry・body 全消費・region/source map | M | 両生成 API、未登録/版不一致/回復、Unicode と子の診断位置変換 |
+| shared-input language call | ADAPTER 経由で同じ原文/現在位置から子 entry を prefix 解析し親へ戻る。raised failure は境界で通常失敗データになる | Classic adapter/registry がない | C/docs/shared-language-calls.md、C/docs/fixtures/shared-language-calls/ | E2: E1 の registry を再利用し、prefix 呼出しと独立 lexical session 境界を追加 | M | 両 cursor、caller scope/goal、成功 state と失敗 rollback、親 suffix |
+| semantic rules の loader | UBNF 文法に結び付ける別 JSON（schema v1 / portableNominal/1）。node/capture/field/依存を検証 | `@eval` や scope/catalog はあるが別 JSON の loader はない | C/docs/declarative-semantics.md、C/spec-corpus/semantic-rules/、C/rust/unlaxer-generator/src/semantic_rules.rs | S1: 検証済み semantic program と inventory。UBNF の新構文にはしない | M | front の ID を両 runtime が同じ順で読む。実装中機能を黙って無視しない |
+| semantic rules の実行・照会 | EditorCst から scope/type/field/symbol/signature/call/expression/reference、型関係・診断・期待型・補完 | capture/scope のエディタ索引はあるが同じ意味モデル/問い合わせ契約はない | C/docs/declarative-semantics.md、C/spec-corpus/semantic-rules/、C/spec-corpus/type-relations/、U/crates/ubnfc-rust/templates/editor.rs | S2a: scope/type/field。S2b: symbol/signature/call/reference と診断。S3: URI/version/CP に結び付く期待型・補完・edit | M + M + M | 両言語の同じ JSON/入力で診断・候補順・失敗時空モデル。LSP transport の作り直しは含めない |
+| preferred AST snapshot | source call-site 由来の候補を順位付けし所有、再選択可能。全候補 forest ではない | 選択済み AST/arena はあるが候補 snapshot API はない | C/docs/preferred-ast-snapshots.md、C/spec-corpus/preferred-ast/cases.json、C/rust/unlaxer-generator/src/preferred.rs、U/crates/ubnfc-rust/templates/tree.rs | R1: source call-site/candidate metadata と専用解析入口、候補選択/所有 snapshot | M | 両 mapper の候補順・span・型・保持期間・上限。Java object identity と Rust address 同一性は共通条件にしない |
+| 非捕捉literalを挟む結合演算子 | prefix/suffix/op-right間のdelimiterを実行に残し、意味列だけを検査。空literalも生成する | validate成功後 `E-LOWER-OPERATOR-SHAPE` | C/docs/associative-projection.md、C/spec-corpus/associative-delimiters/cases.json、C/spec-corpus/empty-literal/corpus.json、U/crates/ubnfc-front/src/lower/annotations.rs | F1: shape検査用の列と実行IRを分離。7文法と空literalの2文法の拒否を解消 | M | 両operator emitter/recipe、元CP spanとdelimiterの失敗診断。token profileはL1に依存 |
+| Optional/Repeatの非捕捉delimiter | 1段のnullable delimiterを前後・内部に置ける | 6文法ともIRで同じshape拒否 | C/spec-corpus/associative-nullable-delimiters/cases.json、C/docs/associative-projection.md | F2: op/rightを持つ意味上の反復を特定し、delimiterを捨てずにlower | M | 両backendのrollback、primary/farthest、空/複数delimiter。一般helper/choiceへの拡大はしない |
+| flat commonFieldの入れ子family・mixed共有 | Nested / SharedMixedFieldsは共通fieldを型付きで生成する | validate成功後 `E-LOWER-COMMON-FIELD`。`@nestedCaptures`とは別の欠落 | C/spec-corpus/common-fields/generated-cases.json の5/9、C/docs/family-projection.md、U/crates/ubnfc-front/src/lower/schema.rs | F3: familyを再帰解決し、field型/cardinality/unionを合流 | M | 両typed accessor・mapper・evaluator、AST型/span。N3の共有schema基盤として先行 |
+| 不正文法の検査段階と内部エラー | invalid bounds/range/enum/typeofを位置付きで拒否 | 一部がvalidate成功後、IRで `InvalidSemantics` や内部エラー、別codeになる | C/conformance/zero-repeat/invalid-bounds.json の2/3、C/spec-corpus/codepoint-escapes/invalid.json の8、C/spec-corpus/enums/invalid-cases.json の8/26、C/spec-corpus/typeof/invalid-cases.json の2、U/crates/ubnfc-front/src/validate/ | T4: Classicの検査順・code/CP位置をfrontへ追加。schema検査を緩めない | M | 共通frontで拒否し、正常対照は両backendで実行。D-085の拒否ではない |
+
+### 実装済みの共通部分と適用範囲
+
+| 機能 | Classic / ubnfc の状況 | 根拠 | 今回の扱い / 両 backend への影響 |
+|---|---|---|---|
+| 通常の rule/sequence/choice/group/optional/repeat/bounded/separated、token の宣言的式 | 両方に実装。UBNF 内 lexical `CAPTURE/SAME_AS/SCOPE` と一般 owned capture は別 | C/docs/declarative-tokens.md、U/crates/ubnfc-front/src/declarative.rs、U/docs/design/08-declarative-tokens.md | T0 の共通回帰に含む。一般 capture を「既に対応済み」とはしない |
+| literal、CHAR_RANGE/NEGATION の Unicode、EOF/EMPTY、LOOKAHEAD/NEGATIVE_LOOKAHEAD、ERROR | 両方に実装。通常空 literal は常時失敗、lexical 空 literal は空一致。token profile の空 literal は L1 の追加対象 | C/docs/empty-literal.md、C/docs/error-elements.md、C/spec-corpus/codepoint-escapes/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-rust/tests/runtime.rs | syntax/CP/空白/blank ERROR/native hint は T0 で比較。低水準 pure PEG assertion を Classic MatchOnly の別名にしない |
+| flat mapping/enum/commonField/typeof/skip、結合演算子、eval/catalog/doc | 両方に実装。flat と nested を区別。数値型には D-074 の意図的差 | C/docs/ubnf-guide.md、C/docs/common-fields.md、C/docs/typeof-constraints.md、U/crates/ubnfc-front/src/lower/、U/crates/ubnfc-rust/src/evaluator.rs | 新しい Classic spec-corpus 全体の証明ではない。T0 は flat の再帰 helper・alias・family・mixed enum も漏らさず分類する |
+| root/rule recovery、scope/declares/backref | 両方に実装。ubnfc は D-018 の回復 AST 投影、D-112/113 の観測契約を持つ | C/docs/error-recovery.md、C/docs/generated-scope-effects.md、C/spec-corpus/capture-equality/、U/docs/design/04-cursor-and-diagnostics-contract.md | 回復の有無と AST policy の相違を分ける。cut との合成は C1/C2、名前 snapshot は P2 |
+| import、lexical module、named trivia | D-103 で一般 token 空白・推移依存まで対応 | C/spec-corpus/lexical-modules/、U/crates/ubnfc-front/tests/packages.rs、U/docs/reports/2026-11-01-new-pin-corpus.md | 古い D-083 の「std/layout だけ」「package 内 import は範囲外」は D-103 によって更新済み |
+| memo/predict/LL1/scan と診断なし解析 | 実装方式・既定値は同じでなくてよいが、対応する意味は不変である必要 | C/docs/classic-memo.md、U/docs/reports/2026-12-05-java-rust-parity.md、U/fixtures/driver-parity/ | 各子 issue で on/off・再診断・rollback を比較。速度目標や新しい memo engine は今回の範囲外 |
+
+## 意図して残す差
+
+この表は機能未実装の免除表ではない。既に D 表で選ばれた仕様と、Classic にもない低水準機能の
+混同を避けるための区分である。#158 の同値判定は、この明示差分を fixture ID ごとに分離して行う。
+新機能の受理・AST・診断差を既存の Known に一括で追加して隠してはならない。
+
+| 差 | Classic | ubnfc / 理由・D 表 | 両 backend と IR / 対応 |
+|---|---|---|---|
+| REGEX | `E-REGEX-RETIRED` | D-092。既存利用者を壊さず受理継続 | D-114 の可搬 DFA 範囲は両方。Java fallback のみの範囲は明示差。今回削除しない |
+| 空の選択肢、`E ::= ;` | 非空 sequence を要求 | 手書き front は互換維持、self-host は拒否。`06-ubnf-v2.md` §9、今回の D-118 | IR では既存 empty。新たな runtime 機能は不要。selfhost/parity の差分を残す |
+| `<...>` 雛形・数値 `@ubnf: 2` の暗黙 word boundary | Classic の正本にはない拡張 | D-043/084、D-040/103。既存文法互換。Classic 綴り `@ubnf: v2` には暗黙境界を課さない | 両 backend は IR の flag を読む。Classic fixture に数値版へ書換える前処理をしない |
+| 左再帰の自動脱糖 | 生成時 `E-LEFT-RECURSION`。一般左再帰 runtime は非対応 | D-016/039 の明示範囲を受理する ubnfc 拡張 | 両 backend は非左再帰 IR を実行。Classic が拒否する文法の新規受理を parity の不足にしない。共に拒否する T1 の code 差は解消 |
+| 直接数値 capture | flat/nested とも有効な整数 field は Java int / Rust i32、overflow/小数は mapping 失敗 | D-074。両 backend とも原文の文字列を返し、既存の式言語の小数/指数を壊さない | 数値型へ戻さない。N1 の新しい opt-in nested 型は Classic の i32 契約を別に持つ。旧 IR の Number metadata は T3 で整理 |
+| 回復後の typed AST | 現 Classic は recovered syntax を通常 mapper が拒否 | D-018 の recovery-projection。回復 node を省略し、list/optional/必須 field の policy に従って正常部分を残す | 両 backend 共通の既決契約。C1 の commit 回復でも勝手に変えない。Classic 互換へ変更するなら D-018 の置換と移行を別途判断 |
+| 診断の内部情報・主位置の既存差 | Java/Rust 自身にも native hint・内部 rule stack・主位置の経路差がある | D-011/014/019/020/027/112。公開 kind/CP と最遠到達を内部 class 名から分離 | 共通投影と backend 別の明示 oracle を使う。新しい cut/predicate 診断はこれを理由に比較除外しない |
+| package の取得 CLI | `unlaxer deps resolve` に local/HTTPS/credentials/TLS の実装あり | D-083 と `06-ubnf-v2.md` §8。ubnfc は既存 Classic CLI で作った lock/cache を検証して読む | K1/K2 は grammar を利用する機能。ネットワーク取得 CLI を増設しない。読み込み中の暗黙 I/O も追加しない |
+| 増分 cache、parser constructor、任意 TokenKind/反転/collector/手書き nonordered API | UBNF が生成する経路のほかに低水準 runtime API を提供 | ubnfc のパーサ実装方式は別。UBNF の構文/生成 API から届く部分だけ比較 | adapter 経由の source/owned/predicate は A2/O2/P1 の対象。UBNF に入口のない constructor の完全複製、IDE UI、MCP、market、全文法版の Java/TS/Rust/C++ は対象外。増分実装の既決延期は D-093 |
+
+## IR 拡張の案と互換性
+
+以下は後続 PR の形の案であり、この PR は schema/実行コードを変更しない。
+`semantics` と `plan` を分け、意味を変える機能を最適化 hint として格納しない。
+
+| 作業 | 提案する IR の形 | 検証・既存契約との整合 |
+|---|---|---|
+| O1/O2/O3 | `ExprNode::{OwnedCapture{name,child}, Replay{name}, CaptureScope{child}}`、runtime 値 `Input{span}/Projected{text,logicalSpan}/Generated{text,anchor}` | AST field の `Capture.siteId`、lexical CAPTURE の名前領域とは別。状態を含む memo を設計するまでは依存 rule を memo/scan/LL1 対象外。D-084/085 の該当拒否を機能単位で外す |
+| C1/C2/C3 | `Commit{child,message?}`、`Label{child,label}`、`Catch{child,alternative,labels[]}`。outcome は success/ordinary/labeled/committed/resource | D-007 の cursor transaction は維持。raised failure は boolean や最遠診断へ潰さない。analysis の nullable/FIRST・raising proof・recovery 境界を拡張。autoCommit は front の脱糖で同じ式を使う |
+| U1 | `Choice.selection=uniqueLongest`、tie=`reject`、nonempty、candidateLimit=64 | 既存 `longest` の `declarationOrder` 定数を一括変更しない。D-004/037 と独立の意味 |
+| N1〜N4 | `CaptureShape = Leaf(kind) \| Optional(shape) \| List(shape)`、kind は text/i32/node(typeId)/enum(typeId)/taggedUnion。capture/recipe に任意 `shapeId` と boundary ID | flat の Cardinality は維持。公開 field と private typeof capture を区別。shape depth/work/nominal 型を両 validator が確認。D-032/074/078 を opt-in の新形へ勝手に一般化しない |
+| A1/A2 | `TokenSpec::Adapter{id,version,bindingId,contractId}`、`semantics.adapterContracts[]` に accepts/failure/consumes/context、grammar feature requirements | Extern class 名だけから adapter を推測しない。D-008/041/070 の cursor/資源契約を保ち、source union は任意結果として追加。未登録/未知版は生成または entry 前に明示失敗 |
+| L1/L2/L3 | `semantics.lexing{inventory[],defaultGoalId,goals[]}`、`Rule.lexicalGoalId?`、grammar の `tokenStream` profile | `plan.lexical`（DFA 等の高速化）とは分離。terminal ID 順、literal 初出順、token 宣言順を保持。cache key は goal/policy/raw offset、親復帰・独立 child の境界を明示 |
+| P1/P2 | `Rule.predicate?`、`Rule.namePredicate?{snapshotId,version,captureId,kind}`、`semantics.entryRequirements[]` | callback/snapshot 自体は IR に入れず呼出側が登録。sticky failure と ordinary false を分離。生成時に capture 単一性・競合・上限を検証 |
+| K1/K2/T1/T2/T4 | 原則 IR 拡張不要。解決済み symbols/importEdges/sources と既存式を使用 | package の raw SHA と source 本文 SHA を混同しない。T1 は合成 instance の検査用名前と生成 symbol ID を区別 |
+| E1/E2 | `semantics.embeddings[]{ruleId,captureSiteId,language:{id,package,version,grammar,entry}}` と公開 entry 表 | bounded/full と shared/prefix を別 API にする。registry/実行結果は IR の外。子 region は原文 CP へ写像、trivia/goal/scope を暗黙継承しない |
+| S1/S2a/S2b/S3 | 文法 IR と別の `SemanticProgram{schemaVersion,grammarFingerprint,profile,rules[]}`、selector は resolved rule/capture/field ID | 実行順は dependsOn の安定トポロジカル順、出現は原文順。同名 ID、循環、selector 多重束縛を検証。既存 scope 効果は別契約のまま |
+| F1/F2/F3 | 原則既存 sequence/repeat/recipe/commonFields を使用。必要なら operator plan に意味captureとdelimiterのexpr ID列を明示 | 実行列のdelimiterを削除せず、検査・AST投影だけで区別する。flat mixedの正規化済みunionは両schema/型生成で一致させる |
+| R1 | 任意 `sourceProjection{schemaFingerprint,callSites[],candidateRules[]}`、専用生成入口 | 最適化後の expr 順で候補順位を作らない。元文法の call-site と span を保持。通常解析の AST や arena 表現は維持 |
+
+各 PR は `RequiredFeature`、`ir/schema/grammar-ir.v1.schema.json`、Rust の
+`ir/types.rs`・`references.rs`・JSON、Java の IR reader/Validation と両 emitter を同時に更新する。
+新機能を必要とする IR は旧 backend が明示拒否し、未知 field を無視して別言語を受理しないようにする。
+任意 field の省略時に旧 semantics を維持できる追加を優先し、必須 field/固定 const/意味の変更では
+IR version または analysisVersion と旧版読み込み方針を明記する。**version を変えず既存 const の意味だけを
+すり替える案は採らない**。T3 はこの判断を小さく独立させる。
+
+`ir/fixtures/` は現在の外部 pin から再生成し、`sources[].sha256` と差分をレビューする。
+`ir/frozen/tinyexpression-p4-f86ce8a5.ir.json` は新 pin の P4 で上書きしない。
+形式変更が必要なら `ir/frozen/README.md` に従い元の `f86ce8a5ab0ab7d23fdba2cd477187df8aa7607c`
+文法から再生成し、examples の生成物と利用側を同時に検証する。追加機能を使わない旧 golden は
+可能な限り byte 不変にする。self-host 固定点、schema/IR golden と両 loader の不正 IR 拒否も含める。
+D 表は既存行の状態を更新し、新番号は各 PR の merge 直前の master の最大より大きい番号にする。
+
+## pin と master の差の扱い
+
+指定された 5 領域の `git diff pin..master` は 38 ファイル。
+`spec/` に変更はなく、generator の変更は `src/playground.rs` の `rule_names.rs` 同梱追加だけだった。
+`.ubnf` 全 194 個は内容 hash も front 観測も同一であり、新しい UBNF 構文差は見つからなかった。
+これは runtime の意味も不変という意味ではない。
+
+- `M/docs/owned-capture-replay.md` と `M/docs/semantic-predicates.md` は collector の返却 source、
+  choice と rule-reference の差、投影/生成/入力の判定を更新している。
+  `M/conformance/collector-source/`、`owned-capture-virtual/`、`input-capture-virtual/` は
+  O2/A2/P1 の追加 oracle 候補。master 自身の台帳に残る Java/Rust 差を両者同値と捏造しない。
+- `M/docs/rust-shared-grammar.md`、`M/conformance/parser-construction/` は主に低水準の
+  grammar 構築・共有 graph。生成 UBNF から届く範囲を除き API 複製の要求にはしない。
+- authoring LSP の JSON-RPC/syntax status、CLI locale/stderr、parity ledger の更新は
+  UBNF parser runtime 機能と分離する。今回 LSP 製品の全面移植 issue は作らない。
+- 子 issue の基準はまず現 pin。master の表を使う場合はその完全 SHA と fixture hash を
+  別 manifest に固定する。既存 pin を無断で上げて従来の golden と混ぜない。
+
+## 今回の実行検証
+
+corpus は現 pin の既存 oracle と生成した ubnfc parser を比較した。Classic runtime 自体を
+今回あらためてビルドして全件実行した結果ではない。master はソース・fixture の差分調査と
+front 検査で確認しており、master の全 runtime 経路の同値性を証明していない。
+従来の run-all が読む 127 corpus、307 文法 variant、261 種の生成物、1,279 source case を対象とする。
+variant を含む実行数は各 backend 1,492。新機能の corpus 全体への接続は T0 と各子 issue の範囲である。
+
+| backend | 一致 | 期待した拒否 | 既知の差 | 失敗 | 未観測 |
+|---|---:|---:|---:|---:|---:|
+| Java | 1,377 | 27 | 29 | 0 | 59 |
+| Rust | 1,375 | 29 | 29 | 0 | 59 |
+
+未観測は成功に含めない。両 backend の59件には evaluationError、enumValue/enumError、操作列、
+rollback、parseError/diagnosticError の未取得項目がある。同じcaseに複数項目があるため項目数は重複する。
+Javaの期待した拒否27件も「未対応機能の解消」ではない。Classicも拒否するprecedence順などを含む。
+Rustの期待した拒否が2件多いのは、既存のJava限定REGEXフォールバックによる（D-092/114）。
+[Javaの集計とcase一覧](evidence/2026-12-06-classic-parity/corpus-java.json)と
+[Rustの集計とcase一覧](evidence/2026-12-06-classic-parity/corpus-rust.json)に既知の差と未取得項目を残した。
+既知の差 `oracle/predictive.json` の `predictive/5` は両方で最遠候補が一致する一方、
+主診断の `expected` はJava/Rustで異なる。既存の診断差を全field一致と報告せず、T0の対照に残す。
+全文レポートから観測の要点だけを抽出し、元のJSONのSHA-256も記録している。
+
+再現時は `scripts/fetch-external-fixtures.sh` で固定版を取得し、`UNLAXER_PARSER_DIR` と
+`UNLAXER_PARSER_ROOT` をClassicのcheckout、`TINYEXPRESSION_DIR` をtinyexpressionのcheckoutに設定する。
+`RUSTUP_TOOLCHAIN=stable`、作業場所内の `CARGO_TARGET_DIR` を使い、次を実行する。
+
+```sh
+mvn -q -DskipTests package
+mvn -q test
+cargo test --workspace --no-fail-fast
+export UBNFC_BIN="$CARGO_TARGET_DIR/debug/ubnfc"
+export UBNFC_RUST_GENERATOR="$CARGO_TARGET_DIR/debug/ubnfc-rust"
+"$CARGO_TARGET_DIR/debug/ubnfc-harness" run-all --backend java --jobs 2 --report "$BANTO_WORK/logs/corpus-java.md" --json "$BANTO_WORK/logs/corpus-java.json"
+"$CARGO_TARGET_DIR/debug/ubnfc-harness" run-all --backend rust --jobs 2 --report "$BANTO_WORK/logs/corpus-rust.md" --json "$BANTO_WORK/logs/corpus-rust.json"
+python3 docs/reports/evidence/2026-12-06-classic-parity/summarize-corpus.py
+```
+
+調査環境は stable rustc 1.100.1、OpenJDK 21.0.13.1。
+Maven package と通常testは成功（20 suite、11,916 test、failure/error/skip 0）。
+workspaceの全検証結果とPRのCI結果はPRにも記録し、CI greenをmerge条件にする。
+
+## 子 issue の共通受け入れ条件
+
+1. **Classic と同じ入力（Classic の fixture・spec-corpus から pin した版）に同じ受理・AST・診断を返すことを差分テストで確かめる。** 文法の構文受理、意味検査、IR 化、生成、実行、mapping の失敗段階を分ける。fixture の元 SHA・path・raw hash を manifest に残す。
+2. **Rust と Java の両 backend で動く。** 同じ fixture/期待値を、生成して compile した両 consumer で検証する。Cargo `cargo test --workspace` と Maven の通常テストから実行し、外部 fixture 不在や片側未実行を合格にしない。
+3. **該当する D-085 の拒否コードを外す。** 同じコードを使う別の未実装機能の拒否は残す。該当なしの場合はコードを削除せず、その理由を本文と D 表に記す。D-084 の owned/cut 拒否も同じ粒度で更新する。
+4. 通常/失敗/空入力/CRLF/補助面文字/rollback、必要に応じ memo・最適化 on/off・診断なしからの再解析を比較する。typed nested の欠損は専用 consumer で区別する。意味順を持つ配列の順序を固定し HashMap / Map.of の反復順に依存しない。
+5. IR 拡張は上記 schema/loader/golden/frozen/固定点の手順を守る。新規依存を極力増やさず、対象に対応する D 行を更新する。意図的差は名前付き例外として比較し、新たな差を自動許容しない。
+6. 各 issue は 1 PR。実装 PR は `Closes #子番号`、判断理由、指定 footer を含める。先行 PR を merge 後に最新 master から開始する。#158/#93 は子の PR で閉じない。
+
+T0 の時点でまだ存在しない機能の差分テストは「未対応」として列挙する。その後、各子 issue は担当する
+fixture を厳密一致の集合へ移す。全機能の test を skip したまま T0 の成功を #158 完了の根拠にはしない。
+同じ fixture でも上の意図した差に属する場合は、D 番号と期待される差を併記した対照を置く。
+
+## 子 issue と推奨順
+
+全35件を #158 の子 issue として作成した。段階1ではこれらを閉じず、実装段階で1件ずつ完了させる。
+
+| 記号 | 子 issue（1 PR） | 先に merge | 規模 |
+|---|---|---|---|
+| T0 | [#159 Classic差分テストを両backendの通常CIへ接続する](https://github.com/opaopa6969/ubnfc/issues/159) | なし | M |
+| T1 | [#160 引数付き規則の衝突・上限・拒否診断をClassicに揃える](https://github.com/opaopa6969/ubnfc/issues/160) | #159（T0） | M |
+| T2 | [#161 Simple注釈の警告・plain-form・strict診断をClassicに揃える](https://github.com/opaopa6969/ubnfc/issues/161) | #159（T0） | S |
+| T3 | [#162 IRのゼロ反復・数値capture契約metadataを現実装へ合わせる](https://github.com/opaopa6969/ubnfc/issues/162) | #159（T0） | S |
+| A1 | [#163 版付きADAPTERとtoken契約・feature検査を実装する](https://github.com/opaopa6969/ubnfc/issues/163) | #159（T0）、#162（T3） | M |
+| A2 | [#164 ADAPTERのimmutable bindingsと返却source契約を揃える](https://github.com/opaopa6969/ubnfc/issues/164) | #163（A1） | M |
+| O1 | [#165 一般owned captureとscope・replayを両backendに実装する](https://github.com/opaopa6969/ubnfc/issues/165) | #159（T0）、#162（T3） | M |
+| O2 | [#166 owned captureの投影・生成sourceとfield境界を揃える](https://github.com/opaopa6969/ubnfc/issues/166) | #165（O1）、#164（A2） | M |
+| O3 | [#167 値渡し引数の静的検査とowned captureへの脱糖を完成する](https://github.com/opaopa6969/ubnfc/issues/167) | #165（O1）、#160（T1） | S |
+| C1 | [#168 COMMIT・LABELのraised failureを両backendへ通す](https://github.com/opaopa6969/ubnfc/issues/168) | #159（T0）、#162（T3） | M |
+| C2 | [#169 CATCHのlabel選択とrollbackを実装する](https://github.com/opaopa6969/ubnfc/issues/169) | #168（C1） | S |
+| C3 | [#170 autoCommitの挿入とlint・診断をClassicに揃える](https://github.com/opaopa6969/ubnfc/issues/170) | #169（C2）、#160（T1）、#161（T2） | M |
+| U1 | [#171 unique-longest choiceと曖昧性診断を実装する](https://github.com/opaopa6969/ubnfc/issues/171) | #168（C1） | M |
+| N1 | [#172 nested captureの再帰container型と境界を実装する](https://github.com/opaopa6969/ubnfc/issues/172) | #159（T0）、#162（T3）、#161（T2） | M |
+| N2 | [#173 nested captureのnode・enum・mixed・separated・aliasを実装する](https://github.com/opaopa6969/ubnfc/issues/173) | #172（N1） | M |
+| N3 | [#174 nested shared mapping・commonField・typeofを実装する](https://github.com/opaopa6969/ubnfc/issues/174) | #173（N2）、#192（F3） | M |
+| N4 | [#175 nested captureのauto・manual evaluator型を揃える](https://github.com/opaopa6969/ubnfc/issues/175) | #174（N3） | S |
+| L1 | [#176 token streamのprofileとDIRECT・TRIVIA_CACHE・LAZYを実装する](https://github.com/opaopa6969/ubnfc/issues/176) | #159（T0）、#162（T3） | M |
+| L2 | [#177 token streamのEAGERとlossless lexemes公開を実装する](https://github.com/opaopa6969/ubnfc/issues/177) | #176（L1） | S |
+| L3 | [#178 lexicalContextのgoal切替と復元を実装する](https://github.com/opaopa6969/ubnfc/issues/178) | #177（L2） | M |
+| P1 | [#179 汎用predicateのcallbackとentry診断を実装する](https://github.com/opaopa6969/ubnfc/issues/179) | #164（A2）、#166（O2） | M |
+| P2 | [#180 namePredicateと版付き名前snapshotを実装する](https://github.com/opaopa6969/ubnfc/issues/180) | #164（A2） | M |
+| K1 | [#181 Classicのbuiltin言語packageを固定artifactとして読めるようにする](https://github.com/opaopa6969/ubnfc/issues/181) | #159（T0） | S |
+| K2 | [#182 package読取りの検証・診断・上限をClassicに揃える](https://github.com/opaopa6969/ubnfc/issues/182) | #159（T0） | M |
+| E1 | [#183 embedded宣言とbounded子文法providerを実装する](https://github.com/opaopa6969/ubnfc/issues/183) | #164（A2）、#181（K1） | M |
+| E2 | [#184 ADAPTER経由のshared-input子文法呼出しを実装する](https://github.com/opaopa6969/ubnfc/issues/184) | #183（E1）、#169（C2） | M |
+| S1 | [#185 semantic rules JSONのloaderと文法inventoryを追加する](https://github.com/opaopa6969/ubnfc/issues/185) | #159（T0） | M |
+| S2a | [#186 semantic rulesのscope・type・fieldモデルを実装する](https://github.com/opaopa6969/ubnfc/issues/186) | #185（S1） | M |
+| S2b | [#187 semantic rulesのsymbol・signature・callと意味診断を実装する](https://github.com/opaopa6969/ubnfc/issues/187) | #186（S2a） | M |
+| S3 | [#188 semantic rulesの期待型・補完・edit照会を実装する](https://github.com/opaopa6969/ubnfc/issues/188) | #187（S2b） | M |
+| R1 | [#189 preferred ASTの候補snapshotと再選択APIを追加する](https://github.com/opaopa6969/ubnfc/issues/189) | #159（T0）、#174（N3）、#190（F1）、#191（F2）、#192（F3） | M |
+| F1 | [#190 結合演算子の非捕捉literal区切りをIRへ落とす](https://github.com/opaopa6969/ubnfc/issues/190) | #159（T0）、#162（T3）、#176（L1） | M |
+| F2 | [#191 結合演算子のOptional・Repeat区切りをIRへ落とす](https://github.com/opaopa6969/ubnfc/issues/191) | #190（F1） | M |
+| F3 | [#192 flat commonFieldの入れ子family・mixed共有型を揃える](https://github.com/opaopa6969/ubnfc/issues/192) | #159（T0）、#162（T3） | M |
+| T4 | [#193 不正文法の診断をIR内部エラーからClassicの位置付き拒否へ揃える](https://github.com/opaopa6969/ubnfc/issues/193) | #159（T0） | M |
+
+推奨は **T0 → T3 → T1/T2/T4** で比較とIR契約を固め、次に **O1 → O3、C1 → C2 → C3、A1 → A2** を優先する。
+これで既知の拒否と診断差を先に減らせる。残りは次の列として設計・レビューを並行できる。
+実装PRのmergeは1本ずつ行い、次の実装ブランチは最新masterから切る。
+
+| 並行検討できる列 | 順序 | 合流点・注意 |
+|---|---|---|
+| 文法検査 | T1、T2、T4、K1、K2 | front/schemaを触るPRの統合順は調整。K1とK2は独立 |
+| 状態・失敗 | O1 → O3、C1 → C2 → C3、C1 → U1 | O3はT1、C3はT1/T2にも依存。memoの安全性を共同レビュー |
+| adapter・述語 | A1 → A2 → O2 → P1、A2 → P2 | O2はO1にも依存。sourceの返却契約を二重実装しない |
+| AST | N1 → N2 → N3 → N4、F3 → N3 | 再帰shapeとflat commonFieldを区別。N3はF3の合流後 |
+| 字句・演算子 | L1 → L2 → L3、L1 → F1 → F2 | F1のtoken profile fixtureにはL1が必要 |
+| 候補snapshot | N3/F1/F2/F3 → R1 | 元のcall-site/型/区切りを揃えた後に候補順位を固定 |
+| 言語合成 | A2/K1 → E1 → E2 | E2はC2にも依存し、raised boundaryを固定 |
+| 意味規則 | S1 → S2a → S2b → S3 | JSON loader・意味モデル・queryの3層。S2の実装量を2 PRに分けた |
+
+この依存グラフは上表の `先に merge` を正本とする。共通前提T0/T3は列の説明で省略している。
+作成時の範囲・元fixture・拒否解除対象は [子issue一覧の機械可読版](evidence/2026-12-06-classic-parity/children.json) にも保存した。

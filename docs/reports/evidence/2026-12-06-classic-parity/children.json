@@ -1,0 +1,511 @@
+[
+  {
+    "key": "T0",
+    "number": 159,
+    "title": "Classic差分テストを両backendの通常CIへ接続する",
+    "size": "M",
+    "depends_on": [],
+    "sources": "spec-corpus/parameterized-rules/cases.json; spec-corpus/empty-literal/; spec-corpus/error-elements/",
+    "scope": "fixture manifest（完全SHA・path・raw hash）と共通観測を導入する。既存24入力の比較をJavaへ広げ、構文/validate/IR/生成/実行/mappingの段階と診断を分ける。flat mapping、alias/family、再帰helper、Unicode、scope、trivia、ERROR、回復の新corpusをID単位で分類する。未対応は一覧化し合格に数えず、後続issueが担当集合を厳密一致へ移せるようにする。意図した差はD番号と差の期待値を固定する。",
+    "rejection": "なし。比較基盤であり拒否解除は後続の担当機能で行う",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/159",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "T1",
+    "number": 160,
+    "title": "引数付き規則の衝突・上限・拒否診断をClassicに揃える",
+    "size": "M",
+    "depends_on": [
+      "T0"
+    ],
+    "sources": "spec-corpus/parameterized-rules/cases.json; docs/parameterized-rules.md",
+    "scope": "name-collisionと4件のlimit例をClassicと同じ段階・code・CP位置で拒否する。未定義名、ce002-self-argument、nullable-prefix-after-expansionも照合する。inlining前に検査用instance鍵と上限計数を行い、既存の独自angle-templateの互換性は維持する。一般左再帰engineは追加しない。",
+    "rejection": "E-LOWER-D016を共に拒否する対象例でClassic診断へ置換。D-085の4コード自体は対象なし",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/160",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "T2",
+    "number": 161,
+    "title": "Simple注釈の警告・plain-form・strict診断をClassicに揃える",
+    "size": "S",
+    "depends_on": [
+      "T0"
+    ],
+    "sources": "spec-corpus/simple-annotations/; docs/simple-annotations.md",
+    "scope": "plain/未知/専用注釈の分類、W-ANNOTATION-IGNOREDの本文・提案・CP位置・出現順・strictを揃える。autoCommitの解析を妨げるSimple注釈情報を失わない。注釈を無視する場合の受理とAST不変を両生成物で確認する。 機能を持つSimpleの空白付きnestedCaptures/autoCommitを無視せず、引数なしnamePredicateはClassicと同じ構文拒否にする。未実装の意味はD-085拒否に接続し、無視で通さない。",
+    "rejection": "plain-formは拒否コードなし。W-ANNOTATION-UNKNOWNとの相違を解消しD-085の記述を更新",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/161",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "T3",
+    "number": 162,
+    "title": "IRのゼロ反復・数値capture契約metadataを現実装へ合わせる",
+    "size": "S",
+    "depends_on": [
+      "T0"
+    ],
+    "sources": "docs/zero-repetition.md; spec-corpus/numeric-captures/cases.json",
+    "scope": "repeatZeroMaxの旧probe説明をD-103の子非実行に合わせ、Number metadataをD-074の原文保持と整合させる。schemaと両loaderのconst、version移行方針、golden/frozen/生成例を一つのPRで更新する。古いmetadataへruntimeを戻さない。数値は明示した意図的差の対照として検証する。",
+    "rejection": "なし。metadata整合でありD-085拒否は維持",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/162",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "A1",
+    "number": 163,
+    "title": "版付きADAPTERとtoken契約・feature検査を実装する",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "T3"
+    ],
+    "sources": "spec-corpus/token-adapters/; spec-corpus/feature-diagnostics/; docs/ubnf-format-2.md",
+    "scope": "id/version registryと両host binding、accepts/failure/consumes/contextの宣言検証、未知・重複feature拒否を実装する。組込み4adapterと独自adapterを明示接続し、既存Externを暗黙に読み替えない。未知版・未登録・診断順とgenerate-orderを比較する。初版のcontextは既存入力由来のread-only accessorまで。bindingsとvirtual sourceはA2で追加する。",
+    "rejection": "E-TOKEN-ADAPTER-UNSUPPORTEDを実装済みadapter契約の範囲で解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/163",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "A2",
+    "number": 164,
+    "title": "ADAPTERのimmutable bindingsと返却source契約を揃える",
+    "size": "M",
+    "depends_on": [
+      "A1"
+    ],
+    "sources": "spec-corpus/parse-bindings/runtime.json; docs/parse-composition.md; conformance/semantic-predicate-source/virtual-input.tsv",
+    "scope": "source/remaining/position/matchedPosition/bindingsのCP単位accessor、解析前の所有snapshot、Input/Projected/Generated返却source型を追加する。失敗・再診断・nested call時のsnapshotとrollbackを固定する。通常入力spanと投影textを混同しない。collectorのmaster追加表は別SHAで固定して対照にする。",
+    "rejection": "A1後に残るE-TOKEN-ADAPTER-UNSUPPORTEDのbindings/source範囲を解除。専用拒否へ変更済みならそれも解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/164",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "O1",
+    "number": 165,
+    "title": "一般owned captureとscope・replayを両backendに実装する",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "T3"
+    ],
+    "sources": "spec-corpus/owned-capture/cases.json; docs/general-owned-capture-syntax.md",
+    "scope": "一般規則のCAPTURE/SAME_AS/CAPTURE_SCOPEをIRへ落とす。入力由来textの所有、未定義の通常失敗、空replay、shadow、scope出口とchoice rollbackを実装する。AST field/lexical私有captureとは別store。状態依存ruleをmemo/predict/LL1/scanから保守的に除外し、最適化有無も照合する。host virtual sourceの組合せはO2で扱う。",
+    "rejection": "E-OWNED-CAPTURE-UNSUPPORTEDを入力由来の一般式について解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/165",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "O2",
+    "number": 166,
+    "title": "owned captureの投影・生成sourceとfield境界を揃える",
+    "size": "M",
+    "depends_on": [
+      "O1",
+      "A2"
+    ],
+    "sources": "spec-corpus/owned-capture/cases.json; docs/owned-capture-replay.md; conformance/owned-capture-virtual/; conformance/collector-source/",
+    "scope": "A2のsource unionをowned値へ接続し、Projectedの論理span、Generatedのanchor、空の束縛、collector/rule-referenceの返却sourceを固定する。AST fieldは非入力sourceを拒否する。pinとmasterの期待値を混ぜず、master自身のJava/Rust既知差は版別対照にする。",
+    "rejection": "O1後に残るE-OWNED-CAPTURE-UNSUPPORTEDのsource範囲を解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/166",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "O3",
+    "number": 167,
+    "title": "値渡し引数の静的検査とowned captureへの脱糖を完成する",
+    "size": "S",
+    "depends_on": [
+      "O1",
+      "T1"
+    ],
+    "sources": "spec-corpus/call-by-value/; docs/call-by-value-arguments.md",
+    "scope": "F(=p)は定義側、呼出しはF(arg)。未使用値の消費、複数値の宣言順、入れ子の復元、ユーザーcaptureの到達検査、shadow、合成名・元位置をClassicと一致させる。既存脱糖をO1へ接続する。",
+    "rejection": "E-OWNED-CAPTURE-UNSUPPORTEDを値渡し展開で解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/167",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "C1",
+    "number": 168,
+    "title": "COMMIT・LABELのraised failureを両backendへ通す",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "T3"
+    ],
+    "sources": "spec-corpus/cut-labeled-failure/; docs/cut-and-labeled-failures.md",
+    "scope": "success/ordinary/labeled/committed/resourceの結果を分離する。COMMIT/LABELはordinaryだけ変換し、choice/optional/反復/先読み/longestでもraisedを伝播する。committedだけrecoveryで捕捉しlabeledは通す。元位置・messageと最遠失敗を分け、memoと診断なし再解析で保持する。CATCHは次PR。回復ASTのD-018は意図した差として維持する。",
+    "rejection": "E-CUT-UNSUPPORTEDをCOMMIT/LABELについて解除。CATCHは残す",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/168",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "C2",
+    "number": 169,
+    "title": "CATCHのlabel選択とrollbackを実装する",
+    "size": "S",
+    "depends_on": [
+      "C1"
+    ],
+    "sources": "spec-corpus/cut-labeled-failure/; docs/cut-and-labeled-failures.md",
+    "scope": "一致するlabelだけをcatchし、開始checkpointからalternativeを実行する。ordinary/commit/別labelはそのまま伝播。空/重複labelの拒否、内側優先、成功capture/stateのみの公開、recoveryとの合成を検証する。",
+    "rejection": "E-CUT-UNSUPPORTEDのCATCH拒否を解除しコードの残存用途を確認",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/169",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "C3",
+    "number": 170,
+    "title": "autoCommitの挿入とlint・診断をClassicに揃える",
+    "size": "M",
+    "depends_on": [
+      "C2",
+      "T1",
+      "T2"
+    ],
+    "sources": "spec-corpus/auto-commit/; docs/auto-commit.md",
+    "scope": "引数展開後のFIRSTとClassicの保守的適用条件でCOMMITを挿入する。trivia/comment、Simple注釈、対象外lint、合成元位置を揃える。成功AST不変だけでなく不正入力のcommit位置・messageと手書きCOMMIT版の一致を確認する。",
+    "rejection": "専用拒否なし。現在の無視をやめD-084/085の説明と無挿入テストを更新",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/170",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "U1",
+    "number": 171,
+    "title": "unique-longest choiceと曖昧性診断を実装する",
+    "size": "M",
+    "depends_on": [
+      "C1"
+    ],
+    "sources": "unlaxer-dsl/src/test/resources/unique-longest/; unlaxer-dsl/src/test/resources/ambiguity-boundaries/; docs/explicit-ambiguity-profiles.md",
+    "scope": "2〜64候補から唯一の非空最長を選び、tie/empty/limit診断を実装する。既存longestの宣言順tieは維持。後続候補のraised failure、rollback、外側fallback、memo/最遠位置を比較する。",
+    "rejection": "E-ANNOTATION-UNSUPPORTEDをuniqueLongestChoiceに限って解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/171",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "N1",
+    "number": 172,
+    "title": "nested captureの再帰container型と境界を実装する",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "T3",
+      "T2"
+    ],
+    "sources": "spec-corpus/typed-nested-captures/; conformance/capture-boundaries/runtime.tsv; docs/typed-nested-captures.md",
+    "scope": "Optional/List/Leafのshapeとcapture boundary treeを追加し、text/i32、group、optional、repeat/boundedを生成する。None/Some(None)/Some(empty list)、重複・順序・CP spanを実typed consumerで比較する。flat D-074は維持し新opt-inのi32はClassicに従う。未対応node/mixed等は専用位置付き拒否を残す。",
+    "rejection": "E-ANNOTATION-UNSUPPORTEDを対応shapeのnestedCapturesで解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/172",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "N2",
+    "number": 173,
+    "title": "nested captureのnode・enum・mixed・separated・aliasを実装する",
+    "size": "M",
+    "depends_on": [
+      "N1"
+    ],
+    "sources": "spec-corpus/nested-mapped-leaves/; spec-corpus/nested-mixed-values/; spec-corpus/nested-separated-captures/; spec-corpus/nested-alias-captures/",
+    "scope": "再帰shapeのleafをnominal node/enum/tagged sumへ拡張する。separatedのseparatorをitemへ混ぜず、aliasを通るcontainer境界・raw text・source mapを保持する。flat APIは変更しない。",
+    "rejection": "nestedCapturesの対応範囲に残る拒否を解除。E-ANNOTATION-UNSUPPORTEDを既にshape専用コードへ変えた場合も該当拒否を外す",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/173",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "N3",
+    "number": 174,
+    "title": "nested shared mapping・commonField・typeofを実装する",
+    "size": "M",
+    "depends_on": [
+      "N2",
+      "F3"
+    ],
+    "sources": "spec-corpus/nested-shared-fields/; spec-corpus/nested-typeof/; docs/nested-shared-fields.md; docs/nested-typeof.md",
+    "scope": "contributor全体のshape/nominal型/field順を検査し、family accessorを再帰型で生成する。typeofは外側の意味型の浅い比較でprivate captureとforward referenceも扱う。mapping失敗で構文を再試行しない。",
+    "rejection": "nestedCapturesのshared/typeofについて残る拒否を解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/174",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "N4",
+    "number": 175,
+    "title": "nested captureのauto・manual evaluator型を揃える",
+    "size": "S",
+    "depends_on": [
+      "N3"
+    ],
+    "sources": "spec-corpus/nested-auto-eval/; spec-corpus/evaluation/; rust/unlaxer-generator/src/evaluation.rs",
+    "scope": "manual callbackに再帰型全体を渡し、autoの対応strategyを型検証して生成する。両言語で型付きconsumerをcompile/runし結果と診断を比較する。未対応strategyを黙ってflat化しない。",
+    "rejection": "nestedCapturesとevalの組合せに残る拒否を解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/175",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "L1",
+    "number": 176,
+    "title": "token streamのprofileとDIRECT・TRIVIA_CACHE・LAZYを実装する",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "T3"
+    ],
+    "sources": "spec-corpus/token-stream/; docs/token-stream.md",
+    "scope": "tokenStream設定、対象外合成のClassic診断、原文上のterminal inventoryと最長一致を実装する。literal初出順・token宣言順、EOF/EMPTY、token profileの空literal、trivia/error entry、capture位置を固定する。EAGERは次PR。lexical DFA cacheをtoken modeの代替にしない。",
+    "rejection": "専用D-085拒否なし。未知設定の警告/無視を実装へ置換し、不正profileだけをClassic codeで拒否",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/176",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "L2",
+    "number": 177,
+    "title": "token streamのEAGERとlossless lexemes公開を実装する",
+    "size": "S",
+    "depends_on": [
+      "L1"
+    ],
+    "sources": "spec-corpus/token-stream/; docs/token-stream.md",
+    "scope": "全文inventoryを作るEAGERと公開lexemes/textを追加する。LAZYとの同じ受理・AST・診断、trivia/errorのlossless原文復元、preserve_trivia、CRLF/補助面位置を確認する。DIRECTとの意図されたtoken分割差は別期待値で固定する。",
+    "rejection": "専用D-085拒否なし。L1で残したEAGER未対応拒否を解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/177",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "L3",
+    "number": 178,
+    "title": "lexicalContextのgoal切替と復元を実装する",
+    "size": "M",
+    "depends_on": [
+      "L2"
+    ],
+    "sources": "spec-corpus/contextual-lexing/; docs/contextual-lexing.md",
+    "scope": "ruleのterminal集合をgoalへ解決し、最長完全一致・literal/token優先順、入出時復元を実装する。scannerlessと全token mode、named trivia、import alias、同位置別goalのcache、独立child entryを比較する。",
+    "rejection": "E-ANNOTATION-UNSUPPORTEDをlexicalContextで解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/178",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "P1",
+    "number": 179,
+    "title": "汎用predicateのcallbackとentry診断を実装する",
+    "size": "M",
+    "depends_on": [
+      "A2",
+      "O2"
+    ],
+    "sources": "unlaxer-dsl/src/test/resources/semantic-predicate/; conformance/semantic-predicate-source/; docs/semantic-predicates.md",
+    "scope": "成功候補のtext/CP spanとimmutable predicate registry、entry requirementsを追加する。falseは通常失敗、未登録/例外/非入力sourceはsticky failureとしてrecoveryでも隠さない。pinとmasterのsource期待値を別固定し再試行・memo・診断なし経路を比較する。",
+    "rejection": "E-ANNOTATION-UNSUPPORTEDをpredicateで解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/179",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "P2",
+    "number": 180,
+    "title": "namePredicateと版付き名前snapshotを実装する",
+    "size": "M",
+    "depends_on": [
+      "A2"
+    ],
+    "sources": "unlaxer-dsl/src/test/resources/name-predicate/; spec-corpus/name-snapshots/runtime.json; docs/versioned-name-snapshots.md",
+    "scope": "TYPE/VALUE/resolvedのexact snapshotとentry requirementを追加する。UNKNOWN/欠落/version/空または複数captureを明示診断し、別種の通常失敗と分ける。snapshot上限、所有copy、scope rollback、memo/FIRST除外、recoveryとの合成を比較する。",
+    "rejection": "E-ANNOTATION-UNSUPPORTEDをnamePredicateで解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/180",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "K1",
+    "number": 181,
+    "title": "Classicのbuiltin言語packageを固定artifactとして読めるようにする",
+    "size": "S",
+    "depends_on": [
+      "T0"
+    ],
+    "sources": "language-profiles/; rust/unlaxer-generator/src/packages.rs; docs/language-profiles.md",
+    "scope": "std/layoutに加えlang/java@0.1.0、lang/typescript@0.1.0、lang/rust@0.1.0をpinのraw artifact/hashで同梱する。lock照合と公開entryを両生成物で実行する。言語全体対応やネットワーク取得CLIは追加しない。embedding設定が必要なAPIはE1で完成する。",
+    "rejection": "なし。package loaderの未同梱builtin拒否を対象artifactで解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/181",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "K2",
+    "number": 182,
+    "title": "package読取りの検証・診断・上限をClassicに揃える",
+    "size": "M",
+    "depends_on": [
+      "T0"
+    ],
+    "sources": "spec-corpus/package-json-acceptance.json; spec-corpus/package-grammar-paths.json; unlaxer-dsl/src/test/resources/packages/; docs/ubnf-packages.md",
+    "scope": "manifest/lock/raw cache、ID/version/hash/依存・循環・path・文書上限の検査順と診断を比較して差を解消する。既存相対import・推移依存・named triviaを保持する。deps resolve/credentials/HTTPS取得は範囲外、生成中の暗黙取得はしない。",
+    "rejection": "なし。D-085ではなくE-IMPORT-UNRESOLVED等の診断を対象fixtureで整理",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/182",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "E1",
+    "number": 183,
+    "title": "embedded宣言とbounded子文法providerを実装する",
+    "size": "M",
+    "depends_on": [
+      "A2",
+      "K1"
+    ],
+    "sources": "docs/fixtures/embedded-grammars/; docs/embedded-grammar-declarations.md",
+    "scope": "embedded/embeddingの検証、公開entry registry、直接scalar body capture、原文全消費の子parse、language identityとregion/source mapを生成する。未登録/版不一致/回復/Unicodeの診断を比較する。LSP transportや外部providerプロセス実行は追加しない。",
+    "rejection": "専用D-085拒否なし。設定の警告/無視を意味のある生成へ置換",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/183",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "E2",
+    "number": 184,
+    "title": "ADAPTER経由のshared-input子文法呼出しを実装する",
+    "size": "M",
+    "depends_on": [
+      "E1",
+      "C2"
+    ],
+    "sources": "docs/fixtures/shared-language-calls/; docs/shared-language-calls.md",
+    "scope": "同じsourceの現在CPから公開entryをprefix解析しcallerのsuffixへ戻る。E1のregistryを再利用し、bounded/fullとは別APIにする。caller state/goalの復元、独立lexical session、raised failureを境界で通常失敗データへ変える契約を検証する。",
+    "rejection": "adapterの当該組合せに残る拒否を解除。専用D-085拒否がなければその旨をD表へ記載",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/184",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "S1",
+    "number": 185,
+    "title": "semantic rules JSONのloaderと文法inventoryを追加する",
+    "size": "M",
+    "depends_on": [
+      "T0"
+    ],
+    "sources": "spec-corpus/semantic-rules/; docs/declarative-semantics.md; rust/unlaxer-generator/src/semantic_rules.rs",
+    "scope": "別JSON schema v1/portableNominal/1のloader、文法fingerprint、node/capture/field selector、dependsOnと安定順序を検証してSemanticProgramを作る。新UBNF構文にはしない。Classicのvalid/invalid loader fixtureとinventoryを比較し、文法は両backendで生成・実行する。意味実行は次PR。",
+    "rejection": "なし。D-085の構文拒否ではなく新しい別入力loader",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/185",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "S2a",
+    "number": 186,
+    "title": "semantic rulesのscope・type・fieldモデルを実装する",
+    "size": "M",
+    "depends_on": [
+      "S1"
+    ],
+    "sources": "spec-corpus/semantic-rules/; spec-corpus/type-relations/; docs/declarative-semantics.md",
+    "scope": "共通CST occurrenceを入力にscope/type/fieldとnominal型関係を実行し、selectorのゼロ/複数束縛や包含scopeの診断を比較する。このemit種別のfixtureを先に厳密一致へ移し、未実装emitは明示拒否する。両backendで同じ原文から作るモデルを検証する。",
+    "rejection": "なし。未実装emitの専用拒否を対応範囲で解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/186",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "S2b",
+    "number": 187,
+    "title": "semantic rulesのsymbol・signature・callと意味診断を実装する",
+    "size": "M",
+    "depends_on": [
+      "S2a"
+    ],
+    "sources": "spec-corpus/semantic-rules/; spec-corpus/semantic-diagnostics/; docs/declarative-semantics.md",
+    "scope": "symbol/signature/call/expression/reference、after/scopeStartの可視性と依存順を実装する。未解決・型不一致・多重selectorのCP診断と順序を比較し、FAILED時にモデル/call siteを返さない。既存scope/catalogと別契約であることを保つ。",
+    "rejection": "なし。対応emitに残る専用拒否を解除",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/187",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "S3",
+    "number": 188,
+    "title": "semantic rulesの期待型・補完・edit照会を実装する",
+    "size": "M",
+    "depends_on": [
+      "S2b"
+    ],
+    "sources": "spec-corpus/semantic-rules/; spec-corpus/semantic-queries/; docs/declarative-semantics.md",
+    "scope": "URI/version/CP/prefixでモデルへ照会し、期待型・候補順・置換範囲を返す。stale version、範囲外、曖昧な引数位置、不正prefix、FAILED状態を拒否する。同じ生成CSTとJSONから両言語の結果を比較する。IDE UIの手動確認やLSP再実装は含めない。",
+    "rejection": "なし。UBNF拒否ではなく別意味APIの追加",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/188",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "R1",
+    "number": 189,
+    "title": "preferred ASTの候補snapshotと再選択APIを追加する",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "N3",
+      "F1",
+      "F2",
+      "F3"
+    ],
+    "sources": "spec-corpus/preferred-ast/cases.json; docs/preferred-ast-snapshots.md; rust/unlaxer-generator/src/preferred.rs",
+    "scope": "source call-site/候補rule/fingerprintを持つ専用解析入口、順位付き所有snapshotと再選択を生成する。候補順・型・CP span・後続parse後の保持・不正CST/上限/mapping failureを比較する。一般parse forestは作らず、Classic自身が対応しないshapeは同じ境界で拒否する。",
+    "rejection": "なし。既存AST成功を変えず専用生成APIを追加",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/189",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "F1",
+    "number": 190,
+    "title": "結合演算子の非捕捉literal区切りをIRへ落とす",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "T3",
+      "L1"
+    ],
+    "sources": "spec-corpus/associative-delimiters/cases.json; spec-corpus/empty-literal/corpus.json; docs/associative-projection.md",
+    "scope": "Classicが受理するprefix/suffix/op-right間の非捕捉literalを、canonical shape検査からだけ除外して実行IRには残す。現在のE-LOWER-OPERATOR-SHAPEを解消する。空literalは常時失敗という既存契約を保持する。ASTにdelimiterを混ぜず、共有precedenceと元spanを検証する。numericのD-074、tokenStreamのL1は別の明示対照/依存範囲として扱う。",
+    "rejection": "専用D-085拒否なし。対象のE-LOWER-OPERATOR-SHAPEを外す",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/190",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "F2",
+    "number": 191,
+    "title": "結合演算子のOptional・Repeat区切りをIRへ落とす",
+    "size": "M",
+    "depends_on": [
+      "F1"
+    ],
+    "sources": "spec-corpus/associative-nullable-delimiters/cases.json; docs/associative-projection.md",
+    "scope": "非捕捉literal列を1段Optional/zero-or-moreで包むClassic対応形を受理する。検査上の意味列と実parserを分離し、op/rightを持つ反復を選ぶ。delimiterの有無/反復、rollback、primaryとfarthestの位置、shared precedenceを比較する。一般helper/choiceや非canonical右結合まで開放しない。",
+    "rejection": "専用D-085拒否なし。対象のE-LOWER-OPERATOR-SHAPEを外す",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/191",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "F3",
+    "number": 192,
+    "title": "flat commonFieldの入れ子family・mixed共有型を揃える",
+    "size": "M",
+    "depends_on": [
+      "T0",
+      "T3"
+    ],
+    "sources": "spec-corpus/common-fields/generated-cases.json; docs/common-fields.md; docs/family-projection.md",
+    "scope": "Nested（case 5）とSharedMixedFields（case 9）がvalidate成功後E-LOWER-COMMON-FIELDで落ちる差を解消する。透明なfamilyを再帰的に解決し、共通fieldのcardinalityとtext/node/宣言enumのunionを合流する。typed accessor/evaluatorとAST全field/spanを比較し、nestedCaptures機能とは区別する。",
+    "rejection": "専用D-085拒否なし。対応するE-LOWER-COMMON-FIELDを外す",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/192",
+    "sub_issue_linked": true
+  },
+  {
+    "key": "T4",
+    "number": 193,
+    "title": "不正文法の診断をIR内部エラーからClassicの位置付き拒否へ揃える",
+    "size": "M",
+    "depends_on": [
+      "T0"
+    ],
+    "sources": "conformance/zero-repeat/invalid-bounds.json; spec-corpus/codepoint-escapes/invalid.json; spec-corpus/enums/invalid-cases.json; spec-corpus/typeof/invalid-cases.json",
+    "scope": "validateが成功しIRでInvalidSemantics/内部エラーになる実測例を、Classicと同じ段階・code・CP位置で拒否する。zero-repeatの2/3、codepoint-escapesの8、enumsの8/26、typeofの2を固定して開始する。schema検証を緩めて通さず、frontで必要な検査を追加する。正常対照を両backendで生成・実行する。",
+    "rejection": "専用D-085拒否なし。内部IR契約違反を公開の拒否診断へ置換",
+    "url": "https://github.com/opaopa6969/ubnfc/issues/193",
+    "sub_issue_linked": true
+  }
+]

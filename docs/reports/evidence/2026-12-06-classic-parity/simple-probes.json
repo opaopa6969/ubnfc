@@ -1,0 +1,62 @@
+[
+  {
+    "grammar": "grammar G { @root @ nestedCaptures R ::= 'a'; }",
+    "ubnfc_exit": 0,
+    "ubnfc_diagnostics": {
+      "categoryCounts": {
+        "ANNOTATION": 1
+      },
+      "issues": [
+        {
+          "category": "ANNOTATION",
+          "code": "W-ANNOTATION-UNKNOWN",
+          "grammar": "G",
+          "hint": "Remove @nestedCaptures or fix the spelling; unknown annotations are carried as metadata and never reach code generation.",
+          "message": "rule R has an unknown annotation: @nestedCaptures",
+          "rule": "R",
+          "severity": "WARNING"
+        }
+      ],
+      "severityCounts": {
+        "ERROR": 0,
+        "WARNING": 1
+      }
+    }
+  },
+  {
+    "grammar": "grammar G { @root @ autoCommit R ::= 'a'; }",
+    "ubnfc_exit": 0,
+    "ubnfc_diagnostics": {
+      "categoryCounts": {},
+      "issues": [],
+      "severityCounts": {
+        "ERROR": 0,
+        "WARNING": 0
+      }
+    }
+  },
+  {
+    "grammar": "grammar G { @root @namePredicate R ::= 'a'; }",
+    "ubnfc_exit": 0,
+    "ubnfc_diagnostics": {
+      "categoryCounts": {
+        "ANNOTATION": 1
+      },
+      "issues": [
+        {
+          "category": "ANNOTATION",
+          "code": "W-ANNOTATION-UNKNOWN",
+          "grammar": "G",
+          "hint": "Remove @namePredicate or fix the spelling; unknown annotations are carried as metadata and never reach code generation.",
+          "message": "rule R has an unknown annotation: @namePredicate",
+          "rule": "R",
+          "severity": "WARNING"
+        }
+      ],
+      "severityCounts": {
+        "ERROR": 0,
+        "WARNING": 1
+      }
+    }
+  }
+]
