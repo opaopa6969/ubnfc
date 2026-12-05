@@ -14,23 +14,42 @@ import org.unlaxer.ubnfc.java.ir.IrReader;
 
 /** Rust の cargo test と同じ fixture を、生成 Java の実 stdio に流す。 */
 class RustParityTest {
-    @Test void stdio(@TempDir Path work) throws Exception {
+    @Test void stdio(@TempDir Path work) throws Exception { run(work,"parity","stdio"); }
+    @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
+    private void run(Path work, String grammar, String fixtureName) throws Exception {
         Path fixture = Path.of("../fixtures/lsp");
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
         Files.createDirectories(classes);
-        Path ir = fixture.resolve("parity.ir.json");
+        Path ir = fixture.resolve(grammar+".ir.json");
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir",ir.toString(),"--out",sources.toString(),"--package","parity.generated","--no-emit-driver"});
         new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",null,null,null).write(sources);
+        if (fixtureName.equals("extensions")) {
+            try (var paths=Files.list(fixture.resolve("providers"))) {
+                for (Path source:paths.sorted().toList()) Files.copy(source,sources.resolve(source.getFileName()));
+            }
+        }
         String cp = System.getProperty("surefire.test.class.path",System.getProperty("java.class.path"));
         var compiler = ToolProvider.getSystemJavaCompiler();
         try (var manager=compiler.getStandardFileManager(null,null,null); var paths=Files.walk(sources)) {
             assertTrue(compiler.getTask(null,manager,null,List.of("--release","21","-encoding","UTF-8","-classpath",cp,"-d",classes.toString()),null,
                 manager.getJavaFileObjectsFromPaths(paths.filter(p->p.toString().endsWith(".java")).sorted().toList())).call());
         }
-        var process=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes+File.pathSeparator+cp,"parity.lsp.ServerMain").redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        var fixtureJson=JsonParser.parseString(Files.readString(fixture.resolve(fixtureName+".json"))).getAsJsonObject();
+        if (fixtureName.equals("stdio")) exchange(classes,cp,"none",fixtureJson.getAsJsonArray("exchanges"),false);
+        else for (var session:fixtureJson.getAsJsonArray("sessions")) {
+            var object=session.getAsJsonObject();
+            exchange(classes,cp,object.get("provider").getAsString(),object.getAsJsonArray("exchanges"),true);
+        }
+    }
+    private static void exchange(Path classes, String cp, String mode, JsonArray rows, boolean extensions) throws Exception {
+        var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes+File.pathSeparator+cp,"parity.lsp.ServerMain"));
+        if (!mode.equals("none")) {
+            String formatter=switch(mode) {case "mutating" -> "MutatingFormatter"; case "invalid" -> "InvalidFormatter"; default -> "TestFormatter";};
+            command.addAll(List.of("--signature-help","parity.lsp.TestSignatures","--formatter","parity.lsp."+formatter));
+        }
+        var process=new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
         var pool=Executors.newSingleThreadExecutor();
         try (var input=process.getInputStream(); var output=process.getOutputStream()) {
-            var rows=JsonParser.parseString(Files.readString(fixture.resolve("stdio.json"))).getAsJsonObject().getAsJsonArray("exchanges");
             for (var element:rows) {
                 var row=element.getAsJsonObject();
                 byte[] body=row.get("request").toString().getBytes(StandardCharsets.UTF_8);
@@ -38,12 +57,16 @@ class RustParityTest {
                 for (var expected:row.getAsJsonArray("expected")) {
                     JsonObject actual=pool.submit(()->read(input)).get(30,TimeUnit.SECONDS);
                     if (row.getAsJsonObject("request").get("method").getAsString().equals("initialize")) {
-                        // B1 の比較対象は同期契約。既存 Java の他の能力は後続 issue で比較する。
+                        // 比較対象は B1/B6 の能力。Java の既存の他の能力は後続 issue で比較する。
                         JsonObject caps=actual.getAsJsonObject("result").getAsJsonObject("capabilities");
                         JsonObject selected=new JsonObject(); selected.add("textDocumentSync",caps.get("textDocumentSync"));
+                        if (extensions) for (String key:List.of("signatureHelpProvider","documentFormattingProvider"))
+                            if (caps.has(key)) selected.add(key,caps.get(key));
                         JsonObject result=new JsonObject(); result.add("capabilities",selected); actual.add("result",result);
                     }
-                    assertEquals(expected,actual,row.get("request").toString());
+                    if (row.has("projection") && row.get("projection").getAsString().equals("uri"))
+                        actual.getAsJsonObject("params").remove("diagnostics");
+                    assertEquals(expected,actual,mode+": "+row.get("request"));
                 }
             }
         } finally {

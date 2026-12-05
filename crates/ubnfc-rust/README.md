@@ -345,3 +345,11 @@ initialize/shutdown/exit、UTF-16 診断位置を提供する。追加の LSP cr
 B1 の比較対象外で、Rust は実装済みの同期能力だけを通知する。
 Java lsp4j の数値 ID は i32、Rust は既存 JSON の数値字句を保持するためそれ以上も保持する。
 共通 fixture は i32 最大値、Rust の境界試験は u64 最大値を明示的に検証する。
+
+LSP の `SignatureHelpProvider` / `DocumentFormatter` を実装し、
+`Server::with_providers` と `serve_with` へ渡すと、該当する能力だけを通知する。
+`Analysis` は URI・全文・lexical 観測付き解析結果を公開する。provider の座標は code point、
+プロトコルのカーソル・全文編集範囲は UTF-16。範囲外の active parameter は省略する。
+整形は元の文書と候補が回復なしで正常に解析でき、終端の式 ID とテキストの列が一致する場合に
+全文編集を返す。コメントの保持など言語固有の書式規則は formatter 側の責務である。
+`fixtures/lsp/extensions.json` と `providers/` に Java と Rust の注入あり／なしの共通試験がある。

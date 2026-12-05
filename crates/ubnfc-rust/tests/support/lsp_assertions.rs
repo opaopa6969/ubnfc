@@ -21,3 +21,16 @@ fn utf16_cr_lf_crlf() {
         assert_eq!(position("😀\r\nx\r😀\n",cp),read(&format!(r#"{{"line":{line},"character":{col}}}"#)).unwrap());
     }
 }
+#[test]
+fn extension_cursor_and_provider_bounds() {
+    let text="😀\r\nx\r😀\n";
+    for (line,col,cp) in [(0,0,0),(0,1,1),(0,2,1),(0,3,2),(0,99,3),(1,1,4),(2,1,6),(99,99,7)] {
+        let p=read(&format!(r#"{{"line":{line},"character":{col}}}"#)).unwrap();
+        assert_eq!(offset(text,&p),cp);
+    }
+    struct Bad;
+    impl SignatureHelpProvider for Bad {
+        fn at(&self,d:&Analysis<'_>,_:usize)->Option<Call>{Some(Call{start_cp:0,end_cp:d.text.chars().count()+1,label:"無効".into(),parameters:vec![],active_parameter:-1})}
+    }
+    assert_eq!(signature_help(&Bad,&Analysis::new("file:///test","😀x"),&read(r#"{"line":0,"character":1}"#).unwrap()),Json::Null);
+}

@@ -1,0 +1,4 @@
+grammar Extensions {
+  @whitespace: javaStyle
+  @root Root ::= 'sum' '(' ('😀' | '1') ',' ('2' | '3') ')' ';';
+}
