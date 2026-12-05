@@ -115,10 +115,13 @@ fn run(name: &str) {
     .unwrap();
     let work = generate(&root, name, &fixture);
     for session in fixture["sessions"].as_array().unwrap() {
-        let program = root
-            .join(session["input"].as_str().unwrap())
-            .canonicalize()
-            .unwrap();
+        let program = if let Some(input) = session["input"].as_str() {
+            root.join(input).canonicalize().unwrap()
+        } else {
+            let path = work.join(format!("{}.demo", session["name"].as_str().unwrap()));
+            fs::write(&path, session["text"].as_str().unwrap()).unwrap();
+            path
+        };
         let messages = exchange(
             &work.join("target/debug/dap"),
             program.to_str().unwrap(),
@@ -145,4 +148,9 @@ fn run(name: &str) {
 #[test]
 fn generated_dap_forward_matches_java() {
     run("forward");
+}
+
+#[test]
+fn generated_dap_breakpoints_match_java() {
+    run("breakpoints");
 }

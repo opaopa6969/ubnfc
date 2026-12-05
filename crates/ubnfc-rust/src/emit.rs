@@ -383,6 +383,10 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         }
         files.insert("dap.rs".into(), dap);
         files.insert(
+            "dap_breakpoints.rs".into(),
+            include_str!("../templates/dap_breakpoints.rs").into(),
+        );
+        files.insert(
             "src/bin/dap.rs".into(),
             "fn main() -> std::io::Result<()> { ubnfc_generated::dap::serve(std::io::stdin().lock(), std::io::stdout().lock()) }\n".into(),
         );

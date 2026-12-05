@@ -1,6 +1,6 @@
 {
   "ir": "ir/fixtures/unlaxer-dsl__grammar__ubnf.ubnf.ir.json",
-  "rustCapabilities": {"supportsHitConditionalBreakpoints": false, "supportsBreakpointLocationsRequest": false, "supportsLogPoints": false},
+  "rustCapabilities": {"supportsLogPoints": false},
   "sessions": [
     {
       "name": "forward",

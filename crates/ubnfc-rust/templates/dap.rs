@@ -4,6 +4,9 @@ use super::editor_json::{Json, ToJson};
 use super::editor_support::Positions;
 use super::protocol_stdio::{read_frame, write_frame};
 use super::{AstTree, ParseOptions, Span};
+#[path = "dap_breakpoints.rs"]
+mod breakpoints;
+use breakpoints::RegisteredBreakpoint;
 use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
@@ -137,6 +140,7 @@ struct Adapter {
     tree: AstTree,
     positions: Positions,
     steps: Vec<Step>,
+    breakpoints: Vec<RegisteredBreakpoint>,
     cursor: Option<usize>,
     line_base: usize,
     column_base: usize,
@@ -151,6 +155,7 @@ impl Adapter {
             tree: AstTree::default(),
             positions: Positions::new(""),
             steps: Vec::new(),
+            breakpoints: Vec::new(),
             cursor: None,
             line_base: 1,
             column_base: 1,
@@ -181,13 +186,17 @@ impl Adapter {
                     if self.stop_on_entry {
                         self.move_to(0, "entry", wire)?;
                     } else {
-                        self.terminate(wire)?;
+                        self.resume(wire)?;
                     }
                 }
                 None
             }
+            "breakpointLocations" => Some(self.breakpoint_locations(args)),
+            "setBreakpoints" => Some(self.set_breakpoints(args)),
             "continue" => {
-                self.terminate(wire)?;
+                if !self.terminated {
+                    self.resume(wire)?;
+                }
                 Some(Json::object([("allThreadsContinued", Json::Bool(true))]))
             }
             "stepIn" | "next" | "stepOut" => {
@@ -238,8 +247,8 @@ impl Adapter {
             ("supportsEvaluateForHovers", Json::Bool(false)),
             ("supportsSetVariable", Json::Bool(false)),
             ("supportsConditionalBreakpoints", Json::Bool(false)),
-            ("supportsHitConditionalBreakpoints", Json::Bool(false)),
-            ("supportsBreakpointLocationsRequest", Json::Bool(false)),
+            ("supportsHitConditionalBreakpoints", Json::Bool(true)),
+            ("supportsBreakpointLocationsRequest", Json::Bool(true)),
             ("supportsLogPoints", Json::Bool(false)),
             ("supportsSetExpression", Json::Bool(false)),
             ("supportsStepBack", Json::Bool(false)),
@@ -253,6 +262,7 @@ impl Adapter {
         self.terminated = false;
         self.cursor = None;
         self.steps.clear();
+        self.breakpoints.clear();
         self.tree = AstTree::default();
         self.program = args
             .get("program")

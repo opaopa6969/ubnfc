@@ -25,6 +25,10 @@ class RustDapParityTest {
         run(work, "forward");
     }
 
+    @Test void breakpoints(@TempDir Path work) throws Exception {
+        run(work, "breakpoints");
+    }
+
     private static void run(Path work, String name) throws Exception {
         Path path = Path.of("../fixtures/dap", name + ".json");
         var fixture = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
@@ -49,8 +53,14 @@ class RustDapParityTest {
         boolean update = Boolean.getBoolean("ubnfc.golden.update");
         for (var item : fixture.getAsJsonArray("sessions")) {
             var session = item.getAsJsonObject();
-            var program = Path.of("..").resolve(session.get("input").getAsString()).toRealPath().toString();
-            var actual = exchange(command, program, session.getAsJsonArray("requests"));
+            Path program;
+            if (session.has("input")) {
+                program = Path.of("..").resolve(session.get("input").getAsString()).toRealPath();
+            } else {
+                program = work.resolve(session.get("name").getAsString() + ".demo");
+                Files.writeString(program, session.get("text").getAsString());
+            }
+            var actual = exchange(command, program.toString(), session.getAsJsonArray("requests"));
             if (update) session.add("expected", actual);
             else assertEquals(session.get("expected"), actual, session.get("name").getAsString());
         }
