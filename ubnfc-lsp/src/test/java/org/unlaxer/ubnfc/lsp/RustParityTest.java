@@ -64,6 +64,9 @@ class RustParityTest {
                         JsonObject selected=new JsonObject();
                         for (String key:expected.getAsJsonObject().getAsJsonObject("result").getAsJsonObject("capabilities").keySet())
                             if (caps.has(key)) selected.add(key,caps.get(key));
+                        // provider 未設定時に余分な能力を通知していないことも確認する。
+                        for (String key:List.of("signatureHelpProvider","documentFormattingProvider"))
+                            if (caps.has(key)) selected.add(key,caps.get(key));
                         JsonObject result=new JsonObject(); result.add("capabilities",selected); actual.add("result",result);
                     }
                     if (row.has("projection") && row.get("projection").getAsString().equals("uri"))

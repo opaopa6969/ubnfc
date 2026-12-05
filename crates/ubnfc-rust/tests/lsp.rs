@@ -110,7 +110,13 @@ fn exchange(binary: &Path, args: &[&str], rows: &Value) {
                 value["result"]["capabilities"]
                     .as_object_mut()
                     .unwrap()
-                    .retain(|key, _| expected["result"]["capabilities"].get(key).is_some());
+                    .retain(|key, _| {
+                        expected["result"]["capabilities"].get(key).is_some()
+                            || matches!(
+                                key.as_str(),
+                                "signatureHelpProvider" | "documentFormattingProvider"
+                            )
+                    });
             }
             if row["projection"] == "uri" {
                 value["params"]
