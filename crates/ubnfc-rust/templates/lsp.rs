@@ -61,7 +61,38 @@ pub fn write_frame(output: &mut impl Write, message: &Json) -> io::Result<()> {
 pub use super::editor_support::{position, range};
 
 pub fn diagnostics(text: &str, uri: &str) -> Json {
-    let result = super::parse(text);
+    let result = super::parse_with_options(
+        text,
+        super::ParseOptions {
+            build_ast: false,
+            ..Default::default()
+        },
+    );
+    let Json::Array(editor_rows) =
+        super::editor::Editor::default().diagnostics_from_parse(text, &result)
+    else {
+        unreachable!()
+    };
+    let prefix = if result.ok {
+        None
+    } else {
+        let farthest = result
+            .diagnostics
+            .first()
+            .map_or(text.chars().count(), |d| d.offset_cp.max(d.farthest_cp));
+        let limit = farthest.min(text.chars().count().saturating_sub(1));
+        (1..=limit).rev().find_map(|cut| {
+            let head: String = text.chars().take(cut).collect();
+            let parsed = super::parse_with_options(
+                &head,
+                super::ParseOptions {
+                    build_ast: false,
+                    ..Default::default()
+                },
+            );
+            parsed.ok.then_some((cut, parsed))
+        })
+    };
     let mut out = Vec::new();
     if !result.ok {
         if let Some(d) = result.diagnostics.first() {
@@ -72,34 +103,10 @@ pub fn diagnostics(text: &str, uri: &str) -> Json {
             } else {
                 &d.expected
             };
-            let message = if expected.is_empty() {
-                if trailing {
-                    "構文エラー: 入力の終わりを期待しました（余分な入力）".into()
-                } else {
-                    "構文エラー: ここでは解析できません".into()
-                }
-            } else {
-                let more = if expected.len() > 8 {
-                    format!(" ほか {} 件", expected.len() - 8)
-                } else {
-                    String::new()
-                };
-                format!(
-                    "{}{}{} を期待しました",
-                    if trailing {
-                        "構文エラー（余分な入力）: "
-                    } else {
-                        "構文エラー: "
-                    },
-                    expected
-                        .iter()
-                        .take(8)
-                        .map(|s| display(s))
-                        .collect::<Vec<_>>()
-                        .join(" | "),
-                    more
-                )
-            };
+            let message = expected_message(
+                &expected.iter().map(|s| display(s)).collect::<Vec<_>>(),
+                trailing,
+            );
             let r = range(text, offset, offset + d.length_cp);
             let mut row = BTreeMap::from([
                 ("range".into(), r.clone()),
@@ -129,10 +136,140 @@ pub fn diagnostics(text: &str, uri: &str) -> Json {
                     ])]),
                 );
             }
+            if let Some((cut, _)) = &prefix {
+                row.insert(
+                    "message".into(),
+                    format!(
+                        "{}（正常な前半だけを索引化）",
+                        row["message"].string().unwrap()
+                    )
+                    .to_json(),
+                );
+                row.insert(
+                    "data".into(),
+                    Json::object([
+                        ("analysis", "prefix".to_json()),
+                        ("indexedThroughCp", cut.to_json()),
+                    ]),
+                );
+            }
             out.push(Json::Object(row));
         }
     }
+    for (id, recovery) in result.recoveries.iter().enumerate() {
+        let editor = editor_rows
+            .iter()
+            .find(|row| row.get("recoveryId") == Some(&id.to_json()))
+            .unwrap();
+        let expected = result
+            .diagnostics
+            .iter()
+            .find(|d| d.recovery_id == Some(id))
+            .map(|d| d.expected.iter().map(|s| display(s)).collect::<Vec<_>>())
+            .unwrap_or_default();
+        let message = expected_message(&expected, false);
+        let r = editor.get("range").unwrap().clone();
+        out.push(Json::object([
+            ("range", r.clone()),
+            ("message", format!("回復した領域: {}", message).to_json()),
+            ("severity", 1usize.to_json()),
+            ("source", "ubnfc".to_json()),
+            ("code", "recovery".to_json()),
+            (
+                "data",
+                Json::object([
+                    ("origin", "recovery".to_json()),
+                    ("ruleId", recovery.rule_id.to_json()),
+                    ("mode", recovery.mode.to_json()),
+                    ("expected", expected.as_slice().to_json()),
+                    ("skippedRange", editor.get("skippedRange").unwrap().clone()),
+                ]),
+            ),
+            (
+                "relatedInformation",
+                Json::Array(vec![Json::object([
+                    (
+                        "location",
+                        Json::object([("uri", uri.to_json()), ("range", r)]),
+                    ),
+                    (
+                        "message",
+                        format!("回復規則: {}", recovery.rule_id).to_json(),
+                    ),
+                ])]),
+            ),
+        ]));
+    }
+    let scoped = prefix
+        .as_ref()
+        .map(|(_, p)| p)
+        .or(result.ok.then_some(&result));
+    if let Some(scoped) = scoped {
+        let Json::Array(rows) =
+            super::editor::Editor::default().diagnostics_from_parse(text, scoped)
+        else {
+            unreachable!()
+        };
+        for row in rows
+            .iter()
+            .filter(|r| r.get("kind").and_then(|j| j.string().ok()) == Some("scope"))
+        {
+            let message = row.get("message").unwrap().string().unwrap();
+            out.push(Json::object([
+                ("range", row.get("range").unwrap().clone()),
+                (
+                    "message",
+                    if prefix.is_some() {
+                        format!("{}（構文エラーより前の範囲だけを見た結果）", message)
+                    } else {
+                        message.into()
+                    }
+                    .to_json(),
+                ),
+                ("severity", row.get("severity").unwrap().clone()),
+                ("source", "ubnfc".to_json()),
+                (
+                    "code",
+                    if prefix.is_some() {
+                        "scope-prefix"
+                    } else {
+                        "scope"
+                    }
+                    .to_json(),
+                ),
+            ]));
+        }
+    }
     Json::Array(out)
+}
+fn expected_message(expected: &[&str], trailing: bool) -> String {
+    if expected.is_empty() {
+        return if trailing {
+            "構文エラー: 入力の終わりを期待しました（余分な入力）"
+        } else {
+            "構文エラー: ここでは解析できません"
+        }
+        .into();
+    }
+    format!(
+        "{}{}{} を期待しました",
+        if trailing {
+            "構文エラー（余分な入力）: "
+        } else {
+            "構文エラー: "
+        },
+        expected
+            .iter()
+            .take(8)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" | "),
+        if expected.len() > 8 {
+            format!(" ほか {} 件", expected.len() - 8)
+        } else {
+            String::new()
+        }
+    )
 }
 
 #[derive(Default)]

@@ -18,11 +18,16 @@ class RustParityTest {
     @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
     @Test void navigationScope(@TempDir Path work) throws Exception { run(work,"navigation-scope","navigation-scope"); }
     @Test void navigationLexical(@TempDir Path work) throws Exception { run(work,"navigation-lexical","navigation-lexical"); }
+    @Test void diagnostics(@TempDir Path work) throws Exception {
+        for (String name : List.of("diagnostics", "line-diagnostics", "recovery-auto", "recovery-sync", "recovery-skip"))
+            run(work.resolve(name), name, name);
+    }
     private void run(Path work, String grammar, String fixtureName) throws Exception {
         Path fixture = Path.of("../fixtures/lsp");
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
         Files.createDirectories(classes);
-        Path ir = fixture.resolve(grammar+".ir.json");
+        var fixtureJson=JsonParser.parseString(Files.readString(fixture.resolve(fixtureName+".json"))).getAsJsonObject();
+        Path ir = fixtureJson.has("ir") ? Path.of("..").resolve(fixtureJson.get("ir").getAsString()) : fixture.resolve(grammar+".ir.json");
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir",ir.toString(),"--out",sources.toString(),"--package","parity.generated","--no-emit-driver"});
         new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",null,null,null).write(sources);
         if (fixtureName.equals("extensions")) {
@@ -36,7 +41,6 @@ class RustParityTest {
             assertTrue(compiler.getTask(null,manager,null,List.of("--release","21","-encoding","UTF-8","-classpath",cp,"-d",classes.toString()),null,
                 manager.getJavaFileObjectsFromPaths(paths.filter(p->p.toString().endsWith(".java")).sorted().toList())).call());
         }
-        var fixtureJson=JsonParser.parseString(Files.readString(fixture.resolve(fixtureName+".json"))).getAsJsonObject();
         if (fixtureJson.has("exchanges")) exchange(classes,cp,"none",fixtureJson.getAsJsonArray("exchanges"),false);
         else for (var session:fixtureJson.getAsJsonArray("sessions")) {
             var object=session.getAsJsonObject();
@@ -56,7 +60,7 @@ class RustParityTest {
                 var row=element.getAsJsonObject();
                 byte[] body=row.get("request").toString().getBytes(StandardCharsets.UTF_8);
                 output.write(("Content-Length: "+body.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); output.write(body); output.flush();
-                for (var expected:row.getAsJsonArray("expected")) {
+                for (var expected:row.getAsJsonArray(row.has("javaExpected") ? "javaExpected" : "expected")) {
                     JsonObject actual=pool.submit(()->read(input)).get(30,TimeUnit.SECONDS);
                     if (row.getAsJsonObject("request").get("method").getAsString().equals("initialize")) {
                         // fixture が宣言した能力を両 backend で同じように投影する。

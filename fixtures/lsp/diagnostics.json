@@ -1,0 +1,324 @@
+{
+  "ir": "fixtures/lsp/diagnostics.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "capabilities": {
+              "textDocumentSync": {
+                "change": 1,
+                "openClose": true,
+                "save": {
+                  "includeText": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 1,
+            "languageId": "parity",
+            "text": "missing;"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "scope",
+                "message": "未定義のシンボル: 'missing'",
+                "range": {
+                  "end": {
+                    "character": 7,
+                    "line": 0
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 0
+                  }
+                },
+                "severity": 2,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "missing;\r\nother; !"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "Ref",
+                "data": {
+                  "analysis": "prefix",
+                  "indexedThroughCp": 17
+                },
+                "message": "構文エラー（余分な入力）: ' ' | '*/' | '/*' | '//' | ';' | AlphabetUnderScoreParser | IdentifierParser | RefParser ほか 1 件 を期待しました（正常な前半だけを索引化）",
+                "range": {
+                  "end": {
+                    "character": 7,
+                    "line": 1
+                  },
+                  "start": {
+                    "character": 7,
+                    "line": 1
+                  }
+                },
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "range": {
+                        "end": {
+                          "character": 7,
+                          "line": 1
+                        },
+                        "start": {
+                          "character": 7,
+                          "line": 1
+                        }
+                      },
+                      "uri": "file:///parity.demo"
+                    },
+                    "message": "最深規則: Ref"
+                  }
+                ],
+                "severity": 1,
+                "source": "ubnfc"
+              },
+              {
+                "code": "scope-prefix",
+                "message": "未定義のシンボル: 'missing'（構文エラーより前の範囲だけを見た結果）",
+                "range": {
+                  "end": {
+                    "character": 7,
+                    "line": 0
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 0
+                  }
+                },
+                "severity": 2,
+                "source": "ubnfc"
+              },
+              {
+                "code": "scope-prefix",
+                "message": "未定義のシンボル: 'other'（構文エラーより前の範囲だけを見た結果）",
+                "range": {
+                  "end": {
+                    "character": 5,
+                    "line": 1
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 1
+                  }
+                },
+                "severity": 2,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "missing;\r\n😀"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "Ref",
+                "data": {
+                  "analysis": "prefix",
+                  "indexedThroughCp": 10
+                },
+                "message": "構文エラー（余分な入力）: ' ' | '*/' | '/*' | '//' | ';' | AlphabetUnderScoreParser | IdentifierParser | RefParser ほか 1 件 を期待しました（正常な前半だけを索引化）",
+                "range": {
+                  "end": {
+                    "character": 0,
+                    "line": 1
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 1
+                  }
+                },
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "range": {
+                        "end": {
+                          "character": 0,
+                          "line": 1
+                        },
+                        "start": {
+                          "character": 0,
+                          "line": 1
+                        }
+                      },
+                      "uri": "file:///parity.demo"
+                    },
+                    "message": "最深規則: Ref"
+                  }
+                ],
+                "severity": 1,
+                "source": "ubnfc"
+              },
+              {
+                "code": "scope-prefix",
+                "message": "未定義のシンボル: 'missing'（構文エラーより前の範囲だけを見た結果）",
+                "range": {
+                  "end": {
+                    "character": 7,
+                    "line": 0
+                  },
+                  "start": {
+                    "character": 0,
+                    "line": 0
+                  }
+                },
+                "severity": 2,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": ""
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didClose",
+        "params": {
+          "textDocument": {
+            "uri": "file:///parity.demo"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [],
+            "uri": "file:///parity.demo"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "shutdown",
+        "id": 2,
+        "params": {}
+      },
+      "expected": [
+        {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}
