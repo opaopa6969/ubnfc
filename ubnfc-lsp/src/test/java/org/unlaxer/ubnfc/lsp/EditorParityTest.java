@@ -15,6 +15,7 @@ import org.unlaxer.ubnfc.java.ir.IrReader;
 /** #92 の native/wasm と共通の Stax fixture。 */
 class EditorParityTest {
     @Test void stax(@TempDir Path work) throws Exception { run(work, Path.of("../ir/examples/stax.ir.json"),Path.of("../fixtures/editor/stax.json")); }
+    @Test void lineEndings(@TempDir Path work) throws Exception { run(work,Path.of("../fixtures/editor/line-endings.ir.json"),Path.of("../fixtures/editor/line-endings.json")); }
     @Test void recoveries(@TempDir Path work) throws Exception {
         for(String mode:List.of("auto","sync","skip")) run(work.resolve(mode),Path.of("../ubnfc-java/src/test/resources/ir/m3/recovery-"+mode+".ir.json"),Path.of("../fixtures/editor/recovery-"+mode+".json"));
     }

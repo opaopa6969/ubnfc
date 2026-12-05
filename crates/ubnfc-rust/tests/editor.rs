@@ -142,3 +142,13 @@ fn recovery_skip() {
         false,
     );
 }
+
+#[test]
+fn line_endings() {
+    check(
+        "line-endings",
+        include_str!("../../../fixtures/editor/line-endings.ir.json"),
+        include_str!("../../../fixtures/editor/line-endings.json"),
+        false,
+    );
+}

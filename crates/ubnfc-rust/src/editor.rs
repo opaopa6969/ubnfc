@@ -12,7 +12,7 @@ pub(crate) fn generate(
         return;
     }
     let mut support = include_str!("../templates/editor_support.rs").to_owned();
-    support.push_str("\npub fn display(label: &str) -> &str { match label {\n");
+    support.push_str("\n#[allow(clippy::match_single_binding)]\npub fn display(label: &str) -> &str { match label {\n");
     let mut labels = BTreeMap::new();
     for d in &ir.semantics.diagnostics.expected_display {
         labels.entry(&d.rust).or_insert(&d.java);
@@ -35,7 +35,7 @@ pub(crate) fn generate(
             .iter()
             .map(|t| (t["symbolId"].as_str().unwrap(), &t["spec"]))
             .collect();
-        support.push_str("pub fn token_type(id: &str) -> Option<usize> { match id {\n");
+        support.push_str("#[allow(clippy::match_single_binding)]\npub fn token_type(id: &str) -> Option<usize> { match id {\n");
         for e in semantics["expressions"].as_array().unwrap() {
             let n = &e["node"];
             let ty = match n["kind"].as_str().unwrap_or("") {
@@ -76,7 +76,7 @@ pub(crate) fn generate(
             }
         }
         support.push_str(
-            "_ => None }}\npub fn rule_doc(id: &str) -> Option<&'static str> { match id {\n",
+            "_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn rule_doc(id: &str) -> Option<&'static str> { match id {\n",
         );
         for r in semantics["rules"].as_array().unwrap() {
             let docs: Vec<_> = r["annotations"]
@@ -97,7 +97,7 @@ pub(crate) fn generate(
             }
         }
         support.push_str(
-            "_ => None }}\npub fn literal(label: &str) -> Option<&'static str> { match label {\n",
+            "_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn literal(label: &str) -> Option<&'static str> { match label {\n",
         );
         let mut literals = BTreeMap::new();
         for e in semantics["expressions"].as_array().unwrap() {

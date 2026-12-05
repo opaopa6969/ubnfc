@@ -20,6 +20,8 @@ let hover = editor::hover(": main ( -- ) ;", 0);
 文書外の補完カーソルは末尾に丸め、終端の外の hover は null を返す。
 診断と hover の `rangeCp: [start, end]` は半開区間、`range` は LSP と同じ 0 始まりの UTF-16 行・桁。
 CR、LF、CRLF とサロゲートペアは Java LSP の Positions と同じ規則で変換する。
+終端が CRLF の途中で終わる場合、CR 直後の座標は前の行に属し、その終端の長さに CR の1桁を含む。
+この Java の境界規則も `line-endings.json` を両 backend と wasm に流して固定する。
 
 | 関数 | JSON の形 |
 |---|---|

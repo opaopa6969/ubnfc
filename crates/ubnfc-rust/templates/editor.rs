@@ -353,21 +353,18 @@ pub fn semantic_tokens(text: &str) -> Json {
             continue;
         }
         previous_end = end;
-        let mut segment = start;
-        while segment < end {
-            if chars[segment] == '\r' || chars[segment] == '\n' {
-                segment += 1;
+        let (first_line, first_column) = positions.at(start);
+        let (last_line, last_column) = positions.at(end);
+        for line in first_line..=last_line {
+            let column = if line == first_line { first_column } else { 0 };
+            let width = if line == last_line {
+                last_column.saturating_sub(column)
+            } else {
+                positions.width(line).saturating_sub(column)
+            };
+            if width == 0 {
                 continue;
             }
-            let mut stop = segment;
-            while stop < end && chars[stop] != '\r' && chars[stop] != '\n' {
-                stop += 1;
-            }
-            let (line, column) = positions.at(segment);
-            let width = chars[segment..stop]
-                .iter()
-                .map(|c| c.len_utf16())
-                .sum::<usize>();
             data.extend([
                 line - previous_line,
                 if line == previous_line {
@@ -381,7 +378,6 @@ pub fn semantic_tokens(text: &str) -> Json {
             ]);
             previous_line = line;
             previous_column = column;
-            segment = stop;
         }
     }
     Json::object([
