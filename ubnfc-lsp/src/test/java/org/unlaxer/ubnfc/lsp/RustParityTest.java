@@ -87,7 +87,7 @@ class RustParityTest {
             process.destroyForcibly(); assertTrue(process.waitFor(30,TimeUnit.SECONDS)); pool.shutdownNow();
         }
     }
-    private static JsonObject read(InputStream input) throws IOException {
+    static JsonObject read(InputStream input) throws IOException {
         var header=new ByteArrayOutputStream(); int b;
         while ((b=input.read())!=-1) {
             header.write(b);

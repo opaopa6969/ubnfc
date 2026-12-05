@@ -2,7 +2,10 @@ package __PACKAGE__;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import org.eclipse.lsp4j.debug.launch.DSPLauncher;
+import org.eclipse.lsp4j.jsonrpc.debug.messages.DebugResponseMessage;
 import __LSP_PACKAGE__.LanguageServerImpl;
 
 /**
@@ -42,12 +45,18 @@ public final class DapMain {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true,
             java.nio.charset.StandardCharsets.UTF_8));
         var adapter = new DebugAdapter(LanguageServerImpl.scanners(scannerClass), EvaluatorBridge.load(evaluatorClass));
-        var launcher = DSPLauncher.createServerLauncher(adapter, in, out);
+        var disconnected = new CompletableFuture<Void>();
+        var launcher = DSPLauncher.createServerLauncher(adapter, in, out, Executors.newCachedThreadPool(),
+            next -> message -> {
+                next.consume(message);
+                if (message instanceof DebugResponseMessage response && "disconnect".equals(response.getMethod())) {
+                    disconnected.complete(null);
+                }
+            });
         adapter.connect(launcher.getRemoteProxy());
         launcher.startListening();
-        // 旧スタックは disconnect の中で System.exit(0) していた。ここでは adapter に知らせてもらい、
-        // プロセスを畳むのはこの入口だけの責任にする（生成物を in-process のテストから叩けるように）。
-        adapter.exited().join();
+        // adapter の完了通知より後に launcher が応答を書き出す。書き出しまで待ってから終了する。
+        disconnected.join();
         System.exit(0);
     }
 }
