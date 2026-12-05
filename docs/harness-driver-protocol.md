@@ -316,6 +316,37 @@ DoubleQuoted `"`、SingleQuoted `'`、StringLiteral `'` `"`、CodeStart / CodeEn
 front の `analysis.mayStart`（両 backend の predict 表）は変えない。変えると P4 の plan と
 Java 生成物が同時に動くため、別 issue とする。
 
+## Extern scanner の観測と再試行
+
+issue #102 の共通 fixture は `fixtures/driver-parity/extern.{ubnf,ir.json,json}`。
+Maven の `ExternParityTest` と Cargo の `extern_parity` が同じ IR・期待値を読む。
+scanner は引用符を消費し、内側だけを value span として返す。補助面文字も
+公開 cursor・capture・value span・効果の位置では 1 code point と数える。
+scanner の cursor、value span、構文診断の入力位置は Java が UTF-16、Rust が
+UTF-8 byte。効果の位置は両方とも code point であり、二重変換しない。
+採用しなかった選択肢の効果は巻き戻す。scanner 自体の可変状態は巻き戻さない。
+
+呼び出し回数を公開意味の一部にはしない。共通 fixture は factor を無効にし、
+memo の両設定で、未宣言の memo-safe 性を推測して scanner をキャッシュしないことを
+確かめる。状態を持つ scanner の呼び出しカウンタは選択肢の再試行でも進む。
+診断を初めから要求した解析は 1 回、診断なしで失敗した解析は診断ありで再解析する。
+この再解析でも同じ scanner インスタンスを使うため、ホストは同じ入力・状態に対して
+同じ結果を返せる実装を供給する。外部の不可逆な更新ではなく replay 可能な効果を返す。
+
+stack 増量による再試行とは別の契約である。Java は scanner の登録があると
+JVM stack 上限でも増量 Thread で再試行しない。Rust の借用 `parse_with_scanner`
+も増量 Thread を使わない（scanner に Send や複製を要求しない）。論理深さ上限や
+stack 上限は失敗になる（Java は `syntax` と上限の候補メッセージ、Rust は
+`Resource`。資源上限全体の契約は A9 の対象）。Java のテストでは scanner が StackOverflowError
+を送出する場合も 1 回だけ呼び出されることを確認する。
+
+登録方式はホスト固有のまま保つ。Java API は論理 ID をキーにした Map、driver は
+上記のクラス／JAR registry。Rust API は mutable trait、driver は feature で組み込む
+registry。未登録時の Java API は `IllegalArgumentException: Missing TokenScanner: …`、
+Rust API は `RejectExtern` による構文失敗。この設定失敗の形は言語別の期待値として
+両テストに固定し、成功と取り違えない。診断の primary 位置の差は D-112 を維持し、
+scanner が供給した最遠位置・候補を共有して比較する。
+
 ## round5: prefix capture と内部診断情報
 
 Java/Rust とも `options.lexical=true` の応答で `prefixCaptures` を返す。
@@ -588,34 +619,3 @@ AST を作らない成功では `ast: null` と `mappingError: null` を返し�
 [共通 fixture](../fixtures/driver-parity/mapping.json) は補助面の後にある
 `@typeof` の成功と不一致、空の AST の成功、enum 変換の失敗と成功、構文不受理
 を Cargo と Maven から検証する。
-
-## Extern scanner の観測と再試行
-
-issue #102 の共通 fixture は `fixtures/driver-parity/extern.{ubnf,ir.json,json}`。
-Maven の `ExternParityTest` と Cargo の `extern_parity` が同じ IR・期待値を読む。
-scanner は引用符を消費し、内側だけを value span として返す。補助面文字も
-公開 cursor・capture・value span・効果の位置では 1 code point と数える。
-scanner の cursor、value span、構文診断の入力位置は Java が UTF-16、Rust が
-UTF-8 byte。効果の位置は両方とも code point であり、二重変換しない。
-採用しなかった選択肢の効果は巻き戻す。scanner 自体の可変状態は巻き戻さない。
-
-呼び出し回数を公開意味の一部にはしない。共通 fixture は factor を無効にし、
-memo の両設定で、未宣言の memo-safe 性を推測して scanner をキャッシュしないことを
-確かめる。状態を持つ scanner の呼び出しカウンタは選択肢の再試行でも進む。
-診断を初めから要求した解析は 1 回、診断なしで失敗した解析は診断ありで再解析する。
-この再解析でも同じ scanner インスタンスを使うため、ホストは同じ入力・状態に対して
-同じ結果を返せる実装を供給する。外部の不可逆な更新ではなく replay 可能な効果を返す。
-
-stack 増量による再試行とは別の契約である。Java は scanner の登録があると
-JVM stack 上限でも増量 Thread で再試行しない。Rust の借用 `parse_with_scanner`
-も増量 Thread を使わない（scanner に Send や複製を要求しない）。論理深さ上限や
-stack 上限は失敗になる（Java は `syntax` と上限の候補メッセージ、Rust は
-`Resource`。資源上限全体の契約は A9 の対象）。Java のテストでは scanner が StackOverflowError
-を送出する場合も 1 回だけ呼び出されることを確認する。
-
-登録方式はホスト固有のまま保つ。Java API は論理 ID をキーにした Map、driver は
-上記のクラス／JAR registry。Rust API は mutable trait、driver は feature で組み込む
-registry。未登録時の Java API は `IllegalArgumentException: Missing TokenScanner: …`、
-Rust API は `RejectExtern` による構文失敗。この設定失敗の形は言語別の期待値として
-両テストに固定し、成功と取り違えない。診断の primary 位置の差は D-112 を維持し、
-scanner が供給した最遠位置・候補を共有して比較する。
