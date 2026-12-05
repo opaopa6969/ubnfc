@@ -54,6 +54,22 @@ jobs:
           (cd "$work/json" && cargo build --release --target-dir target --target wasm32-unknown-unknown)
           ls -l "$work/json/target/wasm32-unknown-unknown/release/"*.wasm
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: エディタ API の wasm C ABI を生成・ビルド・実行（issue #92）
+        run: |
+          work=$(mktemp -d "$RUNNER_TEMP/editor-wasm.XXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          for fixture in stax line-endings; do
+            ir="fixtures/editor/$fixture.ir.json"
+            if [ "$fixture" = stax ]; then ir=ir/examples/stax.ir.json; fi
+            ./target/release/ubnfc-rust --ir "$ir" --out "$work/$fixture" --emit-editor --no-emit-driver
+            cargo build --manifest-path "$work/$fixture/Cargo.toml" --target-dir "$work/$fixture/target" --release --target wasm32-unknown-unknown --lib
+            node scripts/check-editor-wasm.mjs "$work/$fixture/target/wasm32-unknown-unknown/release/ubnfc_generated.wasm" "fixtures/editor/$fixture.json"
+          done
+
       # examples/p4-rust and ubnfc-selfhost embed the generated parser as a library
       # module (no standalone bin needing a host), so --lib is the right build here.
       - name: build examples/p4-rust for wasm32 (--lib)
