@@ -1,5 +1,4 @@
 {
-  "grammar": "grammar Parity { @root Root ::= '😀' 'x'; }",
   "exchanges": [
     {
       "request": {

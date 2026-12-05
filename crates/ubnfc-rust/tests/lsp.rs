@@ -14,11 +14,8 @@ fn generated_stdio_matches_shared_java_fixture() {
         PathBuf::from(std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "../../target".into()))
             .join(format!("lsp-test-{}", std::process::id()));
     fs::create_dir_all(&base).unwrap();
-    let source = base.join("grammar.ubnf");
-    fs::write(&source, fixture["grammar"].as_str().unwrap()).unwrap();
-    let ir = ubnfc_front::pipeline::compile(&source, &|p| fs::read_to_string(p))
-        .unwrap()
-        .ir;
+    let ir =
+        ubnfc_front::ir::from_json(include_str!("../../../fixtures/lsp/parity.ir.json")).unwrap();
     let plain = ubnfc_rust::emit(&ir, &Default::default()).unwrap();
     let generated = ubnfc_rust::emit(
         &ir,
