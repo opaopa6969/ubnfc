@@ -353,6 +353,21 @@ pub(crate) struct Mark {
 }
 // 効果は Rc で共有する。memo の save / replay は参照を複製するだけで文字列を複製しない
 // （scope 側の Decl / Reference は結果 API なので所有する）。
+struct MappingFailure {
+    message: String,
+    // 内側の構築規則が持つ byte 区間。公開診断にする段階で code point に変換する。
+    span: Option<Span>,
+}
+
+type MappingResult<T> = Result<T, Box<MappingFailure>>;
+
+fn mapping_failure(message: impl Into<String>) -> Box<MappingFailure> {
+    Box::new(MappingFailure {
+        message: message.into(),
+        span: None,
+    })
+}
+
 #[derive(Clone)]
 struct Effect {
     value: std::rc::Rc<ScanEffect>,
@@ -1468,14 +1483,14 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     /// node 変換の field 値。出現ごとに子の値を構築し、値が無く空でない出現は字句 Text にする。
     /// `text_sites` は中身が text だけの site で、出現 1 つが一致範囲の字句 1 つになる（#89、D-032）。
     /// `fallback` は leaf 型（Text を leaf node に昇格する recipe）。
-    pub fn node_values(
+    fn node_values(
         &mut self,
         caps: &[Cap],
         sites: &[usize],
         text_sites: &[usize],
         fallback: Option<usize>,
         out: &mut Vec<u32>,
-    ) -> Result<(), String> {
+    ) -> MappingResult<()> {
         for &(site, span, child) in caps {
             if !sites.contains(&site) {
                 continue;

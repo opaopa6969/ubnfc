@@ -42,11 +42,19 @@ fn exchange(driver: &Executable, requests: &str) -> Vec<Value> {
         scope.spawn(move || input.write_all(requests.as_bytes()).unwrap());
         child.wait_with_output().unwrap()
     });
+    let jvm_notice = std::env::var("JAVA_TOOL_OPTIONS")
+        .ok()
+        .filter(|_| driver.program == Path::new("java"))
+        .map(|options| format!("Picked up JAVA_TOOL_OPTIONS: {options}"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let driver_errors: Vec<_> = stderr
+        .lines()
+        .filter(|line| Some(*line) != jvm_notice.as_deref())
+        .collect();
     assert!(
-        output.status.success() && output.stderr.is_empty(),
-        "{}: {}",
-        output.status,
-        String::from_utf8_lossy(&output.stderr)
+        output.status.success() && driver_errors.is_empty(),
+        "{}: {driver_errors:?}",
+        output.status
     );
     let rows: Vec<_> = std::str::from_utf8(&output.stdout)
         .unwrap()
@@ -55,6 +63,33 @@ fn exchange(driver: &Executable, requests: &str) -> Vec<Value> {
         .collect();
     assert_eq!(rows.len(), requests.lines().count());
     rows
+}
+
+fn assert_wire_row(backend: &str, response: &Value, expected: &Value, request: &str) {
+    for section in ["common", backend] {
+        if let Some(fields) = expected[section].as_object() {
+            for (key, value) in fields {
+                assert_eq!(response.get(key), Some(value), "{backend} {request}: {key}");
+            }
+        }
+    }
+    if let Some(keys) = expected["absent"].as_array() {
+        for key in keys.as_slice() {
+            assert!(
+                response.get(key.as_str().unwrap()).is_none(),
+                "{backend} {request}: {key}"
+            );
+        }
+    }
+    if expected[backend].get("error").is_some() {
+        assert_eq!(
+            response.as_object().unwrap().len(),
+            2,
+            "{backend} {request}"
+        );
+    } else {
+        assert!(response.get("error").is_none(), "{backend} {request}");
+    }
 }
 
 fn checked_runtime_fixture(stem: &str) -> PathBuf {
@@ -249,32 +284,8 @@ fn generated_drivers_share_the_json_lines_contract() {
     assert_eq!(java[0]["occurrences"], rust[0]["occurrences"]);
     for (index, expected) in expected.iter().enumerate() {
         let request = REQUESTS.lines().nth(index).unwrap();
-        for (backend, response) in [("java", &java[index]), ("rust", &rust[index])] {
-            for section in ["common", backend] {
-                if let Some(fields) = expected[section].as_object() {
-                    for (key, value) in fields {
-                        assert_eq!(response.get(key), Some(value), "{backend} {request}: {key}");
-                    }
-                }
-            }
-            if let Some(keys) = expected["absent"].as_array() {
-                for key in keys {
-                    assert!(
-                        response.get(key.as_str().unwrap()).is_none(),
-                        "{backend} {request}: {key}"
-                    );
-                }
-            }
-            if expected[backend].get("error").is_some() {
-                assert_eq!(
-                    response.as_object().unwrap().len(),
-                    2,
-                    "{backend} {request}"
-                );
-            } else {
-                assert!(response.get("error").is_none(), "{backend} {request}");
-            }
-        }
+        assert_wire_row("java", &java[index], expected, request);
+        assert_wire_row("rust", &rust[index], expected, request);
         assert!(rust[index].get("nativeFailure").is_none(), "{request}");
     }
 }
@@ -420,6 +431,28 @@ fn generated_drivers_share_scope_capture_and_context() {
                     );
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn generated_drivers_share_mapping_failure_observations() {
+    let scratch = Scratch::new().unwrap();
+    let ir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/driver-parity/mapping.ir.json");
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../../../fixtures/driver-parity/mapping.json")).unwrap();
+    let requests: String = cases
+        .iter()
+        .map(|case| format!("{}\n", case["request"]))
+        .collect();
+    let java = exchange(&build(Backend::Java, &ir, &scratch), &requests);
+    let rust = exchange(&build(Backend::Rust, &ir, &scratch), &requests);
+    for (i, (case, request)) in cases.iter().zip(requests.lines()).enumerate() {
+        assert_wire_row("java", &java[i], case, request);
+        assert_wire_row("rust", &rust[i], case, request);
+        for key in ["mappingErrorKind", "mappingMessage"] {
+            assert!(rust[i].get(key).is_none(), "{request}: {key}");
         }
     }
 }

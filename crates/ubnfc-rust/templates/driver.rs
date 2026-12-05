@@ -123,6 +123,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             Err(error) => return Err(error),
         };
     let mut mapping = Json::Null;
+    let mut mapping_failure = None;
     let mut diagnostics = Vec::new();
     for d in &result.diagnostics {
         let kind = match d.kind {
@@ -133,6 +134,15 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             DiagnosticKind::Mapping => {
                 // D-028: メッセージは生成側が組み立てたものをそのまま返す（driver は他言語の例外名を足さない）。
                 mapping = d.message.as_deref().to_json();
+                if let Some(message) = d.message.as_deref() {
+                    let public_message = message
+                        .strip_prefix("java.lang.IllegalArgumentException: ")
+                        .unwrap_or(message);
+                    mapping_failure = Some(Json::object([
+                        ("span", [d.offset_cp, d.offset_cp + d.length_cp].to_json()),
+                        ("message", public_message.to_json()),
+                    ]));
+                }
                 continue;
             }
         };
@@ -169,7 +179,6 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             ("severity", severity.to_json()),
         ]));
     }
-    let mapping_failed = mapping != Json::Null;
     let mut response = Json::object([
         ("id", id),
         ("accepted", Json::Bool(prefix.ok)),
@@ -252,13 +261,14 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
     let Json::Object(fields) = &mut response else {
         unreachable!()
     };
-    // D-028: entry が AST 値を作らないことは mapping 失敗ではない。評価器も値を持たないので
-    // `value` はキーごと出さない（Driver.java:115 と同じ規則。観測済み null と区別する）。
-    let unevaluated = ast == Json::Null && result.ok && !mapping_failed;
+    // 構文成功でも、AST がなければ評価対象はない。mapping 失敗は別のキーで公開する。
     if let Some(value) = value {
-        if !unevaluated {
+        if ast != Json::Null || !result.ok {
             fields.insert("value".into(), value);
         }
+    }
+    if let Some(failure) = mapping_failure {
+        fields.insert("mappingFailure".into(), failure);
     }
     if evaluation_error {
         fields.insert("evaluationError".into(), Json::Bool(true));
