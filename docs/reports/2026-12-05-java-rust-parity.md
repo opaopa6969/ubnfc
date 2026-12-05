@@ -204,3 +204,8 @@ Rust の生成 LSP に `SignatureHelpProvider` と `DocumentFormatter` を注入
 注入なし、通常整形、トークン変更、構文破壊、構文不正の元文書、整形済み文書、
 BMP 外文字と CRLF、閉じた文書を含む。B6 の通知比較は URI のみを投影し、
 診断本文・座標は B1/A5 の試験で扱う。backend 固有として維持する新しい差はない。
+
+B6 の検証: `cargo test -p ubnfc-rust --test lsp`、`mvn -q -DskipTests package`、
+`mvn -q -Plsp -pl ubnfc-lsp -am test '-Dtest=org.unlaxer.ubnfc.lsp.*Test'`
+（作業用 ubnfc は `ubnfc.validation.command` で指定）が成功。
+生成オフ時の parser byte 一致と、従来の B1 stdio fixture も同じ実行で確認した。
