@@ -25,6 +25,9 @@ pub enum RequiredFeature {
     DeclarativeTokens,
     #[serde(rename = "tokenAdapters")]
     TokenAdapters,
+    /// `@namePredicate` の版付き名前 snapshot（#180）。
+    #[serde(rename = "namePredicates")]
+    NamePredicates,
     #[serde(rename = "dualCursor")]
     DualCursor,
     #[serde(rename = "cursorFrameFlag")]

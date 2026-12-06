@@ -2,8 +2,8 @@
 //!
 //! - plain form の注釈（`@ leftAssoc`、`(` の無い `@mapping`。unlaxer-parser #715）: 適用しない
 //!   Simple 注釈にして `W-ANNOTATION-IGNORED`。
-//! - ubnfc に無い意味の注釈（`@lexicalContext` / `@predicate` / `@namePredicate` /
-//!   `@uniqueLongestChoice` / `@nestedCaptures`）: 位置付きの `E-ANNOTATION-UNSUPPORTED`。
+//! - ubnfc に無い意味の注釈（`@lexicalContext` / `@predicate` / `@nestedCaptures`）: 位置付きの
+//!   `E-ANNOTATION-UNSUPPORTED`。`@uniqueLongestChoice` は #171、`@namePredicate` は #180 で受理する。
 //! - 版付き token adapter `ADAPTER('id', version=N)`（#158）: #163 で registry に解決し、#164 で context の
 //!   `bindings` も受理する。
 //! - 宣言的 token の `CHAR_RANGE` / `NEGATION` の `\uXXXX` / `\u{X…}`: code point へ展開する。
@@ -72,7 +72,6 @@ fn classic_only_annotations_are_rejected_at_their_position() {
     got.sort();
     let mut want: Vec<(String, String)> = [
         "@lexicalContext(tokens=['ID'], literals=['>'])",
-        "@namePredicate(snapshot='cxx23', version='v1', name='name', kind='type')",
         "@nestedCaptures",
         "@predicate('octet')",
     ]
@@ -81,6 +80,14 @@ fn classic_only_annotations_are_rejected_at_their_position() {
     .collect();
     want.sort();
     assert_eq!(got, want);
+}
+
+/// `@namePredicate` は #180 で IR の規則注釈 `namePredicate` に落とす（requiredFeatures の `namePredicates`）。
+#[test]
+fn name_predicate_lowers_to_the_rule_annotation() {
+    let source = "grammar G { @ubnf: v2 token ID ::= 'a'; \
+                  @root @namePredicate(snapshot='cxx23', version='v1', name='name', kind='type') T ::= ID @name ; }";
+    assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
 }
 
 /// `@uniqueLongestChoice` は D-129 で IR の `uniqueLongest` 選択に落とす（#171）。

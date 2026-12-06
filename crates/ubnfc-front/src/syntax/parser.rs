@@ -914,9 +914,26 @@ impl Parser<'_> {
         }
         match name.as_str() {
             // Classic にあって ubnfc に無い意味の注釈。引数は括弧の釣り合いだけを見て読み飛ばす。
-            "lexicalContext" | "namePredicate" | "predicate" => {
+            "lexicalContext" | "predicate" => {
                 self.skip_balanced()?;
                 finish!(Unsupported, name)
+            }
+            // Classic と同じく引数の順序を固定する（#180）。
+            "namePredicate" => {
+                self.require("(")?;
+                self.named_argument("snapshot")?;
+                let snapshot = self.string()?;
+                self.require(",")?;
+                self.named_argument("version")?;
+                let version = self.string()?;
+                self.require(",")?;
+                self.named_argument("name")?;
+                let name = self.string()?;
+                self.require(",")?;
+                self.named_argument("kind")?;
+                let kind = self.string()?;
+                self.require(")")?;
+                finish!(NamePredicate, snapshot, version, name, kind)
             }
             "nestedCaptures" => finish!(Unsupported, name),
             "uniqueLongestChoice" => finish!(UniqueLongestChoice),
