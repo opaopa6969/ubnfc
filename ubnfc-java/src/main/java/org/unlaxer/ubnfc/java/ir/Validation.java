@@ -250,9 +250,12 @@ public final class Validation {
             Recipe recipe = s.recipes().stream().filter(r -> r.ruleId().equals(own.ruleId())).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("typeof requires a mapping recipe"));
             require(recipe.kind().equals("construct") || recipe.kind().equals("assocLists"), "typeof requires a concrete mapping");
+            // #174: nested の所有規則（nestedOuterType）は、mapping params に無い private capture も比べる。
+            boolean nestedOuter = constraint.comparisonKind().equals("nestedOuterType");
+            require(nestedOuter || constraint.comparisonKind().equals("runtimeClassEquality"), "Unknown typeof comparison: " + constraint.comparisonKind());
             for (String name : List.of(own.name(), referenced.name())) {
                 require(captures.values().stream().anyMatch(c -> c.ruleId().equals(own.ruleId()) && c.name().equals(name)), "Unresolved typeof capture: " + name);
-                require(recipe.fields().stream().anyMatch(f -> f.field().equals(name)), "Unmapped typeof capture: " + name);
+                require(nestedOuter || recipe.fields().stream().anyMatch(f -> f.field().equals(name)), "Unmapped typeof capture: " + name);
             }
         }
         for (var recovery : s.recovery()) {

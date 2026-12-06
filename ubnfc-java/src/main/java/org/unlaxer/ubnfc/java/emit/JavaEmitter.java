@@ -82,6 +82,17 @@ public final class JavaEmitter {
                     for (var mark : org.unlaxer.ubnfc.java.ir.NestedBoundaries.mixedAlternatives(expressions, ir.semantics(), boundary.getKey()).entrySet())
                         nestedKinds.putIfAbsent(mark.getKey(), org.unlaxer.ubnfc.java.ir.NestedBoundaries.MARK + mark.getValue());
         }
+        // #174: nested の @typeof が比べる scalar の mixed の capture も、成功した選択の候補を印で記録する
+        // （葉の型を決めるため。値は flat のまま、D-135）。
+        for (var constraint : ir.semantics().typeofConstraints()) {
+            if (!"nestedOuterType".equals(constraint.comparisonKind())) continue;
+            for (String site : List.of(constraint.ownCapture(), constraint.referencedCapture())) {
+                Capture capture = captures.get(site);
+                if (capture == null || !capture.valueType().kind().equals("mixed")) continue;
+                for (var mark : org.unlaxer.ubnfc.java.ir.NestedBoundaries.mixedAlternatives(expressions, ir.semantics(), capture.exprId()).entrySet())
+                    nestedKinds.putIfAbsent(mark.getKey(), org.unlaxer.ubnfc.java.ir.NestedBoundaries.MARK + mark.getValue());
+            }
+        }
         for (Expr expr : expressions.values()) {
             if (!expr.node().kind().equals("choice") || semanticShapes.of(expr.id()).kind().equals("text")) continue;
             for (String alternative : expr.node().alternatives()) {
@@ -195,6 +206,18 @@ public final class JavaEmitter {
             case "mixed" -> { var members = value.members().stream().filter(v -> !v.kind().equals("null")).toList(); yield members.size() == 1 ? javaType(members.getFirst(), true) : "java.lang.Object"; }
             default -> throw new IllegalArgumentException(value.kind());
         };
+    }
+    /** #174: nested の @typeof の比較キーを読む式（{@code Session.typeofKey}）。 */
+    private String typeofKey(Capture capture) {
+        String shape = switch (capture.valueType().kind()) {
+            case "optional" -> "Session.TYPEOF_OPTIONAL";
+            case "list" -> "Session.TYPEOF_LIST";
+            case "number" -> "Session.TYPEOF_INTEGER";
+            case "node" -> "Session.TYPEOF_NODE";
+            case "mixed" -> "Session.TYPEOF_MIXED";
+            default -> "Session.TYPEOF_TEXT";
+        };
+        return "s.typeofKey(r, " + q(capture.siteId()) + ", " + shape + ", n -> build(n, s))";
     }
     private static boolean nested(ValueType value) { return org.unlaxer.ubnfc.java.ir.NestedBoundaries.nested(value); }
     /** #172 / #173: nested の値の Java 型。mixed の葉は AST の {@code NestedValue}。 */
@@ -643,6 +666,9 @@ public final class JavaEmitter {
         if (readSiteIds == null) {
             var read = new java.util.HashSet<>(scopeSites());
             for (Recipe recipe : recipes.values()) for (var field : recipe.fields()) read.addAll(field.siteIds());
+            // #174: nested の @typeof は private capture（mapping params に無い capture）も読む。
+            for (var constraint : ir.semantics().typeofConstraints())
+                if ("nestedOuterType".equals(constraint.comparisonKind())) { read.add(constraint.ownCapture()); read.add(constraint.referencedCapture()); }
             var byName = ir.semantics().scope().effects().stream().filter(e -> "sameRuleText".equals(e.mode()))
                 .flatMap(e -> e.events().stream()).map(GrammarIr.ScopeEffectEventsItem::name)
                 .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
@@ -999,6 +1025,12 @@ public final class JavaEmitter {
             }
             for (var constraint : ir.semantics().typeofConstraints()) {
                 Capture own = captures.get(constraint.ownCapture()), referenced = captures.get(constraint.referencedCapture());
+                if (own.ruleId().equals(recipe.ruleId()) && "nestedOuterType".equals(constraint.comparisonKind())) {
+                    // #174: nested の所有規則は外側の意味型の浅い比較（private capture も出現から読む）。
+                    methods.append("        s.nestedTypeof(").append(q(own.name())).append(", ").append(typeofKey(own)).append(", ")
+                        .append(q(referenced.name())).append(", ").append(typeofKey(referenced)).append(");\n");
+                    continue;
+                }
                 if (own.ruleId().equals(recipe.ruleId())) methods.append("        s.typeof(r, ")
                     .append(q(own.name())).append(',').append(locals.get(own.name())).append(',')
                     .append(q(referenced.name())).append(',').append(locals.get(referenced.name())).append(");\n");

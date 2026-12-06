@@ -797,7 +797,7 @@ public final class Session {
             if (!tree && !scoped[i] || skips[i]) continue;
             int start = spanRules[i].equals("matchedExtent") ? m : spanRules[i].equals("selectedChildExtent") ? result.start() : c;
             int end = spanRules[i].equals("matchedExtent") ? f.m : spanRules[i].equals("selectedChildExtent") ? result.end() : f.c;
-            var occurrence = new Occurrence(sites[i], names[i], new Value(start, Math.max(start, end), result.nodes(), result.text(), values));
+            var occurrence = new Occurrence(sites[i], names[i], new Value(start, Math.max(start, end), result.nodes(), result.text(), values, mixedMark(result.local())));
             local = appended(local, occurrence);
             if (occ) captures = appended(captures, occurrence);
         }
@@ -1883,6 +1883,60 @@ public final class Session {
                 + ", expected " + referenced.getClass().getSimpleName() + " but got " + own.getClass().getSimpleName();
             throw mapping(recipe.start(), recipe.end(), message, new IllegalArgumentException(message));
         }
+    }
+    /** nested の {@code @typeof}（#174）が比べる capture の値の形（{@link #typeofKey} の {@code shape}）。 */
+    public static final int TYPEOF_TEXT = 0, TYPEOF_INTEGER = 1, TYPEOF_OPTIONAL = 2, TYPEOF_LIST = 3, TYPEOF_NODE = 4, TYPEOF_MIXED = 5;
+    /** 葉の節点を構築する生成側の関数（型の名前を読むため）。 */
+    public interface TypeofNode { Object build(AstEvent node); }
+    /**
+     * #174: nested の {@code @typeof} が比べる外側の意味型（型の単純名）と範囲（{@code {name, start, end}}）。
+     * container は {@code Optional} / {@code List} で中身は比べない。空の container の範囲は所有規則の範囲。
+     * 葉は {@code String} / {@code Integer}、node と enum は型の名前、mixed は成功した選択の候補の葉の型。
+     * capture の出現が無ければ null（比べない）。
+     */
+    public Object[] typeofKey(AstEvent recipe, String site, int shape, TypeofNode node) {
+        Value value = null;
+        for (Occurrence occurrence : recipe.captures) if (occurrence.site().equals(site)) { value = occurrence.value(); break; }
+        if (value == null) return null;
+        String name;
+        switch (shape) {
+            case TYPEOF_OPTIONAL, TYPEOF_LIST -> {
+                AstEvent.Nest root = value.nest();
+                boolean empty = root == null || root.children().isEmpty();
+                return new Object[] {shape == TYPEOF_OPTIONAL ? "Optional" : "List",
+                    empty ? recipe.start() : value.start(), empty ? recipe.end() : value.end()};
+            }
+            case TYPEOF_TEXT -> name = "String";
+            case TYPEOF_INTEGER -> name = "Integer";
+            default -> {
+                int leaf = LEAF_NODE;
+                if (shape == TYPEOF_MIXED) leaf = value.nest() != null && value.nest().kind() >= MARK ? value.nest().kind() - MARK : LEAF_TEXT;
+                if (leaf == LEAF_TEXT) name = "String";
+                else if (leaf == LEAF_INTEGER) name = "Integer";
+                else {
+                    if (value.nodes().isEmpty()) return null;
+                    Object built = node.build(value.nodes().get(0));
+                    if (built == null) return null;
+                    name = built instanceof Enum<?> constant ? constant.getDeclaringClass().getSimpleName() : built.getClass().getSimpleName();
+                }
+            }
+        }
+        return new Object[] {name, value.start(), value.end()};
+    }
+    /** #174: nested の {@code @typeof} の検査。範囲は own の capture（空の container は所有規則）。 */
+    public void nestedTypeof(String ownName, Object[] own, String refName, Object[] referenced) {
+        if (own == null || referenced == null || own[0].equals(referenced[0])) return;
+        throw mapping((Integer) own[1], (Integer) own[2], "@typeof constraint violated: " + ownName + " must be same type as " + refName
+            + ", expected " + referenced[0] + " but got " + own[0], null);
+    }
+    /** flat の capture の中の、mixed の選択の候補の印（#174 の scalar の mixed の {@code @typeof}）。 */
+    private static AstEvent.Nest mixedMark(List<Occurrence> local) {
+        for (int i = 0, n = local.size(); i < n; i++) {
+            Occurrence occurrence = local.get(i);
+            if (occurrence.site() == NEST_SITE && occurrence.value().nest() != null && occurrence.value().nest().kind() >= MARK)
+                return occurrence.value().nest();
+        }
+        return null;
     }
     /** capture の原文から直接構築した leaf。中間 event を作らず同じ span だけを登録する。 */
     public Object rememberLeaf(Object object, int start, int end) {

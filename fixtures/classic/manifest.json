@@ -126,6 +126,38 @@
       "path": "spec-corpus/nested-separated-captures/mapped.json",
       "sha256": "170ff7542d869ef6d09fb0d4d0cb00f0d4fbfd936e2e0c7b3437e682309a08c1"
     },
+    "nested-shared-fields/cases.json": {
+      "path": "spec-corpus/nested-shared-fields/cases.json",
+      "sha256": "2ba5b22d28c9e4a4b912c6c4be01343f99a821411c21bb4cf578c74ca98bdff9"
+    },
+    "nested-shared-fields/failures.json": {
+      "path": "spec-corpus/nested-shared-fields/failures.json",
+      "sha256": "6694bdf06f1fbfab94950a26975057e337303505c6565460b9bfe292fa77e4ee"
+    },
+    "nested-shared-fields/family-generated.json": {
+      "path": "spec-corpus/nested-shared-fields/family-generated.json",
+      "sha256": "eb4263f3747c76349e9b45b52e26eccf5eef14093823b9a5736549d512935001"
+    },
+    "nested-shared-fields/family-invalid.json": {
+      "path": "spec-corpus/nested-shared-fields/family-invalid.json",
+      "sha256": "65e4cd8409111acf2492a6a9f30512f507dc92d4806f95aa40b2c21d745419b0"
+    },
+    "nested-shared-fields/invalid.json": {
+      "path": "spec-corpus/nested-shared-fields/invalid.json",
+      "sha256": "e348ae60431c127016f5427bdaf63ae0467d4609338fab67ebf7c05d54b0d384"
+    },
+    "nested-typeof/README.md": {
+      "path": "spec-corpus/nested-typeof/README.md",
+      "sha256": "4c7604d3936c33c2aa8e8451ca82b929bad6356e6008abfd7399958e33824f08"
+    },
+    "nested-typeof/generated-cases.json": {
+      "path": "spec-corpus/nested-typeof/generated-cases.json",
+      "sha256": "f01ed197e089e1c42be6457ce594cb82d4ba7496235103c2a103c7bd2034032d"
+    },
+    "nested-typeof/invalid-cases.json": {
+      "path": "spec-corpus/nested-typeof/invalid-cases.json",
+      "sha256": "2108da591a651861c9397074b30d97716e10eaf6aaed668db94d5ab3c11765b5"
+    },
     "numeric-captures/cases.json": {
       "path": "spec-corpus/numeric-captures/cases.json",
       "sha256": "3ffc411deb775a8cbb98e88798af2a943ff5385609c4debd3eeb70b01d4cb272",

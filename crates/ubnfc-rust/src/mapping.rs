@@ -407,6 +407,24 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                 }
                 let reference =
                     &g.ir.semantics.captures[g.sites[constraint.referenced_capture.as_str()]];
+                if constraint.comparison_kind == TypeofComparisonKind::NestedOuterType {
+                    // #174: nested の所有規則は外側の意味型の浅い比較。private capture（mapping
+                    // params に無い capture）も境界から読み、空の値も比べる。範囲は own の capture
+                    // （空の container は所有規則の範囲）。field の束縛の後に原文の順で検査する。
+                    let shape = |c: &ubnfc_front::ir::Capture| match &c.value_type {
+                        ValueType::Optional { .. } => "TYPEOF_OPTIONAL",
+                        ValueType::List { .. } => "TYPEOF_LIST",
+                        ValueType::Number { .. } => "TYPEOF_INTEGER",
+                        ValueType::Node { .. } => "TYPEOF_NODE",
+                        ValueType::Mixed { .. } => "TYPEOF_MIXED",
+                        _ => "TYPEOF_TEXT",
+                    };
+                    let site = |c: &ubnfc_front::ir::Capture| g.sites[c.site_id.as_str()];
+                    writeln!(s,"if let (Some(expected),Some(actual))=(self.typeof_key(&caps,{},{},span)?,self.typeof_key(&caps,{},{},span)?) {{if expected.0!=actual.0 {{return Err(Box::new(MappingFailure{{message:format!({:?},expected.0,actual.0),span:Some(actual.1)}}));}}}}",
+                        site(reference), shape(reference), site(own), shape(own),
+                        format!("@typeof constraint violated: {} must be same type as {}, expected {{}} but got {{}}", own.name, reference.name)).unwrap();
+                    continue;
+                }
                 let key = |name: &str| -> Result<String, EmitError> {
                     let n = fields
                         .iter()

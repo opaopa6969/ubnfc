@@ -180,7 +180,15 @@ fixed_value!(
     TriviaPolicyPrecedence,
     "ruleWhitespaceThenRuleInterleaveThenGrammar"
 );
-fixed_value!(TypeofComparisonKind, "runtimeClassEquality");
+/// `@typeof` の比較。flat は実行時の型の同一性（D-028）。`@nestedCaptures` の所有規則は外側の
+/// 意味型（Optional / List / 葉の型）の浅い比較で、空の値も比べ、範囲は own の capture（#174）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TypeofComparisonKind {
+    #[default]
+    RuntimeClassEquality,
+    NestedOuterType,
+}
 fixed_value!(TypeofMismatch, "mappingFailure");
 fixed_value!(TypeofPhase, "mapping");
 /// 新規の数値 metadata は D-074 の原文字列を表す。旧 v1 の明示的な整数型も読み込む。

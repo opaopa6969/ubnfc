@@ -1128,7 +1128,8 @@ impl<'a> Validator<'a> {
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
-        require(NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested()));
+        require(NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested())
+            || s.typeof_constraints.iter().any(|t| t.comparison_kind == crate::ir::TypeofComparisonKind::NestedOuterType));
         require(
             DeclarativeTokens,
             s.tokens

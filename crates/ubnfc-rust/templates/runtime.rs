@@ -104,6 +104,13 @@ pub(crate) enum Event {
 pub(crate) const LEAF_MIXED: u8 = 255;
 /// mixed の選択の候補の印の kind の始まり（`MIXED_MARK + tree::LEAF_*`）。
 pub(crate) const MIXED_MARK: u8 = 3;
+/// nested の `@typeof`（#174）が比べる capture の値の形（`typeof_key` の `shape`）。
+pub(crate) const TYPEOF_TEXT: u8 = 0;
+pub(crate) const TYPEOF_INTEGER: u8 = 1;
+pub(crate) const TYPEOF_OPTIONAL: u8 = 2;
+pub(crate) const TYPEOF_LIST: u8 = 3;
+pub(crate) const TYPEOF_NODE: u8 = 4;
+pub(crate) const TYPEOF_MIXED: u8 = 5;
 /// 回復 event の本体（`Event::Recovery::detail` が索く）。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct RecoveryEvent {
@@ -1531,6 +1538,55 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         let cell = self.nested_cell_of(root, leaf)?;
         self.nested_roots.push((site, cell));
         Ok(cell)
+    }
+    /// #174: nested の `@typeof` が比べる外側の意味型（Java の型の単純名）と範囲（byte）。
+    /// container は `Optional` / `List` で中身は比べない。空の container の範囲は所有規則の範囲
+    /// `rule`（Classic と同じ）。葉は `String` / `Integer`、node と enum は型の名前、mixed は
+    /// 成功した選択の候補の葉の型。capture の出現が無ければ比べない。
+    #[allow(dead_code)]
+    fn typeof_key(&mut self, caps: &[Cap], site: usize, shape: u8, rule: Span) -> MappingResult<Option<(&'static str, Span)>> {
+        let Some(&(_, span, child)) = caps.iter().find(|c| c.0 == site) else {
+            return Ok(None);
+        };
+        let name = match shape {
+            TYPEOF_OPTIONAL | TYPEOF_LIST => {
+                let mut roots = Vec::new();
+                self.nest_children(child, &mut roots);
+                let empty = match roots[..] {
+                    [root] => match self.ev(root) {
+                        Event::Nest { child, .. } => {
+                            let mut inner = Vec::new();
+                            self.nest_children(child, &mut inner);
+                            inner.is_empty()
+                        }
+                        _ => true,
+                    },
+                    _ => true,
+                };
+                let name = if shape == TYPEOF_OPTIONAL { "Optional" } else { "List" };
+                return Ok(Some((name, if empty { rule } else { span })));
+            }
+            TYPEOF_TEXT => "String",
+            TYPEOF_INTEGER => "Integer",
+            _ => {
+                let leaf = if shape == TYPEOF_MIXED { self.mixed_leaf(child) } else { tree::LEAF_NODE };
+                match leaf {
+                    tree::LEAF_TEXT => "String",
+                    tree::LEAF_INTEGER => "Integer",
+                    _ => {
+                        let mut out = self.take_values();
+                        self.build_values_into(child, &mut out)?;
+                        let name = out.first().map(|&v| self.tree.type_name_of(v));
+                        self.give_values(out);
+                        match name {
+                            Some(name) => name.rsplit('.').next().unwrap_or(name),
+                            None => return Ok(None),
+                        }
+                    }
+                }
+            }
+        };
+        Ok(Some((name, span)))
     }
     /// mixed の葉の境界の中の、成功した選択の候補の印（`Event::Nest` の kind 3〜5、#173）から
     /// 葉の種類を決める。印が無ければ text。
