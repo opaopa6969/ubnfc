@@ -67,13 +67,16 @@ pub(super) fn validate(cx: &mut Context<'_>) {
                 format!("global @memoSafeToken references undefined token alias: {alias}"),
                 format!("Declare token {alias} or remove this @memoSafeToken setting."),
             ),
+            // 組込み adapter（#163）は Classic と同じく安全宣言を受理し、custom adapter は
+            // 純粋性を推定しないので拒否する。
             Some(t)
                 if !matches!(
                     t.declaration,
                     TokenValue::ClassRef { .. }
                         | TokenValue::Builtin { .. }
                         | TokenValue::Extern { .. }
-                ) =>
+                ) && !matches!(&t.declaration, TokenValue::Adapter { id, version, .. }
+                    if crate::adapters::AdapterRegistry::builtins().resolve(id, *version).is_ok()) =>
             {
                 cx.add(
                     None,

@@ -23,6 +23,8 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 mod observations;
 #[path = "support/package_json.rs"]
 mod package_json;
+#[path = "support/classic_adapters.rs"]
+mod adapters;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
