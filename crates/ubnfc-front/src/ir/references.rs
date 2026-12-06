@@ -1117,6 +1117,7 @@ impl<'a> Validator<'a> {
                     ChoiceSelection::Ordered => OrderedChoice,
                     ChoiceSelection::Predictive => PredictiveChoice,
                     ChoiceSelection::Longest => LongestChoice,
+                    ChoiceSelection::UniqueLongest => UniqueLongestChoice,
                 });
             }
         }
@@ -1125,6 +1126,7 @@ impl<'a> Validator<'a> {
                 ChoicePlanStrategy::Ordered => OrderedChoice,
                 ChoicePlanStrategy::Predict => PredictiveChoice,
                 ChoicePlanStrategy::Longest => LongestChoice,
+                ChoicePlanStrategy::UniqueLongest => UniqueLongestChoice,
             });
         }
         let declared: BTreeSet<_> = ir.required_features.iter().copied().collect();

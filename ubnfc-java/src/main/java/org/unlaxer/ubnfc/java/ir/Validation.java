@@ -220,6 +220,7 @@ public final class Validation {
             require(choice.candidateOrder().equals(alternatives), "Choice candidate order must preserve declaration order");
             if (choice.strategy().equals("predict")) require(choice.proof() != null || choice.fallback().equals("fullChoice"), "Predict requires proof or fullChoice fallback");
             require(expressions.get(choice.exprId()).node().selection().equals("longest") == choice.strategy().equals("longest"), "Longest semantics cannot be replaced");
+            require(expressions.get(choice.exprId()).node().selection().equals("uniqueLongest") == choice.strategy().equals("uniqueLongest"), "Unique longest semantics cannot be replaced");
         }
         var unsafe = new HashSet<String>();
         for (Token token : tokens.values()) {

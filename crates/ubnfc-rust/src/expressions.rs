@@ -162,9 +162,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             ..
         } => {
             let plan = g.ir.plan.choices.iter().find(|p| p.expr_id == expr.id);
-            let longest = plan.map_or(*selection == ChoiceSelection::Longest, |p| {
-                p.strategy == ChoicePlanStrategy::Longest
-            });
+            let longest = plan.map_or(matches!(selection, ChoiceSelection::Longest | ChoiceSelection::UniqueLongest), |p| {
+                    matches!(p.strategy, ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest)
+                });
             let predict = plan.map_or(*selection == ChoiceSelection::Predictive, |p| {
                 p.strategy == ChoicePlanStrategy::Predict
             });
@@ -172,10 +172,17 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 .map(|p| &p.candidate_order)
                 .filter(|o| !o.is_empty())
                 .unwrap_or(alternatives);
+            // D-129: unique-longest は longest と同じく全候補を試し、最長の同率数を数える。
+            let unique = plan.map_or(*selection == ChoiceSelection::UniqueLongest, |p| {
+                p.strategy == ChoicePlanStrategy::UniqueLongest
+            });
             if owned && longest {
                 s.push_str("out='choice: {let mark=self.mark();let mut diagnostic=Diag::NONE;let mut best:Option<(Step,[usize;2],usize)>=None;\n");
             } else {
                 s.push_str("out='choice: {let mark=self.mark();let mut diagnostic=Diag::NONE;let mut best:Option<(Step,[usize;2])>=None;\n");
+            }
+            if unique {
+                s.push_str("let mut ties=0usize;\n");
             }
             // 予測が外れたときに候補を 1 つも試さずに失敗できるのは、plan が
             // 「fallback 無しの Predict」＝ exclusiveCandidates を証明したときだけ。
@@ -218,13 +225,21 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                     // 後の候補の raised failure は、先に成功した候補があっても choice を中断する。
                     s.push_str("if !child.ok && self.raised.is_some() {self.restore(mark);out.ok=false;out.diag=diagnostic;break 'choice out;}\n");
                 }
+                if unique {
+                    s.push_str("if child.ok && best.as_ref().is_some_and(|b|b.0.state.consumed==child.state.consumed) {ties+=1;}\n");
+                }
+                let reset_ties = if unique { "ties=1;" } else { "" };
                 if longest && owned {
-                    s.push_str("if child.ok && best.as_ref().is_none_or(|(b,_,_)|child.state.consumed>b.state.consumed) {child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects,self.owned));}\n");
+                    writeln!(s, "if child.ok && best.as_ref().is_none_or(|(b,_,_)|child.state.consumed>b.state.consumed) {{{reset_ties}child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects,self.owned));}}").unwrap();
                 } else if longest {
-                    s.push_str("if child.ok && best.as_ref().is_none_or(|(b,_)|child.state.consumed>b.state.consumed) {child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects));}\n");
+                    writeln!(s, "if child.ok && best.as_ref().is_none_or(|(b,_)|child.state.consumed>b.state.consumed) {{{reset_ties}child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects));}}").unwrap();
                 } else {
                     s.push_str("if child.ok {child.state=out.state.commit(child.state);child.diag=diagnostic;break 'choice child;}\n");
                 }
+            }
+            if unique {
+                // 最長が空一致か同率なら選ばずに失敗し、その位置に profile の期待値を残す（Classic と同じ）。
+                writeln!(s, "if let Some(b)=&best {{let empty=b.0.state.consumed==out.state.consumed;if empty||ties>1 {{self.unique_failed=true;let d=self.diag_fail(b.0.state.consumed,if empty {{\"nonempty unique longest alternative\"}} else {{\"unique longest alternative\"}});diagnostic=self.diag_join(diagnostic,d);best=None;}}}}").unwrap();
             }
             if longest && owned {
                 s.push_str("self.restore(mark);break 'choice if let Some((mut child,effects,owned))=best {self.replay_effects(effects);self.owned=owned;child.diag=diagnostic;child} else {out.ok=false;out.diag=diagnostic;out};\n};\n");

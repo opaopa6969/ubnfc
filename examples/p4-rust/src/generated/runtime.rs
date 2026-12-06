@@ -434,6 +434,8 @@ pub(crate) struct Raised {
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
     pub raised: Option<Raised>,
+    /// unique-longest の選択が同率・空一致で失敗したか（D-129）。最終診断の kind を決める。
+    pub unique_failed: bool,
     /// 0 は空の束縛集合。各要素は直前の集合を指すので、分岐を定数時間で切り替えられる。
     pub owned: usize,
     owned_bindings: Vec<(&'static str, Span, usize)>,
@@ -714,6 +716,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             memo: buffers.memo,
             scope: ScopeStore::new(),
             raised: None,
+            unique_failed: false,
             owned: 0,
             owned_bindings: Vec::new(),
             trivia_cache: buffers.trivia_cache,
@@ -5184,8 +5187,16 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         });
     } else if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
         let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
+        // D-129: 最遠位置に unique-longest の期待値が残っていれば、その種類の失敗にする（Classic と同じ）。
+        let kind = if self.unique_failed && expected.contains(&"unique longest alternative") {
+            DiagnosticKind::Ambiguity
+        } else if self.unique_failed && expected.contains(&"nonempty unique longest alternative") {
+            DiagnosticKind::EmptyChoice
+        } else {
+            DiagnosticKind::Syntax
+        };
         diagnostics.push(Diagnostic {
-            kind: DiagnosticKind::Syntax,
+            kind,
             offset_cp: self.cp(pos),
             farthest_cp: self.cp(pos),
             farthest_expected: expected.clone(),
@@ -5200,7 +5211,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     // D-014: farthest は失敗 frame / 成功枝内の失敗も含む独立観測。
     let (display_pos, display_expected) = self.display.summary();
     for diagnostic in &mut diagnostics {
-        if diagnostic.kind == DiagnosticKind::Syntax {
+        if matches!(diagnostic.kind, DiagnosticKind::Syntax | DiagnosticKind::Ambiguity | DiagnosticKind::EmptyChoice) {
             diagnostic.farthest_cp = self.cp(display_pos);
             diagnostic.farthest_expected = display_expected.clone();
         }

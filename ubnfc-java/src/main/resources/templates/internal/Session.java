@@ -980,6 +980,33 @@ public final class Session {
     }
     /** 排他 predict が外れた選択の失敗。全候補が入口で失敗したときと同じ到達位置だけを残す。 */
     public Match exclusiveFail(Frame f) { progressAt(f.c); return null; }
+    private static final Label L_UNIQUE = Label.of("unique longest alternative"), L_NONEMPTY_UNIQUE = Label.of("nonempty unique longest alternative");
+    /** unique-longest の選択が同率・空一致で失敗したか（D-129）。最終診断の kind を決める。 */
+    private boolean uniqueFailed;
+    /**
+     * D-129: 全候補を同じ位置から試し、唯一の非空最長だけを選ぶ。最長が同率か空一致なら選ばずに失敗し、
+     * その位置に profile の期待値を残す。後の候補の raised failure は選択を中断する（D-127）。
+     */
+    public Match uniqueChoice(Frame f, Call[] alternatives) {
+        Match best = null; int bestC = 0, bestM = 0, ties = 0; List<TokenScanner.Effect> bestEffects = null; OwnedBinding bestOwned = null;
+        int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
+        for (Call alternative : alternatives) {
+            Mark mark = mark(); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
+            Match result = alternative.parse(this, f);
+            if (result == null && raised != null) { restore(mark); f.c = c0; f.m = m0; f.reset = reset0; return null; }
+            if (result != null) {
+                if (best != null && f.c == bestC) ties++;
+                if (best == null || f.c > bestC) { ties = 1; best = result; bestC = f.c; bestM = f.m; bestEffects = effectsSince(mark); bestOwned = owned; }
+            }
+            restore(mark);
+        }
+        f.reset = reset0;
+        if (best != null && (bestC == c0 || ties > 1)) {
+            uniqueFailed = true; fail(bestC, bestC == c0 ? L_NONEMPTY_UNIQUE : L_UNIQUE); best = null;
+        }
+        if (best != null) { f.c = bestC; f.m = bestM; owned = bestOwned; replay(bestEffects); } else { f.c = c0; f.m = m0; }
+        return best;
+    }
     public Match choice(Frame f, Call[] alternatives, boolean longest, boolean[] eligible, boolean fallback) {
         return choice(f, alternatives, longest, eligible, fallback, null);
     }
@@ -1600,6 +1627,11 @@ public final class Session {
             }
         }
         var farthestExpected = Label.texts(diagnostics.expected());
+        // D-129: 最遠位置に unique-longest の期待値が残っていれば、その種類の失敗にする（Classic と同じ）。
+        if (kind.equals("syntax") && uniqueFailed) {
+            if (farthestExpected.contains(L_UNIQUE.text)) kind = "ambiguity";
+            else if (farthestExpected.contains(L_NONEMPTY_UNIQUE.text)) kind = "empty_choice";
+        }
         List<ParseResult.ScopeEvent> scopeEvents = List.of();
         if (!effects.isEmpty()) {
             var collected = new ArrayList<ParseResult.ScopeEvent>(effects.size()); scopeEvents = collected;

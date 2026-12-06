@@ -236,6 +236,10 @@ pub enum Annotation {
     PredictiveChoice {
         span: Span,
     },
+    /// `@uniqueLongestChoice`。全候補を同じ位置から試し、唯一の非空最長だけを選ぶ（D-129）。
+    UniqueLongestChoice {
+        span: Span,
+    },
     Precedence {
         level: u64,
         span: Span,
@@ -265,7 +269,7 @@ pub enum Annotation {
         span: Span,
     },
     /// Classic にあって ubnfc に無い、受理・AST を変える規則注釈（`@lexicalContext(...)`、
-    /// `@predicate(...)`、`@namePredicate(...)`、`@uniqueLongestChoice`、`@nestedCaptures`）。
+    /// `@predicate(...)`、`@namePredicate(...)`、`@nestedCaptures`）。
     /// 黙って意味を変えないよう、resolve が位置付きで拒否する（`E-ANNOTATION-UNSUPPORTED`）。
     Unsupported {
         name: String,
@@ -465,7 +469,7 @@ impl_span!(GlobalSetting: String, Block);
 impl_span!(TokenValue: Declarative, Until, Negation, Lookahead, NegativeLookahead, CharRange,
     CaseInsensitive, Regex, Any, Eof, Empty, ClassRef, Builtin, Extern, Adapter);
 impl_span!(Annotation: Root, Mapping, Eval, Whitespace, Interleave, Backref, ScopeTree,
-    Declares, Catalog, LeftAssoc, RightAssoc, LongestChoice, PredictiveChoice,
+    Declares, Catalog, LeftAssoc, RightAssoc, LongestChoice, PredictiveChoice, UniqueLongestChoice,
     Precedence, Doc, Recovery, Skip, CommonField, Enum, Simple, Unsupported);
 impl_span!(Quantifier: Plus, Question, Star, Bounded);
 impl_span!(Atom: Group, Optional, Repeat, Error, Literal, Ref, Instantiate, Builtin);

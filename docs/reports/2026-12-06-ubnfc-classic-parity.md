@@ -83,7 +83,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-127）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2 まで拒否のまま | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
 | CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | #169（D-128）で IR の `catch` と両 runtime の捕捉に実装。CATCH の 10 文法と拒否 6 件を両生成 consumer で照合 | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
 | autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | 受理して無視。IR plan/analysis/body が不変であるテストあり | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_spelling.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
-| unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | `E-ANNOTATION-UNSUPPORTED`。既存 longest は同率を宣言順で選ぶ | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
+| unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | #171（D-129）で IR の `uniqueLongest` 選択と両 runtime の同率・空一致の診断に実装。13 文法と拒否 11 件を両生成 consumer で照合。既存 longest の宣言順は不変 | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
 | nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | `E-ANNOTATION-UNSUPPORTED`。flat cardinality と structured occurrences は実装済みだが再帰型ではない | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
 | nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 同じ注釈拒否。既存 flat mixed 値に直接読み替えられない | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
 | nested shared/commonField/typeof | 共有 shape の完全一致、typeof は外側の意味型を浅く比較。private capture も対象 | flat 版だけ実装 | C/docs/nested-shared-fields.md、C/docs/nested-typeof.md、C/spec-corpus/nested-shared-fields/、C/spec-corpus/nested-typeof/、U/crates/ubnfc-front/src/lower/schema.rs | N3: shape の合流検査と比較用 capture を追加 | M | Java の nominal 型と Rust の enum 表現の差を吸収。mapping 失敗は構文再試行にしない |
@@ -344,6 +344,16 @@ committed error・他の label は通す。状態の扱いは 2 候補の choice
 だけを捕捉済みとみなす。これで D-085 の `E-CUT-UNSUPPORTED` は不要になり削除した。固定 Classic の
 `spec-corpus/cut-labeled-failure` の CATCH を使う 10 文法と拒否 6 件を各モードで照合する
 （値渡し引数の 1 文法は #167）。
+
+### U1 の unique-longest choice
+
+[#171](https://github.com/opaopa6969/ubnfc/issues/171) で、`@uniqueLongestChoice` を IR の choice の
+`selection: uniqueLongest` と plan の `strategy: uniqueLongest` に落とした。全候補を同じ位置から試し、
+最大消費の成功候補が 1 つだけで非空のときだけその状態を残す。同率は `unique longest alternative`、
+空一致は `nonempty unique longest alternative` を期待値として残し、最遠位置に残れば全入力の診断の
+kind を `ambiguity` / `empty_choice` にする。front は Classic と同じ `E-UNIQUE-LONGEST-*` を出す。
+候補数の上限は生成前に拒否するので、runtime の `choice_limit` は作らない。固定 Classic の
+`unique-longest` と `ambiguity-boundaries` の 13 文法と拒否 11 件を各モードで照合する。
 
 ## 子 issue と推奨順
 

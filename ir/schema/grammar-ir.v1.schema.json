@@ -422,7 +422,8 @@
           "enum": [
             "ordered",
             "predict",
-            "longest"
+            "longest",
+            "uniqueLongest"
           ]
         },
         "trieId": {
@@ -1135,7 +1136,8 @@
               "enum": [
                 "ordered",
                 "predictive",
-                "longest"
+                "longest",
+                "uniqueLongest"
               ]
             },
             "tieBreak": {
@@ -3970,6 +3972,7 @@
           "orderedChoice",
           "predictiveChoice",
           "longestChoice",
+          "uniqueLongestChoice",
           "triviaInsertion",
           "captures",
           "deferredMapping",

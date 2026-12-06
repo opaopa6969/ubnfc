@@ -107,7 +107,7 @@ final class Scanning {
         return switch (n.kind()) {
             case "seq", "optional" -> true;
             case "group" -> true;
-            case "choice" -> !"longest".equals(n.selection());
+            case "choice" -> !"longest".equals(n.selection()) && !"uniqueLongest".equals(n.selection());
             case "repeat" -> n.terminator() == null;
             case "literal" -> Boolean.TRUE.equals(n.caseSensitive()) && !Boolean.TRUE.equals(n.wordBoundary()) && n.value() != null;
             case "any" -> true;

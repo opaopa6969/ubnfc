@@ -730,6 +730,8 @@ public final class JavaEmitter {
     }
     private String choice(Expr expr) {
         var plan = ir.plan().choices().stream().filter(p -> p.exprId().equals(expr.id())).findFirst().orElse(null);
+        // D-129: unique-longest は専用の選択で、候補除外・因数分解をしない。
+        if (expr.node().selection().equals("uniqueLongest")) return "return s.uniqueChoice(f," + calls(expr.node().alternatives()) + ");";
         boolean longest = expr.node().selection().equals("longest");
         boolean predict = expr.node().selection().equals("predictive") || plan != null && plan.strategy().equals("predict");
         String eligible = "null";

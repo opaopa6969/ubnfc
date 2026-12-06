@@ -137,6 +137,14 @@ impl Builder<'_, '_> {
                 .rule
                 .annotations
                 .iter()
+                .any(|a| matches!(a, a::Annotation::UniqueLongestChoice { .. }))
+        {
+            ChoiceSelection::UniqueLongest
+        } else if top
+            && self
+                .rule
+                .annotations
+                .iter()
                 .any(|a| matches!(a, a::Annotation::LongestChoice { .. }))
         {
             ChoiceSelection::Longest

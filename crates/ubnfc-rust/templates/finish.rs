@@ -365,8 +365,16 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         });
     } else if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
         let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
+        // D-129: 最遠位置に unique-longest の期待値が残っていれば、その種類の失敗にする（Classic と同じ）。
+        let kind = if self.unique_failed && expected.contains(&"unique longest alternative") {
+            DiagnosticKind::Ambiguity
+        } else if self.unique_failed && expected.contains(&"nonempty unique longest alternative") {
+            DiagnosticKind::EmptyChoice
+        } else {
+            DiagnosticKind::Syntax
+        };
         diagnostics.push(Diagnostic {
-            kind: DiagnosticKind::Syntax,
+            kind,
             offset_cp: self.cp(pos),
             farthest_cp: self.cp(pos),
             farthest_expected: expected.clone(),
@@ -381,7 +389,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     // D-014: farthest は失敗 frame / 成功枝内の失敗も含む独立観測。
     let (display_pos, display_expected) = self.display.summary();
     for diagnostic in &mut diagnostics {
-        if diagnostic.kind == DiagnosticKind::Syntax {
+        if matches!(diagnostic.kind, DiagnosticKind::Syntax | DiagnosticKind::Ambiguity | DiagnosticKind::EmptyChoice) {
             diagnostic.farthest_cp = self.cp(display_pos);
             diagnostic.farthest_expected = display_expected.clone();
         }

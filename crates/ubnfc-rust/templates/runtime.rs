@@ -434,6 +434,8 @@ pub(crate) struct Raised {
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
     pub raised: Option<Raised>,
+    /// unique-longest の選択が同率・空一致で失敗したか（D-129）。最終診断の kind を決める。
+    pub unique_failed: bool,
     /// 0 は空の束縛集合。各要素は直前の集合を指すので、分岐を定数時間で切り替えられる。
     pub owned: usize,
     owned_bindings: Vec<(&'static str, Span, usize)>,
@@ -714,6 +716,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             memo: buffers.memo,
             scope: ScopeStore::new(),
             raised: None,
+            unique_failed: false,
             owned: 0,
             owned_bindings: Vec::new(),
             trivia_cache: buffers.trivia_cache,

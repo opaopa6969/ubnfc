@@ -686,6 +686,7 @@ fn required_features(s: &Semantics, plan: &Plan, imports: &[ImportEdge]) -> Vec<
                 ChoiceSelection::Ordered => OrderedChoice,
                 ChoiceSelection::Predictive => PredictiveChoice,
                 ChoiceSelection::Longest => LongestChoice,
+                ChoiceSelection::UniqueLongest => UniqueLongestChoice,
             });
         }
     }

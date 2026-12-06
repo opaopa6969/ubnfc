@@ -127,6 +127,7 @@ pub(super) fn plans(cx: &Context<'_>) -> (Vec<ChoicePlan>, Vec<PrefixTrie>) {
         };
         match selection {
             ChoiceSelection::Longest => plan.strategy = ChoicePlanStrategy::Longest,
+            ChoiceSelection::UniqueLongest => plan.strategy = ChoicePlanStrategy::UniqueLongest,
             ChoiceSelection::Predictive if !owned => {
                 plan.strategy = ChoicePlanStrategy::Predict;
                 plan.fallback = ChoicePlanFallback::FullChoice;

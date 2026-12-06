@@ -399,9 +399,9 @@ final class Prediction {
                     walk(n.child());
                 }
                 case "choice" -> {
-                    if ("longest".equals(n.selection())) { ok = false; return; }
+                    if ("longest".equals(n.selection()) || "uniqueLongest".equals(n.selection())) { ok = false; return; }
                     var plan = ir.plan().choices().stream().filter(p -> p.exprId().equals(id)).findFirst().orElse(null);
-                    if (plan != null && "longest".equals(plan.strategy())) { ok = false; return; }
+                    if (plan != null && ("longest".equals(plan.strategy()) || "uniqueLongest".equals(plan.strategy()))) { ok = false; return; }
                     for (String alternative : n.alternatives()) { walk(alternative); if (!ok) return; }
                 }
                 case "ruleRef" -> {
@@ -434,7 +434,7 @@ final class Prediction {
 
     /** 除外できる候補が 1 つでもある選択か。 */
     boolean ordered(Expr expr) {
-        if ("longest".equals(expr.node().selection())) return false;
+        if ("longest".equals(expr.node().selection()) || "uniqueLongest".equals(expr.node().selection())) return false;
         var plan = ir.plan().choices().stream().filter(p -> p.exprId().equals(expr.id())).findFirst().orElse(null);
         return plan == null || "ordered".equals(plan.strategy());
     }

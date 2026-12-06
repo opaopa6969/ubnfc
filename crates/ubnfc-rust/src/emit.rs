@@ -128,8 +128,8 @@ impl<'a> Generator<'a> {
                     ExecutionChildMode::CalleeDefault => false,
                 };
                 let plan = ir.plan.choices.iter().find(|p| p.expr_id == expr.id);
-                let longest = plan.map_or(*selection == ChoiceSelection::Longest, |p| {
-                    p.strategy == ChoicePlanStrategy::Longest
+                let longest = plan.map_or(matches!(selection, ChoiceSelection::Longest | ChoiceSelection::UniqueLongest), |p| {
+                    matches!(p.strategy, ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest)
                 });
                 let order = plan
                     .map(|p| &p.candidate_order)

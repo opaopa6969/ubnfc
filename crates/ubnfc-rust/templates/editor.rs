@@ -98,6 +98,8 @@ impl Editor<'_> {
                 DiagnosticKind::Resource => "resource",
                 DiagnosticKind::Commit => "commit",
                 DiagnosticKind::Label => "label",
+                DiagnosticKind::Ambiguity => "ambiguity",
+                DiagnosticKind::EmptyChoice => "empty_choice",
                 DiagnosticKind::Recovery => "recovery",
             };
             let message = d.message.clone().unwrap_or_else(|| {
