@@ -449,7 +449,7 @@
     },
     "CommonField": {
       "additionalProperties": false,
-      "description": "@commonField は対象 variant 全体の型・cardinality を検証済み。Java は抽象メソッドとして生成。",
+      "description": "@commonField は対象 variant 全体の型・cardinality を検証済み。variantTypeIds は interface から透明な union を宣言順に辿った具体 record（各 1 回）。field は各 record の field の合流で、mixed は各 record の mixed members の和集合（null の有無は一致）。Java は抽象メソッドとして生成。",
       "properties": {
         "field": {
           "$ref": "#/$defs/AstField"

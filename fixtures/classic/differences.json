@@ -1575,20 +1575,6 @@
         "ast": {"fields": {"value": {"fields": {"text": "😀"}, "span": [0, 1], "type": "Leaf"}}, "span": [0, 4], "type": "Container"}
       }
     },
-    "common-fields/DottedMixedFields": {
-      "status": "unsupported",
-      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
-      "observed": {
-        "front": {"diagnostics": [{"message": "Invalid Java identifier: 😀"}], "stage": "loader"}
-      }
-    },
-    "common-fields/MixedFields": {
-      "status": "unsupported",
-      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
-      "observed": {
-        "front": {"diagnostics": [{"message": "Invalid Java identifier: 😀"}], "stage": "loader"}
-      }
-    },
     "empty-literal/TokenStream/trivia-before-token": {
       "status": "unsupported",
       "reason": "#176 token stream の空リテラル契約",

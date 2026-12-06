@@ -12,7 +12,16 @@ pub fn compare(
     name: &str,
     rows: &[Value],
 ) {
-    let inputs = rows.iter().map(|row| row[0].as_str().unwrap());
+    // Classic の文法は空白を許さない（@whitespace: none）。空入力・途中で切れた入力・
+    // 末尾の CRLF・補助面文字の代わりの BMP 文字は、どちらの backend でも拒否する。
+    let rejected = match name {
+        "Nested" => ["", "a😀[]{}", "a😀[]{}on\r\n", "aé[]{}on"],
+        _ => ["", "mon[😀]{on", "mon[😀]{on}\r\n", "m😀[on]{on}x"],
+    };
+    let inputs = rows
+        .iter()
+        .map(|row| row[0].as_str().unwrap())
+        .chain(rejected);
     let output = if java {
         let source = scratch.join("Probe.java");
         fs::write(&source, java_probe(ir, name)).unwrap();
@@ -40,7 +49,10 @@ pub fn compare(
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert_eq!(
         stdout.lines().collect::<Vec<_>>(),
-        rows.iter().map(|row| row[1].as_str().unwrap()).collect::<Vec<_>>(),
+        rows.iter()
+            .map(|row| row[1].as_str().unwrap())
+            .chain(rejected.map(|_| "reject"))
+            .collect::<Vec<_>>(),
         "{name}: typed evaluator",
     );
 }
@@ -76,7 +88,7 @@ fn java_probe(ir: &GrammarIr, name: &str) -> String {
             throw new AssertionError(value);"#
     });
     writeln!(source, "}}\npublic static void main(String[] inputs) {{").unwrap();
-    writeln!(source, "var evaluator = new Probe(); for (String input : inputs) {{ var parsed = {name}Parser.parse(input); if (!parsed.ok()) throw new AssertionError(input); System.out.println(evaluator.eval(parsed.ast().orElseThrow())); }}\n}}\n}}").unwrap();
+    writeln!(source, "var evaluator = new Probe(); for (String input : inputs) {{ var parsed = {name}Parser.parse(input); System.out.println(parsed.ok() ? evaluator.eval(parsed.ast().orElseThrow()) : \"reject\"); }}\n}}\n}}").unwrap();
     source
 }
 
@@ -124,7 +136,10 @@ fn rust_probe(ir: &GrammarIr, name: &str) -> String {
         fn main() {
             for input in std::env::args().skip(1) {
                 let parsed = parse(&input);
-                assert!(parsed.ok, "{input}");
+                if !parsed.ok {
+                    println!("reject");
+                    continue;
+                }
                 let Value::Text(value) = evaluate(&parsed.ast.unwrap(), &mut Probe).unwrap() else {
                     panic!("text evaluator result");
                 };

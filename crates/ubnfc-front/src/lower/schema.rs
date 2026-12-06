@@ -541,26 +541,25 @@ fn enum_name(literal: &str) -> String {
     out
 }
 
+/// Java の識別子に使えない文字（絵文字など）だけを `U<16進>_` に置き換える。
+/// 元の名前は IR の `variant` に残り、Java 側は `@SourceName` で JSON に戻す。
 fn java_enum_name(literal: &str) -> String {
     use std::fmt::Write;
 
-    let mut name = String::new();
-    let mut previous_lower = false;
-    for ch in literal.chars() {
-        if matches!(ch, '-' | '_' | ' ') {
-            name.push('_');
-        } else if ch.is_ascii_alphanumeric() {
-            if ch.is_ascii_uppercase() && previous_lower {
-                name.push('_');
-            }
-            name.push(ch.to_ascii_uppercase());
-        } else {
-            if !name.is_empty() {
-                name.push('_');
-            }
-            write!(name, "U{:X}_", u32::from(ch)).unwrap();
-        }
-        previous_lower = ch.is_ascii_lowercase();
+    let name = enum_name(literal);
+    if name.chars().all(|ch| ch == '_' || ch.is_alphanumeric()) {
+        return name;
     }
-    name
+    let mut escaped = String::new();
+    for ch in name.chars() {
+        if ch == '_' || ch.is_alphanumeric() {
+            escaped.push(ch);
+        } else {
+            if !escaped.is_empty() && !escaped.ends_with('_') {
+                escaped.push('_');
+            }
+            write!(escaped, "U{:X}_", u32::from(ch)).unwrap();
+        }
+    }
+    escaped
 }
