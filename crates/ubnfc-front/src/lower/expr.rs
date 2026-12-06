@@ -42,8 +42,25 @@ pub(super) fn lower(
         .annotations
         .iter()
         .any(|a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION));
+    // mapping params に無い capture（比較専用の private capture、Classic と同じく許す）を比べる
+    // `@typeof` も、field の値ではなく capture の出現から外側の意味型で比べる。
+    let params: Vec<&String> = rule
+        .annotations
+        .iter()
+        .rev()
+        .find_map(|a| match a {
+            a::Annotation::Mapping { params, .. } => Some(params.iter().collect()),
+            _ => None,
+        })
+        .unwrap_or_default();
     for constraint in &mut builder.cx.out.semantics.typeof_constraints[typeof_start..] {
-        if nested {
+        let own_name = builder.cx.out.semantics.captures[start..]
+            .iter()
+            .find(|c| c.site_id == constraint.own_capture)
+            .map(|c| c.name.clone());
+        let private = !own_name.is_some_and(|n| params.contains(&&n))
+            || !params.contains(&&constraint.referenced_capture);
+        if nested || private {
             constraint.comparison_kind = TypeofComparisonKind::NestedOuterType;
         }
         if let Some(reference) = builder.cx.out.semantics.captures[start..]

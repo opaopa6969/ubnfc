@@ -1136,7 +1136,33 @@ fn nested_leaves_match_classic() {
 
 /// #174 の shared mapping・family・`@typeof` の照合で残る差（見出し → 理由）。`rust:` / `java:` の
 /// 接頭辞はその backend だけの差。表と実際の差が一致しなければ失敗する（増えても減っても）。
-const NESTED_SHARED_DEFERRED: &[(&str, &str)] = &[];
+const NESTED_SHARED_DEFERRED: &[(&str, &str)] = &[
+    // D-132: enum の JSON の値は variant（原文の literal。Classic は定数名 `U1F600_`）。
+    ("nested-shared-fields/SharedEnumListOptional/a7", "D-132 enum の JSON の値は variant"),
+    ("nested-shared-fields/SharedEnumListOptional/b7", "D-132 enum の JSON の値は variant"),
+    ("nested-shared-fields/family/FamilyNestedEnum/615b6f6ef09f98805d", "D-132 enum の JSON の値は variant"),
+    ("nested-shared-fields/family/FamilyNestedEnum/625bf09f98805d", "D-132 enum の JSON の値は variant"),
+    // D-074: mapped node の数値 token の field は原文の文字列（i32 の範囲外・小数も mapping 失敗にしない）。
+    ("nested-shared-fields/SharedNumericNode/aseven", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/SharedNumericNode/bseven", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/failures/0", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/failures/1", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/failures/2", "D-074 mapped node の数値 field は原文の文字列"),
+    // D-136: scalar の node / enum / mixed は flat と同じ field（数値は原文の文字列、enum は variant）。
+    // mixed の値の canonical JSON は中身の値（enum は variant、Classic は種類と範囲の object）。
+    // dotted な mapping 名の canonical の `type` は宣言名（Classic は `Family__A`）。
+    ("nested-typeof/mixed-scalar/313d32", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-typeof/mixed-scalar/73796e633d6175746f", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
+    ("nested-typeof/mixed-underlying-enum/73796e633d6175746f", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
+    ("nested-typeof/mixed-underlying-i32/313d32", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-typeof/mixed-lists-contents-not-compared/317478743d73796e63", "D-136 mixed の値の canonical JSON は中身の値"),
+    ("nested-typeof/nested-mapped-sum/613d61", "D-136 dotted な mapping 名の type は宣言名"),
+    // D-137: family の共通 field の型の不一致は flat と同じ lower の拒否（`E-LOWER-COMMON-FIELD`）。
+    // Classic の P-COMMONFIELD は portability 検査（ubnfc は持たない）の code。
+    ("nested-shared-fields/family-invalid/nested-enum", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
+    ("nested-shared-fields/family-invalid/nested-node", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
+    ("nested-shared-fields/family-invalid/nested-order", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
+];
 
 /// 固定 Classic の `nested-shared-fields`（共有する mapping・family の共通 field）と
 /// `nested-typeof`（nested の `@typeof`）を両 backend の生成 consumer で照合する（#174）。
