@@ -1,9 +1,9 @@
 use crate::{
     ast::{ident, type_ident},
-    tree::{enum_variants, Repr},
+    tree::{Repr, enum_variants},
 };
 use std::{collections::BTreeMap, fmt::Write};
-use ubnfc_front::ir::{AstType, Cardinality, GrammarIr, ValueType};
+use ubnfc_front::ir::{AstType, Cardinality, GrammarIr, ValueType, ValueTypeNumberJava};
 
 pub(crate) fn generate(
     ir: &GrammarIr,
@@ -90,7 +90,13 @@ fn write_fields(ir: &GrammarIr, output: &mut String) {
         for field in fields {
             let name = &field.name;
             let getter = format!("value.{}()", ident(name));
-            let text = if matches!(field.value_type, ValueType::Number { .. }) {
+            let text = if matches!(
+                field.value_type,
+                ValueType::Number {
+                    java: ValueTypeNumberJava::Int32Exact,
+                    ..
+                }
+            ) {
                 "FieldValue::number"
             } else {
                 "FieldValue::text"

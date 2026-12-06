@@ -614,6 +614,7 @@ Java では `MappingException.syntax()` が構文結果を保持し、`span()` �
 の例外や cause の文字列表現と Rust の診断本文が残る。Java 固有の
 `mappingErrorKind` と `mappingMessage` も例外の観測として保持する。
 旧 IR が Java の `int32Exact` を要求する場合は Java の変換例外が起こり得る。
+IR v1 の `Number` に `java=lexeme, rust=lexeme` を指定すると、両 backend が原文を返す（D-120）。
 現行の数値字句の契約は D-074 に従う。
 
 AST を作らない成功では `ast: null` と `mappingError: null` を返し、

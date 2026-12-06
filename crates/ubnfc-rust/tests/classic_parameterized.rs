@@ -9,7 +9,10 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 use ubnfc_front::{
-    ir::{GrammarIr, to_canonical_json},
+    ir::{
+        AstType, Conversion, GrammarIr, ValueType, ValueTypeNumberJava, ValueTypeNumberRust,
+        to_canonical_json,
+    },
     lower::LowerError,
     pipeline::{self, PipelineError},
     syntax::Span,
@@ -20,8 +23,7 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 mod observations;
 use observations::{Comparison, Differences};
 
-fn verify_source(root: &Path, manifest: &Value, name: &str) -> Vec<Value> {
-    let source = &manifest["files"][name];
+fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
     let path = root.join(name);
     let output = Command::new("sha256sum").arg(&path).output().unwrap();
     assert!(output.status.success(), "{}", path.display());
@@ -33,11 +35,7 @@ fn verify_source(root: &Path, manifest: &Value, name: &str) -> Vec<Value> {
     assert_eq!(source["sha256"], digest, "{}", path.display());
     let bytes = fs::read(&path).unwrap();
     if let Some(checkout) = std::env::var_os("UNLAXER_PARSER_DIR") {
-        let revision = format!(
-            "{}:{}",
-            manifest["commit"].as_str().unwrap(),
-            source["path"].as_str().unwrap()
-        );
+        let revision = format!("{commit}:{}", source["path"].as_str().unwrap());
         let pinned = Command::new("git")
             .arg("-C")
             .arg(checkout)
@@ -54,7 +52,7 @@ fn verify_source(root: &Path, manifest: &Value, name: &str) -> Vec<Value> {
             "{revision}: Classic の原本と異なります"
         );
     }
-    serde_json::from_slice(&bytes).unwrap()
+    bytes
 }
 
 fn cp_span(source: &str, span: Span) -> [usize; 2] {
@@ -149,11 +147,10 @@ fn successful(command: &mut Command, stage: &str) {
 }
 
 fn generate(
-    ir: &GrammarIr,
+    serialized: &str,
     folder: &Path,
     java: Option<&Path>,
 ) -> Result<runner::Executable, Value> {
-    let serialized = to_canonical_json(ir);
     if let Some(classpath) = java {
         let ir_path = folder.join("grammar.ir.json");
         fs::write(&ir_path, serialized).unwrap();
@@ -185,7 +182,7 @@ fn generate(
             json!({"stage": stage, "diagnostics": [{"message": message}]})
         });
     }
-    let loaded = ubnfc_front::ir::from_json(&serialized).expect("Rust IR loader");
+    let loaded = ubnfc_front::ir::from_json(serialized).expect("Rust IR loader");
     ubnfc_rust::emit(&loaded, &Default::default())
         .unwrap_or_else(|err| panic!("Rust 生成: {err}"))
         .write_to(folder)
@@ -210,6 +207,43 @@ fn generate(
         args: vec![],
         grammars: BTreeMap::new(),
     })
+}
+
+/// 同じ UBNF の通常の Text capture と、IR を手で用意する利用者向けの Number 契約を照合する。
+fn number_lexeme_ir(ir: &GrammarIr) -> String {
+    let mut ir = ir.clone();
+    let [capture] = ir.semantics.captures.as_mut_slice() else {
+        panic!("IntScalar には直接 capture が 1 個必要です");
+    };
+    assert_eq!(capture.name, "value");
+    assert_eq!(capture.value_type, ValueType::Text {});
+    let number = ValueType::Number {
+        java: ValueTypeNumberJava::Lexeme,
+        rust: ValueTypeNumberRust,
+    };
+    capture.value_type = number.clone();
+    capture.conversion = Conversion::Number;
+    let field = ir
+        .semantics
+        .ast_types
+        .iter_mut()
+        .find_map(|ty| match ty {
+            AstType::Record { name, fields, .. } if name == "Item" => {
+                fields.iter_mut().find(|f| f.name == "value")
+            }
+            _ => None,
+        })
+        .unwrap();
+    field.value_type = number;
+    let field = ir
+        .semantics
+        .recipes
+        .iter_mut()
+        .flat_map(|recipe| &mut recipe.fields)
+        .find(|field| field.site_ids.contains(&capture.site_id))
+        .unwrap();
+    field.conversion = Conversion::Number;
+    to_canonical_json(&ir)
 }
 
 const MODES: [(&str, &[(&str, bool)]); 5] = [
@@ -250,7 +284,8 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         .iter()
         .find(|u| u.id == ir.entry.grammar_id)
         .unwrap();
-    let executable = match generate(&ir, scratch, java) {
+    let serialized = to_canonical_json(&ir);
+    let executable = match generate(&serialized, scratch, java) {
         Ok(executable) => executable,
         Err(actual) => {
             let classic = observations::expected_front(group);
@@ -311,6 +346,30 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
     let responses = runner::exchange(&executable.program, &executable.args, &requests)
         .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
     assert_eq!(responses.len(), requests.len(), "{label}: 応答数");
+
+    let alternate = match (family, name) {
+        ("zero-repeat", "Zero") => {
+            let legacy = serialized.replace(
+                r#""repeatZeroMax": "emptySuccessWithoutChildOrTerminator""#,
+                r#""repeatZeroMax": "attemptChildBeforeCheckingMax""#,
+            );
+            assert_ne!(legacy, serialized, "{label}: 正準 IR 契約");
+            Some(legacy)
+        }
+        ("numeric-captures", "IntScalar") => Some(number_lexeme_ir(&ir)),
+        _ => None,
+    };
+    if let Some(alternate) = alternate {
+        let path = scratch.join("alternate");
+        fs::create_dir(&path).unwrap();
+        let consumer = generate(&alternate, &path, java)
+            .unwrap_or_else(|error| panic!("{label}: 比較用 IR の loader／生成に失敗: {error}"));
+        let observed = runner::exchange(&consumer.program, &consumer.args, &requests).unwrap();
+        assert_eq!(
+            responses, observed,
+            "{label}: IR metadata 変更前後の公開結果"
+        );
+    }
     for (index, row) in rows.iter().enumerate() {
         let id = row["id"]
             .as_str()
@@ -367,8 +426,18 @@ fn classic_parity() {
     assert!(commit.len() == 40 && commit.bytes().all(|byte| byte.is_ascii_hexdigit()));
     let mut groups = Vec::new();
     let mut cases = BTreeMap::new();
-    for name in manifest["files"].as_object().unwrap().keys() {
-        for group in verify_source(&root, &manifest, name) {
+    for (name, source) in manifest["references"].as_object().unwrap() {
+        verify_source(&root, commit, name, source);
+    }
+    for (name, source) in manifest["files"].as_object().unwrap() {
+        let source_groups: Vec<Value> =
+            serde_json::from_slice(&verify_source(&root, commit, name, source)).unwrap();
+        let selected = source["groups"].as_array();
+        let current_count = groups.len();
+        for group in source_groups
+            .into_iter()
+            .filter(|group| selected.is_none_or(|ids| ids.contains(&group["name"])))
+        {
             let family = name.split('/').next().unwrap();
             let group_id = format!("{family}/{}", group["name"].as_str().unwrap());
             let inputs = group
@@ -391,6 +460,13 @@ fn classic_parity() {
                 "文法 ID が重複しました"
             );
             groups.push((name, group));
+        }
+        if let Some(selected) = selected {
+            assert_eq!(
+                groups.len() - current_count,
+                selected.len(),
+                "{name}: 指定文法"
+            );
         }
     }
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);

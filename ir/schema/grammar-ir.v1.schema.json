@@ -508,7 +508,8 @@
           "const": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds"
         },
         "repeatZeroMax": {
-          "const": "attemptChildBeforeCheckingMax"
+          "description": "Normal zero-maximum repetition succeeds empty without executing the child or terminator. The old spelling is accepted as a legacy alias.",
+          "enum": ["emptySuccessWithoutChildOrTerminator", "attemptChildBeforeCheckingMax"]
         },
         "spanUnit": {
           "const": "codePoint"
@@ -3392,7 +3393,8 @@
           "additionalProperties": false,
           "properties": {
             "java": {
-              "const": "int32Exact"
+              "description": "Numeric capture lexemes preserve source text. int32Exact is retained for explicitly typed legacy IR.",
+              "enum": ["lexeme", "int32Exact"]
             },
             "kind": {
               "const": "number"

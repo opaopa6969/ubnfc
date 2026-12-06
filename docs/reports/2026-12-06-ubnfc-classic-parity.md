@@ -76,7 +76,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 比較の網羅性 | 新機能ごとの spec-corpus と conformance。異常系の段階・位置も固定 | `fixtures/classic/parameterized-rules` は Rust だけ。従来 run-all は新機能の corpus 全体を読まない（棚卸し時点） | C/spec-corpus/parameterized-rules/cases.json、U/crates/ubnfc-rust/tests/classic_parameterized.rs、U/crates/ubnfc-harness/src/corpus/ | T0: 同じ入力・期待値を両生成 consumer に流す共通 runner。未対応と意図した差を ID 単位で明示 | M | AST 全 field/span、失敗段階・code・CP 範囲・順序を同じ投影で比較。未対応を成功に数えない |
 | 引数付き規則・検査 | instance の正規化鍵、名前衝突、未使用実引数も含む要素/連鎖上限、`E-PARAM-*`、左再帰は `E-LEFT-RECURSION` | inlining。5 件の `not_rejected`、未定義参照は `E-RULE-UNDEFINED`、2 件は `E-LOWER-D016` | C/docs/parameterized-rules.md、C/spec-corpus/parameterized-rules/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-rust/tests/classic_parameterized.rs | T1: Classic の事前検査を inlining 前に行う。生成に instance を使わなくても衝突・上限の意味を再現できる。拒否位置も合わせる | M | front 共通。受理後の両生成物を比較。D-043/084 の説明を更新 |
 | plain-form / 未知 Simple 注釈 | 無視し `W-ANNOTATION-IGNORED`。autoCommit の解析を妨げる効果、提案文と安定順あり | 通常plain-formは同じだが、空白付きnestedCapturesと引数なしnamePredicateに差。未知名は `W-ANNOTATION-UNKNOWN`、autoCommit 連携なし | C/docs/simple-annotations.md、C/spec-corpus/simple-annotations/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-front/src/validate/general.rs | T2: plain/未知/機能を持つSimpleの分類、namePredicateの必須引数、本文・strict・順序を合わせる | S | 意味を持たない注釈で両 AST が変わらないことも確認 |
-| IR の契約 metadata | 通常 `{0}` は子を実行しない。直接数値 capture は i32 | 実行は D-103 のゼロ回。IR の `repeatZeroMax=attemptChildBeforeCheckingMax`、`ValueTypeNumberJava=int32Exact` は D-103/074 と齟齬 | C/docs/zero-repetition.md、U/crates/ubnfc-front/src/ir/constants.rs、U/crates/ubnfc-front/tests/zero_repeat.rs、U/ir/schema/grammar-ir.v1.schema.json | T3: 実行契約と未使用 metadata を区別して schema・loader・golden を一括更新。数値の意図的差は維持 | S | 両 loader の固定文字列検証と旧 IR の扱いに影響。実行 semantics を metadata に合わせて戻さない |
+| IR の契約 metadata | 通常 `{0}` は子を実行しない。直接数値 capture は i32 | 実行は D-103 のゼロ回。棚卸し時の `repeatZeroMax=attemptChildBeforeCheckingMax`、`ValueTypeNumberJava=int32Exact` は D-103/074 の現在の契約を表せなかった | C/docs/zero-repetition.md、U/crates/ubnfc-front/src/ir/constants.rs、U/crates/ubnfc-front/tests/zero_repeat.rs、U/ir/schema/grammar-ir.v1.schema.json | T3: D-120 でゼロ上限の正準値と両言語の lexeme を schema・loader・golden に反映。数値の意図的差は D-074 | S | 両 loader の固定文字列検証と旧 IR の扱いに影響。実行 semantics を metadata に合わせて戻さない |
 | 一般 owned capture | `CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`。束縛は choice で rollback、scope 出口で復元、未定義は通常失敗、空 replay は成功 | 構文受理、`E-OWNED-CAPTURE-UNSUPPORTED`。token 内の私有 capture と AST capture は既に別機構 | C/docs/general-owned-capture-syntax.md、C/spec-corpus/owned-capture/cases.json、U/crates/ubnfc-front/src/resolve/mod.rs、U/crates/ubnfc-front/src/ir/types.rs | O1: 入力由来の束縛/undo log/replay を式 IR と両 runtime に追加。状態依存の memo/predict/LL1/scan は保守的に除外 | M | 両 cursor・rollback・空 replay・Unicode・scope lifetime。`@sameText` への置換は禁止 |
 | owned capture の source 由来 | Input / Projected / Generated の値を保持。AST field は入力由来だけ。master は collector と規則参照の返却 source をさらに整備 | extern は入力 span 中心で、投影/生成 text の source union がない | C/docs/owned-capture-replay.md、M/conformance/owned-capture-virtual/、M/conformance/collector-source/、U/crates/ubnfc-front/src/ir/types.rs（TokenSpec::Extern） | O2: A2 の source 型を owned 値へ接続。pin と master の期待値を混ぜない | M | 原文と生成 text の区別、anchor、field capture 拒否、後続 parse 後の所有値保持 |
 | 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | 脱糖はあるが最後に owned capture 拒否。Classic 固有検査・位置の完全同値は未検証 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
@@ -251,6 +251,16 @@ D-011 / D-112 の診断表示の対照、D-085 の機能未対応、残る受理
 通常空リテラル、再帰 helper の mapping、trivia 継承、scope rollback、回復同期の差を case ID で追跡する。
 補助面文字の enum variant と空の回復同期パターンは Java IR reader が拒否するため、失敗段階と本文を記録した。
 観測項目と比較手順は [差分テストの説明](../../fixtures/classic/README.md) を参照。
+
+### T3 の IR 契約
+
+[#162](https://github.com/opaopa6969/ubnfc/issues/162) で、IR v1 の通常ゼロ反復を
+`emptySuccessWithoutChildOrTerminator` と記録する。旧値は両 reader が同じ契約に正準化する。
+数値 capture の生成型は D-074 に従う。手書き IR の `Number` に両言語が原文を返す
+`lexeme` を追加し、明示的な旧 Java 整数型は引き続き読み込める。IR version と analysisVersion は継続する。
+固定 Classic の `pure-success-memo/Zero` の 4 入力と、`numeric-captures/IntScalar`・`IntDigit` の
+24 入力を両生成 consumer で照合する。数値の範囲外・小数・指数・CRLF の対照にも D-074 の文字列を期待する。
+frozen P4 IR は元の `f86ce8a5ab0ab7d23fdba2cd477187df8aa7607c` の文法から再生成した。
 
 ## 子 issue と推奨順
 

@@ -327,7 +327,7 @@ mod tests {
             |ir| {
                 // ID は存在していても、局所 number は共有 text|node 型に代入不可。
                 ir.semantics.captures[0].value_type = ValueType::Number {
-                    java: ValueTypeNumberJava,
+                    java: ValueTypeNumberJava::Int32Exact,
                     rust: ValueTypeNumberRust,
                 };
                 ir.semantics.captures[0].conversion = Conversion::Number;

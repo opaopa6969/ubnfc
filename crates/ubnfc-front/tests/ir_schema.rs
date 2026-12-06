@@ -1,7 +1,7 @@
 //! スキーマそのものから全 oneOf/enum を列挙する。手書きの variant リストと
 //! 実装が同じ項目を落としてしまうことを防ぐ。
-use serde::{de::DeserializeOwned, Serialize};
-use serde_json::{json, Value};
+use serde::{Serialize, de::DeserializeOwned};
+use serde_json::{Value, json};
 use std::fmt::Debug;
 use ubnfc_front::declarative::LexicalExpression;
 use ubnfc_front::ir::*;
@@ -184,9 +184,13 @@ fn check<T: DeserializeOwned + Serialize + Debug>(name: &str, schema: &Value, de
     for sample in cases(schema, defs) {
         let parsed: T = serde_json::from_value(sample.clone())
             .unwrap_or_else(|e| panic!("{name}: {e}: {sample}"));
+        let mut canonical = sample.clone();
+        if name == "Contracts" && canonical["repeatZeroMax"] == "attemptChildBeforeCheckingMax" {
+            canonical["repeatZeroMax"] = json!("emptySuccessWithoutChildOrTerminator");
+        }
         assert_eq!(
             serde_json::to_value(&parsed).unwrap(),
-            sample,
+            canonical,
             "round trip {name}"
         );
         for invalid in invalid_cases(schema, &sample, defs) {
