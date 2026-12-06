@@ -34,8 +34,16 @@ public class AstEvent {
     public Value value() { Value result = value; if (result == null) value = result = new Value(start, end, self()); return result; }
     public List<Value> values() { List<Value> result = selfValues; if (result == null) selfValues = result = List.of(value()); return result; }
     /** 要素は透明な helper の意味値を enclosing capture の範囲と分けて保持する。 */
-    public record Value(int start, int end, List<AstEvent> nodes, String text, List<Value> elements) {
+    public record Value(int start, int end, List<AstEvent> nodes, String text, List<Value> elements, Nest nest) {
+        public Value(int start, int end, List<AstEvent> nodes, String text, List<Value> elements) { this(start, end, nodes, text, elements, null); }
         public Value(int start, int end, List<AstEvent> nodes, String text) { this(start, end, nodes, text, null); }
         public Value(int start, int end, List<AstEvent> nodes) { this(start, end, nodes, null); }
+    }
+    /**
+     * {@code @nestedCaptures} の capture boundary（#172）。種類は {@code VALUE} / {@code OPTIONAL} / {@code LIST}
+     * （Rust の cell と同じ番号）、範囲は UTF-16 の添字。実解析で境界の式が成功したときに作る。
+     */
+    public record Nest(int kind, int start, int end, List<Nest> children) {
+        public static final int VALUE = 0, OPTIONAL = 1, LIST = 2;
     }
 }

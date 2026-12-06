@@ -122,42 +122,51 @@ fn run(
     responses.into_iter().map(|(k, v)| (k as usize, v)).collect()
 }
 
-/// IR の生成名（Classic の field 型の綴り）を生成物の中に探す。
+/// 生成物の `Root.value` の型を Classic の field 型の綴りと比べる。Rust は生成した源、Java は
+/// コンパイルした record を `javap` で読み、`java.util.` / `java.lang.` を外して比べる。
 fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
     let key = if java { "javaFieldTypes" } else { "rustFieldTypes" };
     let expected = &group[key]["Root"]["value"];
     let expected_text = expected.as_str().unwrap();
-    let mut found = false;
+    let mut texts = Vec::new();
     let mut stack = vec![folder.to_path_buf()];
     while let Some(dir) = stack.pop() {
         for entry in fs::read_dir(&dir).unwrap() {
             let path = entry.unwrap().path();
             let name = path.file_name().unwrap().to_string_lossy().into_owned();
             if path.is_dir() {
-                if !matches!(name.as_str(), "target" | "build" | "classes") {
+                if java || name != "target" {
                     stack.push(path);
                 }
-            } else if name.ends_with(".rs") || name.ends_with(".java") {
-                let text = fs::read_to_string(&path).unwrap();
-                let pattern = if java {
-                    format!("{expected_text} value")
-                } else {
-                    format!("value: {expected_text}")
-                };
-                if text.contains(&pattern) {
-                    found = true;
-                }
+            } else if !java && name.ends_with(".rs") {
+                texts.push(fs::read_to_string(&path).unwrap());
+            } else if java && name.ends_with("AST$Root.class") {
+                let output = std::process::Command::new("javap")
+                    .arg("-p")
+                    .arg(&path)
+                    .output()
+                    .expect("javap");
+                assert!(output.status.success(), "javap: {path:?}");
+                texts.push(
+                    String::from_utf8(output.stdout)
+                        .unwrap()
+                        .replace("java.util.", "")
+                        .replace("java.lang.", ""),
+                );
             }
         }
     }
-    if !found {
+    let pattern = if java {
+        format!("{expected_text} value;")
+    } else {
+        format!("value: {expected_text}")
+    };
+    if !texts.iter().any(|text| text.contains(&pattern)) {
         cmp.check(key, expected, &json!("生成物に見つかりません"));
     }
 }
 
 pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
-    let kept = std::env::var_os("ZZ_NESTED_SCRATCH").map(std::path::PathBuf::from); // ZZ 一時
-    let scratch = kept.as_deref().unwrap_or(scratch);
     let mut differences = Differences::new();
     // 受理例。
     for (index, group) in corpus.cases.iter().enumerate() {

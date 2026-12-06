@@ -207,6 +207,9 @@ public final class Driver {
                 response.put("rollback", object("cursor", List.of(rolled.consumedCp(), rolled.matchedCp()), "scope", rollbackScope));
             }
         }
+        // #172: nested capture の境界の木（Classic の `boundary` と同じ形）。無い文法では出さない。
+        if (!result.captureBoundaries().isEmpty())
+            response.put("captureBoundaries", result.captureBoundaries().stream().map(b -> boundary(b, input)).toList());
         if (ast != null) {
             var nodes = new ArrayList<Object>();
             collectNodes(ast, nodes);
@@ -228,6 +231,11 @@ public final class Driver {
             }
         }
         return response;
+    }
+    private static Object boundary(ParseResult.CaptureBoundary b, String input) {
+        return object("name", b.name(), "kind", b.kind(), "span", List.of(b.span().start(), b.span().end()),
+            "text", input.substring(input.offsetByCodePoints(0, b.span().start()), input.offsetByCodePoints(0, b.span().end())),
+            "children", b.children().stream().map(c -> boundary(c, input)).toList());
     }
     private static List<Object> captures(ParseResult<?> result, String input, boolean ruleCompletion, boolean bindings) {
         var captures = new ArrayList<Object>();
