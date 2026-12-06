@@ -101,6 +101,8 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         ExprNode::Optional { .. } | ExprNode::Repeat { .. }
     ) {
         s.push_str(&capture_events(g, expr, "state", "out"));
+    } else {
+        s.push_str(&capture_events_of(g, expr, "state", "out", Some(true)));
     }
     writeln!(
         s,
@@ -281,7 +283,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 s.push_str("break;}self.restore(mark);\n");
             }
             writeln!(s,"let mut child={};out.diag=self.diag_join(out.diag,child.diag);out.state=child.state;if !child.ok {{self.restore(mark);{}break;}}",g.call(child,child_mode,"out.state"),if raising {"if self.raised.is_some() {raised=true;}"} else {""}).unwrap();
-            s.push_str(&capture_events(g, expr, "before", "child"));
+            s.push_str(&capture_events_of(g, expr, "before", "child", Some(false)));
             writeln!(s,"out.events=self.join(out.events,child.events);count+=1;\nif before.position::<{mode}>()==out.state.position::<{mode}>() {{break;}}").unwrap();
             if let Some(max) = max {
                 writeln!(s, "if count>={} {{break;}}", max).unwrap();
@@ -705,11 +707,23 @@ fn predict_literals(g: &Generator<'_>, order: &[ExprId], mode: bool, exclusive: 
 }
 
 pub(crate) fn capture_events(g: &Generator<'_>, expr: &Expr, state: &str, out: &str) -> String {
+    capture_events_of(g, expr, state, out, None)
+}
+
+/// `nested` が `Some(b)` なら、値の形が nested（#172）かどうかが `b` の site だけを記録する。
+/// 反復・省略の flat な capture は反復ごとの出現、nested な capture は式全体で 1 出現になる。
+pub(crate) fn capture_events_of(
+    g: &Generator<'_>,
+    expr: &Expr,
+    state: &str,
+    out: &str,
+    nested: Option<bool>,
+) -> String {
     let mut s = String::new();
     for site in &expr.capture_site_ids {
         let index = g.sites[site.as_str()];
         let capture = &g.ir.semantics.captures[index];
-        if capture.skip {
+        if capture.skip || nested.is_some_and(|b| capture.value_type.is_nested() != b) {
             continue;
         }
         let token_extent = match &expr.node {

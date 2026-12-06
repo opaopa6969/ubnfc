@@ -1514,7 +1514,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     /// #172: nested capture の field 値。capture の event の下の境界（`Event::Nest`）から
     /// nested cell の木を作る（原文は解析し直さない）。整数葉は Java `String.trim()` と同じ端の
     /// 文字を除いて十進 i32 に変換し、範囲外・小数は葉の範囲の mapping 失敗にする。
-    pub fn nested_value(&mut self, caps: &[Cap], sites: &[usize], integer: bool) -> MappingResult<u32> {
+    fn nested_value(&mut self, caps: &[Cap], sites: &[usize], integer: bool) -> MappingResult<u32> {
         let Some(&(site, _, child)) = caps.iter().find(|c| sites.contains(&c.0)) else {
             return Err(mapping_failure("nested capture requires one value"));
         };
@@ -1587,10 +1587,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     }
     /// #172: mapping で作った nested capture の境界の木（公開の `CaptureBoundary`）。
     pub fn capture_boundaries(&self) -> Vec<CaptureBoundary> {
-        fn walk(tree: &AstTree, site: usize, cell: u32) -> CaptureBoundary {
+        // 境界の span は cell に code point で持つ（Classic の `boundary` と同じ）。
+        fn walk<const D: bool>(s: &Session<'_, D>, site: usize, cell: u32) -> CaptureBoundary {
+            let tree = &s.tree;
             let children = match tree.nested_kind(cell) {
-                tree::CELL_OPTIONAL => tree.nested_some(cell).into_iter().map(|c| walk(tree, site, c)).collect(),
-                tree::CELL_LIST => tree.nested_items(cell).iter().map(|&c| walk(tree, site, c)).collect(),
+                tree::CELL_OPTIONAL => tree.nested_some(cell).into_iter().map(|c| walk(s, site, c)).collect(),
+                tree::CELL_LIST => tree.nested_items(cell).iter().map(|&c| walk(s, site, c)).collect(),
                 _ => Vec::new(),
             };
             CaptureBoundary {
@@ -1605,7 +1607,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                 children,
             }
         }
-        self.nested_roots.iter().map(|&(site, cell)| walk(&self.tree, site, cell)).collect()
+        self.nested_roots.iter().map(|&(site, cell)| walk(self, site, cell)).collect()
     }
     /// rule の直下 capture 出現（完了順）を出現収集が並べた区間から写す。
     /// 以前は rule ごとに局所 event を再走査していた（`collect_captures`）。同じ木を 2 度

@@ -25,6 +25,8 @@ mod observations;
 mod package_json;
 #[path = "support/classic_common_field_consumer.rs"]
 mod common_field_consumer;
+#[path = "support/classic_nested.rs"]
+mod nested;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -750,6 +752,10 @@ fn classic_parity() {
         (name, source, verify_source(&root, commit, name, source))
     });
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
+        // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
+        if name.starts_with("typed-nested-captures/") {
+            continue;
+        }
         let source_groups: Vec<Value> = serde_json::from_slice(&bytes).unwrap();
         let selected = source["groups"].as_array();
         let current_count = groups.len();
@@ -890,6 +896,89 @@ fn classic_parity() {
         unavailable.len(),
         expected.len()
     );
+}
+
+/// 固定 Classic の `typed-nested-captures`（#172）。受理例・失敗例・不正文法・深さの境界を、
+/// その構成の backend（`UBNFC_CLASSIC_JAVA_CLASSES` があれば Java）で比べる。差の記録は持たない。
+#[test]
+fn typed_nested_captures_match_classic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let read = |file: &str| -> Value {
+        let name = format!("typed-nested-captures/{file}");
+        let source = &manifest["files"][&name];
+        assert!(source.is_object(), "{name}: manifest にありません");
+        serde_json::from_slice(&verify_source(&root, commit, &name, source)).unwrap()
+    };
+    let array = |value: Value| match value {
+        Value::Array(items) => items,
+        other => panic!("配列ではありません: {other}"),
+    };
+    let corpus = nested::Corpus {
+        cases: array(read("cases.json")),
+        failures: read("failures.json"),
+        invalid: array(read("invalid.json")),
+        depth: array(read("depth-boundaries.json")),
+    };
+    assert_eq!(corpus.cases.len(), 14, "受理例の文法数");
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let build = |serialized: &str, folder: &Path| generate(serialized, folder, java.as_deref());
+    let hooks = nested::Hooks {
+        compile: &compile,
+        generate: &build,
+        serialize: &|ir| to_canonical_json(ir),
+        java: java.is_some(),
+    };
+    let differences = nested::observe(&scratch.0, &corpus, &hooks);
+    assert!(
+        differences.is_empty(),
+        "{}",
+        serde_json::to_string_pretty(&differences).unwrap()
+    );
+    // 値の形と cardinality・境界が食い違う IR は、両 backend の IR 検証が拒否する。
+    let ir = compile(corpus.cases[0]["grammar"].as_str().unwrap()).unwrap();
+    let mut cardinality = ir.clone();
+    let site = cardinality
+        .semantics
+        .captures
+        .iter_mut()
+        .find(|c| c.value_type.is_nested())
+        .unwrap();
+    site.cardinality = Cardinality::List;
+    let mut shape = ir.clone();
+    let site = shape
+        .semantics
+        .captures
+        .iter_mut()
+        .find(|c| c.value_type.is_nested())
+        .unwrap();
+    // Optional{List{Text}} を List{Optional{Text}} に入れ替える（式の形と合わない）。
+    site.value_type = ValueType::List {
+        element: Box::new(ValueType::Optional {
+            element: Box::new(ValueType::Text {}),
+        }),
+    };
+    site.cardinality = Cardinality::List;
+    for (case, tampered) in [("cardinality", cardinality), ("shape", shape)] {
+        let serialized = to_canonical_json(&tampered);
+        let rust_rejected = match ubnfc_front::ir::from_json(&serialized) {
+            Ok(loaded) => ubnfc_rust::emit(&loaded, &Default::default()).is_err(),
+            Err(_) => true,
+        };
+        assert!(rust_rejected, "{case}: Rust の IR 検証が拒否しませんでした");
+        if let Some(classpath) = &java {
+            let path = scratch.0.join(format!("tampered-{case}"));
+            fs::create_dir(&path).unwrap();
+            let result = generate(&serialized, &path, Some(classpath));
+            assert!(
+                matches!(result, Err(error) if error["stage"] == "loader"),
+                "{case}: Java の IR 検証が拒否しませんでした"
+            );
+        }
+    }
 }
 
 /// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を
