@@ -71,6 +71,17 @@ class DriverTest {
     }
     private static int integer(Object value) { return ((Number) value).intValue(); }
 
+    @Test void oldV1ZeroRepeatMetadataLoadsAsTheCanonicalContract() throws Exception {
+        String current = Files.readString(OPERATORS);
+        String contract = "emptySuccessWithoutChildOrTerminator";
+        String legacy = current.replace(contract, "attemptChildBeforeCheckingMax");
+        assertNotEquals(current, legacy);
+        var canonical = IrReader.read(current);
+        assertEquals(canonical, IrReader.read(legacy));
+        assertEquals(contract, canonical.semantics().contracts().repeatZeroMax());
+        assertThrows(IllegalArgumentException.class, () -> IrReader.read(current.replace(contract, "unknown")));
+    }
+
     @Test @Timeout(180) void nativeJsonAndP4DistributionContract() throws Exception {
         Path root = Path.of("..");
         var fixtures = Json.array(Json.read(Files.readString(root.resolve("fixtures/driver-parity/distribution.json"))));

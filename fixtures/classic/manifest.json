@@ -26,6 +26,14 @@
       "path": "spec-corpus/global-comment/corpus.json",
       "sha256": "90f04db29427159c0df8a586608cf62e1d0c14733923cb0b347544ae81dbd088"
     },
+    "numeric-captures/cases.json": {
+      "path": "spec-corpus/numeric-captures/cases.json",
+      "sha256": "3ffc411deb775a8cbb98e88798af2a943ff5385609c4debd3eeb70b01d4cb272",
+      "groups": [
+        "IntDigit",
+        "IntScalar"
+      ]
+    },
     "parameterized-rules/cases.json": {
       "path": "spec-corpus/parameterized-rules/cases.json",
       "sha256": "2bbbbc3bb5b1219ef82d084668307011e510c60a4012f30f49bb44e8b8d2a40f"
@@ -41,6 +49,13 @@
     "skip-mapping/corpus.json": {
       "path": "spec-corpus/skip-mapping/corpus.json",
       "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
+    },
+    "zero-repeat/generated-cases.json": {
+      "path": "conformance/pure-success-memo/generated-cases.json",
+      "sha256": "8a1e7d64d1c33c5cc82af38d140dd4a20a0cff77aae25786f8d9a06b0dc06171",
+      "groups": [
+        "Zero"
+      ]
     }
   },
   "partialCoverage": {
@@ -52,5 +67,11 @@
     "empty-literal/TokenStreamInvertRepeat": "#176 token stream の空リテラル",
     "empty-literal/TokenStreamInvertRoot": "#176 token stream の空リテラル",
     "empty-literal/TokenStreamInvertSequence": "#176 token stream の空リテラル"
+  },
+  "references": {
+    "zero-repeat/zero-repetition.md": {
+      "path": "docs/zero-repetition.md",
+      "sha256": "cf0008b24bccfd02de21d81d0b7405af3d15a601d745d6760a6fa36902545e03"
+    }
   }
 }

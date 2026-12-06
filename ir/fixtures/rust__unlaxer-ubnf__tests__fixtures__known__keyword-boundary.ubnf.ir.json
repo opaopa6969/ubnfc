@@ -268,7 +268,7 @@
       "predictive": "conservativeFilterThenFullFallback",
       "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
       "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
-      "repeatZeroMax": "attemptChildBeforeCheckingMax",
+      "repeatZeroMax": "emptySuccessWithoutChildOrTerminator",
       "spanUnit": "codePoint"
     },
     "diagnostics": {

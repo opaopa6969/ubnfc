@@ -11,6 +11,16 @@ fn tinycalc_is_byte_identical_and_references_are_valid() {
 }
 
 #[test]
+fn old_v1_zero_repeat_metadata_is_canonicalized_and_unknown_values_are_rejected() {
+    let canonical = "emptySuccessWithoutChildOrTerminator";
+    let old = EXAMPLE.replace(canonical, "attemptChildBeforeCheckingMax");
+    assert_ne!(EXAMPLE, old);
+    let upgraded = from_json(&old).unwrap();
+    assert_eq!(to_canonical_json(&upgraded), EXAMPLE);
+    assert!(from_json(&EXAMPLE.replace(canonical, "unknown")).is_err());
+}
+
+#[test]
 fn canonical_output_preserves_unicode_escapes_and_array_order() {
     let mut ir = from_json(EXAMPLE).unwrap();
     let payload = json!({

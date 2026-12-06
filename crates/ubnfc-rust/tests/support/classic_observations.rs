@@ -178,6 +178,19 @@ pub fn compare(
             );
             cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
         }
+        "zero-repeat" => {
+            cmp.check("allConsumed", &row["accepted"], &actual["allConsumed"]);
+            let expected = if row["accepted"] == true {
+                json!({"type": "Value", "span": [0, row["valueEnd"]], "fields": {"item": {
+                    "type": "Item", "span": [0, row["itemEnd"]], "fields": {}
+                }}})
+            } else {
+                Value::Null
+            };
+            cmp.check("ast", &expected, &actual["ast"]);
+            cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
+        }
+        "numeric-captures" => numeric_capture(row, actual, cmp),
         "global-comment" => {
             cmp.check("allConsumed", &row["accepted"], &actual["allConsumed"]);
         }
@@ -348,4 +361,39 @@ fn common_fields(group: &str, row: &Value, actual: &Value, cmp: &mut Comparison)
         other => panic!("未定義の common-field case: {other}"),
     };
     cmp.check("commonFields", &json!(expected), &json!(value));
+}
+
+fn numeric_capture(row: &Value, actual: &Value, cmp: &mut Comparison) {
+    let input = input(row);
+    let status = row[1].as_str().unwrap();
+    let full_syntax = status != "parse";
+    cmp.check("allConsumed", &json!(full_syntax), &actual["allConsumed"]);
+    cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
+    let expected = if full_syntax {
+        // D-074: Classic は i32 へ変換し、範囲外・小数・指数は mapping で拒否する。
+        // ubnfc は構文が受理した範囲の字句を保存する。
+        let lexeme = input
+            .strip_prefix('😀')
+            .unwrap()
+            .strip_suffix(';')
+            .unwrap()
+            .trim();
+        match status {
+            "ok" => assert_eq!(lexeme.parse::<i32>().unwrap().to_string(), row[2]),
+            "map" => assert!(lexeme.parse::<i32>().is_err(), "{input}"),
+            other => panic!("未定義の数値 fixture status: {other}"),
+        }
+        diagnostic(cmp, &Value::Null, actual);
+        json!({"type": "Item", "span": row[3], "fields": {"value": lexeme}})
+    } else {
+        // 数値 corpus の parse 行には診断がない。両 backend 共通の公開 kind/CP を照合する。
+        let (kind, offset) = match input {
+            "😀1;tail" => ("trailing_input", 3),
+            "😀12;" | "😀-Infinity;" => ("syntax", 2),
+            _ => ("syntax", 1),
+        };
+        diagnostic(cmp, &json!([kind, offset]), actual);
+        Value::Null
+    };
+    cmp.check("ast", &expected, &actual["ast"]);
 }

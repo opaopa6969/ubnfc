@@ -16,7 +16,14 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record CharRange(Integer end, Integer start) {}
     public record ChoicePlan(List<String> candidateOrder, String exprId, String fallback, Proof proof, String strategy, String trieId) {}
     public record CommonField(AstField field, String interfaceTypeId, List<String> variantTypeIds) {}
-    public record Contracts(String choice, CursorContract cursor, String leftRecursion, String longest, String mappingFailure, String mappingPhase, OccurrenceContract occurrences, String predictive, String regexPolicy, String repeat, String repeatZeroMax, String spanUnit) {}
+    public record Contracts(String choice, CursorContract cursor, String leftRecursion, String longest, String mappingFailure, String mappingPhase, OccurrenceContract occurrences, String predictive, String regexPolicy, String repeat, String repeatZeroMax, String spanUnit) {
+        public Contracts {
+            // D-103 は旧メタデータを持つ IR に対しても子を実行しない。
+            if ("attemptChildBeforeCheckingMax".equals(repeatZeroMax)) {
+                repeatZeroMax = "emptySuccessWithoutChildOrTerminator";
+            }
+        }
+    }
     public record CursorContract(String begin, String commit, String consume, String coordinate, String frameFlag, String internalJava, String internalRust, String matchOnly, List<String> mode, List<String> positions, String rollback) {}
     public record CursorTransition(String consumedMode, String failure, String flagEffect, String matchedMode, String matchedOnConsume) {}
     public record Delimiter(List<Integer> codePoints, String kind, String lineEndProfile, String open, String close, LexicalExpression expression, String label) {}

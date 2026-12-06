@@ -163,9 +163,13 @@ public final class JavaEmitter {
         for (AstType union : types.values()) if (union.kind().equals("transparentUnion") && union.variants().stream().anyMatch(v -> v.variant().equals(type.id()))) parents.add(union.id());
         return parents;
     }
+    private static boolean integerCapture(ValueType value) {
+        return value.kind().equals("number") && "int32Exact".equals(value.java_());
+    }
     private String javaType(ValueType value, boolean boxed) {
         return switch (value.kind()) {
-            case "text" -> "java.lang.String"; case "number" -> boxed ? "java.lang.Integer" : "int";
+            case "text" -> "java.lang.String";
+            case "number" -> integerCapture(value) ? (boxed ? "java.lang.Integer" : "int") : "java.lang.String";
             case "node" -> typeName(value.typeId()); case "null" -> "java.lang.Object";
             case "optional" -> "java.util.Optional<" + javaType(value.element(), true) + ">";
             case "list" -> "java.util.List<" + javaType(value.element(), true) + ">";
@@ -918,11 +922,13 @@ public final class JavaEmitter {
         String node = "build(s.node(" + v + ", r), s)";
         if (leaf != null) node = "(s.direct && " + v + ".nodes().isEmpty() ? " + leaf + "(" + v + ", s) : " + node + ")";
         return switch (conversion) {
-            case "text" -> "s.text(" + v + ")"; case "number" -> "s.number(" + v + ")";
+            case "text" -> "s.text(" + v + ")";
+            case "number" -> (integerCapture(type) ? "s.number(" : "s.text(") + v + ")";
             case "node" -> (java.equals("java.lang.Object") ? "" : "(" + java + ") ") + node;
             case "mixed" -> {
-                boolean text = type.members().stream().anyMatch(t -> t.kind().equals("text"));
-                boolean number = type.members().stream().anyMatch(t -> t.kind().equals("number"));
+                boolean text = type.members().stream().anyMatch(t ->
+                    t.kind().equals("text") || (t.kind().equals("number") && !integerCapture(t)));
+                boolean number = type.members().stream().anyMatch(JavaEmitter::integerCapture);
                 String scalar = text ? "s.text(" + v + ")" : number ? "s.number(" + v + ")" : "null";
                 yield (java.equals("java.lang.Object") ? "" : "(" + java + ") ") + "(" + v + ".nodes().isEmpty() ? " + scalar + " : build(s.node(" + v + ", r), s))";
             }

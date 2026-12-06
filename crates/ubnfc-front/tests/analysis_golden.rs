@@ -40,7 +40,7 @@ fn empty_semantics() -> Semantics {
             predictive: ContractsPredictive,
             regex_policy: ContractsRegexPolicy,
             repeat: ContractsRepeat,
-            repeat_zero_max: ContractsRepeatZeroMax,
+            repeat_zero_max: ContractsRepeatZeroMax::default(),
             span_unit: ContractsSpanUnit,
         },
         diagnostics: Diagnostics {

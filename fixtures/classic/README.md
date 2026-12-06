@@ -12,3 +12,14 @@ Cargo の通常の workspace テストと Maven の通常のテストに含ま�
 `differences.json` のキーは fixture 系統・文法・入力 ID。元の行に ID が無い場合は 0 始まりの添字を使う。文法全体の差は入力 ID を持たない。Classic の期待値は原本が持つ。対照は既決差（`intentional`）、未対応（`unsupported`）、未解決差（`unresolved`）を記録し、理由と ubnfc の観測値を固定する。新しい差、差の内容の変更、解消した差の記録の残存を CI が検出する。token stream や autoCommit を要求する文法の `partialCoverage` は、通常 parser でも一致する対照を機能の一致件数から外す。
 
 AST を持つ fixture は型、全 field、CP span を再帰比較する。入力によって Classic が提供する範囲は異なる。引数付き規則と再帰 helper の構文失敗には主位置だけを持つ行がある。common-field の表は accessor の値と span を提供する。family-projection は通常 parse の先頭候補を使い、候補の再選択は #189 で検証する。CST、Classic 固有の反転・MatchOnly、評価器、候補列はこの比較に含めない。
+
+## ゼロ反復と数値 capture
+
+#162 の対象は `zero-repeat/Zero/{first,retry,failure,eof}`、`numeric-captures/IntScalar/0〜18`、
+`numeric-captures/IntDigit/0〜4`。原本の表から対象文法を選ぶ条件は manifest に記録する。
+ゼロ反復は [Classic の契約](zero-repeat/zero-repetition.md) に従い、消費・照合位置、AST 全 field/CP span、
+失敗時の診断を照合する。旧 `repeatZeroMax` を含む IR から生成した consumer でも同じ結果を要求する。
+
+数値の `ok` は Classic の整数値と字句の対応を、`map` は範囲外・小数・指数の変換差を D-074 の対照として扱う。
+ubnfc の AST は元の字句を保持し、構文失敗時は診断の kind と CP 位置を照合する。
+`IntScalar` では通常の `Text` と、IR に明記した `Number(java=lexeme, rust=lexeme)` をそれぞれ生成して比べる。

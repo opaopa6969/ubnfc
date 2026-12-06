@@ -1,4 +1,4 @@
-//! スキーマの const。値を省略せず出力し、異なる値は deserialize 時に拒否する。
+//! スキーマの固定値と版付きの値。対応する値を省略せず出力する。
 use serde::{Deserialize, Serialize};
 
 macro_rules! fixed_value {
@@ -50,7 +50,14 @@ fixed_value!(
     ContractsRepeat,
     "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds"
 );
-fixed_value!(ContractsRepeatZeroMax, "attemptChildBeforeCheckingMax");
+/// D-103 の通常反復。旧 v1 の綴りは入力互換のため読み込んで正準値に写す。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ContractsRepeatZeroMax {
+    #[default]
+    #[serde(alias = "attemptChildBeforeCheckingMax")]
+    EmptySuccessWithoutChildOrTerminator,
+}
 fixed_value!(ContractsSpanUnit, "codePoint");
 fixed_value!(CursorContractBegin, "copy;M=flag?C:M");
 fixed_value!(CursorContractCommit, "copyChildCursorsOnly");
@@ -176,7 +183,14 @@ fixed_value!(
 fixed_value!(TypeofComparisonKind, "runtimeClassEquality");
 fixed_value!(TypeofMismatch, "mappingFailure");
 fixed_value!(TypeofPhase, "mapping");
-fixed_value!(ValueTypeNumberJava, "int32Exact");
+/// 新規の数値 metadata は D-074 の原文字列を表す。旧 v1 の明示的な整数型も読み込む。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ValueTypeNumberJava {
+    #[default]
+    Lexeme,
+    Int32Exact,
+}
 fixed_value!(ValueTypeNumberRust, "lexeme");
 
 fixed_value!(RegexDfaAnchoredAtStart, true);
