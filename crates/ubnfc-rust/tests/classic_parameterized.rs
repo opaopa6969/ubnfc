@@ -10,8 +10,8 @@ use std::{
 };
 use ubnfc_front::{
     ir::{
-        AstType, Conversion, GrammarIr, ValueType, ValueTypeNumberJava, ValueTypeNumberRust,
-        to_canonical_json,
+        AstType, Cardinality, Conversion, GrammarIr, ValueType, ValueTypeNumberJava,
+        ValueTypeNumberRust, to_canonical_json,
     },
     lower::LowerError,
     pipeline::{self, PipelineError},
@@ -23,6 +23,8 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 mod observations;
 #[path = "support/package_json.rs"]
 mod package_json;
+#[path = "support/classic_common_field_consumer.rs"]
+mod common_field_consumer;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -365,6 +367,45 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         .unwrap_or(&group["cases"])
         .as_array()
         .unwrap();
+    if family == "common-fields" && matches!(name, "Nested" | "SharedMixedFields") {
+        common_field_consumer::compare(scratch, java.is_some(), &executable, &ir, name, rows);
+        // 入れ子 family の具体 record の列（宣言順）と合流した field 型は、両 backend の IR 検証が
+        // 再計算して照合する（D-126）。順序を崩した IR と、合流型より狭い field 型の IR は拒否する。
+        let mut reordered = ir.clone();
+        reordered.semantics.common_fields[0]
+            .variant_type_ids
+            .reverse();
+        let mut cardinality = ir.clone();
+        let field = &mut cardinality.semantics.common_fields[0].field;
+        field.cardinality = match field.cardinality {
+            Cardinality::Scalar => Cardinality::List,
+            _ => Cardinality::Scalar,
+        };
+        let mut tampered = vec![("reordered", reordered), ("cardinality", cardinality)];
+        if let ValueType::Mixed { members } = &ir.semantics.common_fields[0].field.value_type {
+            let mut narrowed = ir.clone();
+            narrowed.semantics.common_fields[0].field.value_type = ValueType::Mixed {
+                members: members[1..].to_vec(),
+            };
+            tampered.push(("narrowed", narrowed));
+        }
+        for (case, tampered) in tampered {
+            let serialized = to_canonical_json(&tampered);
+            let rejected = if let Some(classpath) = java {
+                let path = scratch.join(format!("tampered-{case}"));
+                fs::create_dir(&path).unwrap();
+                let result = generate(&serialized, &path, Some(classpath));
+                matches!(result, Err(error) if error["stage"] == "loader")
+            } else {
+                let loaded = ubnfc_front::ir::from_json(&serialized).expect("Rust IR loader");
+                ubnfc_rust::emit(&loaded, &Default::default()).is_err()
+            };
+            assert!(
+                rejected,
+                "{label}: {case} の commonField を IR 検証が拒否しませんでした"
+            );
+        }
+    }
     let mut requests = Vec::new();
     for row in rows {
         let input = observations::input(row);
