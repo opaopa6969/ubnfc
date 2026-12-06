@@ -119,15 +119,95 @@ fn nested_sites(cx: &Context<'_>, e: &ResolvedElement, out: &mut BTreeMap<String
         _ => {}
     }
 }
-/// Classic `nested_captures::shape` の葉と container（optional は `[..]` と `?`、list は
-/// `{..}` / `+` / `{m,n}`）。
-pub(super) fn nested_value(cx: &Context<'_>, atom: &A) -> ValueType {
-    // 1 要素の本体はその要素の形。複数要素の並びは原文全体の text。選択は候補の形が同じ
-    // （text か整数の葉。検査済み）なので最初の候補の形。
-    let body = |body: &ResolvedBody| match body.alternatives.first().map(Vec::as_slice) {
-        Some([e]) => nested_value(cx, &e.atom),
-        _ => ValueType::Text {},
+/// `@nestedCaptures` の規則の capture site の経路上の透過 alias（写像も注釈も無い 1 要素の
+/// helper）を、その 1 要素に置き換える（Classic `expand_aliases`。1 要素の本体・反復の item・
+/// 区切り付きの item を辿る。区切りと多要素・選択の本体は通常の参照のまま）。検査を通った文法
+/// だけに使うので循環は無い。
+pub(super) fn expand_nested_aliases(grammar: &mut r::ResolvedGrammar) {
+    let snapshot = grammar.clone();
+    let rules: BTreeMap<r::SymbolId, &r::ResolvedRule> = snapshot
+        .grammars
+        .iter()
+        .flat_map(|g| &g.rules)
+        .map(|rule| (rule.id, rule))
+        .collect();
+    let inlined = |atom: &A| -> Option<A> {
+        let A::Ref { symbol, .. } = atom else {
+            return None;
+        };
+        let rule = rules.get(symbol)?;
+        if rule.annotations.iter().any(|a| {
+            matches!(a, a::Annotation::Enum { .. } | a::Annotation::Skip { .. } | a::Annotation::Mapping { .. })
+        }) {
+            return None;
+        }
+        match rule.body.alternatives.as_slice() {
+            [sequence] => match sequence.as_slice() {
+                [element] => Some(element.atom.clone()),
+                _ => None,
+            },
+            _ => None,
+        }
     };
+    fn expand(atom: &A, inlined: &dyn Fn(&A) -> Option<A>) -> A {
+        if let Some(element) = inlined(atom) {
+            return expand(&element, inlined);
+        }
+        let single = |body: &ResolvedBody| {
+            let mut body = body.clone();
+            if let [sequence] = body.alternatives.as_mut_slice() {
+                if let [element] = sequence.as_mut_slice() {
+                    element.atom = expand(&element.atom, inlined);
+                }
+            }
+            body
+        };
+        match atom {
+            A::Group { body, span } => A::Group { body: single(body), span: *span },
+            A::OwnedCapture { name, body, span } => A::OwnedCapture { name: name.clone(), body: single(body), span: *span },
+            A::CaptureScope { body, span } => A::CaptureScope { body: single(body), span: *span },
+            A::Optional { body, bracket, span } => A::Optional { body: single(body), bracket: *bracket, span: *span },
+            A::Repeat { body, span } => A::Repeat { body: single(body), span: *span },
+            A::OneOrMore { body, span } => A::OneOrMore { body: Box::new(expand(body, inlined)), span: *span },
+            A::Bounded { body, min, max, span } => A::Bounded { body: Box::new(expand(body, inlined)), min: *min, max: *max, span: *span },
+            A::Separated { element, separator, span } => A::Separated {
+                element: Box::new(expand(element, inlined)),
+                separator: separator.clone(),
+                span: *span,
+            },
+            other => other.clone(),
+        }
+    }
+    fn visit(e: &mut ResolvedElement, inlined: &dyn Fn(&A) -> Option<A>) {
+        if e.capture.is_some() {
+            e.atom = expand(&e.atom, inlined);
+            return;
+        }
+        if let A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } = &mut e.atom {
+            for e in body.alternatives.iter_mut().flatten() {
+                visit(e, inlined);
+            }
+        }
+    }
+    for g in &mut grammar.grammars {
+        for rule in &mut g.rules {
+            let enabled = rule.annotations.iter().any(
+                |a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION),
+            );
+            if enabled {
+                for e in rule.body.alternatives.iter_mut().flatten() {
+                    visit(e, &inlined);
+                }
+            }
+        }
+    }
+}
+/// Classic `nested_captures::shape` の葉と container（optional は `[..]` と `?`、list は
+/// `{..}` / `+` / `{m,n}` / 区切り付き反復）。葉は text・i32・mapped node・enum（#173）。
+pub(super) fn nested_value(cx: &Context<'_>, atom: &A) -> ValueType {
+    // 1 要素の本体はその要素の形。複数要素の並びは原文全体の text。選択は候補の形が同じなら
+    // その形（検査済み）。
+    let body = |body: &ResolvedBody| nested_body(cx, body);
     match atom {
         A::Optional { body: b, .. } => ValueType::Optional {
             element: Box::new(body(b)),
@@ -135,7 +215,7 @@ pub(super) fn nested_value(cx: &Context<'_>, atom: &A) -> ValueType {
         A::Repeat { body: b, .. } => ValueType::List {
             element: Box::new(body(b)),
         },
-        A::OneOrMore { body: b, .. } | A::Bounded { body: b, .. } => ValueType::List {
+        A::OneOrMore { body: b, .. } | A::Bounded { body: b, .. } | A::Separated { element: b, .. } => ValueType::List {
             element: Box::new(nested_value(cx, b)),
         },
         A::Group { body: b, .. } | A::OwnedCapture { body: b, .. } | A::CaptureScope { body: b, .. } | A::Commit { body: b, .. } | A::Label { body: b, .. } | A::Catch { choice: b, .. } => body(b),
@@ -152,12 +232,53 @@ pub(super) fn nested_value(cx: &Context<'_>, atom: &A) -> ValueType {
                     java: ValueTypeNumberJava::Int32Exact,
                     rust: ValueTypeNumberRust::Int32,
                 }
+            } else if let Some(rule) = cx.rule(*symbol) {
+                // mapped node / enum は宣言した型の葉。写像の無い helper（多要素・選択の本体）は
+                // 本体の形（展開後に残る helper は 1 つの text / i32 の値）。
+                match cx.types.get(symbol) {
+                    Some(type_id) if !skipped(rule) => ValueType::Node {
+                        type_id: type_id.clone(),
+                    },
+                    _ => nested_body(cx, &rule.body),
+                }
             } else {
                 ValueType::Text {}
             }
         }
         _ => ValueType::Text {},
     }
+}
+fn nested_body(cx: &Context<'_>, body: &ResolvedBody) -> ValueType {
+    let mut result: Option<ValueType> = None;
+    for sequence in &body.alternatives {
+        let current = match sequence.as_slice() {
+            [e] => nested_value(cx, &e.atom),
+            _ => ValueType::Text {},
+        };
+        result = Some(match result {
+            None => current,
+            Some(old) if old == current && !matches!(current, ValueType::Node { .. }) => old,
+            Some(old) => mixed(old, current),
+        });
+    }
+    result.unwrap_or(ValueType::Text {})
+}
+/// mixed の葉の和（候補の型を宣言順に重複なく並べる）。
+fn mixed(old: ValueType, current: ValueType) -> ValueType {
+    let mut members = match old {
+        ValueType::Mixed { members } => members,
+        other => vec![other],
+    };
+    let more = match current {
+        ValueType::Mixed { members } => members,
+        other => vec![other],
+    };
+    for member in more {
+        if !members.contains(&member) {
+            members.push(member);
+        }
+    }
+    ValueType::Mixed { members }
 }
 /// capture の出現回数は、参照先 helper が返す意味値の個数とは別。
 /// AST field/recipe は fields の意味的 cardinality を保持する。

@@ -1,9 +1,9 @@
 //! `@nestedCaptures`（Classic #619 / unlaxer-parser `docs/typed-nested-captures.md`）の検査と形。
 //!
 //! Classic の `rust/unlaxer-generator/src/nested_captures.rs`（pin d3ea73e8）を構文木の上に写す。
-//! 検査の順序・深さの数え方・本文は Classic と同じ。ubnfc がまだ扱わない組合せ（mapped node /
-//! enum の葉、mixed、separated、透過 alias、`@typeof`、同じ mapping の共有）は、Classic が
-//! 受理するものでも同じ `E-NESTED-SHAPE` の位置付き拒否にする（後続 issue #173 / #174）。
+//! 検査の順序・深さの数え方・本文は Classic と同じ。ubnfc がまだ扱わない組合せ（`@typeof`、
+//! 同じ mapping の共有）は、Classic が受理するものでも同じ `E-NESTED-SHAPE` の位置付き拒否にする
+//! （後続 issue #174）。
 use crate::syntax::ast::{
     Annotation, Atom, BuiltinCall, Element, GlobalSetting, GrammarDecl, Quantifier, RuleBody,
     RuleDecl, TokenValue,
@@ -23,7 +23,7 @@ pub enum Kind {
         leaf: Box<Kind>,
         containers: Vec<Container>,
     },
-    /// ubnfc の N1 にない葉（mapped node / enum / mixed）。検査で拒否する。
+    /// mapped node / enum の葉（規則名）と、mixed の和の葉（#173）。
     Node(String),
     Enum(String),
     Value,
@@ -301,23 +301,33 @@ fn validate_rule(grammar: &GrammarDecl, rule: &RuleDecl) -> Result<(), Rejection
             ordered.push(name);
         }
     }
+    let local_trivia = has(rule, |a| {
+        matches!(a, Annotation::Whitespace { .. } | Annotation::Interleave { .. })
+    });
     for name in ordered {
-        let kind = element_shape(grammar, values[name], 0).map_err(|e| error(rule, e))?;
-        let (leaf, _) = parts(kind);
-        let unsupported = match leaf {
-            Kind::Node(name) => Some(format!(
-                "nested capture of mapped node {name} is not supported yet in ubnfc (#173)"
-            )),
-            Kind::Enum(name) => Some(format!(
-                "nested capture of enum {name} is not supported yet in ubnfc (#173)"
-            )),
-            Kind::Value => {
-                Some("nested mixed value is not supported yet in ubnfc (#173)".to_owned())
+        element_shape(grammar, values[name], 0).map_err(|e| error(rule, e))?;
+        // 展開した alias は文法の trivia を保つ。規則の trivia の上書きは host ごとに変わるので拒否する。
+        if local_trivia && has_inlined_alias(grammar, &values[name].atom) {
+            return Err(error(
+                rule,
+                "nested capture through a helper under rule-local trivia is not supported",
+            ));
+        }
+    }
+    if values.values().any(|value| {
+        matches!(element_shape(grammar, value, 0).map(parts), Ok((Kind::Value, _)))
+    }) {
+        for candidate in &grammar.rules {
+            let reserved = mapping(candidate).is_some_and(|(class, _)| {
+                class == "NestedValue" || class.starts_with("NestedValue.")
+            }) || candidate.name == "NestedValue"
+                && has(candidate, |a| matches!(a, Annotation::Enum { .. }));
+            if reserved {
+                return Err(error(
+                    rule,
+                    "NestedValue is reserved for the nested mixed sum type",
+                ));
             }
-            _ => None,
-        };
-        if let Some(detail) = unsupported {
-            return Err(error(rule, detail));
         }
     }
     Ok(())
@@ -340,9 +350,26 @@ fn wrap(container: Container, inner: Kind) -> Kind {
     }
 }
 
+/// 形の問い合わせ 1 回の alias 展開の状態（Classic `Expansion`）。展開中の helper の列で循環を
+/// 見つけ、(規則, 深さ) ごとの形を覚えて、共有される多要素 helper でも線形の時間で検査する。
+#[derive(Default)]
+struct Expansion {
+    stack: Vec<String>,
+    memo: BTreeMap<(String, usize), Kind>,
+}
+
 /// 要素（量指定子を含む）の形。Classic `shape` の深さの数え方に合わせる。
 pub fn element_shape(grammar: &GrammarDecl, element: &Element, depth: usize) -> Result<Kind, String> {
-    layered_shape(grammar, element, &layers(element), depth)
+    element_shape_in(grammar, element, depth, &mut Expansion::default())
+}
+
+fn element_shape_in(
+    grammar: &GrammarDecl,
+    element: &Element,
+    depth: usize,
+    helpers: &mut Expansion,
+) -> Result<Kind, String> {
+    layered_shape(grammar, element, &layers(element), depth, helpers)
 }
 
 fn layered_shape(
@@ -350,32 +377,40 @@ fn layered_shape(
     element: &Element,
     layers: &[Layer<'_>],
     depth: usize,
+    helpers: &mut Expansion,
 ) -> Result<Kind, String> {
     if depth > 32 {
         return Err("schema depth exceeds 32".into());
     }
     let Some((layer, rest)) = layers.split_first() else {
-        return atom_shape(grammar, &element.atom, depth);
+        return atom_shape(grammar, &element.atom, depth, helpers);
     };
-    let inner = layered_shape(grammar, element, rest, depth + 1)?;
+    let inner = layered_shape(grammar, element, rest, depth + 1, helpers)?;
     Ok(match layer {
         Layer::Optional => wrap(Container::Optional, inner),
-        Layer::Many => wrap(Container::Many, inner),
-        Layer::Separated(_) => {
-            return Err("nested separated list is not supported yet in ubnfc (#173)".into())
-        }
+        // 区切り付き反復は item の list（区切りは値にしない）。
+        Layer::Many | Layer::Separated(_) => wrap(Container::Many, inner),
     })
 }
 
-fn atom_shape(grammar: &GrammarDecl, atom: &Atom, depth: usize) -> Result<Kind, String> {
+fn atom_shape(
+    grammar: &GrammarDecl,
+    atom: &Atom,
+    depth: usize,
+    helpers: &mut Expansion,
+) -> Result<Kind, String> {
     if depth > 32 {
         return Err("schema depth exceeds 32".into());
     }
     Ok(match atom {
-        Atom::Optional { body, .. } => {
-            wrap(Container::Optional, body_shape(grammar, body, depth + 1)?)
-        }
-        Atom::Repeat { body, .. } => wrap(Container::Many, body_shape(grammar, body, depth + 1)?),
+        Atom::Optional { body, .. } => wrap(
+            Container::Optional,
+            body_shape_in(grammar, body, depth + 1, helpers)?,
+        ),
+        Atom::Repeat { body, .. } => wrap(
+            Container::Many,
+            body_shape_in(grammar, body, depth + 1, helpers)?,
+        ),
         Atom::Literal { .. } | Atom::Builtin { call: BuiltinCall::SameAs { .. }, .. } => Kind::Text,
         Atom::Ref { name, namespace: None, .. } => {
             if let Some(token) = grammar.tokens.iter().find(|t| &t.name == name) {
@@ -397,17 +432,164 @@ fn atom_shape(grammar: &GrammarDecl, atom: &Atom, depth: usize) -> Result<Kind, 
                 {
                     Kind::Node(target.name.clone())
                 } else {
-                    return Err(format!(
-                        "nested capture through helper {name} is not supported yet in ubnfc (#173)"
-                    ));
+                    alias_shape(grammar, target, depth, helpers)?
                 }
             }
         }
         other => match bodies(other) {
-            Some(body) => body_shape(grammar, body, depth + 1)?,
+            Some(body) => body_shape_in(grammar, body, depth + 1, helpers)?,
             None => return Err("unsupported nested element".into()),
         },
     })
+}
+
+/// 写像を持たず注釈も無い、再帰しない helper は透過 alias で、参照の形は本体の形（Classic
+/// `alias_shape` と同じ条件・順序・本文）。
+fn alias_shape(
+    grammar: &GrammarDecl,
+    target: &RuleDecl,
+    depth: usize,
+    helpers: &mut Expansion,
+) -> Result<Kind, String> {
+    let name = &target.name;
+    if helpers.stack.contains(name) {
+        return Err(format!(
+            "nested capture through recursive helper {name} is not supported"
+        ));
+    }
+    if let Some(cached) = helpers.memo.get(&(name.clone(), depth)) {
+        return Ok(cached.clone());
+    }
+    if has(target, |a| matches!(a, Annotation::Skip { .. })) {
+        return Err(format!(
+            "nested capture through @skip rule {name} is not supported"
+        ));
+    }
+    if has(target, |a| !matches!(a, Annotation::Doc { .. })) {
+        return Err(format!(
+            "nested capture through annotated helper {name} is not supported"
+        ));
+    }
+    if has_bindings(&target.body) {
+        return Err(format!(
+            "nested capture through helper {name} with captures is not supported"
+        ));
+    }
+    helpers.stack.push(name.clone());
+    let result = body_shape_in(grammar, &target.body, depth + 1, helpers);
+    helpers.stack.pop();
+    let result = result?;
+    if matches!(parts(result.clone()), (Kind::Value, _)) {
+        return Err(format!(
+            "nested capture through mixed-choice helper {name} is not supported"
+        ));
+    }
+    helpers.memo.insert((name.clone(), depth), result.clone());
+    Ok(result)
+}
+
+/// AST の capture・typeof・一般の束縛は、宣言した規則のもの（Classic `has_bindings`）。
+fn has_bindings(body: &RuleBody) -> bool {
+    body.alternatives().iter().any(|sequence| {
+        sequence.elements.iter().any(|element| {
+            element.capture.is_some()
+                || element.typeof_constraint.is_some()
+                || atom_has_bindings(&element.atom)
+                || element.separator.as_ref().is_some_and(atom_has_bindings)
+        })
+    })
+}
+
+fn atom_has_bindings(atom: &Atom) -> bool {
+    match atom {
+        Atom::Builtin { call, .. } => match call {
+            BuiltinCall::Capture { .. } | BuiltinCall::CaptureScope { .. } | BuiltinCall::SameAs { .. } => true,
+            BuiltinCall::Commit { body, .. } | BuiltinCall::Label { body, .. } | BuiltinCall::Catch { body, .. } => {
+                has_bindings(body)
+            }
+        },
+        Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => has_bindings(body),
+        _ => false,
+    }
+}
+
+/// nested capture の中で `atom` の代わりになる透過 alias の 1 要素、または通常の葉のままの参照なら
+/// `None`（Classic `inlined_alias`。検査を通った文法だけに使うので循環は無い）。
+pub fn inlined_alias<'a>(grammar: &'a GrammarDecl, atom: &Atom) -> Option<&'a Element> {
+    let Atom::Ref { name, namespace: None, .. } = atom else {
+        return None;
+    };
+    if grammar.tokens.iter().any(|t| &t.name == name) {
+        return None;
+    }
+    let rule = grammar.rules.iter().find(|r| &r.name == name)?;
+    if has(rule, |a| {
+        matches!(a, Annotation::Enum { .. } | Annotation::Skip { .. } | Annotation::Mapping { .. })
+    }) {
+        return None;
+    }
+    let [sequence] = rule.body.alternatives() else {
+        return None;
+    };
+    let [element] = sequence.elements.as_slice() else {
+        return None;
+    };
+    Some(element)
+}
+
+/// nested の経路（1 要素の本体・反復の item・区切り付きの item）に透過 alias があるか。
+/// Classic `expand_aliases(..) != value` と同じ（展開そのものは lower が解決済みの木で行う）。
+fn has_inlined_alias(grammar: &GrammarDecl, atom: &Atom) -> bool {
+    if inlined_alias(grammar, atom).is_some() {
+        return true;
+    }
+    let single = |body: &RuleBody| match body.alternatives() {
+        [sequence] => match sequence.elements.as_slice() {
+            [element] => has_inlined_alias(grammar, &element.atom),
+            _ => false,
+        },
+        _ => false,
+    };
+    match atom {
+        Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => single(body),
+        Atom::Builtin { call: BuiltinCall::Capture { body, .. } | BuiltinCall::CaptureScope { body }, .. } => single(body),
+        _ => false,
+    }
+}
+
+/// 要素の中で最初（原文の順）の helper 参照。参照先の規則には入らない（Classic `helper_in`）。
+fn helper_in<'a>(grammar: &GrammarDecl, element: &'a Element) -> Option<&'a str> {
+    fn atom<'a>(grammar: &GrammarDecl, value: &'a Atom) -> Option<&'a str> {
+        let body = |v: &'a RuleBody| {
+            v.alternatives()
+                .into_iter()
+                .flat_map(|sequence| sequence.elements.iter())
+                .find_map(|element| helper_in(grammar, element))
+        };
+        match value {
+            Atom::Ref { name, namespace: None, .. } => is_helper(grammar, name).then_some(name.as_str()),
+            Atom::Group { body: v, .. } | Atom::Optional { body: v, .. } | Atom::Repeat { body: v, .. } => body(v),
+            Atom::Builtin { call, .. } => match call {
+                BuiltinCall::Capture { body: v, .. }
+                | BuiltinCall::CaptureScope { body: v }
+                | BuiltinCall::Commit { body: v, .. }
+                | BuiltinCall::Label { body: v, .. }
+                | BuiltinCall::Catch { body: v, .. } => body(v),
+                BuiltinCall::SameAs { .. } => None,
+            },
+            _ => None,
+        }
+    }
+    atom(grammar, &element.atom).or_else(|| element.separator.as_ref().and_then(|s| atom(grammar, s)))
+}
+
+fn is_helper(grammar: &GrammarDecl, name: &str) -> bool {
+    !grammar.tokens.iter().any(|t| t.name == name)
+        && grammar.rules.iter().any(|r| {
+            r.name == name
+                && !has(r, |a| matches!(a, Annotation::Enum { .. }))
+                && (has(r, |a| matches!(a, Annotation::Skip { .. })) || mapping(r).is_none())
+        })
 }
 
 /// `NumberParser` / `DigitParser` の token（Classic と同じく単純名で判定する）。
@@ -416,15 +598,20 @@ pub fn integer_token(value: &TokenValue) -> bool {
         if matches!(dotted.rsplit('.').next(), Some("NumberParser" | "DigitParser")))
 }
 
-fn body_shape(grammar: &GrammarDecl, body: &RuleBody, depth: usize) -> Result<Kind, String> {
+fn body_shape_in(
+    grammar: &GrammarDecl,
+    body: &RuleBody,
+    depth: usize,
+    helpers: &mut Expansion,
+) -> Result<Kind, String> {
     let mut result: Option<Kind> = None;
     for sequence in body.alternatives() {
         let current = if let [element] = sequence.elements.as_slice() {
-            element_shape(grammar, element, depth + 1)?
+            element_shape_in(grammar, element, depth + 1, helpers)?
         } else {
             for element in &sequence.elements {
                 if matches!(
-                    element_shape(grammar, element, depth + 1)?,
+                    element_shape_in(grammar, element, depth + 1, helpers)?,
                     Kind::Nested { .. } | Kind::Node(_) | Kind::Enum(_) | Kind::Value
                 ) {
                     return Err("multi-element container group needs explicit mapped node".into());
@@ -446,7 +633,18 @@ fn body_shape(grammar: &GrammarDecl, body: &RuleBody, depth: usize) -> Result<Ki
         };
         result = Some(current);
     }
-    result.ok_or_else(|| "empty body".into())
+    let result = result.ok_or("empty body")?;
+    // mixed の和は候補ごとに自分の節点で分類する。候補の中の helper はその分類を変えるので拒否する。
+    if matches!(result, Kind::Value) {
+        for sequence in body.alternatives() {
+            if let Some(name) = sequence.elements.iter().find_map(|e| helper_in(grammar, e)) {
+                return Err(format!(
+                    "mixed choice alternative through helper {name} is not supported"
+                ));
+            }
+        }
+    }
+    Ok(result)
 }
 
 #[cfg(test)]

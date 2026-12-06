@@ -92,12 +92,24 @@ impl<'a> Generator<'a> {
         };
         g.text_alternatives = crate::expressions::text_alternatives(&g);
         for capture in ir.semantics.captures.iter().filter(|c| c.value_type.is_nested()) {
+            use ubnfc_front::ir::nested::{BoundaryKind, LeafKind};
+            let mixed = matches!(capture.value_type.leaf(), ValueType::Mixed { .. });
             for (i, kind) in ubnfc_front::ir::nested::boundaries(&ir.semantics, capture).unwrap_or_default() {
                 g.nested.insert(i, match kind {
-                    ubnfc_front::ir::nested::BoundaryKind::Value => 0,
-                    ubnfc_front::ir::nested::BoundaryKind::Optional => 1,
-                    ubnfc_front::ir::nested::BoundaryKind::List => 2,
+                    BoundaryKind::Value => 0,
+                    BoundaryKind::Optional => 1,
+                    BoundaryKind::List => 2,
                 });
+                // #173: mixed の葉は、成功した選択の候補を種類つきの印（3 + 葉の種類）で記録する。
+                if mixed && kind == BoundaryKind::Value {
+                    for (alternative, leaf) in ubnfc_front::ir::nested::mixed_alternatives(&ir.semantics, i) {
+                        g.nested.entry(alternative).or_insert(match leaf {
+                            LeafKind::Text => 3,
+                            LeafKind::Integer => 4,
+                            LeafKind::Node => 5,
+                        });
+                    }
+                }
             }
         }
         g.bodies = ir

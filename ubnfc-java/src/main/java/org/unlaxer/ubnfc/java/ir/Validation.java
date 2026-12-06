@@ -199,8 +199,11 @@ public final class Validation {
                         String value = NestedBoundaries.leaf(field.valueType()).kind(), conversion = mapping.conversion();
                         if (NestedBoundaries.nested(field.valueType()))
                             require(NestedBoundaries.wellFormed(field.valueType(), field.cardinality()), "Invalid nested field value: " + recipe.id() + "." + field.name());
+                        var leafType = NestedBoundaries.leaf(field.valueType());
+                        // #173: nested の mixed の葉は、葉の候補の種類を境界の印で決める（conversion は問わない）。
                         boolean compatible = conversion.equals(value) || conversion.equals("node") && value.equals("mixed")
-                            && field.valueType().members().stream().allMatch(m -> m.kind().equals("null") || m.kind().equals("node"));
+                            && leafType.members().stream().allMatch(m -> m.kind().equals("null") || m.kind().equals("node"))
+                            || NestedBoundaries.nested(field.valueType()) && value.equals("mixed");
                         require(compatible, "Recipe conversion mismatch: " + recipe.id() + "." + field.name());
                     }
                 }

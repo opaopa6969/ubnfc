@@ -827,9 +827,15 @@ public final class Session {
                 children.add(occurrence.value().nest());
             } else if (kept != null) kept.add(occurrence);
         }
-        List<AstEvent.Nest> items = children == null ? List.of() : kind == AstEvent.Nest.VALUE ? List.of()
+        List<AstEvent.Nest> items = children == null ? List.of() : kind != AstEvent.Nest.OPTIONAL && kind != AstEvent.Nest.LIST ? List.of()
             : kind == AstEvent.Nest.OPTIONAL ? List.of(children.get(0)) : List.copyOf(children);
-        var tree = new AstEvent.Nest(kind, start, Math.max(start, f.c), items);
+        // #173: value の境界は中の節点と、mixed の選択の候補の印（MARK + 葉の種類）を持つ。
+        int leaf = -1;
+        if (kind == AstEvent.Nest.VALUE && children != null)
+            for (AstEvent.Nest child : children) if (child.kind() >= MARK) { leaf = child.kind() - MARK; break; }
+        var tree = kind == AstEvent.Nest.VALUE
+            ? new AstEvent.Nest(kind, start, Math.max(start, f.c), items, leaf, result.nodes() == null ? List.of() : List.copyOf(result.nodes()))
+            : new AstEvent.Nest(kind, start, Math.max(start, f.c), items);
         var occurrence = new Occurrence(NEST_SITE, null, new Value(tree.start(), tree.end(), List.of(), null, null, tree));
         List<Occurrence> next = appended(kept == null ? local : kept, occurrence);
         return new Match(result.nodes(), next, result.captures(), result.traces(), result.start(), result.end(),
@@ -864,29 +870,43 @@ public final class Session {
      * nested field の値（Optional / List / String / Integer の入れ子）。整数の葉は Java の
      * {@code String.trim} と同じ端を除いて i32 に変換し、範囲外・小数は葉の範囲の mapping 失敗。
      */
-    public Object nested(Value value, String site, String name, boolean integer) {
+    /** 葉の種類（#173）。text・i32・mapped node / enum と、その和の mixed。 */
+    public static final int LEAF_TEXT = 0, LEAF_INTEGER = 1, LEAF_NODE = 2, LEAF_MIXED = 255;
+    /** mixed の選択の候補の印の種類の始まり（{@code MARK + LEAF_*}）。 */
+    static final int MARK = 3;
+    /** 葉の値（text は String、i32 は Integer、node は {@link AstEvent}）を AST の値にする（生成した mapper が渡す）。 */
+    public interface NestedLeaf { Object make(int kind, Object value); }
+    public Object nested(Value value, String site, String name, int leaf, NestedLeaf make) {
         AstEvent.Nest root = value == null ? null : value.nest();
         if (root == null) throw mapping(value == null ? 0 : value.start(), value == null ? 0 : value.end(), "nested capture requires one boundary", null);
-        Object result = nestedValue(root, integer);
+        Object result = nestedValue(root, leaf, make);
         if (boundaries == null) boundaries = new ArrayList<>();
         boundaries.add(boundary(root, site, name));
         return result;
     }
-    private Object nestedValue(AstEvent.Nest nest, boolean integer) {
+    private Object nestedValue(AstEvent.Nest nest, int leaf, NestedLeaf make) {
         return switch (nest.kind()) {
-            case AstEvent.Nest.OPTIONAL -> nest.children().isEmpty() ? Optional.empty() : Optional.of(nestedValue(nest.children().get(0), integer));
+            case AstEvent.Nest.OPTIONAL -> nest.children().isEmpty() ? Optional.empty() : Optional.of(nestedValue(nest.children().get(0), leaf, make));
             case AstEvent.Nest.LIST -> {
                 var items = new Object[nest.children().size()];
-                for (int i = 0; i < items.length; i++) items[i] = nestedValue(nest.children().get(i), integer);
+                for (int i = 0; i < items.length; i++) items[i] = nestedValue(nest.children().get(i), leaf, make);
                 yield List.of(items);
             }
             default -> {
-                String text = source.substring(nest.start(), nest.end());
-                if (!integer) yield text;
-                try { yield Integer.parseInt(text.trim()); }
-                catch (NumberFormatException error) {
-                    throw mapping(nest.start(), nest.end(), "nested capture value is not a signed 32-bit integer: " + text, error);
+                int kind = leaf == LEAF_MIXED ? (nest.leaf() < 0 ? LEAF_TEXT : nest.leaf()) : leaf;
+                Object value;
+                if (kind == LEAF_NODE) {
+                    if (nest.nodes().size() != 1) throw mapping(nest.start(), nest.end(), "nested capture requires one node", null);
+                    value = nest.nodes().get(0);
+                } else {
+                    String text = source.substring(nest.start(), nest.end());
+                    if (kind == LEAF_TEXT) value = text;
+                    else try { value = Integer.parseInt(text.trim()); }
+                    catch (NumberFormatException error) {
+                        throw mapping(nest.start(), nest.end(), "nested capture value is not a signed 32-bit integer: " + text, error);
+                    }
                 }
+                yield make == null ? value : make.make(kind, value);
             }
         };
     }

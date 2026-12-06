@@ -753,7 +753,10 @@ fn classic_parity() {
     });
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
         // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
-        if name.starts_with("typed-nested-captures/") {
+        if ["typed-nested-captures/", "nested-mapped-leaves/", "nested-mixed-values/", "nested-separated-captures/", "nested-alias-captures/"]
+            .iter()
+            .any(|family| name.starts_with(family))
+        {
             continue;
         }
         let source_groups: Vec<Value> = serde_json::from_slice(&bytes).unwrap();
@@ -917,8 +920,9 @@ fn typed_nested_captures_match_classic() {
         other => panic!("配列ではありません: {other}"),
     };
     let corpus = nested::Corpus {
+        family: "typed-nested-captures",
         cases: array(read("cases.json")),
-        failures: read("failures.json"),
+        failures: Some(read("failures.json")),
         invalid: array(read("invalid.json")),
         depth: array(read("depth-boundaries.json")),
     };
@@ -979,6 +983,95 @@ fn typed_nested_captures_match_classic() {
             );
         }
     }
+}
+
+/// #173 の既知の差（見出し → 理由）。新しい差はこの表に足さず、実装で直す。
+const NESTED_LEAVES_DEFERRED: &[(&str, &str)] = &[];
+
+/// 固定 Classic の `nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・
+/// `nested-alias-captures`（#173: node / enum / mixed の葉、区切り付き反復、alias）との照合。
+/// 既知の差は `NESTED_LEAVES_DEFERRED` の見出しと一致しなければならない（増えても減っても失敗）。
+#[test]
+fn nested_leaves_match_classic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let read = |name: &str| -> Value {
+        let source = &manifest["files"][name];
+        assert!(source.is_object(), "{name}: manifest にありません");
+        serde_json::from_slice(&verify_source(&root, commit, name, source)).unwrap()
+    };
+    let array = |value: Value| match value {
+        Value::Array(items) => items,
+        other => panic!("配列ではありません: {other}"),
+    };
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let build = |serialized: &str, folder: &Path| generate(serialized, folder, java.as_deref());
+    let hooks = nested::Hooks {
+        compile: &compile,
+        generate: &build,
+        serialize: &|ir| to_canonical_json(ir),
+        java: java.is_some(),
+    };
+    let corpora = [
+        nested::Corpus {
+            family: "nested-mapped-leaves",
+            cases: array(read("nested-mapped-leaves/cases.json")),
+            failures: Some(read("nested-mapped-leaves/failures.json")),
+            invalid: array(read("nested-mapped-leaves/invalid.json")),
+            depth: Vec::new(),
+        },
+        nested::Corpus {
+            family: "nested-separated-captures",
+            cases: array(read("nested-separated-captures/cases.json"))
+                .into_iter()
+                .chain(array(read("nested-separated-captures/mapped.json")))
+                .collect(),
+            failures: None,
+            invalid: Vec::new(),
+            depth: Vec::new(),
+        },
+        nested::Corpus {
+            family: "nested-alias-captures",
+            cases: array(read("nested-alias-captures/cases.json")),
+            failures: Some(read("nested-alias-captures/failures.json")),
+            invalid: array(read("nested-alias-captures/invalid.json")),
+            depth: array(read("nested-alias-captures/depth-boundaries.json")),
+        },
+        nested::Corpus {
+            family: "nested-mixed-values",
+            cases: Vec::new(),
+            failures: None,
+            invalid: array(read("nested-mixed-values/invalid.json")),
+            depth: Vec::new(),
+        },
+    ];
+    let mut differences = observations::Differences::new();
+    for (i, corpus) in corpora.iter().enumerate() {
+        let folder = scratch.0.join(format!("corpus-{i}"));
+        fs::create_dir(&folder).unwrap();
+        differences.extend(nested::observe(&folder, corpus, &hooks));
+    }
+    let folder = scratch.0.join("mixed");
+    fs::create_dir(&folder).unwrap();
+    differences.extend(nested::observe_mixed(
+        &folder,
+        &array(read("nested-mixed-values/cases.json")),
+        &hooks,
+    ));
+    let expected: BTreeMap<&str, &str> = NESTED_LEAVES_DEFERRED.iter().copied().collect();
+    let unexpected: BTreeMap<_, _> = differences
+        .iter()
+        .filter(|(label, _)| !expected.contains_key(label.as_str()))
+        .collect();
+    let resolved: Vec<_> = expected.keys().filter(|label| !differences.contains_key(**label)).collect();
+    assert!(
+        unexpected.is_empty() && resolved.is_empty(),
+        "新しい差: {}\n表にあるが差の無い見出し: {resolved:?}",
+        serde_json::to_string_pretty(&unexpected).unwrap()
+    );
 }
 
 /// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を

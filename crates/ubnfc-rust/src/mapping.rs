@@ -321,8 +321,14 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                 let repr = Repr::of(f);
                 if repr == Repr::Nested {
                     // #172: 境界の木から nested cell を作る。
-                    let integer = matches!(f.value_type.leaf(), ValueType::Number { .. });
-                    writeln!(s, "let f{n}=self.nested_value(&caps,&{sites:?},{integer})?;").unwrap();
+                    // 葉の種類は `tree::LEAF_*`、mixed は `LEAF_MIXED`（#173）。
+                    let leaf = match f.value_type.leaf() {
+                        ValueType::Number { .. } => "tree::LEAF_INTEGER",
+                        ValueType::Node { .. } => "tree::LEAF_NODE",
+                        ValueType::Mixed { .. } => "LEAF_MIXED",
+                        _ => "tree::LEAF_TEXT",
+                    };
+                    writeln!(s, "let f{n}=self.nested_value(&caps,&{sites:?},{leaf})?;").unwrap();
                 } else if text_type(&f.value_type) {
                     match f.cardinality {
                         Cardinality::Scalar => {

@@ -82,6 +82,50 @@
       "path": "spec-corpus/global-comment/corpus.json",
       "sha256": "90f04db29427159c0df8a586608cf62e1d0c14733923cb0b347544ae81dbd088"
     },
+    "nested-alias-captures/cases.json": {
+      "path": "spec-corpus/nested-alias-captures/cases.json",
+      "sha256": "01c1fa05a730e266fac1457bca8810b39949eb3adfd682ac07eab81e406a9275"
+    },
+    "nested-alias-captures/depth-boundaries.json": {
+      "path": "spec-corpus/nested-alias-captures/depth-boundaries.json",
+      "sha256": "8af999d63c4a51a62772f3632ba7e2b716f23e6d7e44a6bf8a1a1558ac3a96cc"
+    },
+    "nested-alias-captures/failures.json": {
+      "path": "spec-corpus/nested-alias-captures/failures.json",
+      "sha256": "4d7ceeaf44fa5d6cd8f86b1dc23546cc60984631e43f5054fbab547b84646e06"
+    },
+    "nested-alias-captures/invalid.json": {
+      "path": "spec-corpus/nested-alias-captures/invalid.json",
+      "sha256": "2a454a430b1c3dd704689ac7087abf60b6703b381ead6942d1e4e52feb9c419f"
+    },
+    "nested-mapped-leaves/cases.json": {
+      "path": "spec-corpus/nested-mapped-leaves/cases.json",
+      "sha256": "23e0bb382b500397f922bb43a5c35e95da34ff3ce6df3c300afccbe52ec08378"
+    },
+    "nested-mapped-leaves/failures.json": {
+      "path": "spec-corpus/nested-mapped-leaves/failures.json",
+      "sha256": "a9cf65c4ef1233deedf1db5311f743e1608c9d8a88f72b6db63f427eb012e15c"
+    },
+    "nested-mapped-leaves/invalid.json": {
+      "path": "spec-corpus/nested-mapped-leaves/invalid.json",
+      "sha256": "1ce469e93fee9f4461b42682e7a001c080341f43ccbb708f36ea0fe7959b20ba"
+    },
+    "nested-mixed-values/cases.json": {
+      "path": "spec-corpus/nested-mixed-values/cases.json",
+      "sha256": "c930fd608ba0f206c564712e23c202073b93564f1bac8c6d3dd191e25daa95d1"
+    },
+    "nested-mixed-values/invalid.json": {
+      "path": "spec-corpus/nested-mixed-values/invalid.json",
+      "sha256": "71ba5e30a883ee1e7db868f65feb4847c3f9b9c13044ccdbe8890c22369085d8"
+    },
+    "nested-separated-captures/cases.json": {
+      "path": "spec-corpus/nested-separated-captures/cases.json",
+      "sha256": "192a1326386e5f357023ba7f1a8e09915822ed0bdca90b2fcdc03ab93f40ddad"
+    },
+    "nested-separated-captures/mapped.json": {
+      "path": "spec-corpus/nested-separated-captures/mapped.json",
+      "sha256": "170ff7542d869ef6d09fb0d4d0cb00f0d4fbfd936e2e0c7b3437e682309a08c1"
+    },
     "numeric-captures/cases.json": {
       "path": "spec-corpus/numeric-captures/cases.json",
       "sha256": "3ffc411deb775a8cbb98e88798af2a943ff5385609c4debd3eeb70b01d4cb272",
