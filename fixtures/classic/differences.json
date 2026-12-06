@@ -372,6 +372,14 @@
         "ast": {"fields": {"value": "end"}, "span": [0, 3], "type": "Container"}
       }
     },
+    "simple-annotations/with-auto-commit": {
+      "status": "unsupported",
+      "reason": "#170 autoCommit の解析。ubnfc は COMMIT を挿入しないので、Classic の excludesAutoCommit の本文ではなく has no effect を出す",
+      "observed": {
+        "strict": [{"code": "W-ANNOTATION-IGNORED", "message": "W-ANNOTATION-IGNORED: R: unknown annotation @custom has no effect", "span": [104, 111]}],
+        "warnings": [{"code": "W-ANNOTATION-IGNORED", "message": "W-ANNOTATION-IGNORED: R: unknown annotation @custom has no effect", "rule": "R", "span": [104, 111]}]
+      }
+    },
     "skip-mapping/SkipAliasRoot/alias-root-has-no-projection": {
       "status": "unresolved",
       "reason": "#158 @skip の field 投影・mapping 失敗・scope",
