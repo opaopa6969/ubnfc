@@ -882,7 +882,7 @@ fn classic_parity() {
         .flat_map(|(_, ids)| ids)
         .filter(|id| !differences.contains_key(*id))
         .count();
-    assert_eq!(parameterized_matches, 24, "引数付き規則の共通入力");
+    assert_eq!(parameterized_matches, 26, "引数付き規則の共通入力");
     let matching = cases
         .iter()
         .map(|(id, inputs)| {
@@ -1019,7 +1019,6 @@ const NESTED_LEAVES_DEFERRED: &[(&str, &str)] = &[
     ("nested-alias-captures/AliasTypeof", "#174 nested の @typeof"),
     ("nested-mixed-values/shared", "#174 shared nested mapping"),
     ("nested-separated-captures/SeparatedShared", "#174 shared nested mapping"),
-    ("nested-separated-captures/SeparatedGeneratedSeparator", "#163 版付き ADAPTER"),
 ];
 
 /// 固定 Classic の `nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・
@@ -1043,7 +1042,24 @@ fn nested_leaves_match_classic() {
     };
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
     let scratch = Scratch::new().unwrap();
-    let build = |serialized: &str, folder: &Path| generate(serialized, folder, java.as_deref());
+    // custom ADAPTER の文法（生成された区切り）には Classic と同じ provider を足す（#163・#164）。
+    let build = |serialized: &str, folder: &Path| {
+        let ir = ubnfc_front::ir::from_json(serialized).unwrap();
+        let custom = ir.semantics.tokens.iter().any(|t| {
+            matches!(
+                &t.spec,
+                ubnfc_front::ir::TokenSpec::Adapter {
+                    binding: ubnfc_front::ir::TokenAdapter::Custom { .. },
+                    ..
+                }
+            )
+        });
+        if custom {
+            Ok(adapters::generate_with_providers(&ir, folder, java.as_deref(), adapters::GENERATED_BB))
+        } else {
+            generate(serialized, folder, java.as_deref())
+        }
+    };
     let hooks = nested::Hooks {
         compile: &compile,
         generate: &build,
