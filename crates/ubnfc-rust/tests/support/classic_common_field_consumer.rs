@@ -31,21 +31,37 @@ pub fn compare(
             .args(inputs)
             .output()
     } else {
-        fs::write(scratch.join("src/bin/common_probe.rs"), rust_probe(ir, name)).unwrap();
+        fs::write(
+            scratch.join("src/bin/common_probe.rs"),
+            rust_probe(ir, name),
+        )
+        .unwrap();
         let manifest = scratch.join("Cargo.toml");
         let mut content = fs::read_to_string(&manifest).unwrap();
-        content.push_str("\n[[bin]]\nname = \"common_probe\"\npath = \"src/bin/common_probe.rs\"\n");
+        content
+            .push_str("\n[[bin]]\nname = \"common_probe\"\npath = \"src/bin/common_probe.rs\"\n");
         fs::write(&manifest, content).unwrap();
         Command::new(env!("CARGO"))
             .current_dir(scratch)
-            .args(["run", "--offline", "--quiet", "--bin", "common_probe", "--target-dir"])
+            .args([
+                "run",
+                "--offline",
+                "--quiet",
+                "--bin",
+                "common_probe",
+                "--target-dir",
+            ])
             .arg(scratch.join("target"))
             .arg("--")
             .args(inputs)
             .output()
     }
     .unwrap();
-    assert!(output.status.success(), "{name}: {}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{name}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert_eq!(
         stdout.lines().collect::<Vec<_>>(),
@@ -71,7 +87,11 @@ fn java_probe(ir: &GrammarIr, name: &str) -> String {
         } else {
             "throw new AssertionError(node);"
         };
-        writeln!(source, "protected String eval{name}({name} node) {{ {body} }}").unwrap();
+        writeln!(
+            source,
+            "protected String eval{name}({name} node) {{ {body} }}"
+        )
+        .unwrap();
     }
     source.push_str("private String render(Node node) {\n");
     source.push_str(if name == "Nested" {
@@ -108,7 +128,11 @@ fn rust_probe(ir: &GrammarIr, name: &str) -> String {
         } else {
             "unreachable!(\"{node:?}\")".into()
         };
-        writeln!(source, "fn eval_{ident}(&mut self, node: &{ident}) -> EvalResult {{ {body} }}").unwrap();
+        writeln!(
+            source,
+            "fn eval_{ident}(&mut self, node: &{ident}) -> EvalResult {{ {body} }}"
+        )
+        .unwrap();
     }
     source.push_str("}\nfn render(node: &Ast) -> String {\n");
     source.push_str(if name == "Nested" {
@@ -132,7 +156,8 @@ fn rust_probe(ir: &GrammarIr, name: &str) -> String {
                 other => panic!("{other:?}"),
             }"#
     });
-    source.push_str(r#"}
+    source.push_str(
+        r#"}
         fn main() {
             for input in std::env::args().skip(1) {
                 let parsed = parse(&input);
@@ -145,6 +170,7 @@ fn rust_probe(ir: &GrammarIr, name: &str) -> String {
                 };
                 println!("{value}");
             }
-        }"#);
+        }"#,
+    );
     source
 }
