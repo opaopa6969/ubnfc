@@ -197,9 +197,15 @@ impl Builder<'_, '_> {
         let ci = e.capture.as_ref().map(|name| {
             let index = self.cx.out.semantics.captures.len();
             let shape = &self.occurrences[name];
+            // #172: nested の値は capture が所有する全体の形（container と葉）。
+            let value = if shape.value.is_nested() {
+                shape.value.clone()
+            } else {
+                captures::captured(self.cx, &e.atom).value
+            };
             self.cx.out.semantics.captures.push(Capture {
                 cardinality: shape.count,
-                conversion: captures::conversion(&captures::captured(self.cx, &e.atom).value),
+                conversion: captures::conversion(&value),
                 expr_id: ExprId(String::new()),
                 name: name.clone(),
                 occurrence_order: CaptureOccurrenceOrder,
@@ -207,7 +213,7 @@ impl Builder<'_, '_> {
                 site_id: String::new(),
                 skip: skipped(self.rule),
                 span_rule: CaptureSpanRule::ConsumedExtent,
-                value_type: captures::captured(self.cx, &e.atom).value,
+                value_type: value,
             });
             index
         });

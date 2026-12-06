@@ -92,6 +92,12 @@ fn observable(cx: &Context<'_>, i: usize) -> bool {
     }) {
         return true;
     }
+    // #172: nested capture の部分木は optional / list / 葉の境界を event に残す。
+    if cx.sem.captures.iter().any(|c| {
+        !c.skip && c.value_type.is_nested() && crate::ir::nested::subtree(cx.sem, c).contains(&i)
+    }) {
+        return true;
+    }
     // recovery の適用位置は失敗経路を観測に変える。
     if cx
         .sem

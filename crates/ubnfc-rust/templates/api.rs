@@ -164,6 +164,17 @@ pub struct Capture {
     pub span: Span,
     pub completion_order: usize,
 }
+/// `@nestedCaptures` の capture boundary の木（#172）。種類は `value` / `optional` / `list`、
+/// span は原文の code point 範囲。値の葉ごとの原文範囲は型付き値（String / i32）には無いので、
+/// ここで観測する。nested capture の無い文法では空。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaptureBoundary {
+    pub site_id: &'static str,
+    pub name: &'static str,
+    pub kind: &'static str,
+    pub span: Span,
+    pub children: Vec<CaptureBoundary>,
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LexicalOccurrence {
     pub occurrence_id: usize,
@@ -242,6 +253,8 @@ pub struct ParseResult {
     /// built and the option was set.
     pub tree: Option<AstTree>,
     pub captures: Vec<Capture>,
+    /// `@nestedCaptures` の capture boundary（AST を作った解析だけ。mapping の順）。
+    pub capture_boundaries: Vec<CaptureBoundary>,
     /// Rule occurrences, retained for frontend projection compatibility.
     pub lexical: Vec<LexicalOccurrence>,
     /// Token occurrences; parents address the rule table, IDs follow rule IDs.

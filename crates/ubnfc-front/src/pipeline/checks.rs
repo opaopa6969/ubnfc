@@ -25,10 +25,8 @@ fn error(errors: &mut Vec<IrError>, path: &str, message: &str) {
 // front の通常出力は要素型 + cardinality。ValueType に外側の container も
 // 明記されている場合、二つの指定が矛盾してはならない。
 fn element_type(value: &ValueType) -> &ValueType {
-    match value {
-        ValueType::Optional { element } | ValueType::List { element } => element,
-        _ => value,
-    }
+    // #172: nested の値は container を何段も持つので、葉まで外す。
+    value.leaf()
 }
 
 fn check_cardinality(
@@ -328,7 +326,7 @@ mod tests {
                 // ID は存在していても、局所 number は共有 text|node 型に代入不可。
                 ir.semantics.captures[0].value_type = ValueType::Number {
                     java: ValueTypeNumberJava::Int32Exact,
-                    rust: ValueTypeNumberRust,
+                    rust: ValueTypeNumberRust::Lexeme,
                 };
                 ir.semantics.captures[0].conversion = Conversion::Number;
             },
