@@ -59,6 +59,16 @@ public final class Validation {
         require(sites.size() == 1 && sites.get(0).cardinality().equals("scalar") && sites.get(0).valueType().kind().equals("text"),
             "namePredicate requires one text capture: " + rule.symbolId());
     }
+    /** #179: 規則注釈 predicate は 1 つだけ、名前は Classic の綴り（front の predicates::valid_name と同じ条件）。 */
+    private static void validateSemanticPredicate(GrammarIr ir, Rule rule) {
+        var predicates = rule.annotations().stream().filter(a -> a.name().equals("predicate")).toList();
+        if (predicates.isEmpty()) return;
+        require(ir.requiredFeatures().contains("semanticPredicates"), "Missing semanticPredicates feature");
+        require(predicates.size() == 1, "Duplicate predicate: " + rule.symbolId());
+        require(predicates.get(0).arguments().get("name") instanceof String name && !name.isEmpty() && name.length() <= 128
+            && (Character.isLetter(name.charAt(0)) && name.charAt(0) < 0x80 || name.charAt(0) == '_')
+            && name.chars().allMatch(c -> c < 0x80 && (Character.isLetterOrDigit(c) || "_.-".indexOf(c) >= 0)), "Invalid predicate name: " + rule.symbolId());
+    }
     private static void reference(Map<String, ?> map, String id) { require(id != null && map.containsKey(id), "Unresolved reference: " + id); }
 
     private static List<String> concreteVariants(Map<String, AstType> types, String family) {
@@ -117,8 +127,11 @@ public final class Validation {
         index(s.symbols(), Symbol::id); index(s.recipes(), Recipe::ruleId);
         reference(rules, ir.entry().ruleId());
         require(ir.grammarUnits().stream().anyMatch(g -> g.id().equals(ir.entry().grammarId())), "Missing entry grammar");
+        require(rules.values().stream().map(r -> r.annotations().stream().filter(a -> a.name().equals("predicate")).map(a -> a.arguments().get("name")).findFirst().orElse(null))
+            .filter(java.util.Objects::nonNull).distinct().count() <= 64, "At most 64 predicates");
         for (Rule rule : rules.values()) {
             validateNamePredicate(ir, rule);
+            validateSemanticPredicate(ir, rule);
             reference(expressions, rule.body()); reference(policies, rule.triviaPolicyId());
             if (rule.mappingTypeId() != null) reference(types, rule.mappingTypeId());
             if (rule.eval() != null && rule.eval().strategy().equals("auto") && rule.mappingTypeId() != null) {
@@ -323,8 +336,9 @@ public final class Validation {
         }
         unsafe.addAll(unsafeOwned);
         // #180: 名前述語の規則本体も名前の失敗を raised failure として運ぶ（Rust raising_dependencies と同じ）。
+        // #179: 述語の規則本体も未登録・例外・原文でない source を raised failure として運ぶ。
         for (Rule rule : rules.values())
-            if (rule.annotations().stream().anyMatch(a -> a.name().equals("namePredicate"))) unsafeRaising.add(rule.body());
+            if (rule.annotations().stream().anyMatch(a -> a.name().equals("namePredicate") || a.name().equals("predicate"))) unsafeRaising.add(rule.body());
         propagateExpressions(unsafeRaising, expressions, rules);
         for (String id : unsafeRaising) {
             var analysis = analyses.get(id);

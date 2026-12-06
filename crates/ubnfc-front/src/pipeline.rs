@@ -188,6 +188,9 @@ fn compile_parsed_with_strict(
                 .map_err(|issue| PipelineError::Validation(vec![issue]))?;
         }
     }
+    // #179: Classic は @predicate の検査を @namePredicate の後、宣言・mapping・未定義参照の検査より
+    // 先に行う。
+    crate::predicates::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
     let mut warnings = prepared.issues.clone();
     warnings.extend(validate::validate(&prepared.grammar));
     if warnings.iter().any(|i| i.severity() == "ERROR") {
@@ -645,6 +648,10 @@ fn required_features(s: &Semantics, plan: &Plan, imports: &[ImportEdge]) -> Vec<
         (
             NamePredicates,
             s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
+        ),
+        (
+            SemanticPredicates,
+            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
         ),
         (
             DeclarativeTokens,

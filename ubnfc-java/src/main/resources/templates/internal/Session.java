@@ -611,6 +611,72 @@ public final class Session {
         return null;
     }
     /** {@code text} は子の結果が投影・生成 source のときのその text（#166）。null なら入力 [start, end)。 */
+    // ---- host 登録の純粋な述語（#179、Classic semantic_predicates.rs pin d3ea73e8。Rust templates/predicates.rs と同じ） ----
+    /** 述語 1 つ。候補の原文の text と CP 範囲を受け取る。例外は {@code predicate_error}。 */
+    @FunctionalInterface
+    public interface PredicateCallback { boolean test(String text, int startCp, int endCp) throws Exception; }
+    /** 生成 parser が api の SemanticPredicates から渡す registry（名前 → callback）。null は registry 無し。 */
+    public Map<String, PredicateCallback> predicates;
+    /** {@code @predicate} の規則本体の choice が選んだ先読み token の UTF-16 長（Classic の返却 token）。無ければ -1。 */
+    public int returned = -1;
+    /**
+     * 入口（Classic の predicate entry scope）。registry が無いか、宣言順で最初の未登録の名前があれば本体を解析せずに
+     * 入口の位置で失敗する。
+     */
+    public Match predicateEntry(Frame f, Call entry, String[] requirements) {
+        for (String name : requirements) {
+            if (predicates != null && predicates.containsKey(name)) continue;
+            int at = f.position();
+            nameReject("predicate_missing", "registered predicate " + name, at, at);
+            return null;
+        }
+        return entry.parse(this, f);
+    }
+    /**
+     * 規則本体の成功後に候補で述語を呼ぶ。{@code false} は現在位置の通常失敗（{@code predicate <name>}）、
+     * 未登録・例外・原文でない source は raised failure（入口の失敗）。{@code lookaheads} は本体の choice の
+     * 候補ごとの先読みの長さ（無ければ null）で、選んだ候補の範囲が候補になる。
+     */
+    public Match semanticPredicate(Frame f, Call body, String name, boolean lookaheads) {
+        int c = f.c, m = f.m, start = f.position(), effects0 = effects.size(); Mark mark = mark();
+        if (lookaheads) returned = -1;
+        Match result = body.parse(this, f);
+        if (result == null) return null;
+        int end = f.position();
+        if (sourced) {
+            for (int i = effects0, n = effects.size(); i < n; i++) {
+                var effect = effects.get(i);
+                if (!effect.action().equals("source")) continue;
+                if (sourceInput(effect, 0) != c || sourceInput(effect, 1) != f.c) break;
+                // 投影・生成 source は原文の範囲を持たない。生成か空は子の開始に置く（Classic と同じ）。
+                int at = !effect.mode().startsWith("generated") && effect.lengthCp() > 0 ? input.utf16Index(effect.offsetCp()) : start;
+                nameReject("predicate_source", "input-backed candidate for predicate " + name, at, at);
+                restore(mark); f.c = c; f.m = m;
+                return null;
+            }
+        }
+        int a = start, b = end;
+        if (lookaheads && returned >= 0) b = start + returned;
+        PredicateCallback callback = predicates == null ? null : predicates.get(name);
+        if (callback == null) {
+            nameReject("predicate_missing", "registered predicate " + name, a, b);
+            restore(mark); f.c = c; f.m = m;
+            return null;
+        }
+        boolean verdict;
+        try {
+            verdict = callback.test(source.subSequence(a, b).toString(), input.cpIndex(a), input.cpIndex(b));
+        } catch (Exception error) {
+            nameReject("predicate_error", "predicate " + name + " completed normally", a, b);
+            restore(mark); f.c = c; f.m = m;
+            return null;
+        }
+        if (verdict) return result;
+        int at = f.matched ? f.m : f.c;
+        restore(mark); f.c = c; f.m = m;
+        fail(at, "predicate " + name);
+        return null;
+    }
     private record OwnedBinding(String name, int start, int end, OwnedBinding previous, String text) {}
     private record Mark(int checkpoint, int effects, OwnedBinding owned) {}
     private OwnedBinding owned;

@@ -54,6 +54,7 @@ impl Fixtures {
                 .iter()
                 .chain(manifest["files"].as_object().unwrap())
                 .chain(manifest["namePredicates"].as_object().unwrap())
+                .chain(manifest["semanticPredicates"].as_object().unwrap())
                 .map(|(name, source)| (name.clone(), source.clone()))
                 .collect(),
             root,
@@ -298,10 +299,14 @@ public final class {name} {{
 /// custom adapter の provider の作り方（Rust の関数名・Java の class 名 → source）。
 #[derive(Clone, Copy)]
 pub(crate) struct Providers {
-    rust: fn(&str) -> String,
-    java: fn(&str) -> (String, String),
+    pub(crate) rust: fn(&str) -> String,
+    pub(crate) java: fn(&str) -> (String, String),
+    /// consumer の root に足す host の Rust（#179 の `driver_predicate`）。空なら足さない。
+    pub(crate) host_rust: &'static str,
+    /// consumer に足す host の Java（package からの path と source）。
+    pub(crate) host_java: &'static [(&'static str, &'static str)],
 }
-pub(crate) const SMILE_X: Providers = Providers { rust: rust_provider, java: java_provider };
+pub(crate) const SMILE_X: Providers = Providers { rust: rust_provider, java: java_provider, host_rust: "", host_java: &[] };
 
 /// custom adapter の provider を足して consumer を生成・compile する。
 fn generate_with_providers(
@@ -323,7 +328,7 @@ fn generate_with_providers(
         }
     }
     let serialized = to_canonical_json(ir);
-    if rust_functions.is_empty() {
+    if rust_functions.is_empty() && providers.host_rust.is_empty() {
         return generate(&serialized, folder, java).unwrap_or_else(|e| panic!("生成: {e}"));
     }
     if let Some(classes) = java {
@@ -341,8 +346,8 @@ fn generate_with_providers(
                 .args(["--package", "target", "--emit-driver"]),
             "Java 生成",
         );
-        for class in &java_classes {
-            let (path, source) = (providers.java)(class);
+        let host = providers.host_java.iter().map(|(path, source)| ((*path).to_owned(), (*source).to_owned()));
+        for (path, source) in java_classes.iter().map(|class| (providers.java)(class)).chain(host) {
             let path = sources.join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, source).unwrap();
@@ -367,6 +372,7 @@ fn generate_with_providers(
     for function in &rust_functions {
         text.push_str(&(providers.rust)(function));
     }
+    text.push_str(providers.host_rust);
     fs::write(&root, text).unwrap();
     let target = folder.join("target");
     successful(
@@ -784,7 +790,7 @@ fn parse_bindings_runtime_matches_classic() {
         let path = scratch.0.join(format!("bindings-{index}"));
         fs::create_dir(&path).unwrap();
         let (responses, mismatched) =
-            exchange_both(&path, java.as_deref(), &ir, Providers { rust: dictionary_rust, java: dictionary_java }, name, &requests);
+            exchange_both(&path, java.as_deref(), &ir, Providers { rust: dictionary_rust, java: dictionary_java, host_rust: "", host_java: &[] }, name, &requests);
         failures.extend(mismatched);
         for (n, case) in cases.iter().enumerate() {
             let expected = &case["expected"];
@@ -884,7 +890,7 @@ fn owned_capture_sources_match_classic() {
         let path = scratch.0.join(format!("noninput-{index}"));
         fs::create_dir(&path).unwrap();
         let (responses, mismatched) =
-            exchange_both(&path, java.as_deref(), &ir, Providers { rust: noninput_rust, java: noninput_java }, name, &requests);
+            exchange_both(&path, java.as_deref(), &ir, Providers { rust: noninput_rust, java: noninput_java, host_rust: "", host_java: &[] }, name, &requests);
         failures.extend(mismatched);
         for (n, case) in cases.iter().enumerate() {
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
