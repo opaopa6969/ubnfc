@@ -74,13 +74,13 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 機能 | Classic | ubnfc | 根拠のファイル | 埋める案 | 規模 | Rust・Java の両 backend への影響 |
 |---|---|---|---|---|---|---|
 | 比較の網羅性 | 新機能ごとの spec-corpus と conformance。異常系の段階・位置も固定 | `fixtures/classic/parameterized-rules` は Rust だけ。従来 run-all は新機能の corpus 全体を読まない（棚卸し時点） | C/spec-corpus/parameterized-rules/cases.json、U/crates/ubnfc-rust/tests/classic_parameterized.rs、U/crates/ubnfc-harness/src/corpus/ | T0: 同じ入力・期待値を両生成 consumer に流す共通 runner。未対応と意図した差を ID 単位で明示 | M | AST 全 field/span、失敗段階・code・CP 範囲・順序を同じ投影で比較。未対応を成功に数えない |
-| 引数付き規則・検査 | instance の正規化鍵、名前衝突、未使用実引数も含む要素/連鎖上限、`E-PARAM-*`、左再帰は `E-LEFT-RECURSION` | inlining。5 件の `not_rejected`、未定義参照は `E-RULE-UNDEFINED`、2 件は `E-LOWER-D016` | C/docs/parameterized-rules.md、C/spec-corpus/parameterized-rules/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-rust/tests/classic_parameterized.rs | T1: Classic の事前検査を inlining 前に行う。生成に instance を使わなくても衝突・上限の意味を再現できる。拒否位置も合わせる | M | front 共通。受理後の両生成物を比較。D-043/084 の説明を更新 |
-| plain-form / 未知 Simple 注釈 | 無視し `W-ANNOTATION-IGNORED`。autoCommit の解析を妨げる効果、提案文と安定順あり | 通常plain-formは同じだが、空白付きnestedCapturesと引数なしnamePredicateに差。未知名は `W-ANNOTATION-UNKNOWN`、autoCommit 連携なし | C/docs/simple-annotations.md、C/spec-corpus/simple-annotations/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-front/src/validate/general.rs | T2: plain/未知/機能を持つSimpleの分類、namePredicateの必須引数、本文・strict・順序を合わせる | S | 意味を持たない注釈で両 AST が変わらないことも確認 |
+| 引数付き規則・検査 | instance の正規化鍵、名前衝突、未使用実引数も含む要素/連鎖上限、`E-PARAM-*`、左再帰は `E-LEFT-RECURSION` | inlining。棚卸し時は 5 件の `not_rejected`、未定義参照は `E-RULE-UNDEFINED`、2 件は `E-LOWER-D016`。#160 で inlining 前の Classic 事前検査に揃えた | C/docs/parameterized-rules.md、C/spec-corpus/parameterized-rules/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-rust/tests/classic_parameterized.rs | T1: Classic の事前検査を inlining 前に行う。生成に instance を使わなくても衝突・上限の意味を再現できる。拒否位置も合わせる | M | front 共通。受理後の両生成物を比較。D-043/084 の説明を更新 |
+| plain-form / 未知 Simple 注釈 | 無視し `W-ANNOTATION-IGNORED`。autoCommit の解析を妨げる効果、提案文と安定順あり | 棚卸し時は通常plain-formは同じだが、空白付きnestedCapturesと引数なしnamePredicateに差。未知名は `W-ANNOTATION-UNKNOWN`、autoCommit 連携なし。#161 で分類・本文・位置・順序・strict を揃えた（`excludesAutoCommit` の本文は #170） | C/docs/simple-annotations.md、C/spec-corpus/simple-annotations/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-front/src/validate/general.rs | T2: plain/未知/機能を持つSimpleの分類、namePredicateの必須引数、本文・strict・順序を合わせる | S | 意味を持たない注釈で両 AST が変わらないことも確認 |
 | IR の契約 metadata | 通常 `{0}` は子を実行しない。直接数値 capture は i32 | 実行は D-103 のゼロ回。棚卸し時の `repeatZeroMax=attemptChildBeforeCheckingMax`、`ValueTypeNumberJava=int32Exact` は D-103/074 の現在の契約を表せなかった | C/docs/zero-repetition.md、U/crates/ubnfc-front/src/ir/constants.rs、U/crates/ubnfc-front/tests/zero_repeat.rs、U/ir/schema/grammar-ir.v1.schema.json | T3: D-120 でゼロ上限の正準値と両言語の lexeme を schema・loader・golden に反映。数値の意図的差は D-074 | S | 両 loader の固定文字列検証と旧 IR の扱いに影響。実行 semantics を metadata に合わせて戻さない |
-| 一般 owned capture | `CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`。束縛は choice で rollback、scope 出口で復元、未定義は通常失敗、空 replay は成功 | #165（D-122）で IR の `ownedCapture` / `replay` / `captureScope` と両 runtime の束縛に実装。入力由来の 21 文法を両生成 consumer で照合。値渡し引数（O3）と adapter 由来の値（O2）は拒否のまま | C/docs/general-owned-capture-syntax.md、C/spec-corpus/owned-capture/cases.json、U/crates/ubnfc-front/src/resolve/mod.rs、U/crates/ubnfc-front/src/ir/types.rs | O1: 入力由来の束縛/undo log/replay を式 IR と両 runtime に追加。状態依存の memo/predict/LL1/scan は保守的に除外 | M | 両 cursor・rollback・空 replay・Unicode・scope lifetime。`@sameText` への置換は禁止 |
+| 一般 owned capture | `CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`。束縛は choice で rollback、scope 出口で復元、未定義は通常失敗、空 replay は成功 | #165（D-126）で IR の `ownedCapture` / `replay` / `captureScope` と両 runtime の束縛に実装。入力由来の 21 文法を両生成 consumer で照合。値渡し引数（O3）と adapter 由来の値（O2）は拒否のまま | C/docs/general-owned-capture-syntax.md、C/spec-corpus/owned-capture/cases.json、U/crates/ubnfc-front/src/resolve/mod.rs、U/crates/ubnfc-front/src/ir/types.rs | O1: 入力由来の束縛/undo log/replay を式 IR と両 runtime に追加。状態依存の memo/predict/LL1/scan は保守的に除外 | M | 両 cursor・rollback・空 replay・Unicode・scope lifetime。`@sameText` への置換は禁止 |
 | owned capture の source 由来 | Input / Projected / Generated の値を保持。AST field は入力由来だけ。master は collector と規則参照の返却 source をさらに整備 | extern は入力 span 中心で、投影/生成 text の source union がない | C/docs/owned-capture-replay.md、M/conformance/owned-capture-virtual/、M/conformance/collector-source/、U/crates/ubnfc-front/src/ir/types.rs（TokenSpec::Extern） | O2: A2 の source 型を owned 値へ接続。pin と master の期待値を混ぜない | M | 原文と生成 text の区別、anchor、field capture 拒否、後続 parse 後の所有値保持 |
 | 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | 脱糖はあるが最後に owned capture 拒否。Classic 固有検査・位置の完全同値は未検証 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
-| COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-123）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2 まで拒否のまま | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
+| COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-127）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2 まで拒否のまま | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
 | CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | 同じ `E-CUT-UNSUPPORTED` | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
 | autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | 受理して無視。IR plan/analysis/body が不変であるテストあり | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_spelling.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
 | unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | `E-ANNOTATION-UNSUPPORTED`。既存 longest は同率を宣言順で選ぶ | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
@@ -94,7 +94,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | lexical context | rule の間だけ terminal goal を切替、最長完全一致、復帰時に goal を戻す | `E-ANNOTATION-UNSUPPORTED` | C/docs/contextual-lexing.md、C/spec-corpus/contextual-lexing/、C/rust/unlaxer-generator/src/lexical_contexts.rs | L3: rule→goal ID と goal-aware lexing/cache、import alias 解決 | M | scannerless と token mode の双方、nested rollback・named trivia・独立 entry |
 | 汎用 predicate | `@predicate(name)` は成功候補の text/span を純粋 callback へ渡す。false は通常失敗、未登録/例外/source 不適合は sticky entry failure | `E-ANNOTATION-UNSUPPORTED`（引数は括弧の釣合いしか見ない） | C/docs/semantic-predicates.md、C/unlaxer-dsl/src/test/resources/semantic-predicate/、M/conformance/semantic-predicate-source/ | P1: predicate と entry requirement、専用 failure、immutable registry | M | 両 callback API、false と異常の区別、再試行、source provenance。callback 自体の副作用は巻戻せない |
 | name predicate | exact version snapshot の TYPE/VALUE/resolved。UNKNOWN 等は entry を失敗させ、recovery でも消えない | `E-ANNOTATION-UNSUPPORTED`。scope lookup は snapshot 判定の代替ではない | C/docs/versioned-name-snapshots.md、C/spec-corpus/name-snapshots/runtime.json、C/unlaxer-dsl/src/test/resources/name-predicate/ | P2: entry requirements と typed snapshot/制限・専用診断 | M | 両 root API、memo/FIRST 無効化、CP span、欠落/衝突/version 境界 |
-| packages | lock/cache 検証・推移依存・named trivia・std/layout に加え builtin lang/java/typescript/rust | D-103 で相対 import・推移依存・一般 lexical trivia は実装済み。builtin は std/layout だけ。全拒否診断・文書上限の一致は未保証 | C/docs/ubnf-packages.md、C/rust/unlaxer-generator/src/packages.rs、C/spec-corpus/package-json-acceptance.json、U/crates/ubnfc-front/src/packages.rs、U/crates/ubnfc-front/tests/packages.rs | K1: builtin 3 package の固定 artifact 追加。K2: read-only loader の検証順・拒否・上限・path を Classic fixture で揃える | S + M | front 共通の解決済み文法を両 backend へ。取得 CLI の新設は下の意図的な範囲外 |
+| packages | lock/cache 検証・推移依存・named trivia・std/layout に加え builtin lang/java/typescript/rust | D-103 で相対 import・推移依存・一般 lexical trivia は実装済み。棚卸し時の builtin は std/layout だけで、#181 で lang/java・typescript・rust を同梱した。棚卸し時は全拒否診断・文書上限の一致は未保証。#182（D-125）で読み込みの検査順・拒否・上限・path を揃えた | C/docs/ubnf-packages.md、C/rust/unlaxer-generator/src/packages.rs、C/spec-corpus/package-json-acceptance.json、U/crates/ubnfc-front/src/packages.rs、U/crates/ubnfc-front/tests/packages.rs | K1: builtin 3 package の固定 artifact 追加。K2: read-only loader の検証順・拒否・上限・path を Classic fixture で揃える | S + M | front 共通の解決済み文法を両 backend へ。取得 CLI の新設は下の意図的な範囲外 |
 | 埋め込み文法 | `@embedded` の直接 body capture を bounded child に渡す。`@embedding: enabled` は provider API 生成。原文範囲・language identity を保持 | 設定の綴りは読めるが provider/region の意味を生成しない | C/docs/embedded-grammar-declarations.md、C/docs/fixtures/embedded-grammars/、C/rust/unlaxer-generator/src/embedded.rs | E1: 宣言検査・provider entry・body 全消費・region/source map | M | 両生成 API、未登録/版不一致/回復、Unicode と子の診断位置変換 |
 | shared-input language call | ADAPTER 経由で同じ原文/現在位置から子 entry を prefix 解析し親へ戻る。raised failure は境界で通常失敗データになる | Classic adapter/registry がない | C/docs/shared-language-calls.md、C/docs/fixtures/shared-language-calls/ | E2: E1 の registry を再利用し、prefix 呼出しと独立 lexical session 境界を追加 | M | 両 cursor、caller scope/goal、成功 state と失敗 rollback、親 suffix |
 | semantic rules の loader | UBNF 文法に結び付ける別 JSON（schema v1 / portableNominal/1）。node/capture/field/依存を検証 | `@eval` や scope/catalog はあるが別 JSON の loader はない | C/docs/declarative-semantics.md、C/spec-corpus/semantic-rules/、C/rust/unlaxer-generator/src/semantic_rules.rs | S1: 検証済み semantic program と inventory。UBNF の新構文にはしない | M | front の ID を両 runtime が同じ順で読む。実装中機能を黙って無視しない |
@@ -103,7 +103,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 非捕捉literalを挟む結合演算子 | prefix/suffix/op-right間のdelimiterを実行に残し、意味列だけを検査。空literalも生成する | validate成功後 `E-LOWER-OPERATOR-SHAPE` | C/docs/associative-projection.md、C/spec-corpus/associative-delimiters/cases.json、C/spec-corpus/empty-literal/corpus.json、U/crates/ubnfc-front/src/lower/annotations.rs | F1: shape検査用の列と実行IRを分離。7文法と空literalの2文法の拒否を解消 | M | 両operator emitter/recipe、元CP spanとdelimiterの失敗診断。token profileはL1に依存 |
 | Optional/Repeatの非捕捉delimiter | 1段のnullable delimiterを前後・内部に置ける | 6文法ともIRで同じshape拒否 | C/spec-corpus/associative-nullable-delimiters/cases.json、C/docs/associative-projection.md | F2: op/rightを持つ意味上の反復を特定し、delimiterを捨てずにlower | M | 両backendのrollback、primary/farthest、空/複数delimiter。一般helper/choiceへの拡大はしない |
 | flat commonFieldの入れ子family・mixed共有 | Nested / SharedMixedFieldsは共通fieldを型付きで生成する | validate成功後 `E-LOWER-COMMON-FIELD`。`@nestedCaptures`とは別の欠落 | C/spec-corpus/common-fields/generated-cases.json の5/9、C/docs/family-projection.md、U/crates/ubnfc-front/src/lower/schema.rs | F3: familyを再帰解決し、field型/cardinality/unionを合流 | M | 両typed accessor・mapper・evaluator、AST型/span。N3の共有schema基盤として先行 |
-| 不正文法の検査段階と内部エラー | invalid bounds/range/enum/typeofを位置付きで拒否 | 一部がvalidate成功後、IRで `InvalidSemantics` や内部エラー、別codeになる | C/conformance/zero-repeat/invalid-bounds.json の2/3、C/spec-corpus/codepoint-escapes/invalid.json の8、C/spec-corpus/enums/invalid-cases.json の8/26、C/spec-corpus/typeof/invalid-cases.json の2、U/crates/ubnfc-front/src/validate/ | T4: Classicの検査順・code/CP位置をfrontへ追加。schema検査を緩めない | M | 共通frontで拒否し、正常対照は両backendで実行。D-085の拒否ではない |
+| 不正文法の検査段階と内部エラー | invalid bounds/range/enum/typeofを位置付きで拒否 | 棚卸し時は一部がvalidate成功後、IRで `InvalidSemantics` や内部エラー、別codeになった。#193 で対象例をfrontの拒否に揃えた | C/conformance/zero-repeat/invalid-bounds.json の2/3、C/spec-corpus/codepoint-escapes/invalid.json の8、C/spec-corpus/enums/invalid-cases.json の8/26、C/spec-corpus/typeof/invalid-cases.json の2、U/crates/ubnfc-front/src/validate/ | T4: Classicの検査順・code/CP位置をfrontへ追加。schema検査を緩めない | M | 共通frontで拒否し、正常対照は両backendで実行。D-085の拒否ではない |
 
 ### 実装済みの共通部分と適用範囲
 
@@ -261,6 +261,55 @@ D-011 / D-112 の診断表示の対照、D-085 の機能未対応、残る受理
 固定 Classic の `pure-success-memo/Zero` の 4 入力と、`numeric-captures/IntScalar`・`IntDigit` の
 24 入力を両生成 consumer で照合する。数値の範囲外・小数・指数・CRLF の対照にも D-074 の文字列を期待する。
 frozen P4 IR は元の `f86ce8a5ab0ab7d23fdba2cd477187df8aa7607c` の文法から再生成した。
+
+### T1 の引数付き規則の検査
+
+[#160](https://github.com/opaopa6969/ubnfc/issues/160) で、Classic の綴りの引数付き規則に
+Classic `rust/unlaxer-ubnf/src/params.rs` と同じ順の事前検査を inlining の前に加えた
+（`crates/ubnfc-front/src/templates/classic.rs`）。予約名・注釈・重複・shadow・未定義・arity・capture・
+循環を規則の宣言順に調べ、正規化した instance 鍵（FNV-1a）で名前衝突を、引数と展開の入れ子 128・
+要素 65536 の計数で上限を判定する。生成には従来の inlining を使い、instance 名は検査にだけ使う。
+引数付き規則の呼び出しを含む規則に残る直接左再帰は、validate 段階の `E-LEFT-RECURSION` にした
+（`ce002-self-argument`・`nullable-prefix-after-expansion`）。独自の `<...>` 雛形と、値渡し引数を含む文法の
+展開計数（#167）は従来どおり。固定 fixture の拒否 25 文法は段階・code・本文・CP 位置・行列が一致し、
+補助面文字と CRLF を前置しても位置が同じだけずれることを確かめた。IR は変えていない。
+
+### T2 の Simple 注釈
+
+[#161](https://github.com/opaopa6969/ubnfc/issues/161) で、Simple 注釈の警告を Classic
+（`rust/unlaxer-generator/src/simple_annotations.rs`）と同じ `W-ANNOTATION-IGNORED` にした。
+本文の 3 種類、OSA 距離の提案、`@` から名前の終わりまでの CP 位置、規則の宣言順・出現順、
+`--strict` での失敗を固定 fixture（`spec-corpus/simple-annotations/` の受理 16・拒否 5 文法）で照合し、
+注釈を除いた文法と両生成物の受理・AST・診断が同じことも確かめる。`@ nestedCaptures` は
+D-085 の位置付き拒否を保ち、空白なしで `(` の無い `@namePredicate` / `@predicate` は構文エラーにした。
+`@autoCommit` が解析する文法での本文（`excludesAutoCommit`）は #170 の解析を待つ差として記録した。IR は変えていない。
+
+### T4 の不正文法
+
+[#193](https://github.com/opaopa6969/ubnfc/issues/193) で、validate を通って IR の内部エラーや lower の
+別 code になっていた固定 Classic の拒否例を front で拒否する。量指定子と `@typeof` 付き group の内側の
+範囲・`@typeof` 検査（`zero-repeat` の 2/3、`typeof` の 2）、surrogate を含む `CHAR_RANGE` の位置付き構文段階の
+拒否（`codepoint-escapes` の 8）、`@enum` を持つ文法の型名衝突・共有 mapping の params 不一致の `E-ENUM`
+（`enums` の 8/26）を加えた。直した正常対照は両生成 consumer で実行する。codepoint-escapes の
+ほかの行（escape の code 名や宣言的 token の中の範囲）と、`typeof` の `E-TYPEOF-MAPPING`（3/4）は
+内部エラーではないので T4 の範囲外として残す。IR は変えていない。
+
+### K1 の builtin 言語 package
+
+[#181](https://github.com/opaopa6969/ubnfc/issues/181) で、Classic pin の `lang/java@0.1.0`・`lang/typescript@0.1.0`・
+`lang/rust@0.1.0` の artifact を byte 同一で同梱し、`builtin:` source として lock の SHA-256 で照合して読む。
+`pkg:ID` を root にして entry 文法を選び、同梱 `corpus.tsv` の 3 言語の全入力で、公開 entry ごとの受理と CP 長を
+両生成 consumer で確かめる。言語全体への対応、取得 CLI、`@embedding` の API は追加しない（E1）。IR は変えていない。
+
+### K2 の package 読み込み
+
+[#182](https://github.com/opaopa6969/ubnfc/issues/182) で、`pkg:` の読み込みを Classic の read-only loader
+（`rust/unlaxer-generator/src/packages.rs` の `Resolver` と Gson 互換の JSON 木）の写しにした（D-125）。
+固定 fixture の `package-json-acceptance.json` から、Classic が生成（読み込み）を比べる 413 件の受理と
+`E-PACKAGE` の本文・`@import` の CP 位置（CRLF・補助面文字の前置）、受理 157 件の両生成 parser の結果
+（package を使わない同じ文法と比較）、`packages/invalid.json` の読み込み 9 件、`document-limits.tsv` 18 件、
+`retry.json`、`package-grammar-paths.json` 14 件を照合する。`builtin:` も cache から読むようにした。
+`deps resolve` 専用の 68 件と resolve 側の 9 件、HTTPS・credentials・LSP 専用の観測は範囲外。IR は変えていない。
 
 ### O1 の一般 owned capture
 

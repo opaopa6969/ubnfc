@@ -621,17 +621,17 @@ fn symbol_ref_and_same_text_only_pin_the_scope_mode() {
         .contains(&"W-ANNOTATION-BACKREF-AMBIGUOUS".to_owned()));
 }
 
-/// 未知注釈は版に関係なく警告する（D-045）。未知の grammar 設定は v2 だけ。
+/// 未知注釈は版に関係なく警告する（D-045。#161 から Classic と同じ W-ANNOTATION-IGNORED）。未知の grammar 設定は v2 だけ。
 #[test]
 fn unknown_annotations_warn_in_every_version_and_unknown_settings_only_in_v2() {
     for version in [None, Some(1), Some(2)] {
         let text = grammar(version, "  @root @rooted R ::= NUMBER;\n");
         assert!(
-            codes(&text).contains(&"W-ANNOTATION-UNKNOWN".to_owned()),
+            codes(&text).contains(&"W-ANNOTATION-IGNORED".to_owned()),
             "{version:?}"
         );
         assert!(!codes(&grammar(version, "  @root R ::= NUMBER;\n"))
-            .contains(&"W-ANNOTATION-UNKNOWN".to_owned()));
+            .contains(&"W-ANNOTATION-IGNORED".to_owned()));
     }
     // 未知設定は旧 Java 検証器と揃えた前方互換契約があるので v1 では黙る。
     let setting = |version: Option<u64>| {

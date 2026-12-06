@@ -421,7 +421,7 @@ impl Buffers {
                 * std::mem::size_of::<Cap>()
     }
 }
-/// COMMIT / LABEL が通常失敗から変えた失敗（D-123）。失敗が伝播する間だけ session に載り、
+/// COMMIT / LABEL が通常失敗から変えた失敗（D-127）。失敗が伝播する間だけ session に載り、
 /// 捕捉した構造（recovery・CATCH）が消す。offset は raise した演算子の開始 byte 位置。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Raised {
@@ -1669,7 +1669,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     /// ここでは推測しない。SYNC だけが同期文字列を消費し、AUTO の同期文字列（FOLLOW）は
     /// 外側が待っている字句なので残す。SKIP は同期文字列の手前まで進む別規則。
     /// recovery 境界は committed error も通常失敗と同じく回復する。label は通す。回復できなければ
-    /// committed error のまま伝播する（D-123）。
+    /// committed error のまま伝播する（D-127）。
     #[allow(clippy::too_many_arguments)]
     pub fn recover<const MATCH: bool>(
         &mut self,

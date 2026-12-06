@@ -204,6 +204,8 @@ Java backend に相当する検査が見当たらず、D-038 の「両 backend �
 - **なぜ 1 位か**: 実際に綴り間違いを 1 件見つけている（`@rooted`。しかも entry の暗黙 fallback で
   隠れていた）、コストが最小、他のどの案よりも先に入れておくと
   以降の非推奨警告（P2〜P5）の受け皿がそのまま使える。
+- **#161 / D-122 で変更**: 規則注釈の警告は Classic と同じ `W-ANNOTATION-IGNORED`（本文・候補・CP 位置・
+  出現順）にした。`W-ANNOTATION-UNKNOWN` は未知の grammar 設定だけに残る。
 - **合わせて**: 未知の grammar 設定（`@foo: bar`）にも同じ警告を出す。`lower/mod.rs:226` が
   `package` / `comment` / `whitespace` / `interleave` 以外を無検査で `grammarUnits[].annotations` へ
   流している。

@@ -6,6 +6,13 @@
       "path": "spec-corpus/capture-equality/corpus.json",
       "sha256": "cca234c28ff6c34bbf8435dc3ff90453adfd8791cc9aa312c8547a152cef075f"
     },
+    "codepoint-escapes/invalid.json": {
+      "path": "spec-corpus/codepoint-escapes/invalid.json",
+      "sha256": "21fb9cc73a0737cbf37f2f5e5b6fb272109224c7305afc941f8d1998be823359",
+      "groups": [
+        "range-surrogate"
+      ]
+    },
     "common-fields/generated-cases.json": {
       "path": "spec-corpus/common-fields/generated-cases.json",
       "sha256": "97dfade03b23b1deee98ba93a074cfc777f9cbd30634750f0bbb84b05c02a33d"
@@ -51,6 +58,14 @@
     "empty-literal/corpus.json": {
       "path": "spec-corpus/empty-literal/corpus.json",
       "sha256": "8774bafb998cd06dce2a59ee610170bbe1488da05c1e5b614b630c3aee35b132"
+    },
+    "enums/invalid-cases.json": {
+      "path": "spec-corpus/enums/invalid-cases.json",
+      "sha256": "c3db316bfc0795f4e036ae335a1121451a153ed089966e6062b32df012a43a67",
+      "groups": [
+        "type-collision",
+        "third-shared-mapping"
+      ]
     },
     "error-elements/corpus.json": {
       "path": "spec-corpus/error-elements/corpus.json",
@@ -111,9 +126,26 @@
       "path": "spec-corpus/recursive-helpers/generated-cases.json",
       "sha256": "0393036f55b8827ad6ca0fb82cc80be132c5886847d067f1af8d0ea06667f9c1"
     },
+    "simple-annotations/corpus.json": {
+      "path": "spec-corpus/simple-annotations/corpus.json",
+      "sha256": "875add739146c724caa36ed723adbd2aea3a30b62854704e081b8731423a9712"
+    },
+    "simple-annotations/rejected.json": {
+      "path": "spec-corpus/simple-annotations/rejected.json",
+      "sha256": "985204f6b706be51a1b74fa6e90af56c8b063b8bcb3dc9f566ec722e4b03ee2f"
+    },
     "skip-mapping/corpus.json": {
       "path": "spec-corpus/skip-mapping/corpus.json",
       "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
+    },
+    "typeof/invalid-cases.json": {
+      "path": "spec-corpus/typeof/invalid-cases.json",
+      "sha256": "b3d69997ee66c20c4193a30d1868082a938a931b1fded84984c344b1c3a602de",
+      "groups": [
+        "unknown",
+        "missing-own",
+        "nested-unknown"
+      ]
     },
     "zero-repeat/generated-cases.json": {
       "path": "conformance/pure-success-memo/generated-cases.json",
@@ -121,6 +153,10 @@
       "groups": [
         "Zero"
       ]
+    },
+    "zero-repeat/invalid-bounds.json": {
+      "path": "conformance/zero-repeat/invalid-bounds.json",
+      "sha256": "8facfe806cf5096c3c717e383ff5c697980752fabf7fa4c45288a1220d6b645b"
     }
   },
   "partialCoverage": {
@@ -142,9 +178,47 @@
       "path": "docs/general-owned-capture-syntax.md",
       "sha256": "f7ede7d083a58f1bc18e85401b90834dcb733cdc451b85154310f1ca1601a0a0"
     },
+    "simple-annotations/simple-annotations.md": {
+      "path": "docs/simple-annotations.md",
+      "sha256": "e959826ff07a34d50da52f8a44e1d50116940caf0ceedb93ca04dae2e3310297"
+    },
     "zero-repeat/zero-repetition.md": {
       "path": "docs/zero-repetition.md",
       "sha256": "cf0008b24bccfd02de21d81d0b7405af3d15a601d745d6760a6fa36902545e03"
+    },
+    "packages/package-json-acceptance.json": {
+      "path": "spec-corpus/package-json-acceptance.json",
+      "sha256": "a0852c827b84d52087f73e254db60612cb325ef214cc0a49124a06f112d32de1"
+    },
+    "packages/invalid.json": {
+      "path": "unlaxer-dsl/src/test/resources/packages/invalid.json",
+      "sha256": "8b762f92c76f49be3bb62b42310440c2a9b7464485e8cb12d8bb4f8b732328e2"
+    },
+    "packages/document-limits.tsv": {
+      "path": "unlaxer-dsl/src/test/resources/packages/document-limits.tsv",
+      "sha256": "c95b6a90952718317ced80c421b866d6062fd28dda8dc8bac26f50bdcbf17357"
+    },
+    "packages/package-grammar-paths.json": {
+      "path": "spec-corpus/package-grammar-paths.json",
+      "sha256": "f852a4c260f9a18328e53b8774dc70828db59e1e33432ce93dd621b0c843a8e8"
+    },
+    "packages/retry.json": {
+      "path": "unlaxer-dsl/src/test/resources/packages/retry.json",
+      "sha256": "e1c50aefc203040cccb5d5e51d73c6123d90bd6c97f0ab42f857330bfd78e629"
+    }
+  },
+  "packages": {
+    "lang-java-0.1.0.json": {
+      "path": "unlaxer-dsl/src/main/resources/ubnf-packages/lang-java-0.1.0.json",
+      "sha256": "b470bf620a742672bc16f2525e6f825a9ed3b7dcb092b81b3030d0df81c68c7c"
+    },
+    "lang-rust-0.1.0.json": {
+      "path": "unlaxer-dsl/src/main/resources/ubnf-packages/lang-rust-0.1.0.json",
+      "sha256": "ebb102969505c701a428706f68155c63ca3388c731bf0ec57d08d99fac6d9f0f"
+    },
+    "lang-typescript-0.1.0.json": {
+      "path": "unlaxer-dsl/src/main/resources/ubnf-packages/lang-typescript-0.1.0.json",
+      "sha256": "5430c802cb570717e07ef5c0c565a86af8fb9c97af04b27610c9bd4c44408af0"
     }
   },
   "supplements": {

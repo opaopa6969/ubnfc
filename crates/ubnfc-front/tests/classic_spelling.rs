@@ -46,7 +46,7 @@ fn rejection(source: &str) -> Vec<(String, String)> {
             .collect(),
         Err(PipelineError::Syntax { error, .. }) => {
             vec![(
-                error.message,
+                error.message.split(':').next().unwrap().into(),
                 source[error.span.start..error.span.end].to_owned(),
             )]
         }

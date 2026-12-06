@@ -67,6 +67,7 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
         checked: BTreeSet::new(),
         result: ResolvedGrammar::default(),
         errors: Vec::new(),
+        package_import: None,
     };
     for (path, ast) in files {
         let path = normalize(path.as_ref());
@@ -124,7 +125,7 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
         for pending in pending {
             resolver.finish(pending);
         }
-        // D-123: COMMIT / LABEL の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
+        // D-127: COMMIT / LABEL の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
         let mut found = Vec::new();
         for grammar in &resolver.result.grammars {
             for p in raising::problems(&resolver.result, grammar) {
@@ -175,6 +176,9 @@ struct Resolver<'a> {
     checked: BTreeSet<UnitId>,
     result: ResolvedGrammar,
     errors: Vec<ResolveError>,
+    /// package の中を展開している間の、利用者の文法側の `@import`（ファイルと位置）。
+    /// package 内の import の失敗は Classic と同じくこの宣言に付ける（#182）。
+    package_import: Option<(PathBuf, Span)>,
 }
 
 impl Resolver<'_> {
@@ -198,6 +202,14 @@ impl Resolver<'_> {
             path: path.into(),
             span,
         });
+    }
+
+    /// import の失敗を付ける位置。package の中なら、そこへ入った利用者の文法の `@import`。
+    fn import_site(&self, path: &Path, span: Span) -> (PathBuf, Span) {
+        match &self.package_import {
+            Some((at, outer)) if crate::packages::is_virtual(path) => (at.clone(), *outer),
+            _ => (path.to_path_buf(), span),
+        }
     }
 
     fn unit(&mut self, path: &Path, index: usize, ast: &GrammarDecl) -> UnitId {
@@ -305,11 +317,12 @@ impl Resolver<'_> {
             let target = match package_target {
                 Some(Ok(target)) => normalize(&target),
                 Some(Err(message)) => {
+                    let (at, span) = self.import_site(path, import.span);
                     self.error(
                         &pending.name,
                         None,
-                        path,
-                        import.span,
+                        &at,
+                        span,
                         "E-IMPORT-UNRESOLVED",
                         format!("import が解決できません: '{}'", import.path),
                         &message,
@@ -356,20 +369,50 @@ impl Resolver<'_> {
                         continue;
                     }
                     Err(LoadError::Io(error)) => {
+                        let (at, span) = self.import_site(path, import.span);
                         self.error(
                             &pending.name,
                             None,
-                            path,
-                            import.span,
+                            &at,
+                            span,
                             "E-IMPORT-UNRESOLVED",
                             format!("import が解決できません: '{}'", import.path),
-                            &format!("{}: {error}", target.display()),
+                            // package の診断は Classic と同じ `E-PACKAGE: …` の本文だけを出す。
+                            &if crate::packages::is_virtual(&target) {
+                                error.to_string()
+                            } else {
+                                format!("{}: {error}", target.display())
+                            },
                         );
                         continue;
                     }
                 }
             }
             let file = self.files[&target].clone();
+            // package の module は Classic と同じく宣言的 token だけを持てる（#182）。
+            if crate::packages::is_virtual(&target)
+                && file.grammars.iter().any(|g| {
+                    !g.rules.is_empty()
+                        || g.tokens
+                            .iter()
+                            .any(|t| !matches!(t.value, TokenValue::Declarative { .. }))
+                })
+            {
+                let (at, span) = self.import_site(path, import.span);
+                self.error(
+                    &pending.name,
+                    None,
+                    &at,
+                    span,
+                    "E-IMPORT-UNRESOLVED",
+                    format!("import が解決できません: '{}'", import.path),
+                    &format!(
+                        "E-MODULE: only declarative token modules can be imported: {}",
+                        target.display()
+                    ),
+                );
+                continue;
+            }
             if file.grammars.len() != 1
                 && file.grammars.iter().any(|g| {
                     g.tokens
@@ -411,7 +454,16 @@ impl Resolver<'_> {
                 span: import.span,
             });
             stack.push(target.clone());
+            let entering = crate::packages::is_virtual(&target) && !crate::packages::is_virtual(path);
+            let outer = if entering {
+                self.package_import.replace((path.to_path_buf(), import.span))
+            } else {
+                None
+            };
             self.expand(pending, &target, index, imported, &namespace, stack);
+            if entering {
+                self.package_import = outer;
+            }
             stack.pop();
         }
     }
