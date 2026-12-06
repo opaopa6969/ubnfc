@@ -49,6 +49,10 @@ pub enum RequiredFeature {
     OwnedCaptures,
     #[serde(rename = "raisedFailures")]
     RaisedFailures,
+    /// `@nestedCaptures` の再帰 container 型（#172）。capture・field の valueType に
+    /// optional / list の container か int32 の数値葉がある。
+    #[serde(rename = "nestedCaptures")]
+    NestedCaptures,
     #[serde(rename = "deferredMapping")]
     DeferredMapping,
     #[serde(rename = "scopeUndo")]
@@ -1736,6 +1740,29 @@ pub enum ValueType {
         element: Box<ValueType>,
     },
     Null {},
+}
+
+impl ValueType {
+    /// `@nestedCaptures` の値（#172）: optional / list の container か int32 の整数葉。
+    /// flat の field は container を cardinality にだけ持ち、数値は原文の字句（D-074）。
+    pub fn is_nested(&self) -> bool {
+        matches!(
+            self,
+            Self::Optional { .. }
+                | Self::List { .. }
+                | Self::Number {
+                    rust: ValueTypeNumberRust::Int32,
+                    ..
+                }
+        )
+    }
+    /// container を外した葉の型。
+    pub fn leaf(&self) -> &Self {
+        match self {
+            Self::Optional { element } | Self::List { element } => element.leaf(),
+            other => other,
+        }
+    }
 }
 
 impl From<&Dfa> for RegexDfa {

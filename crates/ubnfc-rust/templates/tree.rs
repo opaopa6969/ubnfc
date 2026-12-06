@@ -27,12 +27,33 @@ pub(crate) struct TreeNode {
     a: u32,
     b: u32,
 }
+/// `@nestedCaptures` の値の境界 1 つ（#172）。record の nested field の slot はこの添字。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct NestedCell {
+    /// `CELL_VALUE` / `CELL_OPTIONAL` / `CELL_LIST`。
+    kind: u8,
+    /// 値の葉が i32 なら `a` が値（`CELL_VALUE` のとき）。
+    integer: bool,
+    /// code point の範囲。
+    span: [u32; 2],
+    /// 原文の byte 範囲。
+    bytes: [u32; 2],
+    /// optional: 子の cell（無ければ `NONE`）。list: `cell_items` の開始。value(i32): 値。
+    a: u32,
+    /// list: 要素の数。
+    b: u32,
+}
+pub const CELL_VALUE: u8 = 0;
+pub const CELL_OPTIONAL: u8 = 1;
+pub const CELL_LIST: u8 = 2;
 /// 1 回の parse の AST を arena に持つ木（`ParseOptions::ast_tree`）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AstTree {
     source: String,
     nodes: Vec<TreeNode>,
     slots: Vec<u32>,
+    cells: Vec<NestedCell>,
+    cell_items: Vec<u32>,
     typed: u32,
     root: u32,
 }
@@ -42,6 +63,8 @@ impl Default for AstTree {
             source: String::new(),
             nodes: Vec::new(),
             slots: Vec::new(),
+            cells: Vec::new(),
+            cell_items: Vec::new(),
             typed: 0,
             root: NONE,
         }
@@ -104,6 +127,8 @@ impl AstTree {
         self.source.capacity()
             + self.nodes.capacity() * std::mem::size_of::<TreeNode>()
             + self.slots.capacity() * std::mem::size_of::<u32>()
+            + self.cells.capacity() * std::mem::size_of::<NestedCell>()
+            + self.cell_items.capacity() * std::mem::size_of::<u32>()
     }
     #[doc(hidden)]
     pub fn push_node_spans(&self, out: &mut Vec<NodeSpan>) {
@@ -123,6 +148,8 @@ impl AstTree {
         self.source.clear();
         self.nodes.clear();
         self.slots.clear();
+        self.cells.clear();
+        self.cell_items.clear();
         self.typed = 0;
         self.root = NONE;
     }
@@ -171,6 +198,58 @@ impl AstTree {
         let start = to_u32(self.slots.len());
         self.slots.extend_from_slice(items);
         [start, to_u32(items.len())]
+    }
+    /// nested の境界 1 つを積み、その添字を返す（#172）。`items` は list の要素の cell。
+    #[doc(hidden)]
+    pub fn nested_cell(&mut self, kind: u8, span: Span, bytes: [usize; 2], child: Option<u32>, items: &[u32], integer: Option<i32>) -> u32 {
+        let (a, b) = match kind {
+            CELL_OPTIONAL => (child.unwrap_or(NONE), 0),
+            CELL_LIST => {
+                let start = to_u32(self.cell_items.len());
+                self.cell_items.extend_from_slice(items);
+                (start, to_u32(items.len()))
+            }
+            _ => (integer.map_or(0, |v| v as u32), 0),
+        };
+        let id = to_u32(self.cells.len());
+        self.cells.push(NestedCell {
+            kind,
+            integer: integer.is_some(),
+            span: [to_u32(span[0]), to_u32(span[1])],
+            bytes: [to_u32(bytes[0]), to_u32(bytes[1])],
+            a,
+            b,
+        });
+        id
+    }
+    #[doc(hidden)]
+    pub fn nested_value_spans(&self, source: &str, cell: u32, path: &mut String, out: &mut Vec<ValueSpan>) {
+        let c = self.cells[cell as usize];
+        match c.kind {
+            CELL_OPTIONAL => {
+                if c.a != NONE {
+                    self.nested_value_spans(source, c.a, path, out);
+                }
+            }
+            CELL_LIST => {
+                for i in 0..c.b {
+                    let item = self.cell_items[(c.a + i) as usize];
+                    let len = path.len();
+                    let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}"));
+                    self.nested_value_spans(source, item, path, out);
+                    path.truncate(len);
+                }
+            }
+            _ => out.push(ValueSpan {
+                path: path.clone(),
+                span: [c.span[0] as usize, c.span[1] as usize],
+                text: Some(source[c.bytes[0] as usize..c.bytes[1] as usize].to_owned()),
+            }),
+        }
+    }
+    /// nested の境界（record の nested field の値）。
+    pub fn nested(&self, cell: u32) -> NestedRef<'_> {
+        NestedRef { tree: self, cell }
     }
     #[inline]
     #[doc(hidden)]
@@ -241,6 +320,96 @@ impl AstTree {
             span: span_of(&self.nodes[id as usize]),
             text: Some(self.text_in(source, id).to_owned()),
         });
+    }
+}
+/// `@nestedCaptures` の値の境界（#172）。optional / list の container と text / i32 の葉。
+/// 境界の種類・原文の code point 範囲・原文を持ち、所有 `Ast` の型付き値もここから写す。
+#[derive(Clone, Copy)]
+pub struct NestedRef<'t> {
+    tree: &'t AstTree,
+    cell: u32,
+}
+impl std::fmt::Debug for NestedRef<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NestedRef").field("kind", &self.kind()).field("span", &self.span()).finish()
+    }
+}
+impl<'t> NestedRef<'t> {
+    fn cell(&self) -> &'t NestedCell {
+        &self.tree.cells[self.cell as usize]
+    }
+    /// `value` / `optional` / `list`（Classic の境界の種類）。
+    pub fn kind(&self) -> &'static str {
+        match self.cell().kind {
+            CELL_OPTIONAL => "optional",
+            CELL_LIST => "list",
+            _ => "value",
+        }
+    }
+    /// 原文の code point 範囲。
+    pub fn span(&self) -> Span {
+        let c = self.cell();
+        [c.span[0] as usize, c.span[1] as usize]
+    }
+    /// 原文（正規化・trim なし）。
+    pub fn text(&self) -> &'t str {
+        let c = self.cell();
+        &self.tree.source_or_empty()[c.bytes[0] as usize..c.bytes[1] as usize]
+    }
+    /// optional の中身（無ければ `None`）。
+    pub fn some(&self) -> Option<Self> {
+        let c = self.cell();
+        (c.kind == CELL_OPTIONAL && c.a != NONE).then_some(Self { tree: self.tree, cell: c.a })
+    }
+    /// list の要素（出現順）。optional なら中身 0〜1 個。
+    pub fn children(&self) -> Vec<Self> {
+        let c = self.cell();
+        match c.kind {
+            CELL_LIST => self.tree.cell_items[c.a as usize..(c.a + c.b) as usize]
+                .iter()
+                .map(|&cell| Self { tree: self.tree, cell })
+                .collect(),
+            CELL_OPTIONAL => self.some().into_iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+    /// i32 の葉の値。
+    pub fn integer(&self) -> Option<i32> {
+        let c = self.cell();
+        (c.kind == CELL_VALUE && c.integer).then_some(c.a as i32)
+    }
+}
+impl AstTree {
+    fn source_or_empty(&self) -> &str {
+        &self.source
+    }
+    #[doc(hidden)]
+    pub fn nested_text<'s>(&self, source: &'s str, cell: u32) -> &'s str {
+        let c = &self.cells[cell as usize];
+        &source[c.bytes[0] as usize..c.bytes[1] as usize]
+    }
+    #[doc(hidden)]
+    pub fn nested_integer(&self, cell: u32) -> i32 {
+        self.cells[cell as usize].a as i32
+    }
+    #[doc(hidden)]
+    pub fn nested_some(&self, cell: u32) -> Option<u32> {
+        let c = &self.cells[cell as usize];
+        (c.a != NONE).then_some(c.a)
+    }
+    #[doc(hidden)]
+    pub fn nested_items(&self, cell: u32) -> &[u32] {
+        let c = &self.cells[cell as usize];
+        &self.cell_items[c.a as usize..(c.a + c.b) as usize]
+    }
+    #[doc(hidden)]
+    pub fn nested_span(&self, cell: u32) -> Span {
+        let c = &self.cells[cell as usize];
+        [c.span[0] as usize, c.span[1] as usize]
+    }
+    #[doc(hidden)]
+    pub fn nested_kind(&self, cell: u32) -> u8 {
+        self.cells[cell as usize].kind
     }
 }
 /// 木の 1 節点（Text / Null / 型付き節点）。

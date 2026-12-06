@@ -281,9 +281,9 @@
     },
     "parameterized-rules/nested-captures-through-instances": {
       "status": "unsupported",
-      "reason": "#172 D-085 の注釈機能",
+      "reason": "#173 helper 越しの nested capture",
       "observed": {
-        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @nestedCaptures は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [67, 82]}], "stage": "resolve"}
+        "front": {"diagnostics": [{"code": "E-NESTED-SHAPE", "message": "rule Root: nested capture through helper Glyph is not supported yet in ubnfc (#173)", "span": [61, 158]}], "stage": "resolve"}
       }
     },
     "recovery/LongestSyncToken/longest-at-same-position": {

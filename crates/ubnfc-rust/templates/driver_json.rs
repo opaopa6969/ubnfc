@@ -100,6 +100,17 @@ impl ToJson for usize {
         Json::Number(self.to_string())
     }
 }
+impl ToJson for i32 {
+    fn to_json(&self) -> Json {
+        Json::Number(self.to_string())
+    }
+}
+/// `@nestedCaptures` の field（`Option<Vec<String>>` など、#172）。
+impl<T: ToJson> ToJson for Vec<T> {
+    fn to_json(&self) -> Json {
+        self.as_slice().to_json()
+    }
+}
 impl<T: ToJson> ToJson for Option<T> {
     fn to_json(&self) -> Json {
         self.as_ref().map_or(Json::Null, ToJson::to_json)

@@ -170,7 +170,15 @@ public final class Validation {
             reference(expressions, capture.exprId()); reference(rules, capture.ruleId());
             require(expressions.get(capture.exprId()).captureSiteIds().contains(capture.siteId()), "Unattached capture " + capture.siteId());
             valueType(capture.valueType(), types);
+            // #172: nested の値は葉が text か int32 の組、外側の container は cardinality と一致し、
+            // capture の式から境界を辿れる（Rust の IR 検証と同じ条件）。
+            if (NestedBoundaries.nested(capture.valueType())) {
+                require(ir.requiredFeatures().contains("nestedCaptures"), "Missing nestedCaptures feature");
+                require(NestedBoundaries.wellFormed(capture.valueType(), capture.cardinality()), "Invalid nested capture value: " + capture.siteId());
+                NestedBoundaries.boundaries(expressions, capture);
+            } else require(!capture.valueType().kind().equals("optional") && !capture.valueType().kind().equals("list"), "Unsupported nested value: " + capture.siteId());
         }
+        NestedBoundaries.all(expressions, List.copyOf(captures.values()));
         var typeNames = new HashSet<String>();
         String astName = ir.grammarUnits().stream().filter(g -> g.id().equals(ir.entry().grammarId())).findFirst().orElseThrow().name() + "AST";
         for (AstType type : types.values()) {
@@ -208,7 +216,9 @@ public final class Validation {
                     for (var field : type.fields()) {
                         reference(fields, field.name()); var mapping = fields.get(field.name());
                         require(field.cardinality().equals(mapping.cardinality()), "Recipe cardinality mismatch: " + field.name());
-                        String value = field.valueType().kind(), conversion = mapping.conversion();
+                        String value = NestedBoundaries.leaf(field.valueType()).kind(), conversion = mapping.conversion();
+                        if (NestedBoundaries.nested(field.valueType()))
+                            require(NestedBoundaries.wellFormed(field.valueType(), field.cardinality()), "Invalid nested field value: " + recipe.id() + "." + field.name());
                         boolean compatible = conversion.equals(value) || conversion.equals("node") && value.equals("mixed")
                             && field.valueType().members().stream().allMatch(m -> m.kind().equals("null") || m.kind().equals("node"));
                         require(compatible, "Recipe conversion mismatch: " + recipe.id() + "." + field.name());
@@ -224,6 +234,7 @@ public final class Validation {
         for (var field : s.commonFields()) {
             reference(types, field.interfaceTypeId());
             valueType(field.field().valueType(), types);
+            if (NestedBoundaries.nested(field.field().valueType())) unsupported("nestedValueType:commonField");
             var variants = concreteVariants(types, field.interfaceTypeId());
             require(variants.equals(field.variantTypeIds()), "Expected the commonField family's concrete variants in declaration order");
             for (String variant : variants) {
@@ -374,7 +385,6 @@ public final class Validation {
         if (eval.params().containsKey("strip_prefix")) require(eval.params().get("strip_prefix") instanceof String, "@eval strip_prefix must be text");
     }
     private static void valueType(ValueType value, Map<String, AstType> types) {
-        if (value.kind().equals("optional") || value.kind().equals("list")) unsupported("nestedValueType:" + value.kind());
         if (value.kind().equals("node")) reference(types, value.typeId());
         if (value.element() != null) valueType(value.element(), types);
         for (var member : value.members()) valueType(member, types);
