@@ -88,7 +88,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 同じ注釈拒否。既存 flat mixed 値に直接読み替えられない | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
 | nested shared/commonField/typeof | 共有 shape の完全一致、typeof は外側の意味型を浅く比較。private capture も対象 | flat 版だけ実装 | C/docs/nested-shared-fields.md、C/docs/nested-typeof.md、C/spec-corpus/nested-shared-fields/、C/spec-corpus/nested-typeof/、U/crates/ubnfc-front/src/lower/schema.rs | N3: shape の合流検査と比較用 capture を追加 | M | Java の nominal 型と Rust の enum 表現の差を吸収。mapping 失敗は構文再試行にしない |
 | nested evaluator | manual には集約値全体、auto は対応 shape/strategy を検証 | flat evaluator のみ | C/spec-corpus/nested-auto-eval/、C/rust/unlaxer-generator/src/evaluation.rs、U/crates/ubnfc-rust/src/evaluator.rs | N4: 対応 strategy の再帰型を生成し、非対応合成を Classic と同じく拒否 | S | 両公開 evaluator の型・引数・結果、auto/manual の境界 |
-| ADAPTER / tokenContract / feature | `(id,version)`、両 host binding、accepts/failure/consumes/context、未知/重複 feature を検査 | 棚卸し時は ADAPTER を拒否し、`feature` は既知キー扱いだけ。#163（D-132）で registry・IR の token 契約・両 runtime の組込み/custom 呼出しと、登録・参照・contract・feature の診断を実装。固定 fixture の診断 103 文法と runtime 26 文法を両生成 consumer で照合。context の `bindings` は #164 | C/docs/token-adapters.md、C/docs/ubnf-format-2.md、C/spec-corpus/token-adapters/、C/spec-corpus/feature-diagnostics/、U/crates/ubnfc-front/src/validate/general.rs | A1: registry と token 契約を明示 IR 化。組込み 4 adapter と独自 adapter を既存 scanner へ明示接続 | M | 登録不在/版不一致、失敗 cursor/進捗契約、診断順を両 backend で一致 |
+| ADAPTER / tokenContract / feature | `(id,version)`、両 host binding、accepts/failure/consumes/context、未知/重複 feature を検査 | 棚卸し時は ADAPTER を拒否し、`feature` は既知キー扱いだけ。#163（D-133）で registry・IR の token 契約・両 runtime の組込み/custom 呼出しと、登録・参照・contract・feature の診断を実装。固定 fixture の診断 103 文法と runtime 26 文法を両生成 consumer で照合。context の `bindings` は #164 | C/docs/token-adapters.md、C/docs/ubnf-format-2.md、C/spec-corpus/token-adapters/、C/spec-corpus/feature-diagnostics/、U/crates/ubnfc-front/src/validate/general.rs | A1: registry と token 契約を明示 IR 化。組込み 4 adapter と独自 adapter を既存 scanner へ明示接続 | M | 登録不在/版不一致、失敗 cursor/進捗契約、診断順を両 backend で一致 |
 | adapter の context・parse bindings | read-only source/remaining/position/matchedPosition/bindings、所有 snapshot、custom が virtual source を返すことも可能 | extern scanner API はあるが Classic accessor/immutable binding/source 契約ではない | C/docs/parse-composition.md、C/spec-corpus/parse-bindings/runtime.json、C/docs/portable-token-metadata.md、U/crates/ubnfc-rust/templates/api.rs、U/ubnfc-java/src/main/resources/templates/api/TokenScanner.java | A2: immutable bindings と source result union、登録 API を追加 | M | code point accessor、戻り値・failure・rollback・再診断時の snapshot 同一性 |
 | token stream | `@tokenStream: enabled`、DIRECT/TRIVIA_CACHE/LAZY/EAGER。literal 優先・token 宣言順の最長一致で受理言語も変わる | 設定を実装せず metadata/警告。lexical DFA cache や lexical occurrences は代替にならない | C/docs/token-stream.md、C/spec-corpus/token-stream/、C/rust/unlaxer-generator/src/token_stream.rs、U/crates/ubnfc-front/src/validate/general.rs | L1: profile 検査・inventory・DIRECT/TRIVIA_CACHE/LAZY。L2: EAGER と lossless lexemes 公開・lazy 同値 | M + S | raw CP 境界、trivia/error entry、literal capture、EOF/EMPTY、空 literal の別契約。最適化スイッチではない |
 | lexical context | rule の間だけ terminal goal を切替、最長完全一致、復帰時に goal を戻す | `E-ANNOTATION-UNSUPPORTED` | C/docs/contextual-lexing.md、C/spec-corpus/contextual-lexing/、C/rust/unlaxer-generator/src/lexical_contexts.rs | L3: rule→goal ID と goal-aware lexing/cache、import alias 解決 | M | scannerless と token mode の双方、nested rollback・named trivia・独立 entry |
@@ -102,7 +102,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | preferred AST snapshot | source call-site 由来の候補を順位付けし所有、再選択可能。全候補 forest ではない | 選択済み AST/arena はあるが候補 snapshot API はない | C/docs/preferred-ast-snapshots.md、C/spec-corpus/preferred-ast/cases.json、C/rust/unlaxer-generator/src/preferred.rs、U/crates/ubnfc-rust/templates/tree.rs | R1: source call-site/candidate metadata と専用解析入口、候補選択/所有 snapshot | M | 両 mapper の候補順・span・型・保持期間・上限。Java object identity と Rust address 同一性は共通条件にしない |
 | 非捕捉literalを挟む結合演算子 | prefix/suffix/op-right間のdelimiterを実行に残し、意味列だけを検査。空literalも生成する | validate成功後 `E-LOWER-OPERATOR-SHAPE` | C/docs/associative-projection.md、C/spec-corpus/associative-delimiters/cases.json、C/spec-corpus/empty-literal/corpus.json、U/crates/ubnfc-front/src/lower/annotations.rs | F1: shape検査用の列と実行IRを分離。7文法と空literalの2文法の拒否を解消 | M | 両operator emitter/recipe、元CP spanとdelimiterの失敗診断。token profileはL1に依存 |
 | Optional/Repeatの非捕捉delimiter | 1段のnullable delimiterを前後・内部に置ける | 6文法ともIRで同じshape拒否 | C/spec-corpus/associative-nullable-delimiters/cases.json、C/docs/associative-projection.md | F2: op/rightを持つ意味上の反復を特定し、delimiterを捨てずにlower | M | 両backendのrollback、primary/farthest、空/複数delimiter。一般helper/choiceへの拡大はしない |
-| flat commonFieldの入れ子family・mixed共有 | Nested / SharedMixedFieldsは共通fieldを型付きで生成する | validate成功後 `E-LOWER-COMMON-FIELD`。`@nestedCaptures`とは別の欠落 | C/spec-corpus/common-fields/generated-cases.json の5/9、C/docs/family-projection.md、U/crates/ubnfc-front/src/lower/schema.rs | F3: familyを再帰解決し、field型/cardinality/unionを合流 | M | 両typed accessor・mapper・evaluator、AST型/span。N3の共有schema基盤として先行 |
+| flat commonFieldの入れ子family・mixed共有 | Nested / SharedMixedFieldsは共通fieldを型付きで生成する | 棚卸し時は validate成功後 `E-LOWER-COMMON-FIELD`。`@nestedCaptures`とは別の欠落。#192（D-126）で入れ子 family と mixed の合流を実装した | C/spec-corpus/common-fields/generated-cases.json の5/9、C/docs/family-projection.md、U/crates/ubnfc-front/src/lower/schema.rs | F3: familyを再帰解決し、field型/cardinality/unionを合流 | M | 両typed accessor・mapper・evaluator、AST型/span。N3の共有schema基盤として先行 |
 | 不正文法の検査段階と内部エラー | invalid bounds/range/enum/typeofを位置付きで拒否 | 棚卸し時は一部がvalidate成功後、IRで `InvalidSemantics` や内部エラー、別codeになった。#193 で対象例をfrontの拒否に揃えた | C/conformance/zero-repeat/invalid-bounds.json の2/3、C/spec-corpus/codepoint-escapes/invalid.json の8、C/spec-corpus/enums/invalid-cases.json の8/26、C/spec-corpus/typeof/invalid-cases.json の2、U/crates/ubnfc-front/src/validate/ | T4: Classicの検査順・code/CP位置をfrontへ追加。schema検査を緩めない | M | 共通frontで拒否し、正常対照は両backendで実行。D-085の拒否ではない |
 
 ### 実装済みの共通部分と適用範囲
@@ -377,6 +377,19 @@ front に写した（D-131）。引数付き規則の展開の後、FIRST 集合
 `excludesAutoCommit` の本文にした。固定 Classic の `spec-corpus/auto-commit` の lint 42 文法 48 件と
 警告 25 文法を front のテストで、`cases.json` の 19 文法を注釈の文法と手書きの `manual` の両方で、
 既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。IR は変えていない。
+
+### F3 の flat commonField
+
+[#192](https://github.com/opaopa6969/ubnfc/issues/192) で、`@commonField` の対象を interface から透明な union を
+宣言順に辿った具体 record（各 1 回）にし、共通 field の型を合流した（D-132）。cardinality と名前は全 record で
+一致を求め、mixed は各 record の mixed members の和集合にする（Java の `Object` と Rust の `Ast` 参照の表現を保つため、
+単一型と mixed の合流、null の有無の違いは従来どおり `E-LOWER-COMMON-FIELD`）。Java の enum 定数は Java の識別子に
+使えない文字（`😀` など）だけを `U<16進>_` に置き換え、JSON の値は `@SourceName` で IR の名前に戻す。固定 fixture の
+`common-fields` の 5（Nested）・9（SharedMixedFields）で、受理・AST の span・共通 field の投影・enum の出現区間を
+既定と各最適化モードで照合し、両生成 consumer の typed evaluator（共通 field の accessor）の結果と、空入力・途中で
+切れた入力・末尾 CRLF・別の文字の入力の拒否を比べる。Java で `😀` の enum 名が loader で拒否されていた
+MixedFields・DottedMixedFields の既知差も消えた。schema の形は変えず、`CommonField` の説明に契約を書き足した。
+既存の IR golden・frozen IR の commonField は直接の record だけなので変わらない。
 
 ## 子 issue と推奨順
 

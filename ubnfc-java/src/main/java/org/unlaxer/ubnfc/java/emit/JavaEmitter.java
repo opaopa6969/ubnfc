@@ -236,8 +236,13 @@ public final class JavaEmitter {
             }
             case "enum" -> {
                 var names = enumNames(type);
+                var declarations = type.variants().stream().map(v -> {
+                    String javaName = names.get(v.literal());
+                    return v.variant().equals(v.javaName()) ? javaName
+                        : "@" + pkg + ".api.SourceName(" + q(v.variant()) + ") " + javaName;
+                }).toList();
                 out.append("enum ").append(name(type.name())).append(" implements ").append(supers).append(" { ")
-                    .append(String.join(", ", names.values())).append(";\n")
+                    .append(String.join(", ", declarations)).append(";\n")
                     .append(indent).append("    public static ").append(name(type.name())).append(" fromText(java.lang.String text) {\n")
                     .append(indent).append("        return switch (text) {\n");
                 for (var variant : names.entrySet()) out.append(indent).append("            case ").append(q(variant.getKey())).append(" -> ").append(variant.getValue()).append(";\n");

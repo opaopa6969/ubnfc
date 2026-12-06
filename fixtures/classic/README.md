@@ -117,7 +117,7 @@ Classic の展開後の構文木の観測で、ubnfc は instance 名を検査�
   `😀` → `x` の順に読む Rust 関数・Java class を生成物に足す。Java の実行では同じ IR から Rust の consumer も作り、
   受理・カーソル・AST と診断の共有契約（kind・farthestOffset・farthestExpected）を比べる。
 
-意図した差は D-132 に記録する。ubnfc は token ごとに Java class を生成しないので、生成 class 名の衝突
+意図した差は D-133 に記録する。ubnfc は token ごとに Java class を生成しないので、生成 class 名の衝突
 （`adapter-name-collision`・`adapter-short-name-collision`・`adapter-short-name-reversed` の `P-STRUCTURE`）は起きない。
 custom adapter の `@memoSafeToken`（`custom-memo`）は既存の `E-MEMO-SAFE-TOKEN-KIND` で拒否する。context の `bindings`
 （`bindings.ubnf`）は #164 で扱う。legacy の FQN（`StringLiteralParser` など）は ubnfc では extern scanner（D-041）なので比べない。

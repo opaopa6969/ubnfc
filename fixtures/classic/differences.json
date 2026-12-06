@@ -21,13 +21,6 @@
         "mapping": "ok"
       }
     },
-    "common-fields/Nested": {
-      "status": "unsupported",
-      "reason": "#192 共通 field の family / mixed 型の IR 化",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.text: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.maybe: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.many: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.mode: variants の field 型/cardinality が不整合", "span": null}], "stage": "ir"}
-      }
-    },
     "common-fields/Numeric/0": {
       "status": "intentional",
       "reason": "D-074 直接数値 capture の原文字列",
@@ -40,13 +33,6 @@
       "reason": "D-074 直接数値 capture の原文字列",
       "observed": {
         "numericCapture": "7"
-      }
-    },
-    "common-fields/SharedMixedFields": {
-      "status": "unsupported",
-      "reason": "#192 共通 field の family / mixed 型の IR 化",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.value: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.maybe: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.many: variants の field 型/cardinality が不整合", "span": null}], "stage": "ir"}
       }
     },
     "cut-labeled-failure/raising-repetition-through-parameter": {
@@ -1656,20 +1642,6 @@
       "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
       "observed": {
         "ast": {"fields": {"value": {"fields": {"text": "😀"}, "span": [0, 1], "type": "Leaf"}}, "span": [0, 4], "type": "Container"}
-      }
-    },
-    "common-fields/DottedMixedFields": {
-      "status": "unsupported",
-      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
-      "observed": {
-        "front": {"diagnostics": [{"message": "Invalid Java identifier: 😀"}], "stage": "loader"}
-      }
-    },
-    "common-fields/MixedFields": {
-      "status": "unsupported",
-      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
-      "observed": {
-        "front": {"diagnostics": [{"message": "Invalid Java identifier: 😀"}], "stage": "loader"}
       }
     },
     "empty-literal/TokenStream/trivia-before-token": {

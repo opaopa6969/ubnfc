@@ -89,7 +89,7 @@ fn unique_longest_choice_lowers_to_the_ir_selection() {
     assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
 }
 
-/// 版付き ADAPTER は #163（D-132）で registry に解決する。context の `bindings` だけは #164 まで
+/// 版付き ADAPTER は #163（D-133）で registry に解決する。context の `bindings` だけは #164 まで
 /// `E-TOKEN-ADAPTER-UNSUPPORTED` で拒否する。
 #[test]
 fn token_adapters_resolve_and_only_bindings_are_rejected() {
