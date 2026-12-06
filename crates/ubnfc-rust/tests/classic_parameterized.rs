@@ -246,7 +246,7 @@ fn number_lexeme_ir(ir: &GrammarIr) -> String {
     assert_eq!(capture.value_type, ValueType::Text {});
     let number = ValueType::Number {
         java: ValueTypeNumberJava::Lexeme,
-        rust: ValueTypeNumberRust,
+        rust: ValueTypeNumberRust::Lexeme,
     };
     capture.value_type = number.clone();
     capture.conversion = Conversion::Number;

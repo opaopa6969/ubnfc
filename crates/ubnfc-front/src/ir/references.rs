@@ -1075,6 +1075,7 @@ impl<'a> Validator<'a> {
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
+        require(NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested()));
         require(
             DeclarativeTokens,
             s.tokens
