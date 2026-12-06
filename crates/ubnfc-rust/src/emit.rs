@@ -266,6 +266,40 @@ pub(crate) fn suffix(mode: bool) -> &'static str {
         "c"
     }
 }
+/// custom ADAPTER を持つ文法か（#164 の bindings 入口を出す条件）。
+pub(crate) fn custom_adapters(ir: &GrammarIr) -> bool {
+    ir.semantics.tokens.iter().any(|t| {
+        matches!(t.spec, TokenSpec::Adapter { binding: TokenAdapter::Custom { .. }, .. })
+    })
+}
+
+const BINDINGS_ENTRY: &str = "/// 解析前に固定した parse bindings を custom ADAPTER の context から読めるようにして解析する（#164）。\n\
+/// bindings は解析中に変わらない。診断付きの再解析・深さの再試行も同じ snapshot を使う。\n\
+pub fn parse_entry_with_bindings(grammar:&str,entry:Option<&str>,text:&str,options:ParseOptions,bindings:&ParseBindings)->Result<ParseResult,&'static str> {\n\
+let mut base=RejectExtern;\n\
+let mut scanner=BindingScanner{inner:&mut base,bindings};\n\
+let (result,stack_exhausted)=parse_entry_budget(grammar,entry,text,options,&mut scanner,NATIVE_STACK_SENTINEL_BYTES)?;\n\
+if result.ok || !stack_exhausted {return Ok(result);}\n\
+#[cfg(not(target_arch = \"wasm32\"))]\n\
+{\n\
+let budget=escalated_stack_budget(options.max_depth);\n\
+let stack_bytes=escalated_thread_stack_bytes(options.max_depth);\n\
+std::thread::scope(|scope| {\n\
+std::thread::Builder::new().stack_size(stack_bytes)\n\
+.spawn_scoped(scope, move || {\n\
+let mut base=RejectExtern;\n\
+let mut scanner=BindingScanner{inner:&mut base,bindings};\n\
+parse_entry_budget(grammar,entry,text,options,&mut scanner,budget)\n\
+})\n\
+.expect(\"spawn escalated parser thread\")\n\
+.join()\n\
+.unwrap_or_else(|payload| std::panic::resume_unwind(payload))\n\
+}).map(|(result,_)| result)\n\
+}\n\
+#[cfg(target_arch = \"wasm32\")]\n\
+Ok(result)\n\
+}\n";
+
 pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<GeneratedCrate, EmitError> {
     let options = EmitOptions {
         emit_lsp: options.emit_lsp || options.emit_dap,
@@ -299,6 +333,9 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         root.push_str("mod adapter_fence;\n");
         files.insert("adapter_fence.rs".into(), include_str!("../templates/adapter_fence.rs").into());
         api.push_str(include_str!("../templates/token_adapter_api.rs"));
+    }
+    if custom_adapters(ir) {
+        root.push_str("#[allow(unused_imports)]\npub use parser::parse_entry_with_bindings;\n");
     }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), api);
@@ -445,6 +482,11 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
         entry = g.rules[ir.entry.rule_id.as_str()]
     )
     .unwrap();
+    if custom_adapters(ir) {
+        // #164: 解析前に固定した parse bindings を custom ADAPTER の context へ渡す入口。
+        // driver の scanner_hook が切り出す範囲（parse_entry_with_options から Session impl まで）の外に置く。
+        p.push_str(BINDINGS_ENTRY);
+    }
     p.push_str("fn entry_step<const DIAG: bool>(parser:&mut Session<'_,DIAG>,grammar:&str,entry:Option<&str>)->Result<Step,&'static str> {\nOk(match (grammar,entry) {\n");
     for unit in &ir.grammar_units {
         let roots = ir

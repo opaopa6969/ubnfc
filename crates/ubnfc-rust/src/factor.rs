@@ -174,6 +174,11 @@ pub(crate) struct Plan {
 
 /// 順序付き選択 `order` の分解を計画する。群が無ければ None。
 pub(crate) fn plan(g: &Generator<'_>, order: &[ExprId], guarded: &[Guarded]) -> Option<Plan> {
+    // #164: custom ADAPTER の投影・生成 source を field が拾ったら capture の時点で失敗にする。
+    // 共有要素を付け替える経路にはその検査を入れないので、この文法では左因数分解をしない（最適化のみ）。
+    if crate::emit::custom_adapters(g.ir) {
+        return None;
+    }
     let cands: Vec<usize> = order.iter().map(|id| g.expr[id.as_str()]).collect();
     let mut groups = Vec::new();
     let mut i = 0;

@@ -295,6 +295,10 @@
     "auto-commit/auto-commit.md": {
       "path": "docs/auto-commit.md",
       "sha256": "ebe1058eec974b536f525bfe2dd4998afe73a22611222d62a31cb3ca5c63da9e"
+    },
+    "parse-bindings/parse-composition.md": {
+      "path": "docs/parse-composition.md",
+      "sha256": "e057ec906b76b0dcf363ccfe5e6ab8fd9fe1cdeab68c46237d70606fd604825c"
     }
   },
   "packages": {
@@ -456,6 +460,14 @@
     "tiny-code-fence/corpus.json": {
       "path": "unlaxer-dsl/src/test/resources/tiny-code-fence/corpus.json",
       "sha256": "eddfeb4ace41d0e6ad143efee0adb9c070ebeba8ad15f0971884fa601b52f9b8"
+    },
+    "parse-bindings/dictionary.ubnf": {
+      "path": "examples/parse-composition/dictionary.ubnf",
+      "sha256": "5392c2dca9a98af54eff3ea5f53c3d712a0997ab4f762388b5725dd8e5fc5507"
+    },
+    "parse-bindings/runtime.json": {
+      "path": "spec-corpus/parse-bindings/runtime.json",
+      "sha256": "e4f4387230e25492bc8b0e7e90b6c91a463f811a74da44ffcfb52ed0ce567115"
     }
   }
 }
