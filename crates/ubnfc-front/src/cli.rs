@@ -315,6 +315,7 @@ fn diagnostic_issues(
         PipelineError::Resolve(errors) => Ok(errors
             .into_iter()
             .map(|e| ValidationIssue {
+                span: None,
                 code: e.code,
                 message: e.message.replace(&prefix, ""),
                 hint: e.hint.replace(&prefix, ""),
@@ -323,6 +324,7 @@ fn diagnostic_issues(
             })
             .collect()),
         PipelineError::Syntax { error, .. } => Ok(vec![ValidationIssue {
+            span: None,
             code: "E-SYNTAX".into(),
             message: error.to_string(),
             hint: "UBNF の構文を修正してください。".into(),

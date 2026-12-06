@@ -46,6 +46,14 @@
       "path": "spec-corpus/recursive-helpers/generated-cases.json",
       "sha256": "0393036f55b8827ad6ca0fb82cc80be132c5886847d067f1af8d0ea06667f9c1"
     },
+    "simple-annotations/corpus.json": {
+      "path": "spec-corpus/simple-annotations/corpus.json",
+      "sha256": "875add739146c724caa36ed723adbd2aea3a30b62854704e081b8731423a9712"
+    },
+    "simple-annotations/rejected.json": {
+      "path": "spec-corpus/simple-annotations/rejected.json",
+      "sha256": "985204f6b706be51a1b74fa6e90af56c8b063b8bcb3dc9f566ec722e4b03ee2f"
+    },
     "skip-mapping/corpus.json": {
       "path": "spec-corpus/skip-mapping/corpus.json",
       "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
@@ -69,6 +77,10 @@
     "empty-literal/TokenStreamInvertSequence": "#176 token stream の空リテラル"
   },
   "references": {
+    "simple-annotations/simple-annotations.md": {
+      "path": "docs/simple-annotations.md",
+      "sha256": "e959826ff07a34d50da52f8a44e1d50116940caf0ceedb93ca04dae2e3310297"
+    },
     "zero-repeat/zero-repetition.md": {
       "path": "docs/zero-repetition.md",
       "sha256": "cf0008b24bccfd02de21d81d0b7405af3d15a601d745d6760a6fa36902545e03"

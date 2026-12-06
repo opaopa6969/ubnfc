@@ -64,18 +64,26 @@ fn issue(code: &str, message: &str, span: Option<[usize; 2]>) -> Value {
 }
 
 fn compile(source: &str) -> Result<GrammarIr, Value> {
-    let result = pipeline::compile("/virtual/classic.ubnf", &|path| {
-        if path == Path::new("/virtual/classic.ubnf") {
-            Ok(source.to_owned())
-        } else {
-            Err(io::Error::new(
-                io::ErrorKind::NotFound,
-                "fixture に import がありません",
-            ))
-        }
-    });
+    compile_with(source, false).map(|compiled| compiled.ir)
+}
+
+fn compile_with(source: &str, strict: bool) -> Result<pipeline::Compiled, Value> {
+    let result = pipeline::compile_with_strict(
+        "/virtual/classic.ubnf",
+        &|path| {
+            if path == Path::new("/virtual/classic.ubnf") {
+                Ok(source.to_owned())
+            } else {
+                Err(io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "fixture に import がありません",
+                ))
+            }
+        },
+        strict,
+    );
     let (stage, diagnostics) = match result {
-        Ok(compiled) => return Ok(compiled.ir),
+        Ok(compiled) => return Ok(compiled),
         Err(PipelineError::Syntax { error, .. }) => {
             let code = error.message.split([':', ' ']).next().unwrap();
             let code = if code.starts_with("E-") {
@@ -99,11 +107,18 @@ fn compile(source: &str) -> Result<GrammarIr, Value> {
                 .map(|e| issue(&e.code, &e.message, Some(cp_span(source, e.span))))
                 .collect(),
         ),
-        Err(PipelineError::Validation(issues) | PipelineError::Strict(issues)) => (
+        Err(PipelineError::Validation(issues)) => (
             "validate",
             issues
                 .iter()
-                .map(|e| issue(&e.code, &e.message, None))
+                .map(|e| issue(&e.code, &e.message, e.span.map(|span| cp_span(source, span))))
+                .collect(),
+        ),
+        Err(PipelineError::Strict(issues)) => (
+            "strict",
+            issues
+                .iter()
+                .map(|e| issue(&e.code, &e.message, e.span.map(|span| cp_span(source, span))))
                 .collect(),
         ),
         Err(PipelineError::Lower(errors)) => (
@@ -259,6 +274,9 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
     let family = corpus.split('/').next().unwrap();
     let label = format!("{family}/{name}");
     let source = group["grammar"].as_str().unwrap();
+    if family == "simple-annotations" {
+        return observe_simple(scratch, java, label, group);
+    }
     let mut differences = Differences::new();
     let ir = match compile(source) {
         Ok(ir) => ir,
@@ -412,6 +430,117 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         if !cmp.0.is_empty() {
             differences.insert(format!("{label}/{id}"), cmp.0);
         }
+    }
+    differences
+}
+
+/// Simple 注釈の入力。Calc の式と、`with-auto-commit` の `G` の文を含む。
+const SIMPLE_INPUTS: [&str; 12] = [
+    "", "n", "n+n", "n+n+n", "n+", "+n", "x", "ax", "by", "ay", "\u{1F600}", "n\r\n",
+];
+
+/// Classic の Simple 注釈（#715）の警告・strict・構文拒否と、注釈を除いた文法との生成物の同値性を比べる。
+fn observe_simple(scratch: &Path, java: Option<&Path>, label: String, group: &Value) -> Differences {
+    let source = group["grammar"].as_str().unwrap();
+    let mut differences = Differences::new();
+    let mut cmp = Comparison::default();
+    let Some(classic_warnings) = group.get("warnings") else {
+        // rejected.json: 両 frontend が構文エラーにする（位置は fixture に無い）。
+        let stage = match compile(source) {
+            Err(actual) if actual["stage"] == "syntax" => json!("frontend"),
+            Err(actual) => actual,
+            Ok(_) => json!("generated"),
+        };
+        cmp.check("front", &json!("frontend"), &stage);
+        if !cmp.0.is_empty() {
+            differences.insert(label, cmp.0);
+        }
+        return differences;
+    };
+    let compiled = compile_with(source, false)
+        .unwrap_or_else(|error| panic!("{label}: Classic は受理する: {error}"));
+    let ignored = |issues: &[ubnfc_front::validate::ValidationIssue]| -> Value {
+        issues
+            .iter()
+            .filter(|i| i.code.starts_with("W-ANNOTATION-"))
+            .map(|i| {
+                json!({
+                    "rule": i.rule, "code": i.code,
+                    "span": i.span.map(|span| cp_span(source, span)), "message": i.message,
+                })
+            })
+            .collect()
+    };
+    let expected: Value = classic_warnings
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| json!({"rule": w["rule"], "code": w["code"], "span": w["span"], "message": w["message"]}))
+        .collect();
+    let actual = ignored(&compiled.warnings);
+    cmp.check("warnings", &expected, &actual);
+    // strict は警告があれば失敗、無ければ成功（Classic の --strict / --fail-on warning）。
+    let strict = match compile_with(source, true) {
+        Ok(_) => json!([]),
+        Err(error) if error["stage"] == "strict" => json!(error["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["code"].as_str().unwrap().starts_with("W-ANNOTATION-"))
+            .map(|d| json!({"code": d["code"], "span": d["span"], "message": d["message"]}))
+            .collect::<Vec<_>>()),
+        Err(error) => error,
+    };
+    let strict_expected: Value = expected
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| json!({"code": w["code"], "span": w["span"], "message": w["message"]}))
+        .collect();
+    cmp.check("strict", &strict_expected, &strict);
+    // 注釈を除いた文法と、両生成物の公開結果（受理・AST・診断）が同じ。
+    let baseline = compile(group["baseline"].as_str().unwrap())
+        .unwrap_or_else(|error| panic!("{label}: baseline: {error}"));
+    let mut responses = Vec::new();
+    for (index, ir) in [compiled.ir, baseline].iter().enumerate() {
+        let path = scratch.join(index.to_string());
+        fs::create_dir(&path).unwrap();
+        let executable = generate(&to_canonical_json(ir), &path, java)
+            .unwrap_or_else(|error| panic!("{label}: 生成: {error}"));
+        let grammar = &ir
+            .grammar_units
+            .iter()
+            .find(|u| u.id == ir.entry.grammar_id)
+            .unwrap()
+            .name;
+        let mut requests = Vec::new();
+        for input in SIMPLE_INPUTS {
+            for (_, flags) in MODES {
+                let mut options = json!({"lexical": false, "scope": true});
+                for (name, value) in flags {
+                    options[name] = json!(value);
+                }
+                requests.push(json!({
+                    "id": requests.len(), "grammar": grammar, "entry": null,
+                    "input": input, "options": options,
+                }));
+            }
+        }
+        responses.push(
+            runner::exchange(&executable.program, &executable.args, &requests)
+                .unwrap_or_else(|error| panic!("{label}: 実行: {error}")),
+        );
+    }
+    assert!(
+        responses[0].len() == SIMPLE_INPUTS.len() * MODES.len()
+            && responses[0].values().all(|r| r.get("error").is_none()),
+        "{label}: 応答"
+    );
+    for (id, response) in &responses[0] {
+        cmp.check(format!("baseline/{id}"), &responses[1][id], response);
+    }
+    if !cmp.0.is_empty() {
+        differences.insert(label, cmp.0);
     }
     differences
 }

@@ -23,3 +23,10 @@ AST を持つ fixture は型、全 field、CP span を再帰比較する。入�
 数値の `ok` は Classic の整数値と字句の対応を、`map` は範囲外・小数・指数の変換差を D-074 の対照として扱う。
 ubnfc の AST は元の字句を保持し、構文失敗時は診断の kind と CP 位置を照合する。
 `IntScalar` では通常の `Text` と、IR に明記した `Number(java=lexeme, rust=lexeme)` をそれぞれ生成して比べる。
+
+## Simple 注釈
+
+#161 の対象は `simple-annotations/corpus.json` の受理 16 文法と `rejected.json` の拒否 5 文法。
+[Classic の契約](simple-annotations/simple-annotations.md) に従い、`W-ANNOTATION-IGNORED` の rule・code・
+CP span・本文と順序、`--strict` の失敗を比べる。受理する文法は注釈を除いた `baseline` からも consumer を生成し、
+同じ入力に対する受理・AST・診断が既定と各モードで同じことを確かめる。拒否する文法は構文段階の失敗を比べる。
