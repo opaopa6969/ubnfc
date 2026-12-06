@@ -1051,13 +1051,13 @@ public final class JavaEmitter {
             for (String site : privateSites) {
                 Capture capture = captures.get(site);
                 ValueType leafType = org.unlaxer.ubnfc.java.ir.NestedBoundaries.leaf(capture.valueType());
-                String leaf = switch (leafType.kind()) {
+                String leafKind = switch (leafType.kind()) {
                     case "number" -> integerCapture(leafType) ? "Session.LEAF_INTEGER" : "Session.LEAF_TEXT";
                     case "node" -> "Session.LEAF_NODE";
                     case "mixed" -> "Session.LEAF_MIXED";
                     default -> "Session.LEAF_TEXT";
                 };
-                methods.append("        s.nestedPrivate(r, ").append(q(site)).append(", ").append(q(capture.name())).append(", ").append(leaf)
+                methods.append("        s.nestedPrivate(r, ").append(q(site)).append(", ").append(q(capture.name())).append(", ").append(leafKind)
                     .append(", (k, v) -> k == Session.LEAF_NODE ? build((AstEvent) v, s) : v);\n");
             }
             for (var constraint : ir.semantics().typeofConstraints()) {
