@@ -277,6 +277,12 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
     if family == "simple-annotations" {
         return observe_simple(scratch, java, label, group);
     }
+    if corpus.ends_with("/invalid.json")
+        || corpus.ends_with("/invalid-cases.json")
+        || corpus.ends_with("/invalid-bounds.json")
+    {
+        return observe_invalid(family, label, group);
+    }
     let mut differences = Differences::new();
     let ir = match compile(source) {
         Ok(ir) => ir,
@@ -543,6 +549,122 @@ fn observe_simple(scratch: &Path, java: Option<&Path>, label: String, group: &Va
         differences.insert(label, cmp.0);
     }
     differences
+}
+
+/// Classic が拒否する不正文法（#193）。fixture に code が無い系統は、その fixture を読む
+/// Classic のテストが要求する code を使う（`ZeroRepeatGenerationTest` は `E-BOUNDED-INVALID`、
+/// `EnumConformanceTest` は `GrammarValidator` の `E-ENUM`）。位置を持つ行は frontend の拒否で、
+/// 位置の無い行は validate の拒否として比べる。内部エラーや lower の拒否は差になる。
+fn observe_invalid(family: &str, label: String, group: &Value) -> Differences {
+    let source = group["grammar"].as_str().unwrap();
+    let code = group.get("code").cloned().unwrap_or_else(|| match family {
+        "zero-repeat" => json!("E-BOUNDED-INVALID"),
+        "enums" => json!("E-ENUM"),
+        _ => panic!("{label}: Classic の code がありません"),
+    });
+    let mut classic = json!({"stage": "validate", "code": code});
+    if let Some([start, end]) = group.get("span").and_then(Value::as_array).map(Vec::as_slice) {
+        classic = json!({
+            "stage": "frontend", "code": code, "start": start, "end": end,
+            "line": group["line"], "column": group["column"],
+        });
+    }
+    let mut actual = match compile(source) {
+        Ok(_) => json!({"stage": "generated"}),
+        Err(actual) => actual,
+    };
+    // validate は警告も返す。Classic の拒否と比べるのはエラーだけ。
+    if let Some(diagnostics) = actual["diagnostics"].as_array_mut() {
+        diagnostics.retain(|d| !d["code"].as_str().unwrap().starts_with("W-"));
+    }
+    let mut differences = Differences::new();
+    if !observations::front_matches(source, &classic, &actual) {
+        differences.insert(
+            label,
+            BTreeMap::from([("front".into(), json!({"classic": classic, "ubnfc": actual}))]),
+        );
+    }
+    differences
+}
+
+/// #193 の拒否例を直した正常対照。両生成 consumer で、受理する入力と拒否する入力を確かめる。
+const INVALID_CONTROLS: [(&str, &str, &[(&str, bool)]); 6] = [
+    (
+        "zero-repeat/nested-zero",
+        "grammar Bounds { @package: boundsprobe @root @mapping(Node) Root ::= ('x'{1,2}){0} 'x'; }",
+        &[("x", true), ("xx", false), ("", false)],
+    ),
+    (
+        "zero-repeat/nested-plus",
+        "grammar Bounds { @package: boundsprobe @root @mapping(Node) Root ::= ('x'{1,2})+; }",
+        &[("x", true), ("xxx", true), ("", false)],
+    ),
+    (
+        "codepoint-escapes/range-surrogate",
+        "// \u{1F600}\r\ngrammar Valid {\r\n  @ubnf: 2\r\n  token T = CHAR_RANGE('\\uE000','\\u{10FFFF}')\r\n  @root Root ::= T;\r\n}",
+        &[("\u{E000}", true), ("\u{10FFFF}", true), ("\u{D7FF}", false), ("", false)],
+    ),
+    (
+        "enums/type-collision",
+        "grammar Valid { @package: enumprobe @enum Mode ::= 'sync'; @mapping(OtherNode) Other ::= 'other'; @root @mapping(Value,params=[value]) Root ::= Mode @value; }",
+        &[("sync", true), ("other", false)],
+    ),
+    (
+        "enums/third-shared-mapping",
+        "grammar Valid { @enum Mode ::= 'sync'; @enum Other ::= 'other'; @mapping(Shared,params=[value]) First ::= Mode @value; @root @mapping(Shared,params=[value]) Last ::= Other @value; }",
+        &[("other", true), ("sync", false)],
+    ),
+    (
+        "typeof/nested-unknown",
+        "grammar Typeof {\n @package: typeofprobe\n @whitespace: none\n \n @root @mapping(Pair,params=[left,right]) Root ::= 'a' @left '=' @typeof(left) 'a' @right;\n}",
+        &[("a=a", true), ("a=", false)],
+    ),
+];
+
+#[test]
+fn invalid_grammar_controls_run_on_generated_consumers() {
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    for (index, (label, source, inputs)) in INVALID_CONTROLS.iter().enumerate() {
+        let ir = compile(source).unwrap_or_else(|error| panic!("{label}: {error}"));
+        let path = scratch.0.join(index.to_string());
+        fs::create_dir(&path).unwrap();
+        let executable = generate(&to_canonical_json(&ir), &path, java.as_deref())
+            .unwrap_or_else(|error| panic!("{label}: {error}"));
+        let grammar = &ir
+            .grammar_units
+            .iter()
+            .find(|u| u.id == ir.entry.grammar_id)
+            .unwrap()
+            .name;
+        let mut requests = Vec::new();
+        for (input, _) in inputs.iter() {
+            for (_, flags) in MODES {
+                let mut options = json!({"lexical": false, "scope": true});
+                for (name, value) in flags {
+                    options[name] = json!(value);
+                }
+                requests.push(json!({
+                    "id": requests.len(), "grammar": grammar, "entry": null,
+                    "input": input, "options": options,
+                }));
+            }
+        }
+        let responses = runner::exchange(&executable.program, &executable.args, &requests)
+            .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
+        for (i, (input, accepted)) in inputs.iter().enumerate() {
+            for mode in 0..MODES.len() {
+                let response = &responses[&(i * MODES.len() + mode)];
+                assert!(response.get("error").is_none(), "{label}: {response}");
+                assert_eq!(
+                    response["allConsumed"],
+                    json!(accepted),
+                    "{label} {input:?} {}: {response}",
+                    MODES[mode].0
+                );
+            }
+        }
+    }
 }
 
 #[test]

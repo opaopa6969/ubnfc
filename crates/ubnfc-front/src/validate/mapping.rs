@@ -57,7 +57,67 @@ pub(super) fn validate_mapping(rule: &ResolvedRule, cx: &mut Context<'_>) {
     }
 }
 
+/// Classic の `EnumSchema.validate`（unlaxer-dsl）の型名・共有 mapping の検査。enum を持つ文法だけが対象で、
+/// Classic と同じく最初の 1 件で止める（#193。検査が無いと IR の内部エラーや lower の別 code になっていた）。
+fn enum_schema(cx: &mut Context<'_>) {
+    let grammar = cx.grammar;
+    let is_enum = |rule: &&crate::resolve::ResolvedRule| {
+        rule.annotations
+            .iter()
+            .any(|a| matches!(a, Annotation::Enum { .. }))
+    };
+    if !grammar.rules.iter().any(|rule| is_enum(&rule)) {
+        return;
+    }
+    let hint = "Use distinct nonempty literal alternatives and valid enum names.";
+    let mut types = std::collections::BTreeSet::from([format!("{}AST", grammar.name)]);
+    for rule in grammar.rules.iter().filter(|rule| !is_enum(rule)) {
+        if let Some((class, _)) = first_mapping(rule) {
+            types.insert(class.to_owned());
+            if let Some((head, _)) = class.split_once('.') {
+                types.insert(head.to_owned());
+            }
+        }
+    }
+    for rule in grammar.rules.iter().filter(is_enum) {
+        if !types.insert(rule.name.clone()) {
+            let name = &rule.name;
+            cx.add(
+                None,
+                "E-ENUM",
+                format!("E-ENUM: {name}: enum type name collision: {name}"),
+                hint,
+            );
+            return;
+        }
+    }
+    if types.contains("EnumValue") {
+        cx.add(
+            None,
+            "E-ENUM",
+            "E-ENUM: mapping collides with EnumValue occurrence wrapper",
+            hint,
+        );
+        return;
+    }
+    let mut shared = std::collections::BTreeMap::new();
+    for rule in grammar.rules.iter().filter(|rule| !is_enum(rule)) {
+        if let Some((class, params)) = first_mapping(rule) {
+            if shared.entry(class).or_insert(params) != &params {
+                cx.add(
+                    None,
+                    "E-ENUM",
+                    "E-ENUM: incompatible shared mapping field schema",
+                    hint,
+                );
+                return;
+            }
+        }
+    }
+}
+
 pub(super) fn validate_shapes(cx: &mut Context<'_>) {
+    enum_schema(cx);
     let grammar = cx.grammar;
     for rule in &grammar.rules {
         if rule

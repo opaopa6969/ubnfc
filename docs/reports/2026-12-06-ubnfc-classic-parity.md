@@ -103,7 +103,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 非捕捉literalを挟む結合演算子 | prefix/suffix/op-right間のdelimiterを実行に残し、意味列だけを検査。空literalも生成する | validate成功後 `E-LOWER-OPERATOR-SHAPE` | C/docs/associative-projection.md、C/spec-corpus/associative-delimiters/cases.json、C/spec-corpus/empty-literal/corpus.json、U/crates/ubnfc-front/src/lower/annotations.rs | F1: shape検査用の列と実行IRを分離。7文法と空literalの2文法の拒否を解消 | M | 両operator emitter/recipe、元CP spanとdelimiterの失敗診断。token profileはL1に依存 |
 | Optional/Repeatの非捕捉delimiter | 1段のnullable delimiterを前後・内部に置ける | 6文法ともIRで同じshape拒否 | C/spec-corpus/associative-nullable-delimiters/cases.json、C/docs/associative-projection.md | F2: op/rightを持つ意味上の反復を特定し、delimiterを捨てずにlower | M | 両backendのrollback、primary/farthest、空/複数delimiter。一般helper/choiceへの拡大はしない |
 | flat commonFieldの入れ子family・mixed共有 | Nested / SharedMixedFieldsは共通fieldを型付きで生成する | validate成功後 `E-LOWER-COMMON-FIELD`。`@nestedCaptures`とは別の欠落 | C/spec-corpus/common-fields/generated-cases.json の5/9、C/docs/family-projection.md、U/crates/ubnfc-front/src/lower/schema.rs | F3: familyを再帰解決し、field型/cardinality/unionを合流 | M | 両typed accessor・mapper・evaluator、AST型/span。N3の共有schema基盤として先行 |
-| 不正文法の検査段階と内部エラー | invalid bounds/range/enum/typeofを位置付きで拒否 | 一部がvalidate成功後、IRで `InvalidSemantics` や内部エラー、別codeになる | C/conformance/zero-repeat/invalid-bounds.json の2/3、C/spec-corpus/codepoint-escapes/invalid.json の8、C/spec-corpus/enums/invalid-cases.json の8/26、C/spec-corpus/typeof/invalid-cases.json の2、U/crates/ubnfc-front/src/validate/ | T4: Classicの検査順・code/CP位置をfrontへ追加。schema検査を緩めない | M | 共通frontで拒否し、正常対照は両backendで実行。D-085の拒否ではない |
+| 不正文法の検査段階と内部エラー | invalid bounds/range/enum/typeofを位置付きで拒否 | 棚卸し時は一部がvalidate成功後、IRで `InvalidSemantics` や内部エラー、別codeになった。#193 で対象例をfrontの拒否に揃えた | C/conformance/zero-repeat/invalid-bounds.json の2/3、C/spec-corpus/codepoint-escapes/invalid.json の8、C/spec-corpus/enums/invalid-cases.json の8/26、C/spec-corpus/typeof/invalid-cases.json の2、U/crates/ubnfc-front/src/validate/ | T4: Classicの検査順・code/CP位置をfrontへ追加。schema検査を緩めない | M | 共通frontで拒否し、正常対照は両backendで実行。D-085の拒否ではない |
 
 ### 実装済みの共通部分と適用範囲
 
@@ -283,6 +283,16 @@ Classic `rust/unlaxer-ubnf/src/params.rs` と同じ順の事前検査を inlinin
 注釈を除いた文法と両生成物の受理・AST・診断が同じことも確かめる。`@ nestedCaptures` は
 D-085 の位置付き拒否を保ち、空白なしで `(` の無い `@namePredicate` / `@predicate` は構文エラーにした。
 `@autoCommit` が解析する文法での本文（`excludesAutoCommit`）は #170 の解析を待つ差として記録した。IR は変えていない。
+
+### T4 の不正文法
+
+[#193](https://github.com/opaopa6969/ubnfc/issues/193) で、validate を通って IR の内部エラーや lower の
+別 code になっていた固定 Classic の拒否例を front で拒否する。量指定子と `@typeof` 付き group の内側の
+範囲・`@typeof` 検査（`zero-repeat` の 2/3、`typeof` の 2）、surrogate を含む `CHAR_RANGE` の位置付き構文段階の
+拒否（`codepoint-escapes` の 8）、`@enum` を持つ文法の型名衝突・共有 mapping の params 不一致の `E-ENUM`
+（`enums` の 8/26）を加えた。直した正常対照は両生成 consumer で実行する。codepoint-escapes の
+ほかの行（escape の code 名や宣言的 token の中の範囲）と、`typeof` の `E-TYPEOF-MAPPING`（3/4）は
+内部エラーではないので T4 の範囲外として残す。IR は変えていない。
 
 ## 子 issue と推奨順
 

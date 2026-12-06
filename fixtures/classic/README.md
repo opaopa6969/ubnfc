@@ -30,3 +30,11 @@ ubnfc の AST は元の字句を保持し、構文失敗時は診断の kind と
 [Classic の契約](simple-annotations/simple-annotations.md) に従い、`W-ANNOTATION-IGNORED` の rule・code・
 CP span・本文と順序、`--strict` の失敗を比べる。受理する文法は注釈を除いた `baseline` からも consumer を生成し、
 同じ入力に対する受理・AST・診断が既定と各モードで同じことを確かめる。拒否する文法は構文段階の失敗を比べる。
+
+## 不正文法
+
+#193 の対象は `zero-repeat/invalid-bounds.json` の 4 文法、`codepoint-escapes/invalid.json` の `range-surrogate`、
+`enums/invalid-cases.json` の `type-collision`・`third-shared-mapping`、`typeof/invalid-cases.json` の
+`unknown`・`missing-own`・`nested-unknown`。位置を持つ行は frontend の拒否として code・CP span・行・列を、
+位置の無い行は validate の拒否として code を比べる。code の無い系統は、その fixture を読む Classic のテストが
+要求する code（`E-BOUNDED-INVALID`、`E-ENUM`）を使う。直した正常対照は両生成 consumer で実行する。

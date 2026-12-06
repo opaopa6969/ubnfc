@@ -374,6 +374,12 @@ fn prepare_parsed(
         path.clone(),
         crate::templates::classic::calling_rules(&main.ast),
     )]));
+    crate::escape::check_char_ranges(&main.text, &main.ast).map_err(|error| {
+        PipelineError::Syntax {
+            path: path.clone(),
+            error,
+        }
+    })?;
     crate::templates::classic::check(&main.text, &main.ast).map_err(|error| {
         PipelineError::Syntax {
             path: path.clone(),
@@ -391,6 +397,8 @@ fn prepare_parsed(
             ParsedLoadError::Io(error) => resolve::LoadError::Io(error),
             ParsedLoadError::Syntax(error) => resolve::LoadError::Syntax(error),
         })?;
+        crate::escape::check_char_ranges(&parsed.text, &parsed.ast)
+            .map_err(resolve::LoadError::Syntax)?;
         crate::templates::classic::check(&parsed.text, &parsed.ast)
             .map_err(resolve::LoadError::Syntax)?;
         classic.borrow_mut().insert(

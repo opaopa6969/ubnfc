@@ -6,6 +6,13 @@
       "path": "spec-corpus/capture-equality/corpus.json",
       "sha256": "cca234c28ff6c34bbf8435dc3ff90453adfd8791cc9aa312c8547a152cef075f"
     },
+    "codepoint-escapes/invalid.json": {
+      "path": "spec-corpus/codepoint-escapes/invalid.json",
+      "sha256": "21fb9cc73a0737cbf37f2f5e5b6fb272109224c7305afc941f8d1998be823359",
+      "groups": [
+        "range-surrogate"
+      ]
+    },
     "common-fields/generated-cases.json": {
       "path": "spec-corpus/common-fields/generated-cases.json",
       "sha256": "97dfade03b23b1deee98ba93a074cfc777f9cbd30634750f0bbb84b05c02a33d"
@@ -13,6 +20,14 @@
     "empty-literal/corpus.json": {
       "path": "spec-corpus/empty-literal/corpus.json",
       "sha256": "8774bafb998cd06dce2a59ee610170bbe1488da05c1e5b614b630c3aee35b132"
+    },
+    "enums/invalid-cases.json": {
+      "path": "spec-corpus/enums/invalid-cases.json",
+      "sha256": "c3db316bfc0795f4e036ae335a1121451a153ed089966e6062b32df012a43a67",
+      "groups": [
+        "type-collision",
+        "third-shared-mapping"
+      ]
     },
     "error-elements/corpus.json": {
       "path": "spec-corpus/error-elements/corpus.json",
@@ -58,12 +73,25 @@
       "path": "spec-corpus/skip-mapping/corpus.json",
       "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
     },
+    "typeof/invalid-cases.json": {
+      "path": "spec-corpus/typeof/invalid-cases.json",
+      "sha256": "b3d69997ee66c20c4193a30d1868082a938a931b1fded84984c344b1c3a602de",
+      "groups": [
+        "unknown",
+        "missing-own",
+        "nested-unknown"
+      ]
+    },
     "zero-repeat/generated-cases.json": {
       "path": "conformance/pure-success-memo/generated-cases.json",
       "sha256": "8a1e7d64d1c33c5cc82af38d140dd4a20a0cff77aae25786f8d9a06b0dc06171",
       "groups": [
         "Zero"
       ]
+    },
+    "zero-repeat/invalid-bounds.json": {
+      "path": "conformance/zero-repeat/invalid-bounds.json",
+      "sha256": "8facfe806cf5096c3c717e383ff5c697980752fabf7fa4c45288a1220d6b645b"
     }
   },
   "partialCoverage": {
