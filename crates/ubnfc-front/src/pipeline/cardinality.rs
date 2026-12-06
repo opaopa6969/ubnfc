@@ -27,6 +27,11 @@ impl<'a> Values<'a> {
     }
 
     pub(super) fn captured(&self, capture: &Capture) -> Cardinality {
+        // #172 / #173: nested の値は境界の木 1 つで、cardinality は値の形の外側の container。
+        // 中の mapped node の個数は数えない。
+        if capture.value_type.is_nested() {
+            return capture.cardinality;
+        }
         join(
             capture.cardinality,
             self.count(&capture.expr_id, &mut BTreeSet::new())

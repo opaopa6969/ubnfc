@@ -108,6 +108,10 @@ pub(crate) enum Event {
         generated: bool,
     },
 }
+/// mixed の葉（#173）を表す `nested_value` の葉の種類。
+pub(crate) const LEAF_MIXED: u8 = 255;
+/// mixed の選択の候補の印の kind の始まり（`MIXED_MARK + tree::LEAF_*`）。
+pub(crate) const MIXED_MARK: u8 = 3;
 /// 回復 event の本体（`Event::Recovery::detail` が索く）。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct RecoveryEvent {
@@ -1543,7 +1547,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     /// #172: nested capture の field 値。capture の event の下の境界（`Event::Nest`）から
     /// nested cell の木を作る（原文は解析し直さない）。整数葉は Java `String.trim()` と同じ端の
     /// 文字を除いて十進 i32 に変換し、範囲外・小数は葉の範囲の mapping 失敗にする。
-    fn nested_value(&mut self, caps: &[Cap], sites: &[usize], integer: bool) -> MappingResult<u32> {
+    /// `leaf` は葉の種類（`tree::LEAF_*`。mixed は `LEAF_MIXED`）。
+    fn nested_value(&mut self, caps: &[Cap], sites: &[usize], leaf: u8) -> MappingResult<u32> {
         let Some(&(site, _, child)) = caps.iter().find(|c| sites.contains(&c.0)) else {
             return Err(mapping_failure("nested capture requires one value"));
         };
@@ -1552,9 +1557,22 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         let [root] = roots[..] else {
             return Err(mapping_failure("nested capture requires one boundary"));
         };
-        let cell = self.nested_cell_of(root, integer)?;
+        let cell = self.nested_cell_of(root, leaf)?;
         self.nested_roots.push((site, cell));
         Ok(cell)
+    }
+    /// mixed の葉の境界の中の、成功した選択の候補の印（`Event::Nest` の kind 3〜5、#173）から
+    /// 葉の種類を決める。印が無ければ text。
+    fn mixed_leaf(&self, child: EventId) -> u8 {
+        let mut marks = Vec::new();
+        self.nest_children(child, &mut marks);
+        marks
+            .iter()
+            .find_map(|&id| match self.ev(id) {
+                Event::Nest { kind, .. } if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
+                _ => None,
+            })
+            .unwrap_or(tree::LEAF_TEXT)
     }
     /// `root` の下の最も近い境界（`Event::Nest`）を出現順に集める。境界の中には入らない。
     fn nest_children(&self, root: EventId, out: &mut Vec<EventId>) {
@@ -1566,14 +1584,14 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                     stack.push(a);
                 }
                 Event::Nest { .. } => out.push(id),
-                Event::Capture { child, .. } | Event::Values { child, .. } | Event::Rule { child, .. } => {
-                    stack.push(child)
-                }
+                // 境界は capture の規則の中だけにある（alias は展開済み）。参照した規則の中の境界
+                // （その規則自身の nested capture）は数えない。
+                Event::Capture { child, .. } | Event::Values { child, .. } => stack.push(child),
                 _ => {}
             }
         }
     }
-    fn nested_cell_of(&mut self, id: EventId, integer: bool) -> MappingResult<u32> {
+    fn nested_cell_of(&mut self, id: EventId, leaf: u8) -> MappingResult<u32> {
         let Event::Nest { kind, span, child } = self.ev(id) else {
             return Err(mapping_failure("nested capture boundary expected"));
         };
@@ -1583,7 +1601,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         match kind {
             tree::CELL_OPTIONAL => {
                 let inner = match children.first() {
-                    Some(&c) => Some(self.nested_cell_of(c, integer)?),
+                    Some(&c) => Some(self.nested_cell_of(c, leaf)?),
                     None => None,
                 };
                 Ok(self.tree.nested_cell(kind, cp, span, inner, &[], None))
@@ -1591,11 +1609,28 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             tree::CELL_LIST => {
                 let mut cells = Vec::with_capacity(children.len());
                 for c in children {
-                    cells.push(self.nested_cell_of(c, integer)?);
+                    cells.push(self.nested_cell_of(c, leaf)?);
                 }
                 Ok(self.tree.nested_cell(kind, cp, span, None, &cells, None))
             }
             _ => {
+                // #173: mapped node / enum の葉は境界の中の節点 1 つ。mixed の葉は、節点が
+                // あれば node、整数の候補（`Event::Values` の無い token）は i32、ほかは text。
+                let leaf = if leaf == LEAF_MIXED { self.mixed_leaf(child) } else { leaf };
+                if leaf == tree::LEAF_NODE {
+                    let mut out = self.take_values();
+                    self.build_values_into(child, &mut out)?;
+                    let node = (out.len() == 1).then(|| out[0]);
+                    self.give_values(out);
+                    let Some(node) = node else {
+                        return Err(Box::new(MappingFailure {
+                            message: "nested capture requires one node".into(),
+                            span: Some(span),
+                        }));
+                    };
+                    return Ok(self.tree.nested_node_cell(cp, span, node));
+                }
+                let integer = leaf == tree::LEAF_INTEGER;
                 let value = if integer {
                     let text = self.text[span[0]..span[1]].trim_matches(|c: char| c <= '\u{20}');
                     match text.parse::<i32>() {

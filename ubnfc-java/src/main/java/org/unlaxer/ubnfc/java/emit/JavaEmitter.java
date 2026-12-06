@@ -75,6 +75,14 @@ public final class JavaEmitter {
         recipes = Validation.index(ir.semantics().recipes(), Recipe::ruleId);
         semanticShapes = new SemanticShape(expressions, rules);
         nestedKinds = org.unlaxer.ubnfc.java.ir.NestedBoundaries.all(expressions, ir.semantics().captures());
+        // #173: mixed の葉は、成功した選択の候補を種類つきの印（MARK + 葉の種類）で記録する。
+        for (Capture capture : ir.semantics().captures()) {
+            if (!nested(capture.valueType()) || !org.unlaxer.ubnfc.java.ir.NestedBoundaries.leaf(capture.valueType()).kind().equals("mixed")) continue;
+            for (var boundary : org.unlaxer.ubnfc.java.ir.NestedBoundaries.boundaries(expressions, capture).entrySet())
+                if (boundary.getValue() == org.unlaxer.ubnfc.java.ir.NestedBoundaries.VALUE)
+                    for (var mark : org.unlaxer.ubnfc.java.ir.NestedBoundaries.mixedAlternatives(expressions, ir.semantics(), boundary.getKey()).entrySet())
+                        nestedKinds.putIfAbsent(mark.getKey(), org.unlaxer.ubnfc.java.ir.NestedBoundaries.MARK + mark.getValue());
+        }
         for (Expr expr : expressions.values()) {
             if (!expr.node().kind().equals("choice") || semanticShapes.of(expr.id()).kind().equals("text")) continue;
             for (String alternative : expr.node().alternatives()) {
@@ -192,9 +200,23 @@ public final class JavaEmitter {
         };
     }
     private static boolean nested(ValueType value) { return org.unlaxer.ubnfc.java.ir.NestedBoundaries.nested(value); }
+    /** #172 / #173: nested の値の Java 型。mixed の葉は AST の {@code NestedValue}。 */
+    private String nestedType(ValueType value) {
+        return switch (value.kind()) {
+            case "optional" -> "java.util.Optional<" + nestedType(value.element()) + ">";
+            case "list" -> "java.util.List<" + nestedType(value.element()) + ">";
+            case "mixed" -> pkg + "." + ast + ".NestedValue";
+            default -> javaType(value, true);
+        };
+    }
+    /** #173: nested の葉に mixed を持つ field があるか（AST に {@code NestedValue} を生成する）。 */
+    private boolean nestedMixed() {
+        return types.values().stream().flatMap(t -> t.fields() == null ? java.util.stream.Stream.<AstField>empty() : t.fields().stream())
+            .anyMatch(f -> nested(f.valueType()) && org.unlaxer.ubnfc.java.ir.NestedBoundaries.leaf(f.valueType()).kind().equals("mixed"));
+    }
     private String fieldType(AstField field) {
         // #172: nested の値の形は container 全体を持ち、外側の container が cardinality と一致する。
-        if (nested(field.valueType()) && !field.cardinality().equals("scalar")) return javaType(field.valueType(), true);
+        if (nested(field.valueType()) && !field.cardinality().equals("scalar")) return nestedType(field.valueType());
         String type = javaType(field.valueType(), !field.cardinality().equals("scalar"));
         return switch (field.cardinality()) { case "optional" -> "java.util.Optional<" + type + ">"; case "list" -> "java.util.List<" + type + ">"; default -> type; };
     }
@@ -219,6 +241,13 @@ public final class JavaEmitter {
         if (types.isEmpty()) out.append("    record Text(java.lang.String value) implements ").append(ast).append(" {}\n");
         for (AstType type : types.values()) if (!root(type) && (type.enclosingTypeId() == null || root(types.get(type.enclosingTypeId())))) astType(out, type, "    ");
         for (var common : ir.semantics().commonFields()) if (root(types.get(common.interfaceTypeId()))) out.append("    ").append(fieldType(common.field())).append(' ').append(name(common.field().name())).append("();\n");
+        // #173: nested の mixed の葉（text・i32・mapped node / enum の和）。canonical JSON は中身の値。
+        if (nestedMixed()) out.append("    /** {@code @nestedCaptures} の mixed の葉（#173）。 */\n")
+            .append("    sealed interface NestedValue extends ").append(pkg).append(".api.Json.Wrapped {\n")
+            .append("        record TextValue(java.lang.String value) implements NestedValue {}\n")
+            .append("        record IntegerValue(java.lang.Integer value) implements NestedValue {}\n")
+            .append("        record NodeValue(java.lang.Object value) implements NestedValue {}\n")
+            .append("    }\n");
         return out.append("}\n").toString();
     }
     private void astType(StringBuilder out, AstType type, String indent) {
@@ -941,11 +970,21 @@ public final class JavaEmitter {
                 if (nested(field.valueType())) {
                     // #172: 境界の木から値を作る（Session.nested）。境界は mapping の順に公開する。
                     String site = mapping.siteIds().isEmpty() ? null : mapping.siteIds().get(0);
-                    boolean integer = integerCapture(org.unlaxer.ubnfc.java.ir.NestedBoundaries.leaf(field.valueType()));
+                    // #173: 葉の種類（text・i32・node・mixed）と、葉の値を AST の値にする関数。
+                    ValueType leafType = org.unlaxer.ubnfc.java.ir.NestedBoundaries.leaf(field.valueType());
+                    String nestedValue = pkg + "." + ast + ".NestedValue";
+                    String[] kind = switch (leafType.kind()) {
+                        case "number" -> integerCapture(leafType) ? new String[]{"Session.LEAF_INTEGER", "null"} : new String[]{"Session.LEAF_TEXT", "null"};
+                        case "node" -> new String[]{"Session.LEAF_NODE", "(k, v) -> build((AstEvent) v, s)"};
+                        case "mixed" -> new String[]{"Session.LEAF_MIXED", "(k, v) -> switch (k) { case Session.LEAF_TEXT -> new " + nestedValue
+                            + ".TextValue((java.lang.String) v); case Session.LEAF_INTEGER -> new " + nestedValue + ".IntegerValue((java.lang.Integer) v); default -> new "
+                            + nestedValue + ".NodeValue(build((AstEvent) v, s)); }"};
+                        default -> new String[]{"Session.LEAF_TEXT", "null"};
+                    };
                     unchecked = true;
-                    methods.append("        ").append(javaType).append(' ').append(local).append(" = (").append(javaType(field.valueType(), true))
+                    methods.append("        ").append(javaType).append(' ').append(local).append(" = (").append(nestedType(field.valueType()))
                         .append(") s.nested(s.firstValue(r,").append(index).append("), ").append(q(site)).append(", ")
-                        .append(q(captures.get(site).name())).append(", ").append(integer).append(");\n");
+                        .append(q(captures.get(site).name())).append(", ").append(kind[0]).append(", ").append(kind[1]).append(");\n");
                     continue;
                 }
                 switch (mapping.cardinality()) {

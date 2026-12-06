@@ -311,22 +311,29 @@ fn validate_left_recursion(ir: &GrammarIr) -> Result<(), EmitError> {
 
 fn validate_value_type(ty: &ValueType) -> Result<(), EmitError> {
     match ty {
-        // #172: container は `@nestedCaptures` の値だけ（葉は text か int32。front の検証が
+        // #172 / #173: container は `@nestedCaptures` の値だけ（葉は text・int32・node・mixed。front の検証が
         // capture の境界と外側の cardinality を確かめる）。
         ValueType::Optional { .. } | ValueType::List { .. } => {
-            if matches!(
-                ty.leaf(),
-                ValueType::Text {}
-                    | ValueType::Number {
-                        java: ValueTypeNumberJava::Int32Exact,
-                        rust: ValueTypeNumberRust::Int32,
+            fn leaf_ok(ty: &ValueType) -> bool {
+                match ty {
+                    ValueType::Text {} | ValueType::Node { .. } => true,
+                    ValueType::Number { java, rust } => {
+                        *java == ValueTypeNumberJava::Int32Exact && *rust == ValueTypeNumberRust::Int32
                     }
-            ) {
+                    // #173: mixed の和の候補は葉の型だけ。
+                    ValueType::Mixed { members } => {
+                        !members.is_empty()
+                            && members.iter().all(|m| !matches!(m, ValueType::Mixed { .. }) && leaf_ok(m))
+                    }
+                    _ => false,
+                }
+            }
+            if leaf_ok(ty.leaf()) {
                 Ok(())
             } else {
                 Err(unsupported(
                     "deferredMapping.valueType",
-                    "nested value containers hold text or int32 leaves",
+                    "nested value containers hold text, int32, node or mixed leaves",
                 ))
             }
         }
