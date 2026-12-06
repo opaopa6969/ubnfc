@@ -344,14 +344,6 @@
         "ast": {"fields": {"value": "end"}, "span": [0, 3], "type": "Container"}
       }
     },
-    "simple-annotations/with-auto-commit": {
-      "status": "unsupported",
-      "reason": "#170 autoCommit の解析。ubnfc は COMMIT を挿入しないので、Classic の excludesAutoCommit の本文ではなく has no effect を出す",
-      "observed": {
-        "strict": [{"code": "W-ANNOTATION-IGNORED", "message": "W-ANNOTATION-IGNORED: R: unknown annotation @custom has no effect", "span": [104, 111]}],
-        "warnings": [{"code": "W-ANNOTATION-IGNORED", "message": "W-ANNOTATION-IGNORED: R: unknown annotation @custom has no effect", "rule": "R", "span": [104, 111]}]
-      }
-    },
     "skip-mapping/SkipAliasRoot/alias-root-has-no-projection": {
       "status": "unresolved",
       "reason": "#158 @skip の field 投影・mapping 失敗・scope",
@@ -396,23 +388,9 @@
     }
   },
   "rust": {
-    "empty-literal/AutoCommit/committed-at-eof": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "diagnostic": {"expected": ["n"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
-      }
-    },
-    "empty-literal/AutoCommit/committed-name": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "diagnostic": {"expected": ["n"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
-      }
-    },
     "empty-literal/AutoCommit/empty-after-commit": {
-      "status": "unsupported",
-      "reason": "#170 autoCommit による失敗伝播",
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
       "observed": {
         "allConsumed": true,
         "ast": {"fields": {"value": "n"}, "span": [0, 2], "type": "Root"},
@@ -1437,20 +1415,6 @@
     }
   },
   "java": {
-    "empty-literal/AutoCommit/committed-at-eof": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "diagnostic": {"expected": ["'n'"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
-      }
-    },
-    "empty-literal/AutoCommit/committed-name": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "diagnostic": {"expected": ["'n'"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
-      }
-    },
     "empty-literal/DeclarativeToken/empty-token-before-head": {
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
