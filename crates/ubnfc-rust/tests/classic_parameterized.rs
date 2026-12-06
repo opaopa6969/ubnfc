@@ -711,6 +711,7 @@ fn classic_parity() {
             .into_iter()
             .map(observations::normalize_group)
             .filter(|group| selected.is_none_or(|ids| ids.contains(&group["name"])))
+            .flat_map(manual_twin)
         {
             let family = name.split('/').next().unwrap();
             let group_id = format!("{family}/{}", group["name"].as_str().unwrap());
@@ -843,6 +844,18 @@ fn classic_parity() {
         unavailable.len(),
         expected.len()
     );
+}
+
+/// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を
+/// `<name>#manual` の文法として走らせ、注釈の書き換えと同じ結果になることを Classic の値で確かめる。
+fn manual_twin(group: Value) -> Vec<Value> {
+    let Some(manual) = group.get("manual").cloned() else {
+        return vec![group];
+    };
+    let mut twin = group.clone();
+    twin["name"] = json!(format!("{}#manual", group["name"].as_str().unwrap()));
+    twin["grammar"] = manual;
+    vec![group, twin]
 }
 
 #[derive(serde::Deserialize)]

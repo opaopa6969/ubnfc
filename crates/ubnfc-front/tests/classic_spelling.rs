@@ -4,7 +4,7 @@
 //! - 引数付き規則 `F(p) ::=` と呼び出し `F(a)`（#701）: `<...>` の雛形（D-043）と同じ展開。
 //! - 値渡しの引数 `F(=p)`（#704）: `CAPTURE_SCOPE` / `CAPTURE` / `SAME_AS` に展開し、拒否する。
 //! - 規則の中の `CAPTURE(` `SAME_AS(` `CAPTURE_SCOPE(` `COMMIT(` `LABEL(` `CATCH(`: IR に落とす（D-126〜128）。
-//! - `@autoCommit`（#702）: 受理と AST を変えない注釈なので、受け付けて何も挿入しない。
+//! - `@autoCommit`（#702）: #170 で COMMIT を挿入するようになった（tests/classic_auto_commit.rs）。
 
 use serde_json::Value;
 use ubnfc_front::pipeline::{compile, validate_file, PipelineError};
@@ -223,35 +223,6 @@ fn value_parameters_expand_to_owned_captures() {
     assert_eq!(
         rejection(source),
         [("E-PARAM-SHADOW".to_owned(), "SAME_AS(tag)".to_owned())]
-    );
-}
-
-#[test]
-fn auto_commit_is_accepted_without_changing_the_ir() {
-    let with = "grammar G { @root @autoCommit @mapping(S, params=[n]) S ::= 'let' N @n ';' | 'print' N @n ';' ; N ::= 'n' ; }";
-    // 位置（ExprId に入る）をそろえるため、注釈の分だけ空白にする。
-    let without = "grammar G { @root             @mapping(S, params=[n]) S ::= 'let' N @n ';' | 'print' N @n ';' ; N ::= 'n' ; }";
-    assert_eq!(with.len(), without.len());
-    let issues = validate_file("/virtual/main.ubnf", &|_| Ok(with.to_owned())).unwrap();
-    assert!(issues.is_empty(), "{issues:?}");
-    let ir = |text: &str| {
-        let text = text.to_owned();
-        let mut value = serde_json::to_value(
-            compile("/virtual/main.ubnf", &move |_| Ok(text.clone()))
-                .unwrap()
-                .ir,
-        )
-        .unwrap();
-        // 原文の SHA-256 と長さ、注釈の metadata は綴りが違うので比べない。
-        value["sources"] = Value::Null;
-        value
-    };
-    let (a, b) = (ir(with), ir(without));
-    assert_eq!(a["plan"], b["plan"]);
-    assert_eq!(a["analysis"], b["analysis"]);
-    assert_eq!(
-        a["semantics"]["rules"][0]["body"],
-        b["semantics"]["rules"][0]["body"]
     );
 }
 

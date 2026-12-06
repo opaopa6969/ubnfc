@@ -82,7 +82,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | #167（D-130）で Classic と同じ値渡し固有の検査（`E-PARAM-SHADOW` / `E-PARAM-CAPTURE` / `E-PARAM-UNDEFINED`）と雛形での計数を足し、展開を一般 owned capture の IR に落とした。受理 8 文法と拒否 33 件を両生成 consumer で照合 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
 | COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-127）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2 まで拒否のまま | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
 | CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | #169（D-128）で IR の `catch` と両 runtime の捕捉に実装。CATCH の 10 文法と拒否 6 件を両生成 consumer で照合 | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
-| autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | 受理して無視。IR plan/analysis/body が不変であるテストあり | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_spelling.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
+| autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | #170 で Classic と同じ解析を展開後に行い、`COMMIT` を挿入する。lint・`W-AUTO-COMMIT-SKIPPED` も同じ（D-131） | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_auto_commit.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
 | unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | #171（D-129）で IR の `uniqueLongest` 選択と両 runtime の同率・空一致の診断に実装。13 文法と拒否 11 件を両生成 consumer で照合。既存 longest の宣言順は不変 | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
 | nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | `E-ANNOTATION-UNSUPPORTED`。flat cardinality と structured occurrences は実装済みだが再帰型ではない | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
 | nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 同じ注釈拒否。既存 flat mixed 値に直接読み替えられない | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
@@ -282,7 +282,7 @@ Classic `rust/unlaxer-ubnf/src/params.rs` と同じ順の事前検査を inlinin
 `--strict` での失敗を固定 fixture（`spec-corpus/simple-annotations/` の受理 16・拒否 5 文法）で照合し、
 注釈を除いた文法と両生成物の受理・AST・診断が同じことも確かめる。`@ nestedCaptures` は
 D-085 の位置付き拒否を保ち、空白なしで `(` の無い `@namePredicate` / `@predicate` は構文エラーにした。
-`@autoCommit` が解析する文法での本文（`excludesAutoCommit`）は #170 の解析を待つ差として記録した。IR は変えていない。
+`@autoCommit` が解析する文法での本文（`excludesAutoCommit`）は #170 の解析を待つ差として記録した（#170 で解消）。IR は変えていない。
 
 ### T4 の不正文法
 
@@ -366,6 +366,17 @@ kind を `ambiguity` / `empty_choice` にする。front は Classic と同じ `E
 選択肢での再試行・入れ子 128 段の境界を含む）と拒否 33 件、`cut-labeled-failure` の
 `value-parameter-inside-commit` を、既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。
 D-085 の `E-OWNED-CAPTURE-UNSUPPORTED` はこれで出す箇所が無くなった。IR は変えていない。
+
+### C3 の autoCommit
+
+[#170](https://github.com/opaopa6969/ubnfc/issues/170) で、Classic の `@autoCommit` の解析（`auto_commit.rs`）を
+front に写した（D-131）。引数付き規則の展開の後、FIRST 集合の最小不動点と、通常失敗の後の再開位置の
+状態探索（上限 100000）で後ろを確定できる選択肢を探し、注釈を付けた規則の後ろの参照を `COMMIT` で包む。
+雛形は呼出し位置に展開するので、Classic の instance 名の表で呼出し位置を instance 規則の参照として扱う。
+解析を当てられない注釈は `W-AUTO-COMMIT-SKIPPED`、解析する文法の Simple 注釈は Classic の
+`excludesAutoCommit` の本文にした。固定 Classic の `spec-corpus/auto-commit` の lint 42 文法 48 件と
+警告 25 文法を front のテストで、`cases.json` の 19 文法を注釈の文法と手書きの `manual` の両方で、
+既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。IR は変えていない。
 
 ## 子 issue と推奨順
 

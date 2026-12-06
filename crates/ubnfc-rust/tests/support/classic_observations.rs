@@ -267,7 +267,7 @@ pub fn compare(
                 cmp.check("resourceLimit", &json!(true), &json!(limit));
             }
         }
-        "cut-labeled-failure" => {
+        "cut-labeled-failure" | "auto-commit" => {
             // Classic の diagnose と同じ優先順位で、全入力解析の結果を 1 つの outcome に畳む（D-127）。
             let diagnostics = actual["diagnostics"].as_array().unwrap();
             let raised = diagnostics.iter().find(|d| d["kind"] == "commit" || d["kind"] == "label");

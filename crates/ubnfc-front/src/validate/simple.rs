@@ -1,7 +1,7 @@
 //! Classic の Simple 注釈の警告（unlaxer-parser #715、`rust/unlaxer-generator/src/simple_annotations.rs`）。
 //!
-//! 本文・候補・順序は Classic と同じ。Classic の `excludesAutoCommit` の本文は `@autoCommit` の
-//! 解析（#170）に依存する。ubnfc は COMMIT を挿入しないので、常に `has no effect` の本文を使う。
+//! 本文・候補・順序は Classic と同じ。`@autoCommit` が文法を解析するとき（#170）、Classic の
+//! `excludesAutoCommit` と同じく、その規則を解析から外すという本文にする。
 
 pub(crate) const IGNORED: &str = "W-ANNOTATION-IGNORED";
 
@@ -68,8 +68,12 @@ pub(crate) fn takes_arguments(name: &str) -> bool {
 }
 
 /// `W-ANNOTATION-IGNORED: <rule>: ...`（Classic の `Warning::message` と同じ 3 種類）。
-pub(crate) fn message(rule: &str, name: &str) -> String {
-    let effect = "has no effect";
+pub(crate) fn message(rule: &str, name: &str, excludes: bool) -> String {
+    let effect = if excludes {
+        format!("is not used by the generator, but it excludes rule {rule} from @autoCommit analysis")
+    } else {
+        "has no effect".to_owned()
+    };
     let text = if is_keyword(name) {
         let arguments = if takes_arguments(name) { "(...)" } else { "" };
         format!(

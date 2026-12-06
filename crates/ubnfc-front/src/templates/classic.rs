@@ -63,6 +63,20 @@ pub(crate) fn check(source: &str, file: &UbnfFile) -> CheckResult<()> {
     Ok(())
 }
 
+/// Classic の綴りの引数付き規則の呼出しごとの instance 名（Classic と同じ `F_<hash>`）。
+/// 鍵は呼出しの原文の byte 範囲。ubnfc は雛形を呼出し位置に group として展開するので、
+/// `@autoCommit`（#170）はこの表でその group を Classic の instance 規則の参照として扱う。
+/// 検査で拒否される文法では、拒否までに作った分だけを返す。
+pub(crate) fn instance_names(grammar: &GrammarDecl) -> BTreeMap<(usize, usize), String> {
+    let mut sites = BTreeMap::new();
+    if !grammar.templates.is_empty() && grammar.templates.iter().all(|t| t.classic) {
+        if let Ok(checker) = Check::new("", grammar) {
+            let _ = checker.expand_instances(&mut sites);
+        }
+    }
+    sites
+}
+
 pub(crate) fn calling_rules(file: &UbnfFile) -> Vec<BTreeSet<usize>> {
     fn has_call(atom: &Atom) -> bool {
         matches!(atom, Atom::Instantiate { classic: true, .. }) || children(atom).any(calls)
@@ -496,6 +510,11 @@ impl<'a> Check<'a> {
     }
 
     fn instances(&self) -> CheckResult<()> {
+        self.expand_instances(&mut BTreeMap::new())
+    }
+
+    /// 実体化を数えて検査する。`sites` には呼出しの原文の位置ごとの instance 名を積む。
+    fn expand_instances(&self, sites: &mut BTreeMap<(usize, usize), String>) -> CheckResult<()> {
         let arity = self.defs.values().map(|d| d.params.len()).max().unwrap_or(0);
         let hidden: Vec<String> = (0..arity).map(|i| format!("{VALUE_PREFIX}{i}")).collect();
         let captures: BTreeMap<&str, Vec<Option<String>>> = self
@@ -532,10 +551,15 @@ impl<'a> Check<'a> {
             names: BTreeSet::new(),
             keys: BTreeMap::new(),
             total: 0,
+            sites: BTreeMap::new(),
         };
-        for rule in &self.grammar.rules {
-            expander.body(&lower_body(&rule.body), &BTreeMap::new(), 1)?;
-        }
+        let result = self
+            .grammar
+            .rules
+            .iter()
+            .try_for_each(|rule| expander.body(&lower_body(&rule.body), &BTreeMap::new(), 1).map(drop));
+        sites.append(&mut expander.sites);
+        result?;
         if let Some((rule, name, span)) = self
             .unknown
             .iter()
@@ -754,6 +778,8 @@ struct Instances<'a> {
     names: BTreeSet<String>,
     keys: BTreeMap<String, String>,
     total: usize,
+    /// 呼出しの原文の位置（byte）ごとの instance 名。
+    sites: BTreeMap<(usize, usize), String>,
 }
 
 impl Instances<'_> {
@@ -900,6 +926,7 @@ impl Instances<'_> {
         }
         key.push(')');
         if let Some(instance) = self.keys.get(&key) {
+            self.sites.insert((span.start, span.end), instance.clone());
             return Ok(instance.clone());
         }
         let hash = key.bytes().fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| {
@@ -924,6 +951,7 @@ impl Instances<'_> {
             name,
         )?;
         self.keys.insert(key, instance.clone());
+        self.sites.insert((span.start, span.end), instance.clone());
         self.names.insert(instance.clone());
         self.body(template, &replacements, level + 1)?;
         Ok(instance)
