@@ -8,6 +8,7 @@ mod annotations;
 mod general;
 mod mapping;
 mod operators;
+pub(crate) mod simple;
 
 use crate::resolve::{Grammar, ResolvedAtom, ResolvedBody, ResolvedGrammar, ResolvedRule};
 use crate::syntax::ast::Annotation;
@@ -19,6 +20,8 @@ pub struct ValidationIssue {
     pub hint: String,
     pub rule: Option<String>,
     pub grammar: String,
+    /// 診断の対象の位置（規則が属する grammar unit の原文の byte 範囲）。位置を持つ診断だけが設定する。
+    pub span: Option<crate::syntax::Span>,
 }
 
 impl ValidationIssue {
@@ -90,10 +93,21 @@ pub fn validate(resolved: &ResolvedGrammar) -> Vec<ValidationIssue> {
         operators::validate_topology(&mut context);
         operators::left_recursion(&mut context);
     }
-    issues.sort_by(|a, b| {
-        (&a.grammar, &a.rule, &a.code, &a.message).cmp(&(&b.grammar, &b.rule, &b.code, &b.message))
-    });
+    issues.sort_by(issue_order);
     issues
+}
+
+/// 診断の決定的な順序。grammar の順に、位置の無い診断は（規則名、code、本文、hint）、
+/// 位置を持つ診断（Classic の Simple 注釈の警告）はその後に Classic と同じ（開始、終了、code）の順。
+pub(crate) fn issue_order(a: &ValidationIssue, b: &ValidationIssue) -> std::cmp::Ordering {
+    let span = |i: &ValidationIssue| i.span.map(|s| (s.start, s.end));
+    a.grammar
+        .cmp(&b.grammar)
+        .then_with(|| span(a).is_some().cmp(&span(b).is_some()))
+        .then_with(|| span(a).cmp(&span(b)))
+        .then_with(|| {
+            (&a.rule, &a.code, &a.message, &a.hint).cmp(&(&b.rule, &b.code, &b.message, &b.hint))
+        })
 }
 
 struct Context<'a> {
@@ -126,12 +140,25 @@ impl Context<'_> {
         hint: impl Into<String>,
     ) {
         self.issues.push(ValidationIssue {
+            span: None,
             code: code.into(),
             message: message.into(),
             hint: hint.into(),
             rule: rule.map(str::to_owned),
             grammar: self.grammar.name.clone(),
         });
+    }
+    /// 位置付きの規則の診断（Classic の Simple 注釈の警告など）。
+    fn rule_at(
+        &mut self,
+        rule: &ResolvedRule,
+        span: crate::syntax::Span,
+        code: &str,
+        message: impl Into<String>,
+        hint: impl Into<String>,
+    ) {
+        self.add(Some(&rule.name), code, message, hint);
+        self.issues.last_mut().unwrap().span = Some(span);
     }
     fn rule(
         &mut self,
@@ -189,6 +216,27 @@ fn nested_body(atom: &ResolvedAtom) -> Option<&ResolvedBody> {
         | ResolvedAtom::Optional { body, .. }
         | ResolvedAtom::Repeat { body, .. } => Some(body),
         _ => None,
+    }
+}
+
+/// 原子が直接含む本体。量指定子（`+`、`{m,n}`）と区切り付き反復の内側の原子も辿る。
+/// 範囲・`@typeof` の検査が、量指定子で包んだ group の中を見落とさないようにする（#193）。
+fn inner_bodies(atom: &ResolvedAtom) -> Vec<&ResolvedBody> {
+    match atom {
+        ResolvedAtom::Group { body, .. }
+        | ResolvedAtom::Optional { body, .. }
+        | ResolvedAtom::Repeat { body, .. } => vec![body],
+        ResolvedAtom::OneOrMore { body, .. } | ResolvedAtom::Bounded { body, .. } => {
+            inner_bodies(body)
+        }
+        ResolvedAtom::Separated {
+            element, separator, ..
+        } => {
+            let mut bodies = inner_bodies(element);
+            bodies.extend(inner_bodies(separator));
+            bodies
+        }
+        _ => Vec::new(),
     }
 }
 

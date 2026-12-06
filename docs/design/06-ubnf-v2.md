@@ -329,9 +329,10 @@ tinyexpression P4 は 2026-10 にこの綴りへ移った（`pkg:std/layout` の
 
 - `pkg:ID` の import は、grammar と同じディレクトリの `ubnf.json`（manifest）と `ubnf.lock.json`（lock）で
   解決する。Classic と同じく取得はしない。manifest の版と lock の `roots` が違えば stale lock として拒否する。
-- `builtin:` の source は ubnfc に同梱した artifact（`crates/ubnfc-front/packages/`、Classic の同梱物と byte 同一）を
-  使い、lock の SHA-256 と照合する。それ以外の source は `.ubnf-cache/packages/<sha256>.json` を読み、内容の
-  SHA-256 が lock と一致するときだけ使う。
+- source の種類（`builtin:` を含む）によらず、Classic と同じく `.ubnf-cache/packages/<sha256>.json` を読み、内容の
+  SHA-256 が lock と一致するときだけ使う（D-125。`unlaxer deps resolve` は builtin の artifact も cache に書く）。
+  検査の順・8 MiB / 64 MiB の上限・診断の本文（`E-PACKAGE: …`）も Classic の read-only loader と同じ。
+  同梱した artifact（`crates/ubnfc-front/packages/`、Classic の同梱物と byte 同一）は std/layout の javaStyle 判定に使う。
 - resolve は `pkg:ID` を仮想パス `<grammar のディレクトリ>/.ubnf-packages/ID` に写す。IR の `sources[]` には
   この論理パスと entry 本文の SHA-256 が載る。
 - `@whitespace` の値（設定・規則注釈とも）には宣言的 token を書ける（D-103）。
@@ -360,7 +361,7 @@ ubnfc の front は Classic の綴りを受け付ける。ubnfc 独自の綴り�
 |---|---|---|
 | 引数付き規則 `F(p1, …, pn) ::= body ;` と呼び出し `F(e1, …, en)`（#701） | 受理し、`<...>` の雛形と同じくその場で展開する。版の門（`@ubnf: 2`）は掛けない | 隣接した `F(` が呼び出しになるのは同じ grammar ブロックに定義がある名前だけ。`F (x) ::=`・`F()`・末尾 `,`・引数位置の literal は構文エラー。Classic の受理例 10 文法・26 入力で受理と AST が一致（`crates/ubnfc-rust/tests/classic_parameterized.rs`） |
 | 値渡しの引数 `F(=p) ::=`（#704） | 構文は受理し、Classic と同じく `CAPTURE_SCOPE(CAPTURE(F(=p), a) … body')` に展開して、呼び出しの位置で `E-OWNED-CAPTURE-UNSUPPORTED` | IR に owned capture が無い |
-| 規則の中の `CAPTURE(name, e)` / `SAME_AS(name)` / `CAPTURE_SCOPE(e)` | IR の `ownedCapture` / `replay` / `captureScope` に落とし、両 backend で入力由来の text を束縛・照合する（#165、D-122） | Classic の `spec-corpus/owned-capture` の入力由来 21 文法を両生成 consumer で比較（`fixtures/classic/owned-capture`）。adapter 由来の Projected / Generated 値は #166 |
+| 規則の中の `CAPTURE(name, e)` / `SAME_AS(name)` / `CAPTURE_SCOPE(e)` | IR の `ownedCapture` / `replay` / `captureScope` に落とし、両 backend で入力由来の text を束縛・照合する（#165、D-126） | Classic の `spec-corpus/owned-capture` の入力由来 21 文法を両生成 consumer で比較（`fixtures/classic/owned-capture`）。adapter 由来の Projected / Generated 値は #166 |
 | 規則の中の `COMMIT(e[, 'msg'])` / `LABEL(l, e)` / `CATCH(e, alt {, l})`（#700） | その位置で `E-CUT-UNSUPPORTED` | IR に cut が無い。取り除くと受理する言語が変わることがある |
 | `@autoCommit`（#702） | 受理し、何も挿入しない | FIRST 集合で「受理と AST を変えない」位置にだけ `COMMIT` を入れる注釈なので、変わるのは失敗の位置と診断だけ。Classic が解析の対象外の文法で注釈を取り除くのと同じ |
 

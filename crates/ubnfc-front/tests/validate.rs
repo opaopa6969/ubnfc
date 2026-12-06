@@ -57,6 +57,7 @@ fn java_validator_cases_match_full_diagnostics() {
                     .into_iter()
                     .map(|e| {
                         issue_json(&ValidationIssue {
+                            span: None,
                             grammar: e.grammar,
                             rule: e.rule,
                             code: e.code,

@@ -191,6 +191,7 @@ fn compile_parsed_with_strict(
         let (LowerError::Warning { code, message, .. } | LowerError::Error { code, message, .. }) =
             warning;
         ValidationIssue {
+            span: None,
             code: code.clone(),
             message: message.clone(),
             hint: String::new(),
@@ -229,6 +230,7 @@ fn compile_parsed_with_strict(
     }
     let entry = lowered.entries.pop().ok_or_else(|| {
         PipelineError::Validation(vec![ValidationIssue {
+            span: None,
             code: "E-GENERAL-NO-ENTRY".into(),
             message: "エントリにできる rule がありません".into(),
             hint: "少なくとも一つの rule を宣言してください。".into(),
@@ -257,6 +259,7 @@ fn compile_parsed_with_strict(
 /// 順序付き選択の到達不能候補（D-037）を既存の診断機械へ載せる。
 pub(crate) fn choice_warning(issue: analysis::ChoiceIssue) -> ValidationIssue {
     ValidationIssue {
+        span: None,
         code: issue.code,
         message: issue.message,
         hint: issue.hint,
@@ -304,10 +307,7 @@ pub fn validate_file(
 }
 
 pub(crate) fn sort_issues(issues: &mut [ValidationIssue]) {
-    issues.sort_by(|a, b| {
-        (&a.grammar, &a.rule, &a.code, &a.message, &a.hint)
-            .cmp(&(&b.grammar, &b.rule, &b.code, &b.message, &b.hint))
-    });
+    issues.sort_by(crate::validate::issue_order);
 }
 
 struct Prepared {
@@ -336,6 +336,7 @@ impl Prepared {
             grammar: self.grammar.grammars[self.grammar.symbol(rule.id).grammar.0]
                 .name
                 .clone(),
+            span: None,
         })
     }
 }
@@ -373,6 +374,12 @@ fn prepare_parsed(
         path.clone(),
         crate::templates::classic::calling_rules(&main.ast),
     )]));
+    crate::escape::check_char_ranges(&main.text, &main.ast).map_err(|error| {
+        PipelineError::Syntax {
+            path: path.clone(),
+            error,
+        }
+    })?;
     crate::templates::classic::check(&main.text, &main.ast).map_err(|error| {
         PipelineError::Syntax {
             path: path.clone(),
@@ -390,6 +397,8 @@ fn prepare_parsed(
             ParsedLoadError::Io(error) => resolve::LoadError::Io(error),
             ParsedLoadError::Syntax(error) => resolve::LoadError::Syntax(error),
         })?;
+        crate::escape::check_char_ranges(&parsed.text, &parsed.ast)
+            .map_err(resolve::LoadError::Syntax)?;
         crate::templates::classic::check(&parsed.text, &parsed.ast)
             .map_err(resolve::LoadError::Syntax)?;
         classic.borrow_mut().insert(

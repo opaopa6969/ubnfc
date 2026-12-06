@@ -1,40 +1,10 @@
 use crate::resolve::{ResolvedBody, ResolvedRule};
 use crate::syntax::ast::Annotation;
 
-use super::{captures, general::I32_MAX, nested_body, trim, Context};
+use super::{captures, general::I32_MAX, inner_bodies, simple, trim, Context};
 
 /// `@recovery(mode)` で受理する mode（design v1 §3.10）。大小は無視する。
 const RECOVERY_MODES: &[&str] = &["sync", "auto", "skip"];
-
-/// 表層で受理する規則注釈の名前（parser.rs の分岐と 1:1）。要素注釈 `@typeof` は
-/// ここに含めない（`Element::typeof_constraint` で別に構文化されている）。
-const KNOWN_ANNOTATIONS: &[&str] = &[
-    "root",
-    "mapping",
-    "eval",
-    "whitespace",
-    "interleave",
-    "backref",
-    "symbolRef",
-    "sameText",
-    "scopeTree",
-    "declares",
-    "catalog",
-    "leftAssoc",
-    "rightAssoc",
-    "longestChoice",
-    "predictiveChoice",
-    "precedence",
-    "doc",
-    "recovery",
-    "skip",
-    "commonField",
-    "enum",
-    // Classic の `@autoCommit`（unlaxer-parser #702）。FIRST 集合で「入れても受理と AST が
-    // 変わらない」位置にだけ COMMIT を挿入する注釈で、変わるのは失敗の位置と診断だけ。
-    // ubnfc は COMMIT を持たないので、Classic が解析の対象外の文法でするのと同じく何も挿入しない。
-    "autoCommit",
-];
 
 /// v2 で非推奨になった綴りの警告（D-046 / D-048 / D-049）。v1 では旧綴りが唯一の綴り
 /// なので出さない（凍結した fixture・P4・corpus に無意味な警告を足さない。D-042 と同じ扱い）。
@@ -69,31 +39,25 @@ fn deprecations(rule: &ResolvedRule, cx: &mut Context<'_>) {
 }
 
 pub(super) fn validate(rule: &ResolvedRule, scope: bool, v2: bool, cx: &mut Context<'_>) {
-    // D-045: catch-all `@<任意の識別子>` は綴り間違いを黙って metadata にする。
-    // 版に関係なく警告する（受理・AST・生成コードは変えない純粋な診断の追加）。
+    // D-045 / #161: Simple 注釈（`'@' IDENTIFIER`）は生成に使わない。Classic（unlaxer-parser #715、
+    // `simple_annotations.rs`）と同じく、機能を持つ `@autoCommit` 以外を注釈ごとに
+    // `W-ANNOTATION-IGNORED` として、`@` から名前の終わりまでの位置で報告する。
+    // `@nestedCaptures` は構文段階で D-085 の拒否に回る（Simple にならない）。
     for annotation in &rule.annotations {
-        // 既知の名前の Simple 注釈は Classic の plain form（`@ leftAssoc`、`(` の無い
-        // `@mapping`。unlaxer-parser #715）からしか生じない。Classic と同じく適用せず警告する。
-        if let Annotation::Simple { name, .. } = annotation {
-            if KNOWN_ANNOTATIONS.contains(&name.as_str()) && name != "autoCommit" {
-                cx.rule(
-                    rule,
-                    "W-ANNOTATION-IGNORED",
-                    format!("rule {} has @{name} written in a plain form, which is not applied", rule.name),
-                    format!("Write @{name} with no space after '@' (and with its arguments) to apply it."),
-                );
+        if let Annotation::Simple { name, span } = annotation {
+            if name == "autoCommit" {
                 continue;
             }
-        }
-        if let Annotation::Simple { name: unknown, .. } = annotation {
-            if !KNOWN_ANNOTATIONS.contains(&unknown.as_str()) {
-                cx.rule(
-                    rule,
-                    "W-ANNOTATION-UNKNOWN",
-                    format!("rule {} has an unknown annotation: @{unknown}", rule.name),
-                    format!("Remove @{unknown} or fix the spelling; unknown annotations are carried as metadata and never reach code generation."),
-                );
-            }
+            let message = simple::message(&rule.name, name);
+            let hint = match simple::suggestion(name) {
+                Some(known) if simple::is_keyword(name) => format!(
+                    "Write @{known}{} with no space after '@' to apply it.",
+                    if simple::takes_arguments(known) { "(...)" } else { "" }
+                ),
+                Some(known) => format!("Did you mean @{known}?"),
+                None => format!("Remove @{name} or fix its spelling; Simple annotations are kept as metadata and never reach code generation."),
+            };
+            cx.rule_at(rule, *span, simple::IGNORED, message, hint);
         }
     }
     if v2 {
@@ -270,7 +234,10 @@ fn typeof_elements(
                 cx.rule(rule, "E-TYPEOF-MISSING-CAPTURE", format!("rule {}: @typeof({target}) must be paired with a capture name (e.g. @typeof(x) @myCapture)", rule.name),
                     "Add a capture name after @typeof(x).");
             }
-        } else if let Some(body) = nested_body(&element.atom) {
+        }
+        // `@typeof` を付けた group の内側と量指定子の内側も辿る（#193。Classic の
+        // `E-TYPEOF-UNKNOWN-CAPTURE` を lower の内部の拒否より先に出す）。
+        for body in inner_bodies(&element.atom) {
             typeof_elements(rule, body, captures, cx);
         }
     }
