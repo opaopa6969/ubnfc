@@ -1278,6 +1278,22 @@ public final class Session {
         if (result == null && raised == null) raised = new Raised(label, message, start);
         return result;
     }
+    /**
+     * 本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す（D-123）。通常失敗・committed error・
+     * 他の label はそのまま伝播する。状態の扱いは 2 候補の choice と同じ。
+     */
+    public Match catchLabels(Frame f, Call child, Call alternative, String[] labels) {
+        int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
+        Mark mark = mark(); f.m = reset0 ? c0 : m0;
+        Match result = child.parse(this, f);
+        if (result == null && raised != null && raised.label() && Arrays.asList(labels).contains(raised.message())) {
+            raised = null; restore(mark); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
+            result = alternative.parse(this, f);
+        }
+        f.reset = reset0;
+        if (result == null) { restore(mark); f.c = c0; f.m = m0; }
+        return result;
+    }
     public Match ownedCapture(Frame f, String name, Call child) {
         int start = f.position();
         Match result = child.parse(this, f);

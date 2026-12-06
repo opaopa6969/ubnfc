@@ -43,7 +43,7 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
     for expr in &ir.semantics.expressions {
         let expected = match expr.node {
             ExprNode::Seq { .. } | ExprNode::Error { .. } => ExecutionTransaction::Once,
-            ExprNode::Choice { .. } => ExecutionTransaction::PerAlternative,
+            ExprNode::Choice { .. } | ExprNode::Catch { .. } => ExecutionTransaction::PerAlternative,
             ExprNode::Repeat { .. } | ExprNode::Optional { .. } => ExecutionTransaction::Occurs,
             ExprNode::Separated { .. } => ExecutionTransaction::Once,
             ExprNode::Group { .. } | ExprNode::RuleRef { .. } | ExprNode::TokenRef { .. }
@@ -253,6 +253,7 @@ fn validate_left_recursion(ir: &GrammarIr) -> Result<(), EmitError> {
                 ExprNode::Choice { alternatives, .. } => {
                     alternatives.iter().any(|id| nullable.contains(id))
                 }
+                ExprNode::Catch { child, alternative, .. } => nullable.contains(child) || nullable.contains(alternative),
                 ExprNode::RuleRef { symbol_id } => nullable.contains(rules[symbol_id]),
                 ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => nullable.contains(child),
                 ExprNode::Replay { .. } => true,

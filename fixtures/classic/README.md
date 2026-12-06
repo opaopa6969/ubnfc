@@ -40,4 +40,5 @@ prefix 成功なので、受理と両カーソルを比べ、全入力の受理�
 
 #168 の対象は `cut-labeled-failure/cases.json` の `CATCH` と値渡し引数を使わない 17 文法と、
 `invalid.json` の拒否 9 件。受理の行は全入力の受理と AST、失敗の行は結果の種類（success / commit /
-label / recovery / syntax）・位置・文言を比べる。`CATCH` を使う文法は #169、値渡し引数は #167 で加える。
+label / recovery / syntax）・位置・文言を比べる。値渡し引数を使う 1 文法は #167 で加える。
+#169 で `CATCH` を使う 10 文法と拒否 6 件（`E-CATCH-*` と、CATCH が捕捉しない反復の `E-RAISING-REPETITION`）を加えた。

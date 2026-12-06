@@ -78,6 +78,12 @@ public final class Validation {
                 require(n.kind().equals("commit") ? n.message() != null && !n.message().isEmpty() : n.label() != null && !n.label().isEmpty(), "Empty raised failure text: " + e.id());
                 unsafeRaising.add(e.id());
             }
+            if (n.kind().equals("catch")) {
+                require(ir.requiredFeatures().contains("raisedFailures"), "Missing raisedFailures feature");
+                require(n.labels() != null && !n.labels().isEmpty() && n.labels().stream().distinct().count() == n.labels().size()
+                    && n.labels().stream().noneMatch(String::isEmpty), "Invalid catch labels: " + e.id());
+                unsafeRaising.add(e.id());
+            }
             for (String child : children(n)) reference(expressions, child);
             if (n.kind().equals("ruleRef")) reference(rules, n.symbolId());
             if (n.kind().equals("tokenRef")) reference(tokens, n.symbolId());
@@ -87,7 +93,7 @@ public final class Validation {
                 case "seq", "lookahead", "negativeLookahead", "separated" -> "once";
                 case "error" -> x.transaction().equals("none") ? "none" : "once";
                 case "group" -> x.transaction().equals("delegate") ? "delegate" : "once";
-                case "choice" -> "perAlternative"; case "repeat", "eof", "optional" -> "occurs";
+                case "choice", "catch" -> "perAlternative"; case "repeat", "eof", "optional" -> "occurs";
                 case "ruleRef", "tokenRef", "empty", "ownedCapture", "captureScope", "replay", "commit", "label" -> "delegate"; default -> "none";
             };
             if (!x.transaction().equals(transaction)) unsupported("execution.transaction:" + n.kind() + ":" + x.transaction());
@@ -311,6 +317,7 @@ public final class Validation {
                     case "choice" -> n.alternatives().stream().anyMatch(nullable::contains);
                     case "ruleRef" -> nullable.contains(rules.get(n.symbolId()).body());
                     case "group", "ownedCapture", "captureScope", "commit", "label" -> nullable.contains(n.child());
+                    case "catch" -> nullable.contains(n.child()) || nullable.contains(n.alternative());
                     case "replay" -> true;
                     case "repeat" -> n.min() == 0 || nullable.contains(n.child());
                     case "separated" -> n.min() == 0 || nullable.contains(n.element());
@@ -351,6 +358,7 @@ public final class Validation {
             case "seq" -> node.items(); case "choice" -> node.alternatives();
             case "repeat" -> node.terminator() == null ? List.of(node.child()) : List.of(node.child(), node.terminator());
             case "group", "optional", "lookahead", "negativeLookahead", "ownedCapture", "captureScope", "commit", "label" -> List.of(node.child());
+            case "catch" -> List.of(node.child(), node.alternative());
             case "separated" -> List.of(node.element(), node.separator()); default -> List.of();
         };
     }

@@ -80,8 +80,8 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 一般 owned capture | `CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`。束縛は choice で rollback、scope 出口で復元、未定義は通常失敗、空 replay は成功 | #165（D-121）で IR の `ownedCapture` / `replay` / `captureScope` と両 runtime の束縛に実装。入力由来の 21 文法を両生成 consumer で照合。値渡し引数（O3）と adapter 由来の値（O2）は拒否のまま | C/docs/general-owned-capture-syntax.md、C/spec-corpus/owned-capture/cases.json、U/crates/ubnfc-front/src/resolve/mod.rs、U/crates/ubnfc-front/src/ir/types.rs | O1: 入力由来の束縛/undo log/replay を式 IR と両 runtime に追加。状態依存の memo/predict/LL1/scan は保守的に除外 | M | 両 cursor・rollback・空 replay・Unicode・scope lifetime。`@sameText` への置換は禁止 |
 | owned capture の source 由来 | Input / Projected / Generated の値を保持。AST field は入力由来だけ。master は collector と規則参照の返却 source をさらに整備 | extern は入力 span 中心で、投影/生成 text の source union がない | C/docs/owned-capture-replay.md、M/conformance/owned-capture-virtual/、M/conformance/collector-source/、U/crates/ubnfc-front/src/ir/types.rs（TokenSpec::Extern） | O2: A2 の source 型を owned 値へ接続。pin と master の期待値を混ぜない | M | 原文と生成 text の区別、anchor、field capture 拒否、後続 parse 後の所有値保持 |
 | 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | 脱糖はあるが最後に owned capture 拒否。Classic 固有検査・位置の完全同値は未検証 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
-| COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-122）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2 まで拒否のまま | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
-| CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | 同じ `E-CUT-UNSUPPORTED` | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
+| COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-122）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2（#169、D-123）で実装 | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
+| CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | #169（D-123）で IR の `catch` と両 runtime の捕捉に実装。CATCH の 10 文法と拒否 6 件を両生成 consumer で照合 | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
 | autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | 受理して無視。IR plan/analysis/body が不変であるテストあり | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_spelling.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
 | unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | `E-ANNOTATION-UNSUPPORTED`。既存 longest は同率を宣言順で選ぶ | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
 | nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | `E-ANNOTATION-UNSUPPORTED`。flat cardinality と structured occurrences は実装済みだが再帰型ではない | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
@@ -284,6 +284,17 @@ kind `commit` / `label` と raised の位置・文言を返す。front は Class
 `spec-corpus/cut-labeled-failure` のうち `CATCH` と値渡し引数を使わない 17 文法と拒否 9 件を、
 既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。引数を通した反復の拒否範囲は
 D-043 で呼出し位置に移る（意図的差）。`CATCH` を使う文法は #169 で扱う。
+
+### C2 の CATCH
+
+[#169](https://github.com/opaopa6969/ubnfc/issues/169) で、規則の中の `CATCH` を IR の `catch` に落とした。
+本体が列挙した label の raised failure で終わったときだけ開始状態へ戻して代わりを試し、通常失敗・
+committed error・他の label は通す。状態の扱いは 2 候補の choice と同じで、capture と AST の形も
+2 被演算子の選択として数える。front は `E-CATCH-EMPTY` / `E-CATCH-DUPLICATE-LABEL` /
+`E-CATCH-UNKNOWN-LABEL` を Classic と同じ位置で拒否し、`E-RAISING-REPETITION` は本体の中の label
+だけを捕捉済みとみなす。これで D-085 の `E-CUT-UNSUPPORTED` は不要になり削除した。固定 Classic の
+`spec-corpus/cut-labeled-failure` の CATCH を使う 10 文法と拒否 6 件を各モードで照合する
+（値渡し引数の 1 文法は #167）。
 
 ## 子 issue と推奨順
 

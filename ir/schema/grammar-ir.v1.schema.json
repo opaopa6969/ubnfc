@@ -1072,6 +1072,36 @@
         {
           "additionalProperties": false,
           "properties": {
+            "kind": {
+              "const": "catch"
+            },
+            "child": {
+              "$ref": "#/$defs/ExprId"
+            },
+            "alternative": {
+              "$ref": "#/$defs/ExprId"
+            },
+            "labels": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "child",
+            "alternative",
+            "labels"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "items": {
               "items": {
                 "$ref": "#/$defs/ExprId"

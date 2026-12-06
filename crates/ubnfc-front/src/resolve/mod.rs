@@ -124,7 +124,7 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
         for pending in pending {
             resolver.finish(pending);
         }
-        // D-122: COMMIT / LABEL の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
+        // D-122 / D-123: COMMIT / LABEL / CATCH の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
         let mut found = Vec::new();
         for grammar in &resolver.result.grammars {
             for p in raising::problems(&resolver.result, grammar) {
@@ -135,6 +135,10 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
         for (grammar, rule, path, span, code, message) in found {
             let hint = if code == "E-COMMIT-EMPTY-MESSAGE" {
                 "message を省くと既定の `unexpected input` になります。"
+            } else if code == "E-CATCH-EMPTY" || code == "E-CATCH-DUPLICATE-LABEL" {
+                "CATCH(本体, 代わり, label {, label}) の label は、異なる名前を 1 つ以上並べます。"
+            } else if code == "E-CATCH-UNKNOWN-LABEL" {
+                "文法のどこかの LABEL(label, ...) が raise する label だけを捕捉できます。"
             } else {
                 "label は CATCH の本体、COMMIT は @recovery 規則の中でだけ捕捉されます。反復の項目ではなく、項目を確定させる字句の後ろに置いてください。"
             };
@@ -705,26 +709,31 @@ impl Resolver<'_> {
                     body: self.body(pending, unit, prefix, rule, body),
                     span,
                 },
+                BuiltinCall::Catch { body, alternative, labels } => {
+                    // 本体と代わりをそれぞれ 1 つの group にした 2 候補の本体（D-123）。
+                    let group = |body: ResolvedBody| model::ResolvedElement {
+                        span: body.span,
+                        atom: R::Group { span: body.span, body },
+                        capture: None,
+                        typeof_constraint: None,
+                    };
+                    let body = group(self.body(pending, unit, prefix, rule, body));
+                    let alternative = group(self.body(pending, unit, prefix, rule, alternative));
+                    R::Catch {
+                        choice: ResolvedBody { alternatives: vec![vec![body], vec![alternative]], span },
+                        labels: labels.clone(),
+                        span,
+                    }
+                }
                 _ => {
                     let keyword = call.keyword();
                     let path = self.result.units[unit.0].path.clone();
-                    let (code, message, hint) = if matches!(
-                        call, BuiltinCall::Capture { .. } | BuiltinCall::SameAs { .. }
-                    ) {
-                        (
-                            "E-OWNED-CAPTURE-UNSUPPORTED",
-                            format!("rule {rule}: 値渡し引数の {keyword}(...) は未対応です"),
-                            "値渡し引数を使う文法は Classic で生成してください。",
-                        )
-                    } else {
-                        (
-                            "E-CUT-UNSUPPORTED",
-                            format!(
-                                "rule {rule}: {keyword}(...) は ubnfc の IR で表せません（label の捕捉は未対応）"
-                            ),
-                            "CATCH を取り除くと受理する言語が変わります。Classic で生成してください。",
-                        )
-                    };
+                    // 残るのは値渡し引数の展開から来た CAPTURE / SAME_AS だけ（#167）。
+                    let (code, message, hint) = (
+                        "E-OWNED-CAPTURE-UNSUPPORTED",
+                        format!("rule {rule}: 値渡し引数の {keyword}(...) は未対応です"),
+                        "値渡し引数を使う文法は Classic で生成してください。",
+                    );
                     self.error(&pending.name, Some(rule), &path, span, code, message, hint);
                     return None;
                 }

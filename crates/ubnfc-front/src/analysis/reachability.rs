@@ -142,12 +142,17 @@ impl Reach<'_, '_> {
                 deps
             }
             ExprNode::Group { child }
+            | ExprNode::OwnedCapture { child, .. }
+            | ExprNode::CaptureScope { child }
+            | ExprNode::Commit { child, .. }
+            | ExprNode::Label { child, .. }
             | ExprNode::Lookahead { child }
             | ExprNode::Optional { child }
             | ExprNode::Repeat { child, .. } => vec![self.at(child)],
             ExprNode::Choice { alternatives, .. } => {
                 alternatives.iter().map(|id| self.at(id)).collect()
             }
+            ExprNode::Catch { child, alternative, .. } => vec![self.at(child), self.at(alternative)],
             ExprNode::Separated { element, .. } => vec![self.at(element)],
             _ => Vec::new(),
         }
@@ -206,7 +211,12 @@ impl Reach<'_, '_> {
                 let map = self.lead_value(at);
                 merge(&mut out, map, false, false, &outer);
             }
-            ExprNode::Choice { alternatives, .. } => {
+            ExprNode::Choice { .. } | ExprNode::Catch { .. } => {
+                let alternatives = match self.node(i) {
+                    ExprNode::Catch { child, alternative, .. } => vec![child.clone(), alternative.clone()],
+                    ExprNode::Choice { alternatives, .. } => alternatives.clone(),
+                    _ => unreachable!(),
+                };
                 let mut common: Option<BTreeSet<String>> = None;
                 for id in &alternatives {
                     let at = self.at(id);

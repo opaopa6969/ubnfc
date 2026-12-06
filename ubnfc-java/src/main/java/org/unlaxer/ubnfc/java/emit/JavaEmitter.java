@@ -616,6 +616,8 @@ public final class JavaEmitter {
             case "captureScope" -> "return s.captureScope(f, " + call(n.child()) + ");";
             case "commit" -> "return s.commit(f, " + call(n.child()) + ", " + q(n.message()) + ");";
             case "label" -> "return s.label(f, " + call(n.child()) + ", " + q(n.label()) + ");";
+            case "catch" -> "return s.catchLabels(f, " + call(n.child()) + ", " + call(n.alternative()) + ", new String[] {"
+                + String.join(", ", n.labels().stream().map(JavaEmitter::q).toList()) + "});";
             case "replay" -> "return s.replayOwned(f, " + q(n.name()) + ", " + label(label) + ");";
             case "group" -> expr.execution().transaction().equals("delegate") ? "return " + method(n.child()) + "(s, f);" : "return s.sequence(f, " + calls(List.of(n.child())) + ", " + boundary + ");";
             case "optional" -> "return s.optional(f, " + call(n.child()) + ");";

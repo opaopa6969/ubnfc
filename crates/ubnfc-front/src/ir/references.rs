@@ -396,6 +396,7 @@ impl<'a> Validator<'a> {
                     ExprNode::Seq { .. } => format!("items/{j}"),
                     ExprNode::Choice { .. } => format!("alternatives/{j}"),
                     ExprNode::Repeat { .. } if j == 1 => "terminator".into(),
+                    ExprNode::Catch { .. } if j == 1 => "alternative".into(),
                     ExprNode::Separated { .. } => {
                         if j == 0 { "element" } else { "separator" }.into()
                     }
@@ -1224,7 +1225,7 @@ impl ExprNode {
         matches!(self, Self::OwnedCapture { .. } | Self::CaptureScope { .. } | Self::Replay { .. })
     }
     pub fn is_raising(&self) -> bool {
-        matches!(self, Self::Commit { .. } | Self::Label { .. })
+        matches!(self, Self::Commit { .. } | Self::Label { .. } | Self::Catch { .. })
     }
     /// 文法順の構造上の子。ruleRef/tokenRef の参照先は子に含めない。
     pub fn children(&self) -> Vec<&ExprId> {
@@ -1245,6 +1246,9 @@ impl ExprNode {
             Self::Separated {
                 element, separator, ..
             } => vec![element, separator],
+            Self::Catch {
+                child, alternative, ..
+            } => vec![child, alternative],
             _ => Vec::new(),
         }
     }

@@ -209,6 +209,14 @@ pub enum ResolvedAtom {
         body: ResolvedBody,
         span: Span,
     },
+    /// `CATCH(body, alternative, label {, label})`。`choice` は本体と代わりをそれぞれ 1 つの group にした
+    /// 2 候補の本体で、mapping・AST の形・capture は Classic と同じく 2 つの選択として見る（D-123）。
+    /// 実行では本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す。
+    Catch {
+        choice: ResolvedBody,
+        labels: Vec<String>,
+        span: Span,
+    },
     Group {
         body: ResolvedBody,
         span: Span,
@@ -253,6 +261,7 @@ impl ResolvedAtom {
             | Self::CaptureScope { span, .. }
             | Self::Commit { span, .. }
             | Self::Label { span, .. }
+            | Self::Catch { span, .. }
             | Self::Group { span, .. }
             | Self::Optional { span, .. }
             | Self::Repeat { span, .. }
@@ -290,4 +299,15 @@ pub struct CaptureSite {
     /// capture される要素そのものが量指定されているか。
     pub quantified: bool,
     pub occurrences: usize,
+}
+
+impl ResolvedAtom {
+    /// `CATCH` の本体と代わり。`choice` は resolve が作った 2 候補・各 1 group の形なので必ず取れる。
+    pub fn catch_operands(choice: &ResolvedBody) -> (&ResolvedBody, &ResolvedBody) {
+        let operand = |n: usize| match choice.alternatives[n].as_slice() {
+            [ResolvedElement { atom: ResolvedAtom::Group { body, .. }, .. }] => body,
+            _ => unreachable!("CATCH の choice は 2 つの group"),
+        };
+        (operand(0), operand(1))
+    }
 }

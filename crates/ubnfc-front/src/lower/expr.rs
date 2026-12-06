@@ -261,6 +261,7 @@ impl Builder<'_, '_> {
             A::CaptureScope { .. } => "captureScope",
             A::Commit { .. } => "commit",
             A::Label { .. } => "label",
+            A::Catch { .. } => "catch",
             A::Separated { .. } => "separated",
             A::Optional { .. } if bracket_optional => "optional",
             A::Optional { .. } | A::Repeat { .. } | A::OneOrMore { .. } | A::Bounded { .. } => {
@@ -313,6 +314,14 @@ impl Builder<'_, '_> {
                 child: self.body(body, &format!("{role}/0"), true, false),
                 label: label.clone(),
             },
+            A::Catch { choice, labels, .. } => {
+                let (body, alternative) = A::catch_operands(choice);
+                ExprNode::Catch {
+                    child: self.body(body, &format!("{role}/0"), true, false),
+                    alternative: self.body(alternative, &format!("{role}/1"), true, false),
+                    labels: labels.clone(),
+                }
+            }
             A::Group { body, .. } => ExprNode::Group {
                 child: self.body(body, &format!("{role}/0"), true, false),
             },
@@ -477,7 +486,7 @@ pub(super) fn execution(node: &ExprNode) -> Execution {
     };
     match node {
         ExprNode::Seq { .. } => e.entry_flag = ExecutionEntryFlag::SetFalse,
-        ExprNode::Choice { .. } => e.transaction = ExecutionTransaction::PerAlternative,
+        ExprNode::Choice { .. } | ExprNode::Catch { .. } => e.transaction = ExecutionTransaction::PerAlternative,
         ExprNode::Optional { .. } | ExprNode::Repeat { .. } | ExprNode::Eof {} => {
             e.transaction = ExecutionTransaction::Occurs
         }

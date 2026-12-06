@@ -90,6 +90,10 @@ final class DiagnosticPlan {
             case "empty" -> new Node("EmptyParser").with(new Node("MatchOnly").with(new Node("WildCardCharacterParser")));
             case "any" -> new Node("WildCardCharacterParser");
             case "lookahead", "negativeLookahead" -> new Node("MatchOnly").with(node(n.child()));
+            // COMMIT / LABEL / CATCH は Classic の Commit / Label / CatchLabels と同じく子を持つ包み（D-122 / D-123）。
+            case "commit" -> new Node("Commit").with(node(n.child()));
+            case "label" -> new Node("Label").with(node(n.child()));
+            case "catch" -> new Node("CatchLabels").with(node(n.child()), node(n.alternative()));
             case "error" -> new Node("ErrorMessageParser", n.message());
             default -> new Node(n.kind());
         };

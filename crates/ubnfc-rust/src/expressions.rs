@@ -310,6 +310,12 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         ExprNode::Label { child, label: name } => {
             writeln!(s, "let start=out.state.position::<{mode}>();out={};if !out.ok {{self.raise(true,{name:?},start);}}", g.call(child, child_mode, "out.state")).unwrap();
         }
+        ExprNode::Catch { child, alternative, labels } => {
+            // 本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す（D-123）。
+            let caught = labels.iter().map(|l| format!("{l:?}")).collect::<Vec<_>>().join("|");
+            // 状態の扱いは 2 候補の choice と同じ（候補ごとに begin、成功は commit、失敗は印へ戻す）。
+            writeln!(s, "let mark=self.mark();let mut child={};if !child.ok && self.raised.is_some_and(|r|r.label&&matches!(r.message,{caught})) {{self.raised=None;self.restore(mark);let caught=child.diag;child={};child.diag=self.diag_join(caught,child.diag);}}\nif child.ok {{child.state=out.state.commit(child.state);out=child;}} else {{self.restore(mark);out.ok=false;out.diag=child.diag;}}", g.call(child, child_mode, "out.state.begin()"), g.call(alternative, child_mode, "out.state.begin()")).unwrap();
+        }
         ExprNode::Replay { name } => {
             writeln!(s, "out=self.replay_owned::<{mode}>(out.state,{name:?},{label:?});").unwrap();
         }
@@ -765,7 +771,8 @@ fn semantic_shape_cached(
     if !visiting.insert(id.to_owned()) {
         return None;
     }
-    let shape = match &g.ir.semantics.expressions[g.expr[id.as_str()]].node {
+    let expr_node = &g.ir.semantics.expressions[g.expr[id.as_str()]].node;
+    let shape = match expr_node {
         ExprNode::RuleRef { symbol_id } => {
             let rule = &g.ir.semantics.rules[g.rules[symbol_id.as_str()]];
             if rule.skip {
@@ -787,8 +794,12 @@ fn semantic_shape_cached(
                 _ => Some(Cardinality::List),
             }
         }
-        ExprNode::Choice { alternatives, .. } => alternatives
-            .iter()
+        ExprNode::Choice { .. } | ExprNode::Catch { .. } => match expr_node {
+            ExprNode::Choice { alternatives, .. } => alternatives.iter().collect::<Vec<_>>(),
+            ExprNode::Catch { child, alternative, .. } => vec![child, alternative],
+            _ => unreachable!(),
+        }
+            .into_iter()
             .filter_map(|id| semantic_shape_cached(g, id, visiting, cache))
             .reduce(|a, b| {
                 if a == Cardinality::List || b == Cardinality::List {

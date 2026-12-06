@@ -943,6 +943,13 @@ pub enum ExprNode {
         child: ExprId,
         label: String,
     },
+    /// 子が `labels` のどれかの label 付き失敗で終わったときだけ、開始状態に戻して
+    /// `alternative` を試す（D-123）。通常失敗・committed error・他の label はそのまま伝播する。
+    Catch {
+        child: ExprId,
+        alternative: ExprId,
+        labels: Vec<String>,
+    },
     Literal {
         case_sensitive: bool,
         value: String,
