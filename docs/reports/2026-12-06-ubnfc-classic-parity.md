@@ -415,7 +415,8 @@ nested の経路上で展開し、展開した要素は参照の位置の group 
 （manifest に sha256）、`nested_leaves_match_classic` で受理例の AST・capture・leaves・値の形・field の型、mixed の値の組と
 根の範囲、失敗例、不正文法と深さの境界を両生成 consumer で照合する。残る差は見出しと理由を表（`NESTED_LEAVES_DEFERRED`）に
 固定した。D-132（enum の JSON の値）、D-074（mapped node の数値 field）、D-136（scalar は flat と同じ field、dotted な
-mapping 名の type、Classic の text 上限）、#174（shared mapping・`@typeof`）、#163（版付き ADAPTER）である。helper 越しの nested（`parameterized-rules/nested-captures-through-instances`）は Classic と同じになったので、
+mapping 名の type、Classic の text 上限）、#174（shared mapping・`@typeof`）である。生成された区切り（custom `ADAPTER`）は Classic と同じ
+provider を test から足して照合する。helper 越しの nested（`parameterized-rules/nested-captures-through-instances`）は Classic と同じになったので、
 `differences.json` から外した。
 
 ## 子 issue と推奨順

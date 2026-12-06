@@ -748,8 +748,9 @@ public final class Session {
                          String rule, String expr, boolean quantified, boolean terminal, String semanticKind, boolean semanticMany, Label[] failureHints) {
         int c = f.c, m = f.m, effects0 = effects.size(); Match result = call.parse(this, f);
         progress(f);
-        if (result != null && sourced) {
+        if (result != null && sourced && !semanticKind.equals("nested")) {
             // #164: AST field の値に原文でない ADAPTER source が入ったら、その論理開始で構文失敗にする。
+            // nested の capture（#173）は区切りを値に入れない。Rust と同じく境界の中は検査しない。
             int at = noninputSince(effects0, skips);
             if (at >= 0) { f.c = c; f.m = m; fail(at, "original input source"); return null; }
         }
