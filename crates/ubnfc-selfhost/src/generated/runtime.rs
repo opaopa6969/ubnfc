@@ -421,10 +421,19 @@ impl Buffers {
                 * std::mem::size_of::<Cap>()
     }
 }
+/// COMMIT / LABEL が通常失敗から変えた失敗（D-127）。失敗が伝播する間だけ session に載り、
+/// 捕捉した構造（recovery・CATCH）が消す。offset は raise した演算子の開始 byte 位置。
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Raised {
+    pub label: bool,
+    pub message: &'static str,
+    pub offset: usize,
+}
 /// 生成 parser の session。`DIAG` は診断を記録するかの単相化 flag で、`ParseOptions::diagnostics`
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
+    pub raised: Option<Raised>,
     /// 0 は空の束縛集合。各要素は直前の集合を指すので、分岐を定数時間で切り替えられる。
     pub owned: usize,
     owned_bindings: Vec<(&'static str, Span, usize)>,
@@ -704,6 +713,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             display: buffers.display,
             memo: buffers.memo,
             scope: ScopeStore::new(),
+            raised: None,
             owned: 0,
             owned_bindings: Vec::new(),
             trivia_cache: buffers.trivia_cache,
@@ -1649,11 +1659,42 @@ if name.is_empty()
             }
         }
     }
+    /// 子の通常失敗だけを raised failure に変える。内側の raised failure はそのまま通す。
+    #[inline]
+    pub fn raise(&mut self, label: bool, message: &'static str, offset: usize) {
+        if self.raised.is_none() {
+            self.raised = Some(Raised { label, message, offset });
+        }
+    }
     /// design v1 §3.10。mode / 同期集合 / `consume_sync` / `no_sync` は IR が正本で、
     /// ここでは推測しない。SYNC だけが同期文字列を消費し、AUTO の同期文字列（FOLLOW）は
     /// 外側が待っている字句なので残す。SKIP は同期文字列の手前まで進む別規則。
+    /// recovery 境界は committed error も通常失敗と同じく回復する。label は通す。回復できなければ
+    /// committed error のまま伝播する（D-127）。
     #[allow(clippy::too_many_arguments)]
     pub fn recover<const MATCH: bool>(
+        &mut self,
+        state: State,
+        failed: Step,
+        rule: usize,
+        mode: &'static str,
+        patterns: &[&str],
+        consume_sync: bool,
+        no_sync: &'static str,
+    ) -> Step {
+        let raised = self.raised;
+        if raised.is_some_and(|r| r.label) {
+            return failed;
+        }
+        self.raised = None;
+        let out = self.recover_ordinary::<MATCH>(state, failed, rule, mode, patterns, consume_sync, no_sync);
+        if !out.ok {
+            self.raised = raised;
+        }
+        out
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn recover_ordinary<const MATCH: bool>(
         &mut self,
         state: State,
         failed: Step,
@@ -4697,7 +4738,23 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             length_cp: 0,
         });
     }
-    if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
+    // D-127: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
+    let raised = if step.ok || self.resource_failure.is_some() { None } else { self.raised };
+    if let Some(raised) = raised {
+        let offset = self.cp(raised.offset);
+        diagnostics.push(Diagnostic {
+            kind: if raised.label { DiagnosticKind::Label } else { DiagnosticKind::Commit },
+            offset_cp: offset,
+            farthest_cp: offset,
+            expected: vec![raised.message],
+            farthest_expected: vec![raised.message],
+            deepest_rule: None,
+            rule_path: vec![],
+            message: Some(raised.message.into()),
+            recovery_id: None,
+            length_cp: 0,
+        });
+    } else if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
         let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
         diagnostics.push(Diagnostic {
             kind: DiagnosticKind::Syntax,

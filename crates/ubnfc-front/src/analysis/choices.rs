@@ -115,7 +115,7 @@ pub(super) fn plans(cx: &Context<'_>) -> (Vec<ChoicePlan>, Vec<PrefixTrie>) {
         else {
             continue;
         };
-        let owned = cx.owned.contains(&e.id);
+        let owned = cx.owned.contains(&e.id) || cx.raising.contains(&e.id);
         let t = if owned { None } else { trie(cx, e, alternatives) };
         let mut plan = ChoicePlan {
             expr_id: e.id.clone(),

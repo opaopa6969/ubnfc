@@ -1030,6 +1030,48 @@
         {
           "additionalProperties": false,
           "properties": {
+            "kind": {
+              "const": "commit"
+            },
+            "child": {
+              "$ref": "#/$defs/ExprId"
+            },
+            "message": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "child",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "label"
+            },
+            "child": {
+              "$ref": "#/$defs/ExprId"
+            },
+            "label": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "child",
+            "label"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "items": {
               "items": {
                 "$ref": "#/$defs/ExprId"
@@ -1614,6 +1656,7 @@
             "defaultSafe",
             "unsafeExternClosure",
             "ownedCaptureDependency",
+            "raisedFailureDependency",
             "provedOmission"
           ]
         }
@@ -3917,7 +3960,8 @@
           "catalog",
           "typeof",
           "structuredOccurrences",
-          "ownedCaptures"
+          "ownedCaptures",
+          "raisedFailures"
         ]
       },
       "type": "array",

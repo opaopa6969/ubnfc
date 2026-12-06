@@ -135,6 +135,8 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
         let kind = match d.kind {
             DiagnosticKind::Syntax => "syntax",
             DiagnosticKind::Resource => "resource",
+            DiagnosticKind::Commit => "commit",
+            DiagnosticKind::Label => "label",
             DiagnosticKind::Recovery => "recovery",
             DiagnosticKind::TrailingInput => "trailing_input",
             DiagnosticKind::Mapping => {

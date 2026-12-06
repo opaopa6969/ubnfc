@@ -197,6 +197,18 @@ pub enum ResolvedAtom {
         body: ResolvedBody,
         span: Span,
     },
+    /// `COMMIT(body[, 'message'])`。message は既定の `unexpected input` を補った値。
+    Commit {
+        message: String,
+        body: ResolvedBody,
+        span: Span,
+    },
+    /// `LABEL(label, body)`
+    Label {
+        label: String,
+        body: ResolvedBody,
+        span: Span,
+    },
     Group {
         body: ResolvedBody,
         span: Span,
@@ -239,6 +251,8 @@ impl ResolvedAtom {
             | Self::OwnedCapture { span, .. }
             | Self::Replay { span, .. }
             | Self::CaptureScope { span, .. }
+            | Self::Commit { span, .. }
+            | Self::Label { span, .. }
             | Self::Group { span, .. }
             | Self::Optional { span, .. }
             | Self::Repeat { span, .. }

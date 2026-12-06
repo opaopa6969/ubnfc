@@ -49,6 +49,13 @@
         "front": {"diagnostics": [{"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.value: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.maybe: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.many: variants の field 型/cardinality が不整合", "span": null}], "stage": "ir"}
       }
     },
+    "cut-labeled-failure/raising-repetition-through-parameter": {
+      "status": "intentional",
+      "reason": "D-043 展開した引数の範囲は呼出し位置に移る",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-RAISING-REPETITION", "message": "rule Root: COMMIT / LABEL を項目とする無制限の反復は、必ずその失敗で終わります（byte 88..102）", "span": [88, 102]}], "stage": "resolve"}
+      }
+    },
     "empty-literal/AssociativePrefix": {
       "status": "unsupported",
       "reason": "#190 結合演算子内の空リテラル",
@@ -67,21 +74,14 @@
       "status": "unsupported",
       "reason": "#169 D-085 の cut / ラベル付き失敗",
       "observed": {
-        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: CATCH(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [120, 155]}], "stage": "resolve"}
-      }
-    },
-    "empty-literal/Cut": {
-      "status": "unsupported",
-      "reason": "#168 D-085 の cut / ラベル付き失敗",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: COMMIT(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [106, 116]}], "stage": "resolve"}
+        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: CATCH(...) は ubnfc の IR で表せません（label の捕捉は未対応）", "span": [120, 155]}], "stage": "resolve"}
       }
     },
     "empty-literal/Labeled": {
       "status": "unsupported",
       "reason": "#169 D-085 の cut / ラベル付き失敗",
       "observed": {
-        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: CATCH(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [99, 148]}, {"code": "E-CUT-UNSUPPORTED", "message": "rule Root: LABEL(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [162, 174]}], "stage": "resolve"}
+        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: CATCH(...) は ubnfc の IR で表せません（label の捕捉は未対応）", "span": [99, 148]}], "stage": "resolve"}
       }
     },
     "empty-literal/LexicalContext": {
@@ -124,20 +124,6 @@
       "reason": "#178 D-085 の注釈機能",
       "observed": {
         "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [95, 144]}], "stage": "resolve"}
-      }
-    },
-    "empty-literal/TokenStreamChoice": {
-      "status": "unsupported",
-      "reason": "#168 D-085 の cut / ラベル付き失敗",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Item: COMMIT(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [253, 265]}], "stage": "resolve"}
-      }
-    },
-    "empty-literal/TokenStreamCommitRepeat": {
-      "status": "unsupported",
-      "reason": "#168 D-085 の cut / ラベル付き失敗",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: COMMIT(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [241, 251]}], "stage": "resolve"}
       }
     },
     "empty-literal/TokenStreamInvertOptional/after-supplementary-eof": {
@@ -507,6 +493,49 @@
         "prefix": [true, 0, 0]
       }
     },
+    "empty-literal/Cut/commit-at-eof": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": "a"}, "span": [0, 1], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Cut/commit-raises": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Cut/no-alternative": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a", "b"], "farthestExpected": ["'a'", "'b'", "'c'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/Cut/optional-commit-raises": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": "b"}, "span": [0, 1], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Cut/optional-commit-supplementary": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'a'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 1},
+        "prefix": [true, 1, 1]
+      }
+    },
     "empty-literal/DeclarativeToken/empty-token-before-head": {
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
@@ -754,6 +783,20 @@
       "reason": "#176 token stream の空リテラル契約",
       "observed": {
         "diagnostic": {"expected": ["end of input"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'"], "farthestOffset": 3, "kind": "trailing_input", "offset": 3}
+      }
+    },
+    "empty-literal/TokenStreamCommitRepeat/missing-token": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["SEMI"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'", "SEMIParser"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamCommitRepeat/supplementary-after-name": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["SEMI"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'", "SEMIParser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/TokenStreamInvertOptional/longer": {
@@ -1638,6 +1681,50 @@
       "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
       "observed": {
         "front": {"diagnostics": [{"message": "Empty recovery sync pattern"}], "stage": "loader"}
+      }
+    },
+    "empty-literal/TokenStreamChoice/zero-width-alternative": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"expected": ["unexpected input"], "farthestExpected": ["unexpected input"], "farthestOffset": 0, "kind": "commit", "offset": 0, "origin": "Mapper.diagnose"},
+        "prefix": [false, 0, 0]
+      }
+    },
+    "empty-literal/TokenStreamCommitRepeat/missing-token": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["unexpected input"], "farthestExpected": ["unexpected input"], "farthestOffset": 2, "kind": "commit", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamCommitRepeat/supplementary-after-name": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["unexpected input"], "farthestExpected": ["unexpected input"], "farthestOffset": 1, "kind": "commit", "offset": 1}
+      }
+    },
+    "empty-literal/TokenStreamCommitRepeat/trivia-before-token": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"expected": ["unexpected input"], "farthestExpected": ["unexpected input"], "farthestOffset": 3, "kind": "commit", "offset": 3, "origin": "Mapper.diagnose"},
+        "prefix": [false, 0, 0]
+      }
+    },
+    "empty-literal/TokenStreamCommitRepeat/zero-width-commit-ends": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"expected": ["unexpected input"], "farthestExpected": ["unexpected input"], "farthestOffset": 2, "kind": "commit", "offset": 2, "origin": "Mapper.diagnose"},
+        "prefix": [false, 0, 0]
       }
     }
   }

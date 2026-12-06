@@ -17,6 +17,44 @@
       "path": "spec-corpus/common-fields/generated-cases.json",
       "sha256": "97dfade03b23b1deee98ba93a074cfc777f9cbd30634750f0bbb84b05c02a33d"
     },
+    "cut-labeled-failure/cases.json": {
+      "path": "spec-corpus/cut-labeled-failure/cases.json",
+      "sha256": "d4f3c47f9b1ae5a81031c259b20f0d859e26c6890d95ce855347463195238d03",
+      "groups": [
+        "commit-choice",
+        "commit-rule-default-message",
+        "commit-optional",
+        "label-repeat",
+        "recovery-commit",
+        "unicode-label",
+        "parameter-inside-commit",
+        "commit-as-argument",
+        "commit-repetition-in-recovery-rule",
+        "commit-repetition-through-reference-in-recovery-rule",
+        "nullable-commit-repetition",
+        "nullable-commit-through-reference",
+        "nullable-label-body-rule",
+        "nullable-commit-body-rule",
+        "nullable-commit-through-two-references",
+        "nullable-recursive-rule-inside-label",
+        "nullable-commit-repetition-in-recovery-rule"
+      ]
+    },
+    "cut-labeled-failure/invalid.json": {
+      "path": "spec-corpus/cut-labeled-failure/invalid.json",
+      "sha256": "f873c36edc7d43eb10c457e295a7cc3f010e0ad9c70b5b5d92950290bf4e0f80",
+      "groups": [
+        "empty-message",
+        "raising-repetition",
+        "raising-repetition-through-parameter",
+        "recovery-does-not-catch-label",
+        "repeated-recovery-rule-raises-again",
+        "repeated-recovery-rule-through-reference",
+        "empty-literal-commit-repetition",
+        "empty-literal-commit-message-repetition",
+        "empty-literal-uncaught-label-repetition"
+      ]
+    },
     "empty-literal/corpus.json": {
       "path": "spec-corpus/empty-literal/corpus.json",
       "sha256": "8774bafb998cd06dce2a59ee610170bbe1488da05c1e5b614b630c3aee35b132"
@@ -132,6 +170,10 @@
     "empty-literal/TokenStreamInvertSequence": "#176 token stream の空リテラル"
   },
   "references": {
+    "cut-labeled-failure/cut-and-labeled-failures.md": {
+      "path": "docs/cut-and-labeled-failures.md",
+      "sha256": "7d75b4cd8c2b71f23e299dd43d9755fcf823e30d3d565363957f84a5e4e5097d"
+    },
     "owned-capture/general-owned-capture-syntax.md": {
       "path": "docs/general-owned-capture-syntax.md",
       "sha256": "f7ede7d083a58f1bc18e85401b90834dcb733cdc451b85154310f1ca1601a0a0"

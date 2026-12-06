@@ -185,15 +185,13 @@ fn classic_checks_use_the_classic_codes() {
 }
 
 #[test]
-fn owned_captures_compile_and_cuts_in_rules_are_rejected_at_their_position() {
+fn owned_captures_and_cuts_compile_and_catch_is_rejected_at_its_position() {
     let source = "grammar G { @root Root ::= CAPTURE(w, 'x') ':' SAME_AS(w) Rest ; \
                   Rest ::= CAPTURE_SCOPE('y') COMMIT('z', 'msg') LABEL(l, 'a') CATCH('b', 'c', l) ; }";
     let mut got = rejection(source);
     got.sort();
     let mut want: Vec<(String, String)> = [
         ("E-CUT-UNSUPPORTED", "CATCH('b', 'c', l)"),
-        ("E-CUT-UNSUPPORTED", "COMMIT('z', 'msg')"),
-        ("E-CUT-UNSUPPORTED", "LABEL(l, 'a')"),
     ]
     .into_iter()
     .map(|(c, s)| (c.to_owned(), s.to_owned()))

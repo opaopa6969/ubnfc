@@ -39,6 +39,8 @@ pub enum RequiredFeature {
     Captures,
     #[serde(rename = "ownedCaptures")]
     OwnedCaptures,
+    #[serde(rename = "raisedFailures")]
+    RaisedFailures,
     #[serde(rename = "deferredMapping")]
     DeferredMapping,
     #[serde(rename = "scopeUndo")]
@@ -305,6 +307,8 @@ pub enum MemoEntryReason {
     UnsafeExternClosure,
     #[serde(rename = "ownedCaptureDependency")]
     OwnedCaptureDependency,
+    #[serde(rename = "raisedFailureDependency")]
+    RaisedFailureDependency,
     #[serde(rename = "provedOmission")]
     ProvedOmission,
 }
@@ -928,6 +932,16 @@ pub enum ExprNode {
     },
     CaptureScope {
         child: ExprId,
+    },
+    /// 子の通常失敗を committed error に変える（D-127）。message は既定値を補った公開文。
+    Commit {
+        child: ExprId,
+        message: String,
+    },
+    /// 子の通常失敗を label 付き失敗に変える（D-127）。
+    Label {
+        child: ExprId,
+        label: String,
     },
     Literal {
         case_sensitive: bool,

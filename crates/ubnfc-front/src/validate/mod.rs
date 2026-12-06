@@ -213,6 +213,8 @@ fn nested_body(atom: &ResolvedAtom) -> Option<&ResolvedBody> {
         ResolvedAtom::Group { body, .. }
         | ResolvedAtom::OwnedCapture { body, .. }
         | ResolvedAtom::CaptureScope { body, .. }
+        | ResolvedAtom::Commit { body, .. }
+        | ResolvedAtom::Label { body, .. }
         | ResolvedAtom::Optional { body, .. }
         | ResolvedAtom::Repeat { body, .. } => Some(body),
         _ => None,

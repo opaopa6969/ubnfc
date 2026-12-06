@@ -287,9 +287,12 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
     if family == "simple-annotations" {
         return observe_simple(scratch, java, label, group);
     }
-    if corpus.ends_with("/invalid.json")
-        || corpus.ends_with("/invalid-cases.json")
-        || corpus.ends_with("/invalid-bounds.json")
+    // #193 の不正文法の系統だけ。ほかの系統の invalid.json（cut-labeled-failure など）は
+    // 期待する段階・code・位置を fixture に持つので、通常の front 比較で見る。
+    if matches!(family, "zero-repeat" | "codepoint-escapes" | "enums" | "typeof")
+        && (corpus.ends_with("/invalid.json")
+            || corpus.ends_with("/invalid-cases.json")
+            || corpus.ends_with("/invalid-bounds.json"))
     {
         return observe_invalid(family, label, group);
     }
@@ -706,6 +709,7 @@ fn classic_parity() {
         let current_count = groups.len();
         for group in source_groups
             .into_iter()
+            .map(observations::normalize_group)
             .filter(|group| selected.is_none_or(|ids| ids.contains(&group["name"])))
         {
             let family = name.split('/').next().unwrap();

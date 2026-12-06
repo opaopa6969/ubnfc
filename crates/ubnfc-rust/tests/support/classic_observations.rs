@@ -17,6 +17,19 @@ impl Comparison {
     }
 }
 
+/// 拒否だけを並べた表（`{id, grammar, code, startCP, endCP}`）を、名前付き文法の拒否の形へ揃える。
+pub fn normalize_group(group: Value) -> Value {
+    if group.get("name").is_some() || group.get("code").is_none() {
+        return group;
+    }
+    json!({
+        "name": group["id"],
+        "grammar": group["grammar"],
+        "status": "reject",
+        "error": {"stage": "frontend", "code": group["code"], "start": group["startCP"], "end": group["endCP"]},
+    })
+}
+
 pub fn expected_front(group: &Value) -> Value {
     if group["status"] == "reject" {
         group["error"].clone()
@@ -49,6 +62,9 @@ pub fn front_matches(source: &str, classic: &Value, actual: &Value) -> bool {
     };
     if start != &diagnostic["span"][0] || classic["end"] != diagnostic["span"][1] {
         return false;
+    }
+    if classic.get("line").is_none() {
+        return true;
     }
     let cp = start.as_u64().unwrap() as usize;
     let byte = source
@@ -214,6 +230,28 @@ pub fn compare(
                 });
                 cmp.check("resourceLimit", &json!(true), &json!(limit));
             }
+        }
+        "cut-labeled-failure" => {
+            // Classic の diagnose と同じ優先順位で、全入力解析の結果を 1 つの outcome に畳む（D-127）。
+            let diagnostics = actual["diagnostics"].as_array().unwrap();
+            let raised = diagnostics.iter().find(|d| d["kind"] == "commit" || d["kind"] == "label");
+            let recovery = diagnostics.iter().find(|d| d["origin"] == "recovery");
+            let observed = if let Some(d) = raised {
+                json!({"outcome": d["kind"], "offset": d["offset"], "message": d["expected"][0]})
+            } else if let Some(d) = recovery {
+                json!({"outcome": "recovery", "offset": d["offset"]})
+            } else if actual["allConsumed"] == true {
+                json!({"outcome": "success"})
+            } else {
+                json!({"outcome": "syntax"})
+            };
+            let mut expected = json!({"outcome": row["outcome"]});
+            for key in ["offset", "message"] {
+                if let Some(value) = row.get(key) {
+                    expected[key] = value.clone();
+                }
+            }
+            cmp.check("outcome", &expected, &observed);
         }
         "global-comment" => {
             cmp.check("allConsumed", &row["accepted"], &actual["allConsumed"]);

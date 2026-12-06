@@ -6,6 +6,7 @@
 
 mod captures;
 mod model;
+mod raising;
 mod tokens;
 
 pub use model::*;
@@ -123,6 +124,22 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
     if resolver.errors.is_empty() {
         for pending in pending {
             resolver.finish(pending);
+        }
+        // D-127: COMMIT / LABEL の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
+        let mut found = Vec::new();
+        for grammar in &resolver.result.grammars {
+            for p in raising::problems(&resolver.result, grammar) {
+                let path = resolver.result.units[p.rule.unit.0].path.clone();
+                found.push((grammar.name.clone(), p.rule.name.clone(), path, p.span, p.code, p.message));
+            }
+        }
+        for (grammar, rule, path, span, code, message) in found {
+            let hint = if code == "E-COMMIT-EMPTY-MESSAGE" {
+                "message を省くと既定の `unexpected input` になります。"
+            } else {
+                "label は CATCH の本体、COMMIT は @recovery 規則の中でだけ捕捉されます。反復の項目ではなく、項目を確定させる字句の後ろに置いてください。"
+            };
+            resolver.error(&grammar, Some(&rule), &path, span, code, message, hint);
         }
     }
     if resolver.errors.is_empty() {
@@ -730,6 +747,16 @@ impl Resolver<'_> {
                     body: self.body(pending, unit, prefix, rule, body),
                     span,
                 },
+                BuiltinCall::Commit { body, message } => R::Commit {
+                    message: message.clone().unwrap_or_else(|| "unexpected input".to_owned()),
+                    body: self.body(pending, unit, prefix, rule, body),
+                    span,
+                },
+                BuiltinCall::Label { label, body } => R::Label {
+                    label: label.clone(),
+                    body: self.body(pending, unit, prefix, rule, body),
+                    span,
+                },
                 _ => {
                     let keyword = call.keyword();
                     let path = self.result.units[unit.0].path.clone();
@@ -745,9 +772,9 @@ impl Resolver<'_> {
                         (
                             "E-CUT-UNSUPPORTED",
                             format!(
-                                "rule {rule}: {keyword}(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）"
+                                "rule {rule}: {keyword}(...) は ubnfc の IR で表せません（label の捕捉は未対応）"
                             ),
-                            "COMMIT は後戻りを止めるので、取り除くと受理する言語が変わることがあります。Classic で生成してください。",
+                            "CATCH を取り除くと受理する言語が変わります。Classic で生成してください。",
                         )
                     };
                     self.error(&pending.name, Some(rule), &path, span, code, message, hint);
