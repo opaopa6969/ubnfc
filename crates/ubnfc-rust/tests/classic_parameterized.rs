@@ -1015,10 +1015,6 @@ const NESTED_LEAVES_DEFERRED: &[(&str, &str)] = &[
     ("nested-mapped-leaves/NestedDottedFamily/[a😀]", "D-136 dotted な mapping 名の type は宣言名"),
     // D-136: Classic の nested の text 上限（2 MiB で mapping 失敗）は持たない。
     ("nested-mixed-values/text-budget/repeat", "D-136 Classic の nested の text 上限は持たない"),
-    // 後続 issue。
-    ("nested-alias-captures/AliasTypeof", "#174 nested の @typeof"),
-    ("nested-mixed-values/shared", "#174 shared nested mapping"),
-    ("nested-separated-captures/SeparatedShared", "#174 shared nested mapping"),
 ];
 
 /// 固定 Classic の `nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・

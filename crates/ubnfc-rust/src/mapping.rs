@@ -403,6 +403,34 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                 };
                 writeln!(s, "let f{n}:{fty}=f{n};").unwrap();
             }
+            // #174: 公開 field の後に、nested の `@typeof` の private capture（mapping params に無い
+            // nested の capture）を束縛する（Classic と同じ順。境界の木も公開する。値は使わない）。
+            let mut private = Vec::new();
+            for constraint in &g.ir.semantics.typeof_constraints {
+                if constraint.comparison_kind != TypeofComparisonKind::NestedOuterType {
+                    continue;
+                }
+                for site in [&constraint.own_capture, &constraint.referenced_capture] {
+                    let index = g.sites[site.as_str()];
+                    let capture = &g.ir.semantics.captures[index];
+                    if capture.rule_id == rule.symbol_id
+                        && capture.value_type.is_nested()
+                        && !fields.iter().any(|f| f.name == capture.name)
+                        && !private.contains(&index)
+                    {
+                        private.push(index);
+                    }
+                }
+            }
+            for index in private {
+                let leaf = match g.ir.semantics.captures[index].value_type.leaf() {
+                    ValueType::Number { .. } => "tree::LEAF_INTEGER",
+                    ValueType::Node { .. } => "tree::LEAF_NODE",
+                    ValueType::Mixed { .. } => "LEAF_MIXED",
+                    _ => "tree::LEAF_TEXT",
+                };
+                writeln!(s, "self.nested_private(&caps,{index},{leaf})?;").unwrap();
+            }
             for constraint in &g.ir.semantics.typeof_constraints {
                 let own = &g.ir.semantics.captures[g.sites[constraint.own_capture.as_str()]];
                 if own.rule_id != rule.symbol_id {

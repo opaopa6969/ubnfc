@@ -1568,6 +1568,14 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         self.nested_roots.push((site, cell));
         Ok(cell)
     }
+    /// #174: nested の `@typeof` の private capture の束縛。出現があれば境界の木を作って公開する。
+    #[allow(dead_code)]
+    fn nested_private(&mut self, caps: &[Cap], site: usize, leaf: u8) -> MappingResult<()> {
+        if caps.iter().any(|c| c.0 == site) {
+            self.nested_value(caps, &[site], leaf)?;
+        }
+        Ok(())
+    }
     /// #174: nested の `@typeof` が比べる外側の意味型（Java の型の単純名）と範囲（byte）。
     /// container は `Optional` / `List` で中身は比べない。空の container の範囲は所有規則の範囲
     /// `rule`（Classic と同じ）。葉は `String` / `Integer`、node と enum は型の名前、mixed は

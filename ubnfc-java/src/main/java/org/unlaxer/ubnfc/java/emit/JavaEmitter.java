@@ -1037,6 +1037,29 @@ public final class JavaEmitter {
                     default -> throw new IllegalArgumentException(mapping.cardinality());
                 }
             }
+            // #174: 公開 field の後に、nested の @typeof の private capture（mapping params に無い nested の
+            // capture）を束縛する（Classic と同じ順。境界の木も公開する。値は使わない）。
+            var privateSites = new java.util.LinkedHashSet<String>();
+            for (var constraint : ir.semantics().typeofConstraints()) {
+                if (!"nestedOuterType".equals(constraint.comparisonKind())) continue;
+                for (String site : List.of(constraint.ownCapture(), constraint.referencedCapture())) {
+                    Capture capture = captures.get(site);
+                    if (capture.ruleId().equals(recipe.ruleId()) && nested(capture.valueType()) && !locals.containsKey(capture.name()))
+                        privateSites.add(site);
+                }
+            }
+            for (String site : privateSites) {
+                Capture capture = captures.get(site);
+                ValueType leafType = org.unlaxer.ubnfc.java.ir.NestedBoundaries.leaf(capture.valueType());
+                String leaf = switch (leafType.kind()) {
+                    case "number" -> integerCapture(leafType) ? "Session.LEAF_INTEGER" : "Session.LEAF_TEXT";
+                    case "node" -> "Session.LEAF_NODE";
+                    case "mixed" -> "Session.LEAF_MIXED";
+                    default -> "Session.LEAF_TEXT";
+                };
+                methods.append("        s.nestedPrivate(r, ").append(q(site)).append(", ").append(q(capture.name())).append(", ").append(leaf)
+                    .append(", (k, v) -> k == Session.LEAF_NODE ? build((AstEvent) v, s) : v);\n");
+            }
             for (var constraint : ir.semantics().typeofConstraints()) {
                 Capture own = captures.get(constraint.ownCapture()), referenced = captures.get(constraint.referencedCapture());
                 if (own.ruleId().equals(recipe.ruleId()) && "nestedOuterType".equals(constraint.comparisonKind())) {

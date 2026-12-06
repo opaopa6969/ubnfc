@@ -1953,6 +1953,11 @@ public final class Session {
         }
         return new Object[] {name, value.start(), value.end()};
     }
+    /** #174: nested の {@code @typeof} の private capture の束縛。出現があれば境界の木を作って公開する。 */
+    public void nestedPrivate(AstEvent recipe, String site, String name, int leaf, NestedLeaf make) {
+        for (Occurrence occurrence : recipe.captures)
+            if (occurrence.site().equals(site)) { nested(occurrence.value(), site, name, leaf, make); return; }
+    }
     /** #174: nested の {@code @typeof} の検査。範囲は own の capture（空の container は所有規則）。 */
     public void nestedTypeof(String ownName, Object[] own, String refName, Object[] referenced) {
         if (own == null || referenced == null || own[0].equals(referenced[0])) return;
