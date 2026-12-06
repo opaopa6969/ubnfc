@@ -315,5 +315,147 @@
     "owned-capture/ubnfc-supplement.json": {
       "basis": "Classic docs/general-owned-capture-syntax.md（manifest の references に pin）の契約から ubnfc 側で書き起こした CRLF・補助面文字・空入力の入力。Classic の実行結果ではない"
     }
+  },
+  "tokenAdapters": {
+    "token-adapters/README.md": {
+      "path": "spec-corpus/token-adapters/README.md",
+      "sha256": "783d77e7be3db3e4479e45c3739af9af94dde33fc8c47a09aacc467ec39c84f9"
+    },
+    "token-adapters/adapter-name-collision.ubnf": {
+      "path": "spec-corpus/token-adapters/adapter-name-collision.ubnf",
+      "sha256": "04d7dbcc50a8d103310069d75af54a14bce07efd12594992072ef75251103c06"
+    },
+    "token-adapters/adapter-short-name-collision.ubnf": {
+      "path": "spec-corpus/token-adapters/adapter-short-name-collision.ubnf",
+      "sha256": "f03fd5c9f82fccd2e5ca041461a2251fd3413ad07e606b5d6e7cfd834c41177b"
+    },
+    "token-adapters/adapter-short-name-reversed.ubnf": {
+      "path": "spec-corpus/token-adapters/adapter-short-name-reversed.ubnf",
+      "sha256": "f31334e4d121a6e3ed94f9f4af3a48167b38ecac0f0d00d908549369c0f402d9"
+    },
+    "token-adapters/bindings-duplicate.ubnf": {
+      "path": "spec-corpus/token-adapters/bindings-duplicate.ubnf",
+      "sha256": "8cd5d6ec74c149a8f90c11a193bc96d0c990110b92ac34b87fcd78b7140ebf55"
+    },
+    "token-adapters/bindings-unknown.ubnf": {
+      "path": "spec-corpus/token-adapters/bindings-unknown.ubnf",
+      "sha256": "9834c6f2e47670a573c6140d9f12e5462f5c0721a484a03464cbe94ebeea4de6"
+    },
+    "token-adapters/bindings.ubnf": {
+      "path": "spec-corpus/token-adapters/bindings.ubnf",
+      "sha256": "5392c2dca9a98af54eff3ea5f53c3d712a0997ab4f762388b5725dd8e5fc5507"
+    },
+    "token-adapters/builtin-memo.ubnf": {
+      "path": "spec-corpus/token-adapters/builtin-memo.ubnf",
+      "sha256": "9f74dd6058feb2fb88dd4035a311021e64a638251fe1289d3ec6caa3004bb9db"
+    },
+    "token-adapters/builtins.ubnf": {
+      "path": "spec-corpus/token-adapters/builtins.ubnf",
+      "sha256": "210d30145acbd2189d5710cdfe59192221a4d4cf2d48add58200c95a1b3d2320"
+    },
+    "token-adapters/cases.tsv": {
+      "path": "spec-corpus/token-adapters/cases.tsv",
+      "sha256": "017e8f2d240df4e76a653a1a1ce37bb323e11dcf96790a889d739e794d7453aa"
+    },
+    "token-adapters/custom-memo.ubnf": {
+      "path": "spec-corpus/token-adapters/custom-memo.ubnf",
+      "sha256": "c5358a558a0895fcbeef66dfc9587dc34e119f7a5f5f5692beab0b25982cdfcf"
+    },
+    "token-adapters/custom-repeat.ubnf": {
+      "path": "spec-corpus/token-adapters/custom-repeat.ubnf",
+      "sha256": "4042a513a30b3beabe1dfb818ce23b882d1b131fab1d9a3a0392820edbf400bd"
+    },
+    "token-adapters/custom-version.ubnf": {
+      "path": "spec-corpus/token-adapters/custom-version.ubnf",
+      "sha256": "37fc59fcff83465237a7639b88d4ce91da2733a0cc8af22a5958464f8c885141"
+    },
+    "token-adapters/custom.ubnf": {
+      "path": "spec-corpus/token-adapters/custom.ubnf",
+      "sha256": "3e111a27596b7e3764e3fd61ee84845494d96a37171ea86985f5fd034a15428b"
+    },
+    "token-adapters/diagnostics.json": {
+      "path": "spec-corpus/token-adapters/diagnostics.json",
+      "sha256": "b1c35a0aae06860ad884fd4ade2a6ce3caee798b2407e71bb9d04db506696d26"
+    },
+    "token-adapters/duplicate-builtin.ubnf": {
+      "path": "spec-corpus/token-adapters/duplicate-builtin.ubnf",
+      "sha256": "a9ff1fff844f3f796bc1e6308139602a9522a78fcd441934b650749a7a1e4dc3"
+    },
+    "token-adapters/duplicate-custom.ubnf": {
+      "path": "spec-corpus/token-adapters/duplicate-custom.ubnf",
+      "sha256": "a49250539a4634c1ce6c95dd4ec1d1fdc3f471b41f4ffc9e85443c7762117ca2"
+    },
+    "token-adapters/duplicate-field.ubnf": {
+      "path": "spec-corpus/token-adapters/duplicate-field.ubnf",
+      "sha256": "9f7663030655f69e264e3e31ff5e2b40a22a008363e20c8a4da462bc06932d28"
+    },
+    "token-adapters/generate-order.json": {
+      "path": "spec-corpus/token-adapters/generate-order.json",
+      "sha256": "3a52c5841585ab106674efa3a0e7e33d0a1de7b96d0cc561f148bee4ddd3f51a"
+    },
+    "token-adapters/java-injection.ubnf": {
+      "path": "spec-corpus/token-adapters/java-injection.ubnf",
+      "sha256": "734d8ed7e3ad27fb09d114ad69a5e05d9c9ff802cbc9812dcc79a1fdbb8e8c89"
+    },
+    "token-adapters/missing-binding.ubnf": {
+      "path": "spec-corpus/token-adapters/missing-binding.ubnf",
+      "sha256": "7f68050f117497e745580af1e651282b810f243bf17b181ab1298f4fa9147c62"
+    },
+    "token-adapters/multiple-versions.ubnf": {
+      "path": "spec-corpus/token-adapters/multiple-versions.ubnf",
+      "sha256": "9ca5f0a8aa7eaf0a6c2db0bb6bf25d14293f29733bad2163bbda5870893815e9"
+    },
+    "token-adapters/overflow-version.ubnf": {
+      "path": "spec-corpus/token-adapters/overflow-version.ubnf",
+      "sha256": "024c75a296b9127a0ab5dc380e285bcbbffbe66c07bdc4b570289cde99a0f224"
+    },
+    "token-adapters/runtime.json": {
+      "path": "spec-corpus/token-adapters/runtime.json",
+      "sha256": "8e3b42ab887b7293f74720ab6e9045aea29af1acd7dc015a8b6e7295229836f2"
+    },
+    "token-adapters/rust-injection.ubnf": {
+      "path": "spec-corpus/token-adapters/rust-injection.ubnf",
+      "sha256": "c8fe5aaed253b0458d392cfb89d51f2f83b6746aaed5b365fb5fe02a2c7127db"
+    },
+    "token-adapters/rust-underscore.ubnf": {
+      "path": "spec-corpus/token-adapters/rust-underscore.ubnf",
+      "sha256": "8c847f74daa75fae6daa3930100f9e1261226cd3921923926b69359b8079649b"
+    },
+    "token-adapters/same-id-aliases.ubnf": {
+      "path": "spec-corpus/token-adapters/same-id-aliases.ubnf",
+      "sha256": "8a477fa5817a8cf4b06dbbb064f27e112a43b9767382ba03980564194ac625a7"
+    },
+    "token-adapters/unknown-field.ubnf": {
+      "path": "spec-corpus/token-adapters/unknown-field.ubnf",
+      "sha256": "810ca4fb602113662f76aaab62413d44b4861c6077ae141f57ea1be1d749415a"
+    },
+    "token-adapters/unknown.ubnf": {
+      "path": "spec-corpus/token-adapters/unknown.ubnf",
+      "sha256": "359bd7e6cdf1f556f4031d2151cc85001e06639ea311b2b3c1a22ab296c11caa"
+    },
+    "token-adapters/version.ubnf": {
+      "path": "spec-corpus/token-adapters/version.ubnf",
+      "sha256": "78d1ebb123b2063dedca351a8e6e74a713f77a986c6fc59503858b20ef3009cd"
+    },
+    "token-adapters/zero-version.ubnf": {
+      "path": "spec-corpus/token-adapters/zero-version.ubnf",
+      "sha256": "32ed40d815760325348664392db23fd2e4cc51ba96215682374d459677bc3be4"
+    },
+    "token-adapters/token-adapters.md": {
+      "path": "docs/token-adapters.md",
+      "sha256": "a661fe0f2d9dc16746c429322757b234b9b5d4be976e8f68047b50acc3f0926c"
+    },
+    "feature-diagnostics/cases.json": {
+      "path": "spec-corpus/feature-diagnostics/cases.json",
+      "sha256": "5ecc86aa0abc82e6a5a5056068c212596be32ab9e8926f28ac33060eb3e1bbfb"
+    },
+    "tiny-string-token/corpus.json": {
+      "path": "unlaxer-dsl/src/test/resources/tiny-string-token/corpus.json",
+      "sha256": "c2fbfe564c4df454edd17b787624cce7e382cac40092822bc3f173b696f8f1d5"
+    },
+    "tiny-code-fence/corpus.json": {
+      "path": "unlaxer-dsl/src/test/resources/tiny-code-fence/corpus.json",
+      "sha256": "eddfeb4ace41d0e6ad143efee0adb9c070ebeba8ad15f0971884fa601b52f9b8"
+    }
   }
 }

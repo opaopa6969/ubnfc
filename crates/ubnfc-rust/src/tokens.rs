@@ -38,6 +38,22 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
             continue;
         }
         match &t.spec {
+            TokenSpec::Adapter { binding, .. } => match binding {
+                TokenAdapter::Builtin { builtin: BuiltinAdapter::StringLiteral } =>
+                    s.push_str("self.string_adapter::<MATCH>(state,label)\n"),
+                TokenAdapter::Builtin { builtin } => {
+                    let kind = match builtin {
+                        BuiltinAdapter::CodeStart => 0,
+                        BuiltinAdapter::CodeEnd => 1,
+                        BuiltinAdapter::LongCodeBlock => 2,
+                        BuiltinAdapter::StringLiteral => unreachable!(),
+                    };
+                    writeln!(s,"self.fence_adapter::<MATCH>(state,{kind},label)").unwrap();
+                }
+                TokenAdapter::Custom { rust_function, failure, consumes, .. } =>
+                    writeln!(s,"self.custom_adapter::<MATCH>(state,{rust_function},{},{},label)",
+                        option_text(failure.as_deref()), option_text(consumes.as_deref())).unwrap(),
+            },
             TokenSpec::Declarative{expression}=>{
                 writeln!(s,"let start=state.position::<MATCH>();let end={}.match_at(self.text,start);let end=if state.invert {{if end.is_none() {{Some(start)}} else {{None}}}} else {{end}};match end {{Some(end)=>{{let mut next=state;if end>start {{next.advance::<MATCH>(end-start);}}let mut step=Step::yes(next);step.events=self.event(Event::Token {{text_span:None,content_span:None,expr:usize::MAX,rule:usize::MAX,span:[start,end]}});step}},None=>self.fail(state,start,label)}}",lexical_program(expression)).unwrap();
             },
@@ -203,4 +219,9 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
 fn lexical_program(e: &ubnfc_front::declarative::LexicalExpression) -> String {
     format!("lexical_program::LexicalExpression {{op:lexical_program::Op::{:?},text:{:?},min:{},max:{},children:&[{}]}}",
         e.op,e.text,e.min,e.max,e.children.iter().map(lexical_program).collect::<Vec<_>>().join(","))
+}
+
+
+fn option_text(text: Option<&str>) -> String {
+    text.map_or_else(|| "None".into(), |text| format!("Some({text:?})"))
 }

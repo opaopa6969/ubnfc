@@ -84,11 +84,11 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | #169（D-128）で IR の `catch` と両 runtime の捕捉に実装。CATCH の 10 文法と拒否 6 件を両生成 consumer で照合 | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
 | autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | #170 で Classic と同じ解析を展開後に行い、`COMMIT` を挿入する。lint・`W-AUTO-COMMIT-SKIPPED` も同じ（D-131） | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_auto_commit.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
 | unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | #171（D-129）で IR の `uniqueLongest` 選択と両 runtime の同率・空一致の診断に実装。13 文法と拒否 11 件を両生成 consumer で照合。既存 longest の宣言順は不変 | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
-| nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | 棚卸し時は `E-ANNOTATION-UNSUPPORTED`。#172（D-133）で text/i32 の葉と optional/list/group/反復を実装した | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
-| nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 棚卸し時は同じ注釈拒否。#173（D-134）で mapped node / enum / mixed（`NestedValue`）の葉、区切り付き反復、透過 alias を両 backend に実装した | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
+| nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | 棚卸し時は `E-ANNOTATION-UNSUPPORTED`。#172（D-134）で text/i32 の葉と optional/list/group/反復を実装した | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
+| nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 棚卸し時は同じ注釈拒否。#173（D-135）で mapped node / enum / mixed（`NestedValue`）の葉、区切り付き反復、透過 alias を両 backend に実装した | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
 | nested shared/commonField/typeof | 共有 shape の完全一致、typeof は外側の意味型を浅く比較。private capture も対象 | flat 版だけ実装 | C/docs/nested-shared-fields.md、C/docs/nested-typeof.md、C/spec-corpus/nested-shared-fields/、C/spec-corpus/nested-typeof/、U/crates/ubnfc-front/src/lower/schema.rs | N3: shape の合流検査と比較用 capture を追加 | M | Java の nominal 型と Rust の enum 表現の差を吸収。mapping 失敗は構文再試行にしない |
 | nested evaluator | manual には集約値全体、auto は対応 shape/strategy を検証 | flat evaluator のみ | C/spec-corpus/nested-auto-eval/、C/rust/unlaxer-generator/src/evaluation.rs、U/crates/ubnfc-rust/src/evaluator.rs | N4: 対応 strategy の再帰型を生成し、非対応合成を Classic と同じく拒否 | S | 両公開 evaluator の型・引数・結果、auto/manual の境界 |
-| ADAPTER / tokenContract / feature | `(id,version)`、両 host binding、accepts/failure/consumes/context、未知/重複 feature を検査 | ADAPTER は拒否。設定 block は読めても実行契約にならず、`feature` は既知キー扱いだけ | C/docs/token-adapters.md、C/docs/ubnf-format-2.md、C/spec-corpus/token-adapters/、C/spec-corpus/feature-diagnostics/、U/crates/ubnfc-front/src/validate/general.rs | A1: registry と token 契約を明示 IR 化。組込み 4 adapter と独自 adapter を既存 scanner へ明示接続 | M | 登録不在/版不一致、失敗 cursor/進捗契約、診断順を両 backend で一致 |
+| ADAPTER / tokenContract / feature | `(id,version)`、両 host binding、accepts/failure/consumes/context、未知/重複 feature を検査 | 棚卸し時は ADAPTER を拒否し、`feature` は既知キー扱いだけ。#163（D-133）で registry・IR の token 契約・両 runtime の組込み/custom 呼出しと、登録・参照・contract・feature の診断を実装。固定 fixture の診断 103 文法と runtime 26 文法を両生成 consumer で照合。context の `bindings` は #164 | C/docs/token-adapters.md、C/docs/ubnf-format-2.md、C/spec-corpus/token-adapters/、C/spec-corpus/feature-diagnostics/、U/crates/ubnfc-front/src/validate/general.rs | A1: registry と token 契約を明示 IR 化。組込み 4 adapter と独自 adapter を既存 scanner へ明示接続 | M | 登録不在/版不一致、失敗 cursor/進捗契約、診断順を両 backend で一致 |
 | adapter の context・parse bindings | read-only source/remaining/position/matchedPosition/bindings、所有 snapshot、custom が virtual source を返すことも可能 | extern scanner API はあるが Classic accessor/immutable binding/source 契約ではない | C/docs/parse-composition.md、C/spec-corpus/parse-bindings/runtime.json、C/docs/portable-token-metadata.md、U/crates/ubnfc-rust/templates/api.rs、U/ubnfc-java/src/main/resources/templates/api/TokenScanner.java | A2: immutable bindings と source result union、登録 API を追加 | M | code point accessor、戻り値・failure・rollback・再診断時の snapshot 同一性 |
 | token stream | `@tokenStream: enabled`、DIRECT/TRIVIA_CACHE/LAZY/EAGER。literal 優先・token 宣言順の最長一致で受理言語も変わる | 設定を実装せず metadata/警告。lexical DFA cache や lexical occurrences は代替にならない | C/docs/token-stream.md、C/spec-corpus/token-stream/、C/rust/unlaxer-generator/src/token_stream.rs、U/crates/ubnfc-front/src/validate/general.rs | L1: profile 検査・inventory・DIRECT/TRIVIA_CACHE/LAZY。L2: EAGER と lossless lexemes 公開・lazy 同値 | M + S | raw CP 境界、trivia/error entry、literal capture、EOF/EMPTY、空 literal の別契約。最適化スイッチではない |
 | lexical context | rule の間だけ terminal goal を切替、最長完全一致、復帰時に goal を戻す | `E-ANNOTATION-UNSUPPORTED` | C/docs/contextual-lexing.md、C/spec-corpus/contextual-lexing/、C/rust/unlaxer-generator/src/lexical_contexts.rs | L3: rule→goal ID と goal-aware lexing/cache、import alias 解決 | M | scannerless と token mode の双方、nested rollback・named trivia・独立 entry |
@@ -394,7 +394,7 @@ MixedFields・DottedMixedFields の既知差も消えた。schema の形は変�
 ### N1 の nested capture
 
 [#172](https://github.com/opaopa6969/ubnfc/issues/172) で `@nestedCaptures` の拒否（D-085）を外し、text / i32 の葉と
-optional / list の container を両 backend に実装した（D-133）。capture の `valueType` に container 全体を持ち、
+optional / list の container を両 backend に実装した（D-134）。capture の `valueType` に container 全体を持ち、
 境界の式が成功したときに境界を記録して、mapper はその木から `Option<Vec<String>>` / `Optional<List<String>>` などを作る。
 公開の結果に境界の木を足し、driver は Classic の `boundary` と同じ形で出す。固定 fixture の `typed-nested-captures` を
 同梱し（manifest に sha256）、`typed_nested_captures_match_classic` で受理 14 文法の AST・capture・境界の木・値の形・
@@ -407,15 +407,16 @@ field の型を既定と各最適化モードで、失敗例（i32 の範囲外�
 ### N2 の nested capture の葉・区切り付き反復・alias
 
 [#173](https://github.com/opaopa6969/ubnfc/issues/173) で、nested の葉に mapped node・enum・mixed（text・i32・node の和、
-`NestedValue`）を足し、区切り付き反復と透過 alias（写像も注釈も無い 1 要素の helper）を通る境界を実装した（D-134）。
+`NestedValue`）を足し、区切り付き反復と透過 alias（写像も注釈も無い 1 要素の helper）を通る境界を実装した（D-135）。
 区切り付き反復は並び全体を list の境界、共有した item の式を item の境界にし、区切りは値に入れない。alias は
 nested の経路上で展開し、展開した要素は参照の位置の group に包む（式 ID が helper の式と重ならない）。mixed の葉は、
 選択の候補の成功を種類つきの印（Rust は `Event::Nest`、Java は `Session.nest` の局所出現）で記録して葉の種類を決める。
 固定 fixture の `nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・`nested-alias-captures` を同梱し
 （manifest に sha256）、`nested_leaves_match_classic` で受理例の AST・capture・leaves・値の形・field の型、mixed の値の組と
 根の範囲、失敗例、不正文法と深さの境界を両生成 consumer で照合する。残る差は見出しと理由を表（`NESTED_LEAVES_DEFERRED`）に
-固定した。D-132（enum の JSON の値）、D-074（mapped node の数値 field）、D-134（scalar は flat と同じ field、dotted な
-mapping 名の type、Classic の text 上限）、#174（shared mapping・`@typeof`）、#163（版付き ADAPTER）である。
+固定した。D-132（enum の JSON の値）、D-074（mapped node の数値 field）、D-135（scalar は flat と同じ field、dotted な
+mapping 名の type、Classic の text 上限）、#174（shared mapping・`@typeof`）、#163（版付き ADAPTER）である。helper 越しの nested（`parameterized-rules/nested-captures-through-instances`）は Classic と同じになったので、
+`differences.json` から外した。
 
 ## 子 issue と推奨順
 

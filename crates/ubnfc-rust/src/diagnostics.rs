@@ -364,8 +364,12 @@ impl Plan {
     pub fn expression(&self, id: &str) -> Vec<String> {
         let e = &self.exprs[id];
         let n = &e["node"];
+        // ADAPTER も extern と同じく provider が返す expected を候補にする（#163）。
         if n["kind"] == "tokenRef"
-            && self.tokens[&string(n, "symbolId")]["spec"]["kind"] == "extern"
+            && matches!(
+                self.tokens[&string(n, "symbolId")]["spec"]["kind"].as_str(),
+                Some("extern" | "adapter")
+            )
         {
             return vec![];
         }

@@ -100,3 +100,24 @@ Classic の展開後の構文木の観測で、ubnfc は instance 名を検査�
 種類・位置・文言を比べる。`lint.json`（42 文法 48 件）と `warnings.json`（25 文法）は references に入れ、
 `crates/ubnfc-front/tests/classic_auto_commit.rs` が規則・選択肢・先頭要素の原文・包む名前・挿入の有無と、
 警告の規則・reason・本文・位置を比べる。原文の位置は byte で、Classic の CP の範囲と同じ文字列を切り出す。
+
+## 版付き ADAPTER・tokenContract・feature
+
+#163 の対象は manifest の `tokenAdapters` に記録した `token-adapters/`（Classic の `spec-corpus/token-adapters/` 全体と
+`docs/token-adapters.md`）、`feature-diagnostics/cases.json`、`tiny-string-token/corpus.json`、`tiny-code-fence/corpus.json`。
+`crates/ubnfc-rust/tests/support/classic_adapters.rs` が次を比べる。
+
+- `cases.tsv` の 26 文法と `diagnostics.json` の 46 文法を LF と CRLF で front に通し、`P-ADAPTER-*`・`P-TOKEN-CONTRACT-*` の
+  code・subject（本文）・順序・CP 範囲（登録 setting または参照 token の宣言全体）を比べる。`generate-order.json` の 5 文法は
+  先頭のエラー、`feature-diagnostics/cases.json` の 31 文法は `E-FEATURE-*` の列と、adapter・contract・feature の系統の先頭エラーを比べる
+  （宣言的 token の `E-LEXICAL` は ubnfc の既存の検査の対象で、先頭の比較から外す）。
+- `runtime.json` の 5 文法 16 入力（custom）、`tiny-string-token` の 7 文法 39 入力と `tiny-code-fence` の 14 文法 86 入力
+  （組込み adapter を `ADAPTER(...)` で指定）を、Classic の試験と同じ置換で文法にし、両生成 consumer の既定と各モードで
+  prefix の受理・両カーソル、全入力の受理、AST の全 field と CP span を比べる。custom の provider は Classic の独立実装と同じく
+  `😀` → `x` の順に読む Rust 関数・Java class を生成物に足す。Java の実行では同じ IR から Rust の consumer も作り、
+  受理・カーソル・AST と診断の共有契約（kind・farthestOffset・farthestExpected）を比べる。
+
+意図した差は D-133 に記録する。ubnfc は token ごとに Java class を生成しないので、生成 class 名の衝突
+（`adapter-name-collision`・`adapter-short-name-collision`・`adapter-short-name-reversed` の `P-STRUCTURE`）は起きない。
+custom adapter の `@memoSafeToken`（`custom-memo`）は既存の `E-MEMO-SAFE-TOKEN-KIND` で拒否する。context の `bindings`
+（`bindings.ubnf`）は #164 で扱う。legacy の FQN（`StringLiteralParser` など）は ubnfc では extern scanner（D-041）なので比べない。

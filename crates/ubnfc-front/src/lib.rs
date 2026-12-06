@@ -10,6 +10,7 @@
 //! - `pipeline` : ソース読込から参照検証済み Grammar IR までの結線
 //! - `vocabulary`: UBNF v2 の言語中立な組込み token 語彙（D-040）
 
+mod adapters;
 pub mod analysis;
 pub mod autocommit;
 pub mod boundary;
