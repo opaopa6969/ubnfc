@@ -93,6 +93,7 @@ impl Builder<'_, '_> {
         let label = match &node {
             ExprNode::Literal { value, .. } => Some(format!("'{value}'")),
             ExprNode::Error { message } => Some(message.clone()),
+            ExprNode::Replay { name } => Some(format!("SAME_AS({name})")),
             _ => None,
         };
         if let Some(text) = &label {
@@ -255,6 +256,9 @@ impl Builder<'_, '_> {
             }
             A::Error { .. } => "error",
             A::Group { .. } => "group",
+            A::OwnedCapture { .. } => "ownedCapture",
+            A::Replay { .. } => "replay",
+            A::CaptureScope { .. } => "captureScope",
             A::Separated { .. } => "separated",
             A::Optional { .. } if bracket_optional => "optional",
             A::Optional { .. } | A::Repeat { .. } | A::OneOrMore { .. } | A::Bounded { .. } => {
@@ -290,6 +294,14 @@ impl Builder<'_, '_> {
             }
             A::Error { message, .. } => ExprNode::Error {
                 message: message.clone(),
+            },
+            A::OwnedCapture { name, body, .. } => ExprNode::OwnedCapture {
+                name: name.clone(),
+                child: self.body(body, &format!("{role}/0"), true, false),
+            },
+            A::Replay { name, .. } => ExprNode::Replay { name: name.clone() },
+            A::CaptureScope { body, .. } => ExprNode::CaptureScope {
+                child: self.body(body, &format!("{role}/0"), true, false),
             },
             A::Group { body, .. } => ExprNode::Group {
                 child: self.body(body, &format!("{role}/0"), true, false),
@@ -459,7 +471,8 @@ pub(super) fn execution(node: &ExprNode) -> Execution {
         ExprNode::Optional { .. } | ExprNode::Repeat { .. } | ExprNode::Eof {} => {
             e.transaction = ExecutionTransaction::Occurs
         }
-        ExprNode::RuleRef { .. } | ExprNode::TokenRef { .. } | ExprNode::Group { .. } => {
+        ExprNode::RuleRef { .. } | ExprNode::TokenRef { .. } | ExprNode::Group { .. }
+        | ExprNode::OwnedCapture { .. } | ExprNode::Replay { .. } | ExprNode::CaptureScope { .. } => {
             e.transaction = ExecutionTransaction::Delegate;
             e.failure_cursor = ExecutionFailureCursor::Delegate;
         }

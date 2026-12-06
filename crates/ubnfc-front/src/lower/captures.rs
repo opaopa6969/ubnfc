@@ -126,7 +126,7 @@ fn add(out: &mut BTreeMap<String, Shape>, name: String, shape: Shape, sequence: 
 }
 fn atom_captures(cx: &Context<'_>, atom: &A, semantic: bool) -> BTreeMap<String, Shape> {
     let (mut out, count) = match atom {
-        A::Group { body, .. } => (body_captures(cx, body, semantic), Cardinality::Scalar),
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } => (body_captures(cx, body, semantic), Cardinality::Scalar),
         A::Optional { body, .. } => (body_captures(cx, body, semantic), Cardinality::Optional),
         A::Repeat { body, .. } => (body_captures(cx, body, semantic), Cardinality::List),
         A::OneOrMore { body, .. } => (atom_captures(cx, body, semantic), Cardinality::List),
@@ -207,7 +207,7 @@ fn shape_atom(cx: &Context<'_>, atom: &A, visiting: &mut BTreeSet<r::SymbolId>) 
                 Shape::text()
             }
         }
-        A::Group { body, .. } => shape_body(cx, body, visiting),
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } => shape_body(cx, body, visiting),
         A::Optional { body, .. } => {
             semantic_wrap(shape_body(cx, body, visiting), Cardinality::Optional)
         }
@@ -265,7 +265,7 @@ pub(super) fn mapped_types(cx: &Context<'_>, atom: &A) -> Vec<String> {
                     }
                 }
             }
-            A::Group { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
+            A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
                 body_visit(cx, body, seen, out)
             }
             A::OneOrMore { body, .. }

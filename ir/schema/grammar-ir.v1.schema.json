@@ -976,6 +976,60 @@
         {
           "additionalProperties": false,
           "properties": {
+            "kind": {
+              "const": "ownedCapture"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "child": {
+              "$ref": "#/$defs/ExprId"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "child"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "replay"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "captureScope"
+            },
+            "child": {
+              "$ref": "#/$defs/ExprId"
+            }
+          },
+          "required": [
+            "kind",
+            "child"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "items": {
               "items": {
                 "$ref": "#/$defs/ExprId"
@@ -1559,6 +1613,7 @@
           "enum": [
             "defaultSafe",
             "unsafeExternClosure",
+            "ownedCaptureDependency",
             "provedOmission"
           ]
         }
@@ -3861,7 +3916,8 @@
           "eval",
           "catalog",
           "typeof",
-          "structuredOccurrences"
+          "structuredOccurrences",
+          "ownedCaptures"
         ]
       },
       "type": "array",

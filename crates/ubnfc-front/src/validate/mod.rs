@@ -211,6 +211,8 @@ fn single_sequence(body: &ResolvedBody) -> Option<&[crate::resolve::ResolvedElem
 fn nested_body(atom: &ResolvedAtom) -> Option<&ResolvedBody> {
     match atom {
         ResolvedAtom::Group { body, .. }
+        | ResolvedAtom::OwnedCapture { body, .. }
+        | ResolvedAtom::CaptureScope { body, .. }
         | ResolvedAtom::Optional { body, .. }
         | ResolvedAtom::Repeat { body, .. } => Some(body),
         _ => None,

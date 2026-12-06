@@ -350,6 +350,7 @@ pub(crate) type Cap = (usize, Span, EventId);
 pub(crate) struct Mark {
     scope: Checkpoint,
     effects: usize,
+    owned: usize,
 }
 // 効果は Rc で共有する。memo の save / replay は参照を複製するだけで文字列を複製しない
 // （scope 側の Decl / Reference は結果 API なので所有する）。
@@ -424,6 +425,9 @@ impl Buffers {
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
+    /// 0 は空の束縛集合。各要素は直前の集合を指すので、分岐を定数時間で切り替えられる。
+    pub owned: usize,
+    owned_bindings: Vec<(&'static str, Span, usize)>,
     pub text: &'a str,
     pub input: Input<'a>,
     pub options: ParseOptions,
@@ -700,6 +704,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             display: buffers.display,
             memo: buffers.memo,
             scope: ScopeStore::new(),
+            owned: 0,
+            owned_bindings: Vec::new(),
             trivia_cache: buffers.trivia_cache,
             lex: buffers.lex,
             trivia_skip: buffers.trivia_skip,
@@ -841,11 +847,38 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         Mark {
             scope: self.scope.checkpoint(),
             effects: self.effects.len(),
+            owned: self.owned,
         }
     }
     pub fn restore(&mut self, mark: Mark) {
         self.scope.restore(mark.scope);
         self.effects.truncate(mark.effects);
+        self.owned = mark.owned;
+    }
+    pub fn bind_owned<const MATCH: bool>(&mut self, name: &'static str, start: usize, state: State) {
+        if self.owned_bindings.len() >= self.options.limits.effect_entries {
+            self.resource_failure.get_or_insert((start, "owned capture budget exceeded"));
+            return;
+        }
+        let mut end = state.position::<MATCH>().max(start);
+        if !MATCH && end == start {
+            end = state.matched.max(start);
+        }
+        self.owned_bindings.push((name, [start, end], self.owned));
+        self.owned = self.owned_bindings.len();
+    }
+    pub fn replay_owned<const MATCH: bool>(&mut self, state: State, name: &str, label: &'static str) -> Step {
+        let start = state.position::<MATCH>();
+        let mut binding = self.owned;
+        while binding != 0 {
+            let (key, [from, to], previous) = self.owned_bindings[binding - 1];
+            if key == name {
+                let length = self.input.starts_with(start, &self.text[from..to]).then_some(to - from);
+                return self.primitive::<MATCH>(state, length, label);
+            }
+            binding = previous;
+        }
+        self.fail(state, start, label)
     }
     pub fn save_effects(&mut self, mark: Mark) -> Span {
         let start = self.saved_effects.len();

@@ -115,7 +115,8 @@ pub(super) fn plans(cx: &Context<'_>) -> (Vec<ChoicePlan>, Vec<PrefixTrie>) {
         else {
             continue;
         };
-        let t = trie(cx, e, alternatives);
+        let owned = cx.owned.contains(&e.id);
+        let t = if owned { None } else { trie(cx, e, alternatives) };
         let mut plan = ChoicePlan {
             expr_id: e.id.clone(),
             candidate_order: alternatives.clone(),
@@ -126,13 +127,13 @@ pub(super) fn plans(cx: &Context<'_>) -> (Vec<ChoicePlan>, Vec<PrefixTrie>) {
         };
         match selection {
             ChoiceSelection::Longest => plan.strategy = ChoicePlanStrategy::Longest,
-            ChoiceSelection::Predictive => {
+            ChoiceSelection::Predictive if !owned => {
                 plan.strategy = ChoicePlanStrategy::Predict;
                 plan.fallback = ChoicePlanFallback::FullChoice;
                 plan.proof = Some(Proof { kind: ProofKind::DiagnosticEquivalent, expr_ids: alternatives.clone(),
                     explanation: "mayStart は必要条件の上界。nullable/unknown 候補を残し、候補なし・全失敗時は元順の完全選択を再試行する。除外候補の診断は semantics.diagnostics に従って保持する。".into() });
             }
-            ChoiceSelection::Ordered if exclusive(cx, alternatives) => {
+            ChoiceSelection::Ordered if !owned && exclusive(cx, alternatives) => {
                 plan.strategy = ChoicePlanStrategy::Predict;
                 plan.proof = Some(Proof { kind: ProofKind::ExclusiveCandidates, expr_ids: alternatives.clone(),
                     explanation: "非 nullable・trivia なしの単文字 literal の mayStart が EOF を含め pairwise disjoint。元順で訪問される不一致候補は入口で失敗し consume(0) するため、その診断と M リセットを再生できる。採用枝より後は ordered choice と同じく訪問しない。".into() });

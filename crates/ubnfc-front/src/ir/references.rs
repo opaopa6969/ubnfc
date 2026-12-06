@@ -1045,6 +1045,7 @@ impl<'a> Validator<'a> {
             }),
         );
         require(Captures, !s.captures.is_empty());
+        require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(
             DeclarativeTokens,
             s.tokens
@@ -1175,7 +1176,44 @@ impl AstType {
     }
 }
 
+impl Semantics {
+    /// General binding operations and expressions that can invoke them, including through rule references.
+    pub fn owned_capture_dependencies(&self) -> BTreeSet<&ExprId> {
+        let mut pending: Vec<_> = self.expressions.iter()
+            .filter(|expr| expr.node.is_owned_capture())
+            .map(|expr| &expr.id)
+            .collect();
+        if pending.is_empty() {
+            return BTreeSet::new();
+        }
+        let bodies: BTreeMap<_, _> = self.rules.iter().map(|rule| (&rule.symbol_id, &rule.body)).collect();
+        let mut callers = BTreeMap::<_, Vec<_>>::new();
+        for expr in &self.expressions {
+            for child in expr.node.children() {
+                callers.entry(child).or_default().push(&expr.id);
+            }
+            if let ExprNode::RuleRef { symbol_id } = &expr.node {
+                if let Some(body) = bodies.get(symbol_id) {
+                    callers.entry(*body).or_default().push(&expr.id);
+                }
+            }
+        }
+        let mut affected = BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            if affected.insert(id) {
+                if let Some(parents) = callers.get(id) {
+                    pending.extend(parents);
+                }
+            }
+        }
+        affected
+    }
+}
+
 impl ExprNode {
+    pub fn is_owned_capture(&self) -> bool {
+        matches!(self, Self::OwnedCapture { .. } | Self::CaptureScope { .. } | Self::Replay { .. })
+    }
     /// 文法順の構造上の子。ruleRef/tokenRef の参照先は子に含めない。
     pub fn children(&self) -> Vec<&ExprId> {
         match self {
@@ -1183,6 +1221,8 @@ impl ExprNode {
             Self::Choice { alternatives, .. } => alternatives.iter().collect(),
             Self::Optional { child }
             | Self::Group { child }
+            | Self::OwnedCapture { child, .. }
+            | Self::CaptureScope { child }
             | Self::Lookahead { child }
             | Self::NegativeLookahead { child } => vec![child],
             Self::Repeat {

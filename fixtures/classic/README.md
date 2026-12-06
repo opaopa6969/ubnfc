@@ -58,3 +58,15 @@ hint が `<prefix><error>` と一致し、位置が利用者の文法の `@impor
 `document-limits.tsv` は manifest・lock の 8 MiB の境界、`retry.json` は推移依存の失敗後の再試行、
 `package-grammar-paths.json` は字句的な grammar の位置（symlink をたどらない）を比べる。
 `deps resolve`（`generate: false` の 68 件と `operation: resolve`）、HTTPS・credentials・LSP 専用の観測は範囲外。
+
+## 一般 owned capture
+
+#165 の対象は `owned-capture/cases.json` のうち manifest の `groups` に並べた入力由来の 21 文法。
+adapter の Projected / Generated 値を使う文法は #166 で加える。Classic の `success` は root の
+prefix 成功なので、受理と両カーソルを比べ、全入力の受理と AST は消費が入力長に届いた行だけを比べる
+（ubnfc の driver は AST を全入力解析でだけ返す。D-024）。束縛の text と由来は公開 API に無いので、
+`SAME_AS` の照合結果として観測する。
+
+`supplements` は Classic の corpus に無い入力を、pin した Classic の文書（`references`）の契約から
+書き起こした ubnfc 側の表で、Classic の実行結果ではない。原本の hash 検証の対象外とし、出典を
+`basis` に書く。`owned-capture/ubnfc-supplement.json` は CRLF・補助面文字の再試行・空入力を持つ。

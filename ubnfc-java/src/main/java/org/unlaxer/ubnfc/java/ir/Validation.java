@@ -62,10 +62,16 @@ public final class Validation {
                 validateEval(rule.eval(), types.get(rule.mappingTypeId()));
             }
         }
+        var owned = Set.of("ownedCapture", "captureScope", "replay");
+        var unsafeOwned = new HashSet<String>();
         for (Expr e : expressions.values()) {
             reference(rules, e.ruleId()); reference(analyses, e.id());
             for (String site : e.captureSiteIds()) reference(captures, site);
             ExprNode n = e.node();
+            if (owned.contains(n.kind())) {
+                require(ir.requiredFeatures().contains("ownedCaptures"), "Missing ownedCaptures feature");
+                unsafeOwned.add(e.id());
+            }
             for (String child : children(n)) reference(expressions, child);
             if (n.kind().equals("ruleRef")) reference(rules, n.symbolId());
             if (n.kind().equals("tokenRef")) reference(tokens, n.symbolId());
@@ -76,7 +82,7 @@ public final class Validation {
                 case "error" -> x.transaction().equals("none") ? "none" : "once";
                 case "group" -> x.transaction().equals("delegate") ? "delegate" : "once";
                 case "choice" -> "perAlternative"; case "repeat", "eof", "optional" -> "occurs";
-                case "ruleRef", "tokenRef", "empty" -> "delegate"; default -> "none";
+                case "ruleRef", "tokenRef", "empty", "ownedCapture", "captureScope", "replay" -> "delegate"; default -> "none";
             };
             if (!x.transaction().equals(transaction)) unsupported("execution.transaction:" + n.kind() + ":" + x.transaction());
             boolean look = n.kind().equals("lookahead") || n.kind().equals("negativeLookahead");
@@ -225,15 +231,16 @@ public final class Validation {
             if (spec.kind().equals("regex") && spec.dfa() == null && spec.javaFallback().equals("none")
                 && ir.plan().lexical().stream().noneMatch(p -> p.tokenId().equals(token.symbolId()) && p.dfa() != null)) unsupported("regex.dfaRequired");
         }
-        boolean changed;
-        do {
-            changed = false;
-            for (Expr expr : expressions.values()) if (unsafe.contains(expr.node().symbolId()) || children(expr.node()).stream().anyMatch(unsafe::contains)) changed |= unsafe.add(expr.id());
-            for (Rule rule : rules.values()) if (unsafe.contains(rule.body())) changed |= unsafe.add(rule.symbolId());
-        } while (changed);
+        propagateExpressions(unsafeOwned, expressions, rules);
+        for (String id : unsafeOwned) {
+            var analysis = analyses.get(id);
+            if (analysis != null) require(!analysis.memoSafety().success() && !analysis.memoSafety().failure(), "Unsafe owned capture memo: " + id);
+        }
+        unsafe.addAll(unsafeOwned);
+        propagateExpressions(unsafe, expressions, rules);
         for (var memo : ir.plan().memo().entries()) {
             reference(expressions, memo.exprId());
-            if (unsafe.contains(memo.exprId())) require(!memo.cacheFailure() && !memo.cacheSuccess(), "Unsafe extern memo: " + memo.exprId());
+            if (unsafe.contains(memo.exprId())) require(!memo.cacheFailure() && !memo.cacheSuccess(), "Unsafe memo: " + memo.exprId());
             if (memo.reason().equals("defaultSafe")) require(memo.cacheSuccess() && memo.cacheFailure(), "Memo omission requires proof: " + memo.exprId());
             if (memo.reason().equals("provedOmission")) require(memo.omissionProof() != null && !memo.omissionProof().kind().equals("none"), "Memo omission requires proof");
         }
@@ -241,6 +248,16 @@ public final class Validation {
         // directRewritten is history; inspect current bodies, not retained originals.
         var nullable = nullableExpressions(expressions, rules, tokens);
         for (Rule rule : rules.values()) leftCycle(rule.symbolId(), rule.body(), expressions, rules, nullable, new HashSet<>());
+    }
+    private static void propagateExpressions(Set<String> unsafe, Map<String, Expr> expressions, Map<String, Rule> rules) {
+        if (unsafe.isEmpty()) return;
+        boolean changed;
+        do {
+            changed = false;
+            for (Expr expr : expressions.values()) if (unsafe.contains(expr.node().symbolId()) || children(expr.node()).stream().anyMatch(unsafe::contains)) changed |= unsafe.add(expr.id());
+            for (Rule rule : rules.values()) if (unsafe.contains(rule.body())) changed |= unsafe.add(rule.symbolId());
+        } while (changed);
+
     }
     private static void validateEval(Eval eval, AstType type) {
         var fields = index(type.fields(), AstField::name);
@@ -281,7 +298,8 @@ public final class Validation {
                     case "seq" -> n.items().stream().allMatch(nullable::contains);
                     case "choice" -> n.alternatives().stream().anyMatch(nullable::contains);
                     case "ruleRef" -> nullable.contains(rules.get(n.symbolId()).body());
-                    case "group" -> nullable.contains(n.child());
+                    case "group", "ownedCapture", "captureScope" -> nullable.contains(n.child());
+                    case "replay" -> true;
                     case "repeat" -> n.min() == 0 || nullable.contains(n.child());
                     case "separated" -> n.min() == 0 || nullable.contains(n.element());
                     case "literal" -> n.value().isEmpty();
@@ -320,7 +338,7 @@ public final class Validation {
         return switch (node.kind()) {
             case "seq" -> node.items(); case "choice" -> node.alternatives();
             case "repeat" -> node.terminator() == null ? List.of(node.child()) : List.of(node.child(), node.terminator());
-            case "group", "optional", "lookahead", "negativeLookahead" -> List.of(node.child());
+            case "group", "optional", "lookahead", "negativeLookahead", "ownedCapture", "captureScope" -> List.of(node.child());
             case "separated" -> List.of(node.element(), node.separator()); default -> List.of();
         };
     }

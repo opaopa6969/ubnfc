@@ -421,7 +421,7 @@ fn leftmost(body: &ResolvedBody, out: &mut Vec<SymbolId>) {
                     leftmost(body, out);
                     true
                 }
-                ResolvedAtom::Group { body, .. } => {
+                ResolvedAtom::Group { body, .. } | ResolvedAtom::OwnedCapture { body, .. } | ResolvedAtom::CaptureScope { body, .. } => {
                     leftmost(body, out);
                     false
                 }

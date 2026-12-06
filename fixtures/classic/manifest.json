@@ -49,6 +49,33 @@
         "IntScalar"
       ]
     },
+    "owned-capture/cases.json": {
+      "path": "spec-corpus/owned-capture/cases.json",
+      "sha256": "764f7d0054c09b26590ba8111efd271ebdcb7898962e6e84b174d369b0141d95",
+      "groups": [
+        "input-unicode",
+        "grapheme-codepoints",
+        "forward-unbound",
+        "discarded-alternative",
+        "shadow",
+        "scope-shadow",
+        "scope-expiry",
+        "scope-local",
+        "empty-owned",
+        "empty-replay-repeat",
+        "empty-replay-separation",
+        "retry-memo",
+        "lexical-store-isolation",
+        "ast-capture-store-isolation",
+        "optional-field-inside",
+        "list-field-inside",
+        "legacy-identifier-group",
+        "resource-owned-recursion",
+        "mapped-child-inside-owned-scope",
+        "imported-token-inside-owned-scope",
+        "preferred-rule-match-only"
+      ]
+    },
     "parameterized-rules/cases.json": {
       "path": "spec-corpus/parameterized-rules/cases.json",
       "sha256": "2bbbbc3bb5b1219ef82d084668307011e510c60a4012f30f49bb44e8b8d2a40f"
@@ -105,6 +132,10 @@
     "empty-literal/TokenStreamInvertSequence": "#176 token stream の空リテラル"
   },
   "references": {
+    "owned-capture/general-owned-capture-syntax.md": {
+      "path": "docs/general-owned-capture-syntax.md",
+      "sha256": "f7ede7d083a58f1bc18e85401b90834dcb733cdc451b85154310f1ca1601a0a0"
+    },
     "simple-annotations/simple-annotations.md": {
       "path": "docs/simple-annotations.md",
       "sha256": "e959826ff07a34d50da52f8a44e1d50116940caf0ceedb93ca04dae2e3310297"
@@ -146,6 +177,11 @@
     "lang-typescript-0.1.0.json": {
       "path": "unlaxer-dsl/src/main/resources/ubnf-packages/lang-typescript-0.1.0.json",
       "sha256": "5430c802cb570717e07ef5c0c565a86af8fb9c97af04b27610c9bd4c44408af0"
+    }
+  },
+  "supplements": {
+    "owned-capture/ubnfc-supplement.json": {
+      "basis": "Classic docs/general-owned-capture-syntax.md（manifest の references に pin）の契約から ubnfc 側で書き起こした CRLF・補助面文字・空入力の入力。Classic の実行結果ではない"
     }
   }
 }

@@ -551,7 +551,7 @@ public final class JavaEmitter {
             + ", " + constant("boolean[]", "new boolean[]{" + sites.stream().map(c -> Boolean.toString(scopeSites().contains(c.siteId()))).collect(Collectors.joining(",")) + "}")
             + ", " + q(expr.ruleId()) + ", " + q(expr.id())
             + ", " + Set.of("repeat", "optional", "separated").contains(expr.node().kind())
-            + ", " + Set.of("literal", "tokenRef", "any", "eof", "empty").contains(expr.node().kind())
+            + ", " + Set.of("literal", "tokenRef", "any", "eof", "empty", "replay").contains(expr.node().kind())
             + ", " + q(textAlternatives.contains(expr.id()) ? "textAlternative" : semanticShapes.of(expr.id()).kind())
             + ", " + (semanticShapes.of(expr.id()).many() || expr.id().contains("/lower/separated/"))
             + ", " + kLabels(diagnosticPlan.expression(expr.id()));
@@ -612,6 +612,9 @@ public final class JavaEmitter {
         String label = labelText(expr);
         return switch (n.kind()) {
             case "seq" -> "return s.sequence(f, " + calls(n.items()) + ", " + boundary + ");";
+            case "ownedCapture" -> "return s.ownedCapture(f, " + q(n.name()) + ", " + call(n.child()) + ");";
+            case "captureScope" -> "return s.captureScope(f, " + call(n.child()) + ");";
+            case "replay" -> "return s.replayOwned(f, " + q(n.name()) + ", " + label(label) + ");";
             case "group" -> expr.execution().transaction().equals("delegate") ? "return " + method(n.child()) + "(s, f);" : "return s.sequence(f, " + calls(List.of(n.child())) + ", " + boundary + ");";
             case "optional" -> "return s.optional(f, " + call(n.child()) + ");";
             case "repeat" -> "return s.repeat(f, " + call(n.child()) + ", " + n.min() + ", " + (n.max() == null ? "Integer.MAX_VALUE" : n.max()) + ", " + (n.terminator() == null ? "null" : call(n.terminator())) + ", " + boundary + ");";

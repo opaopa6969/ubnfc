@@ -33,7 +33,7 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record Execution(String childMode, String entryFlag, String failureCursor, String primitiveProfile, String transaction) {}
     public record Expr(List<String> captureSiteIds, String diagnosticLabel, Execution execution, String id, ExprNode node, String ruleId, Span source) {}
     public record ExprAnalysis(CursorTransition cursorTransition, List<String> effects, String exprId, MayStart mayStart, MemoSafety memoSafety, Integer minConsume, Boolean nullable, String prefixTrieId) {}
-    public record ExprNode(List<String> items, String kind, List<String> alternatives, String selection, String tieBreak, String child, Integer max, Integer min, String terminator, String element, Boolean pairRollback, String separator, Boolean caseSensitive, String value, Boolean wordBoundary, String symbolId, String message) {}
+    public record ExprNode(List<String> items, String kind, List<String> alternatives, String selection, String tieBreak, String child, Integer max, Integer min, String terminator, String element, Boolean pairRollback, String separator, Boolean caseSensitive, String value, Boolean wordBoundary, String symbolId, String message, String name) {}
     public record GrammarUnit(List<Annotation> annotations, String id, String name, String package_, Settings rawSettings, Span source, String sourceId) {}
     public record ImportEdge(String alias, List<ImportEdgeBindingsItem> bindings, String fromGrammarId, String requestedPath, String resolvedGrammarId, String sourceId) {}
     public record ImportEdgeBindingsItem(String localName, String qualifiedSymbolId) {}
