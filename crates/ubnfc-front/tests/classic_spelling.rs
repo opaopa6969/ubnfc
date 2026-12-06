@@ -209,19 +209,21 @@ fn owned_captures_cuts_and_catch_compile() {
 }
 
 #[test]
-fn value_parameters_expand_to_owned_captures_and_are_rejected_at_the_call() {
+fn value_parameters_expand_to_owned_captures() {
+    // 値渡しの引数は Classic と同じく CAPTURE_SCOPE / CAPTURE / SAME_AS に展開し、
+    // 一般の owned capture と同じ IR に落とす（#167）。binding 名は `F(=p)`。
     let source = "grammar G { @whitespace: none @root Root ::= '<' Body(Name) ; \
                   Name ::= 'a' { 'a' } ; Body(= tag) ::= '>' '</' tag '>' ; }";
-    let got = rejection(source);
-    assert!(
-        got.iter()
-            .any(|(code, text)| code == "E-OWNED-CAPTURE-UNSUPPORTED" && text == "Body(Name)"),
-        "{got:?}"
+    assert!(rejection(source).is_empty(), "{:?}", rejection(source));
+    let ir = compile("/virtual/main.ubnf", &|_| Ok(source.to_owned())).unwrap().ir;
+    let json = ubnfc_front::ir::to_canonical_json(&ir);
+    assert!(json.contains("\"Body(=tag)\""), "{json}");
+    // 本体で値渡しの引数と同名の SAME_AS は E-PARAM-SHADOW（値を照合するには `tag` と書く）。
+    let source = "grammar G { @root Root ::= Body('a') ; Body(=tag) ::= SAME_AS(tag) tag ; }";
+    assert_eq!(
+        rejection(source),
+        [("E-PARAM-SHADOW".to_owned(), "SAME_AS(tag)".to_owned())]
     );
-    // 名前渡しだけなら受理する（同じ形の #701）。
-    let source = "grammar G { @whitespace: none @root Root ::= '<' Body(Name) ; \
-                  Name ::= 'a' { 'a' } ; Body(tag) ::= '>' '</' tag '>' ; }";
-    assert!(rejection(source).is_empty());
 }
 
 #[test]

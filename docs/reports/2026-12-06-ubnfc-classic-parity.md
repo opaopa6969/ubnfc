@@ -79,7 +79,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | IR の契約 metadata | 通常 `{0}` は子を実行しない。直接数値 capture は i32 | 実行は D-103 のゼロ回。棚卸し時の `repeatZeroMax=attemptChildBeforeCheckingMax`、`ValueTypeNumberJava=int32Exact` は D-103/074 の現在の契約を表せなかった | C/docs/zero-repetition.md、U/crates/ubnfc-front/src/ir/constants.rs、U/crates/ubnfc-front/tests/zero_repeat.rs、U/ir/schema/grammar-ir.v1.schema.json | T3: D-120 でゼロ上限の正準値と両言語の lexeme を schema・loader・golden に反映。数値の意図的差は D-074 | S | 両 loader の固定文字列検証と旧 IR の扱いに影響。実行 semantics を metadata に合わせて戻さない |
 | 一般 owned capture | `CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`。束縛は choice で rollback、scope 出口で復元、未定義は通常失敗、空 replay は成功 | #165（D-126）で IR の `ownedCapture` / `replay` / `captureScope` と両 runtime の束縛に実装。入力由来の 21 文法を両生成 consumer で照合。値渡し引数（O3）と adapter 由来の値（O2）は拒否のまま | C/docs/general-owned-capture-syntax.md、C/spec-corpus/owned-capture/cases.json、U/crates/ubnfc-front/src/resolve/mod.rs、U/crates/ubnfc-front/src/ir/types.rs | O1: 入力由来の束縛/undo log/replay を式 IR と両 runtime に追加。状態依存の memo/predict/LL1/scan は保守的に除外 | M | 両 cursor・rollback・空 replay・Unicode・scope lifetime。`@sameText` への置換は禁止 |
 | owned capture の source 由来 | Input / Projected / Generated の値を保持。AST field は入力由来だけ。master は collector と規則参照の返却 source をさらに整備 | extern は入力 span 中心で、投影/生成 text の source union がない | C/docs/owned-capture-replay.md、M/conformance/owned-capture-virtual/、M/conformance/collector-source/、U/crates/ubnfc-front/src/ir/types.rs（TokenSpec::Extern） | O2: A2 の source 型を owned 値へ接続。pin と master の期待値を混ぜない | M | 原文と生成 text の区別、anchor、field capture 拒否、後続 parse 後の所有値保持 |
-| 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | 脱糖はあるが最後に owned capture 拒否。Classic 固有検査・位置の完全同値は未検証 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
+| 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | #167（D-130）で Classic と同じ値渡し固有の検査（`E-PARAM-SHADOW` / `E-PARAM-CAPTURE` / `E-PARAM-UNDEFINED`）と雛形での計数を足し、展開を一般 owned capture の IR に落とした。受理 8 文法と拒否 33 件を両生成 consumer で照合 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
 | COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-127）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2 まで拒否のまま | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
 | CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | #169（D-128）で IR の `catch` と両 runtime の捕捉に実装。CATCH の 10 文法と拒否 6 件を両生成 consumer で照合 | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
 | autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | 受理して無視。IR plan/analysis/body が不変であるテストあり | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_spelling.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
@@ -321,7 +321,7 @@ rollback・choice の候補・lookahead・scope 出口で戻す。これらに�
 `spec-corpus/owned-capture` のうち入力由来の 21 文法と、Classic の文書から書き起こした CRLF・
 補助面文字の補足 2 文法を、既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。
 Classic の `success` は prefix の成功なので、全入力の AST は消費が入力長に届いた行だけを比べる（D-024）。
-adapter の Projected / Generated 値を使う 24 文法は #166、値渡し引数の拒否は #167 で扱う。
+adapter の Projected / Generated 値を使う 24 文法は #166 で扱う。値渡し引数は #167 で加えた。
 
 ### C1 の COMMIT / LABEL
 
@@ -343,7 +343,7 @@ committed error・他の label は通す。状態の扱いは 2 候補の choice
 `E-CATCH-UNKNOWN-LABEL` を Classic と同じ位置で拒否し、`E-RAISING-REPETITION` は本体の中の label
 だけを捕捉済みとみなす。これで D-085 の `E-CUT-UNSUPPORTED` は不要になり削除した。固定 Classic の
 `spec-corpus/cut-labeled-failure` の CATCH を使う 10 文法と拒否 6 件を各モードで照合する
-（値渡し引数の 1 文法は #167）。
+（値渡し引数の 1 文法は #167 で加えた）。
 
 ### U1 の unique-longest choice
 
@@ -354,6 +354,18 @@ committed error・他の label は通す。状態の扱いは 2 候補の choice
 kind を `ambiguity` / `empty_choice` にする。front は Classic と同じ `E-UNIQUE-LONGEST-*` を出す。
 候補数の上限は生成前に拒否するので、runtime の `choice_limit` は作らない。固定 Classic の
 `unique-longest` と `ambiguity-boundaries` の 13 文法と拒否 11 件を各モードで照合する。
+
+### O3 の値渡し引数
+
+[#167](https://github.com/opaopa6969/ubnfc/issues/167) で、Classic の値渡しの引数（`F(=p)`）を一般 owned capture
+（#165）に接続した。front の事前検査に Classic `params.rs` と同じ値渡し固有の検査を足した。本体の
+同名 `SAME_AS` は `E-PARAM-SHADOW`、値渡しの規則の scope の中で照合されるユーザーの `CAPTURE` は
+引数の残り方と囲む scope を呼び出し先・呼び出し元の順に求めて `E-PARAM-CAPTURE`、展開名への参照は
+`E-PARAM-UNDEFINED` にする。instance の鍵と上限は `CAPTURE_SCOPE(CAPTURE(F(=p), …) …)` の雛形で数える。
+固定 Classic の `spec-corpus/call-by-value` の受理 8 文法 36 入力（補助面文字・空の値・使わない値・
+選択肢での再試行・入れ子 128 段の境界を含む）と拒否 33 件、`cut-labeled-failure` の
+`value-parameter-inside-commit` を、既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。
+D-085 の `E-OWNED-CAPTURE-UNSUPPORTED` はこれで出す箇所が無くなった。IR は変えていない。
 
 ## 子 issue と推奨順
 

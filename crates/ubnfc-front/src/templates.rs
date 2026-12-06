@@ -855,8 +855,8 @@ fn instantiate(
     }
     // Classic の値渡しの引数（`F(=p)`、unlaxer-parser #704）は、本体での使用を
     // `SAME_AS(F(=p))` に置き換え、本体全体を
-    // `CAPTURE_SCOPE(CAPTURE(F(=p1), a1) ... body')` で包む。ubnfc の IR は owned capture を
-    // 表せないので、この形は resolve が位置付きで拒否する（Classic の構文木と同じ形を残す）。
+    // `CAPTURE_SCOPE(CAPTURE(F(=p1), a1) ... body')` で包む（Classic の構文木と同じ形）。
+    // resolve はこれを一般の owned capture（#165）と同じ IR に落とす（#167）。
     let binding = |param: &str| format!("{name}(={param})");
     let inner: Env = template
         .params

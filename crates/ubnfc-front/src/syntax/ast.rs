@@ -383,7 +383,7 @@ pub enum Atom {
     /// `docs/cut-and-labeled-failures.md`）。名前と `(` が隣接するときだけこの形になる。
     /// 一般の owned capture（`CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`）は IR の `ownedCapture` /
     /// `replay` / `captureScope`、`COMMIT` / `LABEL` / `CATCH` は `commit` / `label` / `catch` に落とす
-    /// （#165 / #168 / #169）。値渡し引数の展開は resolve が位置付きで拒否する（`E-OWNED-CAPTURE-UNSUPPORTED`）。
+    /// （#165 / #168 / #169）。値渡し引数の展開（#167）も同じ `ownedCapture` / `replay` / `captureScope` になる。
     Builtin {
         call: BuiltinCall,
         span: Span,
