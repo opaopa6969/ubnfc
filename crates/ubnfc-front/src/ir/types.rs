@@ -23,6 +23,8 @@ pub enum RequiredFeature {
     LexicalTrivia,
     #[serde(rename = "declarativeTokens")]
     DeclarativeTokens,
+    #[serde(rename = "tokenAdapters")]
+    TokenAdapters,
     #[serde(rename = "dualCursor")]
     DualCursor,
     #[serde(rename = "cursorFrameFlag")]
@@ -1566,6 +1568,11 @@ pub struct Token {
     deny_unknown_fields
 )]
 pub enum TokenSpec {
+    Adapter {
+        id: String,
+        version: u32,
+        binding: TokenAdapter,
+    },
     Declarative {
         expression: crate::declarative::LexicalExpression,
     },
@@ -1635,6 +1642,32 @@ pub enum TokenSpec {
         result_fields: TokenSpecExternResultFields,
         #[serde(deserialize_with = "super::json::required_nullable")]
         rust_binding: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BuiltinAdapter {
+    StringLiteral,
+    CodeStart,
+    CodeEnd,
+    LongCodeBlock,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum TokenAdapter {
+    Builtin { builtin: BuiltinAdapter },
+    Custom {
+        java_class: String,
+        rust_function: String,
+        #[serde(deserialize_with = "super::json::required_nullable")]
+        accepts: Option<String>,
+        #[serde(deserialize_with = "super::json::required_nullable")]
+        failure: Option<String>,
+        #[serde(deserialize_with = "super::json::required_nullable")]
+        consumes: Option<String>,
+        context_accessors: Vec<String>,
     },
 }
 

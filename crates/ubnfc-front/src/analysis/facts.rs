@@ -203,7 +203,19 @@ pub(super) fn token(spec: &TokenSpec) -> Facts {
             certainty: MayStartCertainty::Unknown,
             ..Facts::leaf(CharSet::all(), 1)
         },
-        TokenSpec::Extern { .. } => Facts::unknown(),
+        TokenSpec::Adapter { binding: TokenAdapter::Builtin { builtin }, .. } => {
+            let (initial, min) = match builtin {
+                BuiltinAdapter::StringLiteral => ("'\"", 2),
+                _ => ("`", 3),
+            };
+            Facts::leaf(CharSet::chars(initial), min)
+        }
+        TokenSpec::Adapter { binding: TokenAdapter::Custom { consumes, .. }, .. }
+            if consumes.as_deref() == Some("always") => Facts {
+                certainty: MayStartCertainty::Unknown,
+                ..Facts::leaf(CharSet::all(), 1)
+            },
+        TokenSpec::Extern { .. } | TokenSpec::Adapter { .. } => Facts::unknown(),
         TokenSpec::Eof {} => Facts {
             zero: Zero::AtEof,
             ..Facts::empty()

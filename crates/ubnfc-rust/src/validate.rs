@@ -269,7 +269,8 @@ fn validate_left_recursion(ir: &GrammarIr) -> Result<(), EmitError> {
                     | TokenSpec::Until { .. }
                     | TokenSpec::Lookahead { .. }
                     | TokenSpec::NegativeLookahead { .. }
-                    | TokenSpec::Extern { .. } => true,
+                    | TokenSpec::Extern { .. }
+                    | TokenSpec::Adapter { .. } => true,
                     _ => false,
                 },
                 ExprNode::Optional { .. }

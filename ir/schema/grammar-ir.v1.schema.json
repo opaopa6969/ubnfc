@@ -3074,6 +3074,47 @@
         {
           "type": "object",
           "additionalProperties": false,
+          "required": ["kind", "id", "version", "binding"],
+          "properties": {
+            "kind": {"const": "adapter"},
+            "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"},
+            "version": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+            "binding": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "builtin"],
+                  "properties": {
+                    "kind": {"const": "builtin"},
+                    "builtin": {"enum": ["stringLiteral", "codeStart", "codeEnd", "longCodeBlock"]}
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "javaClass", "rustFunction", "accepts", "failure", "consumes", "contextAccessors"],
+                  "properties": {
+                    "kind": {"const": "custom"},
+                    "javaClass": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)+$"},
+                    "rustFunction": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+$"},
+                    "accepts": {"type": ["string", "null"]},
+                    "failure": {"enum": [null, "no-consume", "may-consume"]},
+                    "consumes": {"enum": [null, "always", "maybe", "never"]},
+                    "contextAccessors": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {"enum": ["source", "remaining", "position", "matchedPosition"]}
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
           "required": ["kind", "expression"],
           "properties": {
             "kind": {"const": "declarative"},
@@ -3981,6 +4022,7 @@
           "memoReplay",
           "externTokens",
           "declarativeTokens",
+          "tokenAdapters",
           "lexicalTrivia",
           "regex",
           "operators",
