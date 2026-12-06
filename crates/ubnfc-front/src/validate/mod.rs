@@ -217,6 +217,27 @@ fn nested_body(atom: &ResolvedAtom) -> Option<&ResolvedBody> {
     }
 }
 
+/// 原子が直接含む本体。量指定子（`+`、`{m,n}`）と区切り付き反復の内側の原子も辿る。
+/// 範囲・`@typeof` の検査が、量指定子で包んだ group の中を見落とさないようにする（#193）。
+fn inner_bodies(atom: &ResolvedAtom) -> Vec<&ResolvedBody> {
+    match atom {
+        ResolvedAtom::Group { body, .. }
+        | ResolvedAtom::Optional { body, .. }
+        | ResolvedAtom::Repeat { body, .. } => vec![body],
+        ResolvedAtom::OneOrMore { body, .. } | ResolvedAtom::Bounded { body, .. } => {
+            inner_bodies(body)
+        }
+        ResolvedAtom::Separated {
+            element, separator, ..
+        } => {
+            let mut bodies = inner_bodies(element);
+            bodies.extend(inner_bodies(separator));
+            bodies
+        }
+        _ => Vec::new(),
+    }
+}
+
 fn trim(value: &str) -> &str {
     value.trim_matches(|c: char| c <= '\u{20}')
 }

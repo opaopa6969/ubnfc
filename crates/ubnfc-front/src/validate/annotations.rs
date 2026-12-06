@@ -1,7 +1,7 @@
 use crate::resolve::{ResolvedBody, ResolvedRule};
 use crate::syntax::ast::Annotation;
 
-use super::{captures, general::I32_MAX, nested_body, simple, trim, Context};
+use super::{captures, general::I32_MAX, inner_bodies, simple, trim, Context};
 
 /// `@recovery(mode)` で受理する mode（design v1 §3.10）。大小は無視する。
 const RECOVERY_MODES: &[&str] = &["sync", "auto", "skip"];
@@ -234,7 +234,10 @@ fn typeof_elements(
                 cx.rule(rule, "E-TYPEOF-MISSING-CAPTURE", format!("rule {}: @typeof({target}) must be paired with a capture name (e.g. @typeof(x) @myCapture)", rule.name),
                     "Add a capture name after @typeof(x).");
             }
-        } else if let Some(body) = nested_body(&element.atom) {
+        }
+        // `@typeof` を付けた group の内側と量指定子の内側も辿る（#193。Classic の
+        // `E-TYPEOF-UNKNOWN-CAPTURE` を lower の内部の拒否より先に出す）。
+        for body in inner_bodies(&element.atom) {
             typeof_elements(rule, body, captures, cx);
         }
     }

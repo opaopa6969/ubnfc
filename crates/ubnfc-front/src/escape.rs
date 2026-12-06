@@ -160,3 +160,62 @@ fn malformed(text: &str) -> EscapeError {
         text: text.chars().take(12).collect(),
     }
 }
+
+/// Classic の frontend（`codepoint_escapes::validate_range`）と同じく、surrogate の区間
+/// （U+D800..U+DFFF）を含む `CHAR_RANGE` を最小境界のリテラルの位置で拒否する（#193）。
+///
+/// 境界の誤り・逆順・v1 の `\u` は従来どおり validate が報告するので、ここでは両境界が
+/// 1 個の code point に展開でき、昇順の範囲だけを見る。この検査が無いと validate を通り、
+/// IR の検証が内部エラー（InvalidSemantics）で落ちていた。
+pub(crate) fn check_char_ranges(
+    text: &str,
+    file: &crate::syntax::ast::UbnfFile,
+) -> Result<(), crate::syntax::SyntaxError> {
+    use crate::syntax::ast::{Span, TokenValue};
+    for grammar in &file.grammars {
+        let v2 = declares_v2(&grammar.settings);
+        let boundary = |raw: &str| -> Option<char> {
+            if has_unicode_escape(raw) && !v2 {
+                return None;
+            }
+            let value = expand(raw).ok()?;
+            let mut chars = value.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) => Some(c),
+                _ => None,
+            }
+        };
+        for token in &grammar.tokens {
+            let TokenValue::CharRange {
+                min_raw,
+                max_raw,
+                span,
+                ..
+            } = &token.value
+            else {
+                continue;
+            };
+            let (Some(min), Some(max)) = (boundary(min_raw), boundary(max_raw)) else {
+                continue;
+            };
+            if min > max || (min as u32) > 0xdfff || (max as u32) < 0xd800 {
+                continue;
+            }
+            // 最小境界のリテラル（引用符を含む）。`CHAR_RANGE(` の後の最初の引用符から始まる。
+            let literal = text
+                .get(span.start..span.end)
+                .and_then(|call| call.find(['\'', '"']))
+                .map(|at| Span {
+                    start: span.start + at,
+                    end: span.start + at + min_raw.len() + 2,
+                })
+                .unwrap_or(*span);
+            return Err(crate::syntax::SyntaxError {
+                message: "E-TOKEN-RANGE-SURROGATE: range must not contain surrogates".into(),
+                span: literal,
+                expected: Vec::new(),
+            });
+        }
+    }
+    Ok(())
+}

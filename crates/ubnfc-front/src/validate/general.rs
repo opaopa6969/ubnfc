@@ -324,7 +324,14 @@ fn char_range(name: &str, min: &str, max: &str, v2: bool, cx: &mut Context<'_>) 
 
 fn bounded(rule: &ResolvedRule, body: &ResolvedBody, cx: &mut Context<'_>) {
     for element in body.alternatives.iter().flatten() {
-        if let ResolvedAtom::Bounded { min, max, .. } = &element.atom {
+        bounded_atom(rule, &element.atom, cx);
+    }
+}
+
+/// `{m,n}` の範囲検査。量指定子の内側（`('x'{2,1}){0}`、`('x'{2,1})+`）も辿る（#193）。
+fn bounded_atom(rule: &ResolvedRule, atom: &ResolvedAtom, cx: &mut Context<'_>) {
+    match atom {
+        ResolvedAtom::Bounded { min, max, body, .. } => {
             if let Some(bound) = [Some(*min), *max]
                 .into_iter()
                 .flatten()
@@ -351,8 +358,19 @@ fn bounded(rule: &ResolvedRule, body: &ResolvedBody, cx: &mut Context<'_>) {
                     "Ensure min <= max in {min,max} quantifier.",
                 );
             }
-        } else if let Some(body) = nested_body(&element.atom) {
-            bounded(rule, body, cx);
+            bounded_atom(rule, body, cx);
+        }
+        ResolvedAtom::OneOrMore { body, .. } => bounded_atom(rule, body, cx),
+        ResolvedAtom::Separated {
+            element, separator, ..
+        } => {
+            bounded_atom(rule, element, cx);
+            bounded_atom(rule, separator, cx);
+        }
+        _ => {
+            if let Some(body) = nested_body(atom) {
+                bounded(rule, body, cx);
+            }
         }
     }
 }
