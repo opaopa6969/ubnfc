@@ -127,12 +127,12 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
 // 大半の呼出しは Join を含まない 1 本の枝（P4 実測: complex-x64 で 10,883 回すべてが 1 event）。
 // その場合は pool から stack を借りずに降りる。
 loop {match self.ev(root) {
-Event::Capture{child,..}=>root=child,
+Event::Capture{child,..}|Event::Nest{child,..}=>root=child,
 Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}return Ok(());},
 Event::Rule{rule,span,child,caps}=>return self.build_rule(rule,caps,span,child,out),
 Event::Join(..)=>break,
 _=>return Ok(()),}}
-let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}\nfn leaf(&mut self,ty:usize,span:Span,text:u32)->MappingResult<u32> {let span=self.span(span);self.tree.set_extent(text,span);match ty {\n");
+let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}|Event::Nest{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}\nfn leaf(&mut self,ty:usize,span:Span,text:u32)->MappingResult<u32> {let span=self.span(span);self.tree.set_extent(text,span);match ty {\n");
     let mut leaves = std::collections::BTreeSet::new();
     for recipe in &g.ir.semantics.recipes {
         if let Some(leaf) = &recipe.leaf_fallback {
@@ -319,7 +319,11 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                     .map(|id| g.sites[id.as_str()])
                     .collect::<Vec<_>>();
                 let repr = Repr::of(f);
-                if text_type(&f.value_type) {
+                if repr == Repr::Nested {
+                    // #172: 境界の木から nested cell を作る。
+                    let integer = matches!(f.value_type.leaf(), ValueType::Number { .. });
+                    writeln!(s, "let f{n}=self.nested_value(&caps,&{sites:?},{integer})?;").unwrap();
+                } else if text_type(&f.value_type) {
                     match f.cardinality {
                         Cardinality::Scalar => {
                             writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if t{n}.len()!=1 {{return Err(mapping_failure({:?}));}}let f{n}=t{n}.pop().unwrap();self.give_values(t{n});",format!("{} requires one value",f.name)).unwrap();
@@ -384,7 +388,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                     }
                 }
                 let fty = match repr {
-                    Repr::Text | Repr::Node => "u32",
+                    Repr::Text | Repr::Node | Repr::Nested => "u32",
                     Repr::OptText | Repr::OptNode => "Option<u32>",
                     Repr::TextList | Repr::NodeList => "Vec<u32>",
                 };
@@ -430,7 +434,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
             let mut slots = Vec::new();
             for (n, f) in fields.iter().enumerate() {
                 match Repr::of(f) {
-                    Repr::Text | Repr::Node => slots.push(format!("f{n}")),
+                    Repr::Text | Repr::Node | Repr::Nested => slots.push(format!("f{n}")),
                     Repr::OptText | Repr::OptNode => {
                         slots.push(format!("f{n}.unwrap_or(tree::NONE)"))
                     }

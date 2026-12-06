@@ -75,27 +75,28 @@ pub(super) fn conversion(value: &ValueType) -> Conversion {
     }
 }
 pub(super) fn fields(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<String, Shape> {
-    if let Some(nested) = nested_captures(cx, rule) {
-        return nested;
-    }
-    body_captures(cx, &rule.body, true)
+    let mut out = body_captures(cx, &rule.body, true);
+    out.extend(nested_captures(cx, rule));
+    out
 }
 /// `@nestedCaptures` の規則（#172）。capture は外側の site に一度だけ束縛され、値は capture が
 /// 所有する全体の形（`valueType` の container と葉）。外側の container を cardinality にも持つ。
 /// 形の検査（site の一意性・深さ・未対応の葉）は resolve の `crate::nested::validate` が済ませている。
-fn nested_captures(cx: &Context<'_>, rule: &r::ResolvedRule) -> Option<BTreeMap<String, Shape>> {
+/// 形が text の葉だけ（container も整数も無い）の capture は flat と同じ値なので、flat の形のまま。
+fn nested_captures(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<String, Shape> {
     if !rule
         .annotations
         .iter()
         .any(|a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION))
     {
-        return None;
+        return BTreeMap::new();
     }
     let mut out = BTreeMap::new();
     for e in rule.body.alternatives.iter().flatten() {
         nested_sites(cx, e, &mut out);
     }
-    Some(out)
+    out.retain(|_, shape| shape.value.is_nested());
+    out
 }
 fn nested_sites(cx: &Context<'_>, e: &ResolvedElement, out: &mut BTreeMap<String, Shape>) {
     if let Some(name) = &e.capture {
@@ -161,10 +162,9 @@ pub(super) fn nested_value(cx: &Context<'_>, atom: &A) -> ValueType {
 /// capture の出現回数は、参照先 helper が返す意味値の個数とは別。
 /// AST field/recipe は fields の意味的 cardinality を保持する。
 pub(super) fn occurrences(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<String, Shape> {
-    if let Some(nested) = nested_captures(cx, rule) {
-        return nested;
-    }
-    body_captures(cx, &rule.body, false)
+    let mut out = body_captures(cx, &rule.body, false);
+    out.extend(nested_captures(cx, rule));
+    out
 }
 fn body_captures(cx: &Context<'_>, body: &ResolvedBody, semantic: bool) -> BTreeMap<String, Shape> {
     let alternatives: Vec<_> = body

@@ -120,6 +120,7 @@ fn write_fields(ir: &GrammarIr, output: &mut String) {
                 Repr::NodeList => {
                     format!("FieldValue::List({getter}.iter().map(FieldValue::node).collect())")
                 }
+                Repr::Nested => format!("FieldValue::nested({getter})"),
             };
             writeln!(output, "({name:?}, {projection}),").unwrap();
         }

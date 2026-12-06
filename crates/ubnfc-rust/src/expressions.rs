@@ -92,6 +92,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     } else if g.text_alternatives.contains(&i) {
         s.push_str(TEXT_ALTERNATIVE_VALUES);
     }
+    // #172: nested capture の境界。子の event を包むので、mapper は境界の木を辿れる。
+    if let Some(kind) = g.nested.get(&i) {
+        writeln!(s,"out.events=self.event(Event::Nest{{kind:{kind},span:[state.consumed,out.state.consumed],child:out.events}});").unwrap();
+    }
     if !matches!(
         expr.node,
         ExprNode::Optional { .. } | ExprNode::Repeat { .. }

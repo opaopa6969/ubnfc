@@ -141,13 +141,21 @@
       "path": "spec-corpus/skip-mapping/corpus.json",
       "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
     },
-    "unique-longest/corpus.json": {
-      "path": "unlaxer-dsl/src/test/resources/unique-longest/corpus.json",
-      "sha256": "461810fd4a4545ef60a333ca44d8fad825cbedf9d55d975edf3ee0d661ff4082"
+    "typed-nested-captures/cases.json": {
+      "path": "spec-corpus/typed-nested-captures/cases.json",
+      "sha256": "6f010ff3355b402dd4f7fb2761efdeaad70e0d0e23cedc10a45bc0744b4c9559"
     },
-    "unique-longest/invalid.json": {
-      "path": "unlaxer-dsl/src/test/resources/unique-longest/invalid.json",
-      "sha256": "8d9878d140f3997aa6b036549c4034f79ba85c1cf21550cd77dfec30ef09fe34"
+    "typed-nested-captures/depth-boundaries.json": {
+      "path": "spec-corpus/typed-nested-captures/depth-boundaries.json",
+      "sha256": "2c2638c5c6182c6a6e6c394ce3c0a192d420a97e213457822b6e9e3796b08175"
+    },
+    "typed-nested-captures/failures.json": {
+      "path": "spec-corpus/typed-nested-captures/failures.json",
+      "sha256": "16b2e6ecd79a5aaed859adb91e5b423b091ad016eb5b0f28efdf8d999ecef667"
+    },
+    "typed-nested-captures/invalid.json": {
+      "path": "spec-corpus/typed-nested-captures/invalid.json",
+      "sha256": "ee28f6813534dd11a7f9c4812976b31cc03e9937ec2752ece104ab30aa295d09"
     },
     "typeof/invalid-cases.json": {
       "path": "spec-corpus/typeof/invalid-cases.json",
@@ -157,6 +165,14 @@
         "missing-own",
         "nested-unknown"
       ]
+    },
+    "unique-longest/corpus.json": {
+      "path": "unlaxer-dsl/src/test/resources/unique-longest/corpus.json",
+      "sha256": "461810fd4a4545ef60a333ca44d8fad825cbedf9d55d975edf3ee0d661ff4082"
+    },
+    "unique-longest/invalid.json": {
+      "path": "unlaxer-dsl/src/test/resources/unique-longest/invalid.json",
+      "sha256": "8d9878d140f3997aa6b036549c4034f79ba85c1cf21550cd77dfec30ef09fe34"
     },
     "zero-repeat/generated-cases.json": {
       "path": "conformance/pure-success-memo/generated-cases.json",
