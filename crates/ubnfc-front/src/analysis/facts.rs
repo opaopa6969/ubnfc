@@ -274,7 +274,15 @@ fn evaluate(cx: &Context<'_>, i: usize) -> Facts {
         ExprNode::Eof {} => token(&TokenSpec::Eof {}),
         ExprNode::Empty {} => token(&TokenSpec::Empty {}),
         ExprNode::Error { .. } => Facts::bottom(),
-        ExprNode::Group { child } => cx.fact(child).clone(),
+        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => cx.fact(child).clone(),
+        ExprNode::Replay { .. } => {
+            let mut f = Facts::empty();
+            f.chars = CharSet::all();
+            f.consumes = true;
+            f.matches = true;
+            f.certainty = MayStartCertainty::Unknown;
+            f
+        }
         ExprNode::Lookahead { child } => {
             let c = cx.fact(child);
             Facts {

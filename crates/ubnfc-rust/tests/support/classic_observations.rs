@@ -168,7 +168,9 @@ pub fn compare(
     {
         diagnostic(cmp, want, actual);
     }
-    declared(cmp, "ast", row, actual);
+    if family != "owned-capture" {
+        declared(cmp, "ast", row, actual);
+    }
     match family {
         "empty-literal" | "error-elements" => {
             cmp.check(
@@ -191,6 +193,28 @@ pub fn compare(
             cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
         }
         "numeric-captures" => numeric_capture(row, actual, cmp),
+        "owned-capture" => {
+            // Classic の success は root の prefix 成功。全入力の受理は消費位置が入力長に届いたとき。
+            // ubnfc の driver は AST を全入力解析でだけ返す（D-024）ので、prefix 成功の AST は照合しない。
+            let length = input(row).chars().count();
+            let whole = row["success"] == true && row["consumed"] == json!(length);
+            cmp.check("accepted", &row["success"], &actual["accepted"]);
+            cmp.check("allConsumed", &json!(whole), &actual["allConsumed"]);
+            for field in ["consumed", "matched"] {
+                cmp.check(field, &row[field], &actual[field]);
+            }
+            let ast = if whole { &row["ast"] } else { &Value::Null };
+            cmp.check("ast", ast, &actual["ast"]);
+            cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
+            if row["resource"] == true {
+                let limit = actual["diagnostics"].as_array().unwrap().iter().any(|d| {
+                    d["expected"].as_array().is_some_and(|labels| labels.iter().any(|label| {
+                        label.as_str().is_some_and(|text| text.starts_with("maximum parse depth exceeded"))
+                    }))
+                });
+                cmp.check("resourceLimit", &json!(true), &json!(limit));
+            }
+        }
         "global-comment" => {
             cmp.check("allConsumed", &row["accepted"], &actual["allConsumed"]);
         }

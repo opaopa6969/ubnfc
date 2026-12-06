@@ -37,7 +37,8 @@ fn nullable_atom(a: &A, nullable: &BTreeSet<SymbolId>, cx: &Context<'_>) -> bool
                     })
             }
         }
-        A::Group { body, .. } => nullable_body(body, nullable, cx),
+        A::Replay { .. } => true,
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } => nullable_body(body, nullable, cx),
         A::Optional { .. } | A::Repeat { .. } => true,
         A::OneOrMore { body, .. } => nullable_atom(body, nullable, cx),
         A::Bounded { body, min, .. } => *min == 0 || nullable_atom(body, nullable, cx),
@@ -70,7 +71,7 @@ fn heads(a: &A, n: &BTreeSet<SymbolId>, cx: &Context<'_>, out: &mut BTreeSet<Sym
                 out.insert(*symbol);
             }
         }
-        A::Group { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
             body_heads(body, n, cx, out)
         }
         A::Bounded { max: Some(0), .. } => {}
@@ -188,7 +189,7 @@ fn atom_projection_free(atom: &A, cx: &Context<'_>, seen: &mut BTreeSet<SymbolId
         A::Ref { symbol, .. } => cx
             .rule(*symbol)
             .is_none_or(|r| projection_free(r, cx, seen)),
-        A::Group { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
             body.alternatives.iter().flatten().all(|e| {
                 e.capture.is_none()
                     && e.typeof_constraint.is_none()
@@ -215,7 +216,7 @@ fn reaches(atom: &A, target: SymbolId, cx: &Context<'_>, seen: &mut BTreeSet<Sym
                             .any(|e| reaches(&e.atom, target, cx, seen))
                     }))
         }
-        A::Group { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => body
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => body
             .alternatives
             .iter()
             .flatten()

@@ -40,8 +40,13 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             | ExprNode::Eof {}
             | ExprNode::Empty {}
             | ExprNode::Error { .. }
+            | ExprNode::Replay { .. }
     );
     let mut s = format!("fn e{i}_{suf}(&mut self,state:State)->Step {{\n");
+    let owned = g.owned.contains(&expr.id);
+    if owned {
+        s.push_str("let owned=self.owned;\n");
+    }
     if let Some(fast) = crate::ll1::fast_path(g, i, mode) {
         s.push_str(&fast);
     }
@@ -62,7 +67,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     }
     if matches!(
         expr.node,
-        ExprNode::Literal { .. } | ExprNode::TokenRef { .. } | ExprNode::Any {}
+        ExprNode::Literal { .. } | ExprNode::TokenRef { .. } | ExprNode::Any {} | ExprNode::Replay { .. }
     ) {
         let rule = g.rules[expr.rule_id.as_str()];
         writeln!(s, "out.events=self.relabel_token(out.events,{i},{rule});").unwrap();
@@ -95,7 +100,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     writeln!(
         s,
         "}} else {{{}self.display_failures(state.consumed.max(state.matched),&{:?});}}",
-        if memoized { "self.restore(mark);" } else { "" },
+        if memoized { "self.restore(mark);" } else if owned { "self.owned=owned;" } else { "" },
         g.display.expression(expr.id.as_str())
     )
     .unwrap();
@@ -166,7 +171,11 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 .map(|p| &p.candidate_order)
                 .filter(|o| !o.is_empty())
                 .unwrap_or(alternatives);
-            s.push_str("out='choice: {let mark=self.mark();let mut diagnostic=Diag::NONE;let mut best:Option<(Step,[usize;2])>=None;\n");
+            if owned && longest {
+                s.push_str("out='choice: {let mark=self.mark();let mut diagnostic=Diag::NONE;let mut best:Option<(Step,[usize;2],usize)>=None;\n");
+            } else {
+                s.push_str("out='choice: {let mark=self.mark();let mut diagnostic=Diag::NONE;let mut best:Option<(Step,[usize;2])>=None;\n");
+            }
             // 予測が外れたときに候補を 1 つも試さずに失敗できるのは、plan が
             // 「fallback 無しの Predict」＝ exclusiveCandidates を証明したときだけ。
             let exclusive = plan.is_some_and(|p| {
@@ -176,7 +185,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 s.push_str(&predict_literals(g, order, child_mode, exclusive));
             }
             // §3.4: 先頭文字で失敗を証明できる候補は呼ばず、失敗経路の再生関数を呼ぶ（predict.rs）。
-            let (guarded, policy) = crate::predict::guarded_alternatives(g, order, longest);
+            let (guarded, policy) = if owned { (Vec::new(), None) } else { crate::predict::guarded_alternatives(g, order, longest) };
             if guarded.iter().any(|x| !x.known.direct.is_empty()) {
                 writeln!(s,"let c0=self.input.cp_at(out.state.begin().position::<{child_mode}>()).map(|(c,_)|c);").unwrap();
             }
@@ -193,7 +202,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             };
             // 共通接頭辞を持つ連続候補は共有要素を 1 回だけ評価する（factor.rs）。参照経路は
             // `options.factor` が偽のときのために残す。
-            if !longest {
+            if !longest && !owned {
                 if let Some(plan) = crate::factor::plan(g, order, &guarded) {
                     s.push_str(&crate::factor::emit(
                         g, order, child_mode, &plan, &guarded, &candidate,
@@ -202,13 +211,19 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             }
             for index in 0..order.len() {
                 s.push_str(&candidate(index));
-                if longest {
+                if longest && owned {
+                    s.push_str("if child.ok && best.as_ref().is_none_or(|(b,_,_)|child.state.consumed>b.state.consumed) {child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects,self.owned));}\n");
+                } else if longest {
                     s.push_str("if child.ok && best.as_ref().is_none_or(|(b,_)|child.state.consumed>b.state.consumed) {child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects));}\n");
                 } else {
                     s.push_str("if child.ok {child.state=out.state.commit(child.state);child.diag=diagnostic;break 'choice child;}\n");
                 }
             }
-            s.push_str("self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.replay_effects(effects);child.diag=diagnostic;child} else {out.ok=false;out.diag=diagnostic;out};\n};\n");
+            if longest && owned {
+                s.push_str("self.restore(mark);break 'choice if let Some((mut child,effects,owned))=best {self.replay_effects(effects);self.owned=owned;child.diag=diagnostic;child} else {out.ok=false;out.diag=diagnostic;out};\n};\n");
+            } else {
+                s.push_str("self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.replay_effects(effects);child.diag=diagnostic;child} else {out.ok=false;out.diag=diagnostic;out};\n};\n");
+            }
         }
         ExprNode::Optional { child } | ExprNode::Repeat { child, .. } => {
             let (min, max, terminator) = match &expr.node {
@@ -265,6 +280,15 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             } else {
                 s.push_str("let _=count;\n");
             }
+        }
+        ExprNode::OwnedCapture { name, child } => {
+            writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state);}}", g.call(child, child_mode, "out.state")).unwrap();
+        }
+        ExprNode::CaptureScope { child } => {
+            writeln!(s, "let owned=self.owned;out={};self.owned=owned;", g.call(child, child_mode, "out.state")).unwrap();
+        }
+        ExprNode::Replay { name } => {
+            writeln!(s, "out=self.replay_owned::<{mode}>(out.state,{name:?},{label:?});").unwrap();
         }
         ExprNode::Group { child } => {
             writeln!(s, "out={};", g.call(child, child_mode, "out.state")).unwrap();
@@ -745,7 +769,7 @@ fn semantic_shape_cached(
                     Cardinality::Scalar
                 }
             }),
-        ExprNode::Group { child } => semantic_shape_cached(g, child, visiting, cache),
+        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => semantic_shape_cached(g, child, visiting, cache),
         ExprNode::Optional { child } => semantic_shape_cached(g, child, visiting, cache).map(|n| {
             if n == Cardinality::List {
                 n

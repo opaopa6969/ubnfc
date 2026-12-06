@@ -570,6 +570,7 @@ fn required_features(s: &Semantics, plan: &Plan, imports: &[ImportEdge]) -> Vec<
             }),
         ),
         (Captures, !s.captures.is_empty()),
+        (OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture())),
         (
             DeferredMapping,
             !s.recipes.is_empty()

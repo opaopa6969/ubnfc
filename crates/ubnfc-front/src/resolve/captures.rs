@@ -48,7 +48,7 @@ fn atom_sites(atom: &ResolvedAtom, path: &[PathStep], depth: usize, sites: &mut 
     use ResolvedAtom as A;
     let mut path = path.to_vec();
     match atom {
-        A::Group { body, .. } => {
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } => {
             path.push(PathStep::Group);
             body_sites(body, &path, depth, sites);
         }
@@ -77,6 +77,6 @@ fn atom_sites(atom: &ResolvedAtom, path: &[PathStep], depth: usize, sites: &mut 
             path.push(PathStep::Separator);
             atom_sites(separator, &path, depth + 1, sites);
         }
-        A::Ref { .. } | A::Literal { .. } | A::Error { .. } => {}
+        A::Ref { .. } | A::Literal { .. } | A::Error { .. } | A::Replay { .. } => {}
     }
 }

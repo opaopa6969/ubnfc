@@ -438,7 +438,7 @@ public final class Session {
     }
     /** Abort the entire parse: an outer optional/choice must not swallow a resource limit. */
     public Match parse(Call entry, Frame f) {
-        long start = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
+        Mark start = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         try { return entry.parse(this, f); }
         catch (DepthLimit | StackOverflowError limit) {
             restore(start); f.c = c0; f.m = m0; f.reset = reset0;
@@ -510,24 +510,27 @@ public final class Session {
         if (diag) diagnostics.failAt(at, id, consumed, matched);
         if (at > reached) reached = at;
     }
-    private long mark() { return ((long) scope.checkpoint() << 32) | effects.size(); }
+    private record OwnedBinding(String name, int start, int end, OwnedBinding previous) {}
+    private record Mark(int checkpoint, int effects, OwnedBinding owned) {}
+    private OwnedBinding owned;
+
+    private Mark mark() { return new Mark(scope.checkpoint(), effects.size(), owned); }
     /** 印から何も増えていない巻戻しが大多数（P4 complex で 2,070 回中 1,930 回）なので、判定だけ inline させる。 */
-    private void restore(long mark) {
-        if (mark != mark()) undo(mark);
+    private void restore(Mark mark) {
+        owned = mark.owned();
+        if (mark.checkpoint() != scope.checkpoint() || mark.effects() != effects.size()) undo(mark);
     }
-    private void undo(long mark) {
-        int checkpoint = (int) (mark >>> 32);
-        if (checkpoint != scope.checkpoint()) scope.restore(checkpoint);
-        int size = (int) mark;
+    private void undo(Mark mark) {
+        if (mark.checkpoint() != scope.checkpoint()) scope.restore(mark.checkpoint());
         // subList(...).clear() は SubList を 1 個確保する。取消しは 1 parse あたり数千回なので末尾から外す。
-        for (int i = effects.size(); i > size; i--) effects.remove(i - 1);
+        for (int i = effects.size(); i > mark.effects(); i--) effects.remove(i - 1);
     }
     /**
      * memo payload の効果列。{@code List.copyOf(subList)} は SubList と複製の 2 個を作るので配列 1 本にする。
      * 空のときは null を返す（1 parse の memo hit 464 件のうち効果を持つのは数件なので、再生の呼出しごと省く）。
      */
-    private List<TokenScanner.Effect> effectsSince(long mark) {
-        int size = (int) mark, n = effects.size();
+    private List<TokenScanner.Effect> effectsSince(Mark mark) {
+        int size = mark.effects(), n = effects.size();
         if (n == size) return null;
         var copy = new TokenScanner.Effect[n - size];
         for (int i = 0; i < copy.length; i++) copy[i] = effects.get(size + i);
@@ -615,7 +618,7 @@ public final class Session {
         boolean nested = depth > 1;
         if (activeDepth == activeRules.length) activeRules = Arrays.copyOf(activeRules, activeDepth * 2);
         activeRules[activeDepth++] = id;
-        long mark = mark(); if (diag) diagnostics.enterRule(id); progress(f);
+        Mark mark = mark(); if (diag) diagnostics.enterRule(id); progress(f);
         if (scopeEffects.length > 0) applyEffects(scopeEffects, "entry", Match.empty(c, c));
         Match result = body.parse(this, f);
         if (result != null) {
@@ -690,7 +693,7 @@ public final class Session {
             f.c = memo.consumedEnd(slot); f.m = memo.matchedEnd(slot); f.reset = payloads.reset[payload];
             return payloads.match[payload];
         }
-        long mark = mark(); if (diag) diagnostics.enterExpression(); progress(f);
+        Mark mark = mark(); if (diag) diagnostics.enterExpression(); progress(f);
         Match result = body.parse(this, f);
         boolean store = result != null ? successMemo : failureMemo;
         var diagnostic = diag ? diagnostics.leaveRule(store) : null;
@@ -919,7 +922,7 @@ public final class Session {
     // "m := c when reset"; failure restores c/m; either outcome restores reset (a commit never
     // copied the child's reset flag). Observable cursor behaviour equals the frame-copy version.
     public Match sequence(Frame f, Call[] children, Trivia trivia) {
-        long mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
+        Mark mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         if (reset0) f.m = f.c;
         int start = f.c;
         if (trivia.entry != null) trivia(f, trivia.entry); if (trivia.helperEntry != null) trivia(f, trivia.helperEntry);
@@ -975,7 +978,7 @@ public final class Session {
         return choice(f, alternatives, longest, eligible, fallback, null);
     }
     public Match choice(Frame f, Call[] alternatives, boolean longest, boolean[] eligible, boolean fallback, Guard[] guards) {
-        Match best = null; int bestC = 0, bestM = 0; List<TokenScanner.Effect> bestEffects = null;
+        Match best = null; int bestC = 0, bestM = 0; List<TokenScanner.Effect> bestEffects = null; OwnedBinding bestOwned = null;
         int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         // 候補除外は「記録位置 max(c,m) と読み取り位置 position() が一致し、否定先読みの中でない」ときだけ。
         int probe = predict && guards != null && !f.invert && (reset0 || c0 == m0) ? c0 : -1;
@@ -990,18 +993,18 @@ public final class Session {
                     if (diag) diagnostics.failBatch(probe, guard.ids(), guard.suffix, probe, probe);
                     continue;
                 }
-                long mark = mark(); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
+                Mark mark = mark(); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
                 Match result = alternatives[i].parse(this, f);
                 if (result != null && !longest) { f.reset = reset0; return result; }
                 if (result != null && (best == null || f.c > bestC)) {
-                    best = result; bestC = f.c; bestM = f.m; bestEffects = effectsSince(mark);
+                    best = result; bestC = f.c; bestM = f.m; bestEffects = effectsSince(mark); bestOwned = owned;
                 }
                 restore(mark);
             }
             if (best != null) break;
         }
         f.reset = reset0;
-        if (best != null) { f.c = bestC; f.m = bestM; replay(bestEffects); } else { f.c = c0; f.m = m0; }
+        if (best != null) { f.c = bestC; f.m = bestM; owned = bestOwned; replay(bestEffects); } else { f.c = c0; f.m = m0; }
         return best;
     }
     /**
@@ -1053,7 +1056,7 @@ public final class Session {
     private Match factored(Frame f, Group g) {
         int c = f.c, m = f.m;
         if (g.setFalse) f.reset = false;
-        long mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
+        Mark mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         if (reset0) f.m = f.c;
         int start = f.c;
         Trivia trivia = g.trivia;
@@ -1069,7 +1072,7 @@ public final class Session {
         Delimiters[] after = lv.trivia.afterChild;
         if (after != null && after[lv.depth] != null) trivia(f, after[lv.depth]);
         Branch[] branches = lv.branches;
-        long mark = mark(); int bc = f.c, bm = f.m; boolean reset = f.reset;
+        Mark mark = mark(); int bc = f.c, bm = f.m; boolean reset = f.reset;
         for (int i = 0; i < branches.length; i++) {
             if (i > 0) { restore(mark); f.c = bc; f.m = bm; f.reset = reset; }
             Branch branch = branches[i];
@@ -1126,7 +1129,7 @@ public final class Session {
                 if (group != null) i = group.end - 1;
                 continue;
             }
-            long mark = mark(); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
+            Mark mark = mark(); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
             Match result = group != null ? factored(f, group) : alternatives[i].parse(this, f);
             if (result != null) { f.reset = reset0; return result; }
             restore(mark);
@@ -1150,7 +1153,7 @@ public final class Session {
     private Match occurs(Frame f, Call child, int min, int max, Call terminator, Trivia trivia, Label label, boolean zeroMatchCheck) {
         // 通常の上限ゼロと、EOF の歴史的な「一度試して失敗だけを受理」を区別する。
         if (!zeroMatchCheck && min == 0 && max == 0) return success(f.c, f.c);
-        long whole = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset, matched0 = f.matched;
+        Mark whole = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset, matched0 = f.matched;
         if (reset0) f.m = f.c;
         int start = f.c, count = 0;
         if (trivia.entry != null) trivia(f, trivia.entry); if (trivia.helperEntry != null) trivia(f, trivia.helperEntry);
@@ -1160,7 +1163,7 @@ public final class Session {
             int before = f.position();
             if (terminator != null) {
                 // The terminator runs in consumed mode on a begun frame; its cursors commit only when the loop itself is in consumed mode.
-                long mark = mark(); int c1 = f.c, m1 = f.m; boolean reset1 = f.reset;
+                Mark mark = mark(); int c1 = f.c, m1 = f.m; boolean reset1 = f.reset;
                 if (reset1) f.m = f.c;
                 f.matched = false;
                 Match done = terminator.parse(this, f);
@@ -1172,7 +1175,7 @@ public final class Session {
                 }
                 restore(mark); f.c = c1; f.m = m1;
             }
-            long mark = mark(); Match result = child.parse(this, f);
+            Mark mark = mark(); Match result = child.parse(this, f);
             if (result == null) { restore(mark); break; }
             if (tree) matches.add(result); else local = keep(local, result);
             count++;
@@ -1198,12 +1201,12 @@ public final class Session {
         return combine(matches, matches, start, f.c, matches.isEmpty());
     }
     public Match separated(Frame f, Call element, Call separator, int min, Trivia trivia) {
-        long whole = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
+        Mark whole = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         if (reset0) f.m = f.c;
         int start = f.c;
         if (trivia.entry != null) trivia(f, trivia.entry); if (trivia.helperEntry != null) trivia(f, trivia.helperEntry);
         ArrayList<Match> matches = tree ? new ArrayList<>() : null, elements = tree ? new ArrayList<>() : null;
-        ArrayList<Occurrence> local = null; int parts = 0; long first = mark();
+        ArrayList<Occurrence> local = null; int parts = 0; Mark first = mark();
         Match initial = element.parse(this, f);
         if (initial == null) {
             restore(first);
@@ -1213,7 +1216,7 @@ public final class Session {
             if (tree) { matches.add(initial); elements.add(initial); } else local = keep(local, initial);
             parts = 1;
             while (true) {
-                long mark = mark(); int c1 = f.c, m1 = f.m; boolean reset1 = f.reset;
+                Mark mark = mark(); int c1 = f.c, m1 = f.m; boolean reset1 = f.reset;
                 if (reset1) f.m = f.c;
                 int before = f.position();
                 Match sep = separator.parse(this, f); Match next = sep == null ? null : element.parse(this, f);
@@ -1233,7 +1236,7 @@ public final class Session {
     }
     public Match look(Frame parent, Call child, boolean negative, String label) { return look(parent, child, negative, Label.of(label)); }
     public Match look(Frame f, Call child, boolean negative, Label label) {
-        long mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset, matched0 = f.matched;
+        Mark mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset, matched0 = f.matched;
         if (reset0) f.m = f.c;
         f.matched = true;
         var diagnosticMark = negative && diag ? diagnostics.checkpoint() : null;
@@ -1250,6 +1253,35 @@ public final class Session {
         }
         if (result == null) { f.c = c0; f.m = m0; return null; }
         return success(f.c, f.c);
+    }
+    public Match ownedCapture(Frame f, String name, Call child) {
+        int start = f.position();
+        Match result = child.parse(this, f);
+        if (result != null) {
+            int end = Math.max(start, f.position());
+            if (!f.matched && end == start) end = Math.max(start, f.m);
+            owned = new OwnedBinding(name, start, end, owned);
+        }
+        return result;
+    }
+    public Match captureScope(Frame f, Call child) {
+        OwnedBinding previous = owned;
+        try { return child.parse(this, f); }
+        finally { owned = previous; }
+    }
+    public Match replayOwned(Frame f, String name, Label label) {
+        int at = f.position();
+        for (var binding = owned; binding != null; binding = binding.previous()) {
+            if (!binding.name().equals(name)) continue;
+            int length = binding.end() - binding.start();
+            if (source.regionMatches(binding.start(), source, at, length)) {
+                f.advance(length);
+                return success(at, at + length);
+            }
+            break;
+        }
+        fail(f, label);
+        return null;
     }
     public Match literal(Frame f, String word, boolean sensitive, String label) { return literal(f, word, sensitive, false, Label.of(label)); }
     public Match literal(Frame f, String word, boolean sensitive, Label label) { return literal(f, word, sensitive, false, label); }
@@ -1451,7 +1483,7 @@ public final class Session {
     }
     public Match recover(Frame f, Call child, String rule, String mode, String[] patterns, boolean consumeSync,
                          String noSync, String projection, String recipe) {
-        long mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
+        Mark mark = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         // @recover を持つ文法は二段構えの対象外（生成側が twoMode=false を渡す）ので diag は常に真。
         diagnostics.enterExpression();
         Match result = child.parse(this, f);
@@ -1558,7 +1590,7 @@ public final class Session {
         }
         return resolved;
     }
-    public void rollback(Frame f) { scope.restore(0); effects.clear(); f.c = 0; f.m = 0; }
+    public void rollback(Frame f) { scope.restore(0); effects.clear(); owned = null; f.c = 0; f.m = 0; }
     private void trace(Trace trace, long parent, long[] counter, List<ParseResult.Lexical> out) {
         long id = counter[0]++;
         for (var child : trace.children()) trace(child, id, counter, out);

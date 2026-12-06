@@ -184,6 +184,19 @@ pub enum ResolvedAtom {
         message: String,
         span: Span,
     },
+    OwnedCapture {
+        name: String,
+        body: ResolvedBody,
+        span: Span,
+    },
+    Replay {
+        name: String,
+        span: Span,
+    },
+    CaptureScope {
+        body: ResolvedBody,
+        span: Span,
+    },
     Group {
         body: ResolvedBody,
         span: Span,
@@ -223,6 +236,9 @@ impl ResolvedAtom {
             Self::Ref { span, .. }
             | Self::Literal { span, .. }
             | Self::Error { span, .. }
+            | Self::OwnedCapture { span, .. }
+            | Self::Replay { span, .. }
+            | Self::CaptureScope { span, .. }
             | Self::Group { span, .. }
             | Self::Optional { span, .. }
             | Self::Repeat { span, .. }

@@ -37,6 +37,8 @@ pub enum RequiredFeature {
     TriviaInsertion,
     #[serde(rename = "captures")]
     Captures,
+    #[serde(rename = "ownedCaptures")]
+    OwnedCaptures,
     #[serde(rename = "deferredMapping")]
     DeferredMapping,
     #[serde(rename = "scopeUndo")]
@@ -301,6 +303,8 @@ pub enum MemoEntryReason {
     DefaultSafe,
     #[serde(rename = "unsafeExternClosure")]
     UnsafeExternClosure,
+    #[serde(rename = "ownedCaptureDependency")]
+    OwnedCaptureDependency,
     #[serde(rename = "provedOmission")]
     ProvedOmission,
 }
@@ -913,6 +917,16 @@ pub enum ExprNode {
         separator: ExprId,
     },
     Group {
+        child: ExprId,
+    },
+    OwnedCapture {
+        name: String,
+        child: ExprId,
+    },
+    Replay {
+        name: String,
+    },
+    CaptureScope {
         child: ExprId,
     },
     Literal {

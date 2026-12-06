@@ -58,7 +58,7 @@ fn successors(cx: &Context<'_>, i: usize, kind: Kind) -> Vec<(usize, Kind)> {
             ExprNode::Choice { alternatives, .. } => {
                 out.extend(alternatives.iter().map(|id| (idx(id), Kind::Zero)));
             }
-            ExprNode::Group { child }
+            ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child }
             | ExprNode::Optional { child }
             | ExprNode::Lookahead { child }
             | ExprNode::NegativeLookahead { child } => out.push((idx(child), Kind::Zero)),
@@ -92,7 +92,7 @@ fn successors(cx: &Context<'_>, i: usize, kind: Kind) -> Vec<(usize, Kind)> {
             ExprNode::Choice { alternatives, .. } => {
                 out.extend(alternatives.iter().map(|id| (idx(id), Kind::Pos)));
             }
-            ExprNode::Group { child }
+            ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child }
             | ExprNode::Optional { child }
             | ExprNode::Lookahead { child }
             | ExprNode::NegativeLookahead { child } => out.push((idx(child), Kind::Pos)),
@@ -131,7 +131,7 @@ fn successors(cx: &Context<'_>, i: usize, kind: Kind) -> Vec<(usize, Kind)> {
             ExprNode::Choice { alternatives, .. } => {
                 out.extend(alternatives.iter().map(|id| (idx(id), Kind::Tail)));
             }
-            ExprNode::Group { child } => out.push((idx(child), Kind::Tail)),
+            ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => out.push((idx(child), Kind::Tail)),
             ExprNode::Optional { child } => {
                 out.extend([(idx(child), Kind::Tail), (idx(child), Kind::Zero)]);
             }

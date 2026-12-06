@@ -64,6 +64,7 @@ struct Context<'a> {
     pub deps: Vec<Vec<usize>>,
     pub facts: Vec<Facts>,
     pub active: BTreeSet<usize>,
+    pub owned: BTreeSet<&'a ExprId>,
     pub rule_graph: Vec<Vec<usize>>,
     pub rule_sccs: Vec<Vec<usize>>,
 }
@@ -74,6 +75,8 @@ pub(super) fn children(node: &ExprNode) -> Vec<&ExprId> {
         ExprNode::Choice { alternatives, .. } => alternatives.iter().collect(),
         ExprNode::Optional { child }
         | ExprNode::Group { child }
+        | ExprNode::OwnedCapture { child, .. }
+        | ExprNode::CaptureScope { child }
         | ExprNode::Lookahead { child }
         | ExprNode::NegativeLookahead { child } => vec![child],
         ExprNode::Repeat {
@@ -157,6 +160,7 @@ pub fn analyze_with_choice_issues(
         deps: Vec::new(),
         facts: vec![Facts::bottom(); semantics.expressions.len()],
         active: BTreeSet::new(),
+        owned: semantics.owned_capture_dependencies(),
         rule_graph: vec![Vec::new(); semantics.rules.len()],
         rule_sccs: Vec::new(),
     };

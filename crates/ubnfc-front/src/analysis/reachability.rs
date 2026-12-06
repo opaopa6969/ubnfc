@@ -196,7 +196,7 @@ impl Reach<'_, '_> {
                     }
                 }
             }
-            ExprNode::Group { child } | ExprNode::Lookahead { child } => {
+            ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Lookahead { child } => {
                 let at = self.at(&child);
                 let map = self.lead_value(at);
                 merge(&mut out, map, true, false, &outer);

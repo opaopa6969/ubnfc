@@ -1,0 +1,110 @@
+[
+  {
+    "name": "ubnfc-crlf",
+    "grammar": "grammar Owned { @package: ownedprobe @whitespace: none  @root @mapping(Value) Root ::= CAPTURE(nl, ('\\r\\n' | '\\n')) 'x' SAME_AS(nl);  }",
+    "cases": [
+      {
+        "input": "\r\nx\r\n",
+        "success": true,
+        "consumed": 5,
+        "matched": 5,
+        "ast": {
+          "type": "Value",
+          "span": [
+            0,
+            5
+          ],
+          "fields": {}
+        }
+      },
+      {
+        "input": "\nx\n",
+        "success": true,
+        "consumed": 3,
+        "matched": 3,
+        "ast": {
+          "type": "Value",
+          "span": [
+            0,
+            3
+          ],
+          "fields": {}
+        }
+      },
+      {
+        "input": "\r\nx\n",
+        "success": false,
+        "consumed": 0,
+        "matched": 0
+      },
+      {
+        "input": "\nx\r\n",
+        "success": false,
+        "consumed": 0,
+        "matched": 0
+      },
+      {
+        "input": "",
+        "success": false,
+        "consumed": 0,
+        "matched": 0
+      }
+    ]
+  },
+  {
+    "name": "ubnfc-supplementary-retry",
+    "grammar": "grammar Owned { @package: ownedprobe @whitespace: none  @root @mapping(Value, params=[again]) Root ::= CAPTURE(word, ('😀' 'a' | '😀')) SAME_AS(word) @again '!';  }",
+    "cases": [
+      {
+        "input": "😀a😀a!",
+        "success": true,
+        "consumed": 5,
+        "matched": 5,
+        "ast": {
+          "type": "Value",
+          "span": [
+            0,
+            5
+          ],
+          "fields": {
+            "again": "😀a"
+          }
+        }
+      },
+      {
+        "input": "😀😀!",
+        "success": true,
+        "consumed": 3,
+        "matched": 3,
+        "ast": {
+          "type": "Value",
+          "span": [
+            0,
+            3
+          ],
+          "fields": {
+            "again": "😀"
+          }
+        }
+      },
+      {
+        "input": "😀a😀!",
+        "success": false,
+        "consumed": 0,
+        "matched": 0
+      },
+      {
+        "input": "😀😀a!",
+        "success": false,
+        "consumed": 0,
+        "matched": 0
+      },
+      {
+        "input": "",
+        "success": false,
+        "consumed": 0,
+        "matched": 0
+      }
+    ]
+  }
+]

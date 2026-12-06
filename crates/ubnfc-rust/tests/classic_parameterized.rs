@@ -63,15 +63,17 @@ fn issue(code: &str, message: &str, span: Option<[usize; 2]>) -> Value {
     json!({"code": code, "message": message, "span": span})
 }
 
-fn compile(source: &str) -> Result<GrammarIr, Value> {
+fn compile(source: &str, modules: &Value) -> Result<GrammarIr, Value> {
     let result = pipeline::compile("/virtual/classic.ubnf", &|path| {
         if path == Path::new("/virtual/classic.ubnf") {
             Ok(source.to_owned())
         } else {
-            Err(io::Error::new(
-                io::ErrorKind::NotFound,
-                "fixture に import がありません",
-            ))
+            path.strip_prefix("/virtual").ok()
+                .and_then(Path::to_str)
+                .and_then(|name| modules[name].as_str())
+                .map(str::to_owned)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "fixture に import がありません"))
+
         }
     });
     let (stage, diagnostics) = match result {
@@ -260,7 +262,7 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
     let label = format!("{family}/{name}");
     let source = group["grammar"].as_str().unwrap();
     let mut differences = Differences::new();
-    let ir = match compile(source) {
+    let ir = match compile(source, &group["modules"]) {
         Ok(ir) => ir,
         Err(actual) => {
             let classic = observations::expected_front(group);
@@ -333,6 +335,7 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         let input = observations::input(row);
         for (_, flags) in MODES {
             let mut options = json!({"lexical": family == "common-fields", "scope": true});
+            if row["resource"] == true { options["maxDepth"] = json!(128); }
             for (name, value) in flags {
                 options[name] = json!(value);
             }
@@ -429,9 +432,17 @@ fn classic_parity() {
     for (name, source) in manifest["references"].as_object().unwrap() {
         verify_source(&root, commit, name, source);
     }
-    for (name, source) in manifest["files"].as_object().unwrap() {
-        let source_groups: Vec<Value> =
-            serde_json::from_slice(&verify_source(&root, commit, name, source)).unwrap();
+    // supplements は Classic の corpus に無い入力（CRLF など）を、Classic の文書の契約から
+    // 書き起こした ubnfc 側の表。原本の pin とは混ぜず、出典（basis）を必須にする。
+    let supplements = manifest["supplements"].as_object().into_iter().flatten().map(|(name, source)| {
+        assert!(source["basis"].as_str().is_some_and(|basis| !basis.is_empty()), "{name}: 出典がありません");
+        (name, source, fs::read(root.join(name)).unwrap())
+    });
+    let files = manifest["files"].as_object().unwrap().iter().map(|(name, source)| {
+        (name, source, verify_source(&root, commit, name, source))
+    });
+    for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
+        let source_groups: Vec<Value> = serde_json::from_slice(&bytes).unwrap();
         let selected = source["groups"].as_array();
         let current_count = groups.len();
         for group in source_groups
