@@ -1,0 +1,1811 @@
+{
+  "common": {
+    "capture-equality/EmptyTokenOffset/empty-capture-after-nonzero-position": {
+      "status": "unresolved",
+      "reason": "#158 空 capture の照合と mapping 失敗",
+      "observed": {
+        "scope/diagnostics": []
+      }
+    },
+    "capture-equality/EmptyTrim/all-space-second-capture": {
+      "status": "unresolved",
+      "reason": "#158 空 capture の照合と mapping 失敗",
+      "observed": {
+        "scope/diagnostics": []
+      }
+    },
+    "capture-equality/NoAst/syntax-success-mapping-failure": {
+      "status": "unresolved",
+      "reason": "#158 空 capture の照合と mapping 失敗",
+      "observed": {
+        "mapping": "ok"
+      }
+    },
+    "common-fields/Nested": {
+      "status": "unsupported",
+      "reason": "#192 共通 field の family / mixed 型の IR 化",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.text: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.maybe: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.many: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.mode: variants の field 型/cardinality が不整合", "span": null}], "stage": "ir"}
+      }
+    },
+    "common-fields/Numeric/0": {
+      "status": "intentional",
+      "reason": "D-074 直接数値 capture の原文字列",
+      "observed": {
+        "numericCapture": "12"
+      }
+    },
+    "common-fields/Numeric/1": {
+      "status": "intentional",
+      "reason": "D-074 直接数値 capture の原文字列",
+      "observed": {
+        "numericCapture": "7"
+      }
+    },
+    "common-fields/SharedMixedFields": {
+      "status": "unsupported",
+      "reason": "#192 共通 field の family / mixed 型の IR 化",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.value: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.maybe: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.many: variants の field 型/cardinality が不整合", "span": null}], "stage": "ir"}
+      }
+    },
+    "empty-literal/AssociativePrefix": {
+      "status": "unsupported",
+      "reason": "#190 結合演算子内の空リテラル",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-LOWER-OPERATOR-SHAPE", "message": "Root: canonical Base { Op Right } が必要", "span": null}], "stage": "ir"}
+      }
+    },
+    "empty-literal/AssociativeTail": {
+      "status": "unsupported",
+      "reason": "#190 結合演算子内の空リテラル",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-LOWER-OPERATOR-SHAPE", "message": "Root: canonical Base { Op Right } が必要", "span": null}], "stage": "ir"}
+      }
+    },
+    "empty-literal/CaughtLabelRepeat": {
+      "status": "unsupported",
+      "reason": "#169 D-085 の cut / ラベル付き失敗",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: CATCH(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [120, 155]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/Cut": {
+      "status": "unsupported",
+      "reason": "#168 D-085 の cut / ラベル付き失敗",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: COMMIT(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [106, 116]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/Labeled": {
+      "status": "unsupported",
+      "reason": "#169 D-085 の cut / ラベル付き失敗",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: CATCH(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [99, 148]}, {"code": "E-CUT-UNSUPPORTED", "message": "rule Root: LABEL(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [162, 174]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/LexicalContext": {
+      "status": "unsupported",
+      "reason": "#178 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [147, 193]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/LexicalContextChoice": {
+      "status": "unsupported",
+      "reason": "#178 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Name: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [185, 215]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/LexicalContextCommitRepeat": {
+      "status": "unsupported",
+      "reason": "#178 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [159, 205]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/LexicalInvertOptional": {
+      "status": "unsupported",
+      "reason": "#178 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [99, 148]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/LexicalInvertOutside": {
+      "status": "unsupported",
+      "reason": "#178 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Other: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [113, 155]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/LexicalInvertRoot": {
+      "status": "unsupported",
+      "reason": "#178 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [95, 144]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/TokenStreamChoice": {
+      "status": "unsupported",
+      "reason": "#168 D-085 の cut / ラベル付き失敗",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Item: COMMIT(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [253, 265]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/TokenStreamCommitRepeat": {
+      "status": "unsupported",
+      "reason": "#168 D-085 の cut / ラベル付き失敗",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-CUT-UNSUPPORTED", "message": "rule Root: COMMIT(...) は ubnfc の IR で表せません（cut とラベル付き失敗は未対応）", "span": [241, 251]}], "stage": "resolve"}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/after-supplementary-eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/after-supplementary-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/after-supplementary-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/prior-matched-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/second-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/short-prefix": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/supplementary": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/after-supplementary-eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/after-supplementary-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/after-supplementary-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/longer": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/prior-matched-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/prior-matched-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/second-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/sequence": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/short-prefix": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRepeat/supplementary": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "error-elements/BlankMessage/blank-expected-hint": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["   "], "farthestExpected": ["   "], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "error-elements/EmptyMessage/empty-expected-hint": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": [""], "farthestExpected": [""], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "global-comment/comment-lexical-context": {
+      "status": "unsupported",
+      "reason": "#178 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @lexicalContext は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [164, 197]}], "stage": "resolve"}
+      }
+    },
+    "global-comment/comment-rule-priority/inherited-child-does-not-skip-block": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "allConsumed": true,
+        "diagnostic": [null, null],
+        "prefix": [true, 13, 13]
+      }
+    },
+    "global-comment/comment-rule-priority/inherited-child-does-not-skip-space": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "allConsumed": true,
+        "diagnostic": [null, null],
+        "prefix": [true, 10, 10]
+      }
+    },
+    "global-comment/comment-rule-priority/inherited-root-does-not-skip-space": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "allConsumed": true,
+        "diagnostic": [null, null],
+        "prefix": [true, 10, 10]
+      }
+    },
+    "parameterized-rules/annotation-mapping": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-ANNOTATION", "message": "F: 雛形に注釈は置けません", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/annotation-root": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-ANNOTATION", "message": "F: 雛形に注釈は置けません", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/arity-bare-reference": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-ARITY", "message": "Root: 引数付き規則 F は 1 個の引数を取りますが、引数なしで参照されています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/arity-too-many": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-ARITY", "message": "F: パラメータ 1 個に対して実引数が 2 個です", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/arity-trivia-before-parenthesis": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-ARITY", "message": "Root: 引数付き規則 F は 1 個の引数を取りますが、引数なしで参照されています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/capture-in-argument": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-CAPTURE", "message": "F: 引数付き規則の実引数に @capture / @typeof は書けません", "span": null}, {"code": "E-MAPPING-MISSING-CAPTURE", "message": "rule Root @mapping(Node) param 't' has no matching capture", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/capture-in-body": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-CAPTURE", "message": "F: 引数付き規則の本体に @capture / @typeof は書けません", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/ce002-self-argument": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-LOWER-D016", "message": "Root: D-016 未定義の左再帰形（順序・nullable suffix・capture/mapping/scope/recovery の投影）", "span": null}], "stage": "ir"}
+      }
+    },
+    "parameterized-rules/cycle-identity": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-CYCLE", "message": "雛形が循環しています: F -> F", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/cycle-mutual-crlf": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-CYCLE", "message": "雛形が循環しています: F -> G -> F", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/cycle-self": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-CYCLE", "message": "雛形が循環しています: Copy -> Copy", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/duplicate-parameter": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-DUPLICATE", "message": "F: パラメータ x が重複しています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/duplicate-rule": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-DUPLICATE", "message": "F: 雛形の名前が既存の規則 / token / 雛形と重複しています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/limit-argument-nesting": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"emptyInput": false, "stage": "execution"}
+      }
+    },
+    "parameterized-rules/limit-chain-flat": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"emptyInput": false, "stage": "execution"}
+      }
+    },
+    "parameterized-rules/limit-chain-nested": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"emptyInput": false, "stage": "execution"}
+      }
+    },
+    "parameterized-rules/limit-chain-times-nesting": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-LIMIT", "message": "C43: 展開した本体の入れ子が 151 段で、上限 128 を超えました", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/limit-elements": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-LIMIT", "message": "D12: 展開した要素が上限 65536 を超えました", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/limit-nesting": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-LIMIT", "message": "F: 展開した本体の入れ子が 131 段で、上限 128 を超えました", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/limit-unused-argument-growth": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"emptyInput": false, "stage": "execution"}
+      }
+    },
+    "parameterized-rules/name-collision": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"emptyInput": false, "stage": "execution"}
+      }
+    },
+    "parameterized-rules/nested-captures-through-instances": {
+      "status": "unsupported",
+      "reason": "#172 D-085 の注釈機能",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @nestedCaptures は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [67, 82]}], "stage": "resolve"}
+      }
+    },
+    "parameterized-rules/nullable-prefix-after-expansion": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-LOWER-D016", "message": "Root: D-016 未定義の左再帰形（順序・nullable suffix・capture/mapping/scope/recovery の投影）", "span": null}], "stage": "ir"}
+      }
+    },
+    "parameterized-rules/parameter-shadows-rule": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-SHADOW", "message": "F: パラメータ Root が同名の規則 / token を隠します", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
+      }
+    },
+    "parameterized-rules/reserved-name": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-PARAM-RESERVED", "message": "E-PARAM-RESERVED: CAPTURE は既存の関数形式の綴りなので、引数付き規則の名前にできません", "span": [28, 35]}], "stage": "syntax"}
+      }
+    },
+    "parameterized-rules/undefined-parameter": {
+      "status": "unresolved",
+      "reason": "#160 引数展開後の受理・上限・公開診断",
+      "observed": {
+        "front": {"diagnostics": [{"code": "E-RULE-UNDEFINED", "message": "rule Root references undefined rule or token 'y'", "span": [23, 29]}], "stage": "resolve"}
+      }
+    },
+    "recovery/LongestSyncToken/longest-at-same-position": {
+      "status": "unresolved",
+      "reason": "#158 回復同期の受理・範囲",
+      "observed": {
+        "prefix": [false, 0, 0],
+        "recoveries": []
+      }
+    },
+    "recovery/LongestSyncToken/nearest-before-longer": {
+      "status": "unresolved",
+      "reason": "#158 回復同期の受理・範囲",
+      "observed": {
+        "prefix": [false, 0, 0],
+        "recoveries": []
+      }
+    },
+    "recursive-helpers/direct-node/4": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "resourceLimit": false
+      }
+    },
+    "recursive-helpers/enum-node-recursion/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": {"fields": {"value": "ON"}, "span": [0, 4], "type": "Container"}
+      }
+    },
+    "recursive-helpers/node-list/1": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": {"fields": {"value": {"fields": {"text": "😀"}, "span": [0, 1], "type": "Leaf"}}, "span": [0, 1], "type": "Container"}
+      }
+    },
+    "recursive-helpers/node-text-list/1": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": {"fields": {"value": "end"}, "span": [0, 3], "type": "Container"}
+      }
+    },
+    "skip-mapping/SkipAliasRoot/alias-root-has-no-projection": {
+      "status": "unresolved",
+      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
+      "observed": {
+        "mapping": "ok"
+      }
+    },
+    "skip-mapping/SkipChoiceRoot/skipped-root-branch-hides-mapped-child": {
+      "status": "unresolved",
+      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
+      "observed": {
+        "mapping": "ok"
+      }
+    },
+    "skip-mapping/SkipMixed/node-then-skip-text": {
+      "status": "unresolved",
+      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
+      "observed": {
+        "ast": {"fields": {"choice": {"fields": {"value": "v"}, "span": [0, 1], "type": "Visible"}, "items": []}, "span": [0, 3], "type": "Root"}
+      }
+    },
+    "skip-mapping/SkipOnlyAst/only-skipped-mapping": {
+      "status": "unresolved",
+      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
+      "observed": {
+        "mapping": "ok"
+      }
+    },
+    "skip-mapping/SkipOwnEffects/skipped-rule-keeps-own-declaration": {
+      "status": "unresolved",
+      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
+      "observed": {
+        "scope/declarations": 0
+      }
+    },
+    "skip-mapping/SkipRoot/root-has-no-projection": {
+      "status": "unresolved",
+      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
+      "observed": {
+        "mapping": "ok"
+      }
+    }
+  },
+  "rust": {
+    "empty-literal/AutoCommit/committed-at-eof": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["n"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/AutoCommit/committed-name": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["n"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/AutoCommit/empty-after-commit": {
+      "status": "unsupported",
+      "reason": "#170 autoCommit による失敗伝播",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": "n"}, "span": [0, 2], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 2, 2]
+      }
+    },
+    "empty-literal/CaptureRollback/failed-capture-rolled-back": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "ast": {"fields": {"other": null, "value": "a"}, "span": [0, 1], "type": "Root"}
+      }
+    },
+    "empty-literal/CaptureRollback/no-alternative": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a"], "farthestExpected": ["''", "'a'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/CaptureRollback/trailing-after-rollback": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1}
+      }
+    },
+    "empty-literal/Choice/empty-input": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": ""}, "span": [0, 0], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 0, 0]
+      }
+    },
+    "empty-literal/Choice/no-alternative": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0},
+        "prefix": [true, 0, 0]
+      }
+    },
+    "empty-literal/Choice/rollback-after-supplementary": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0, "origin": "Mapper.diagnose", "rulePath": []},
+        "prefix": [true, 0, 0]
+      }
+    },
+    "empty-literal/Choice/second-alternative": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0, "origin": "Mapper.diagnose", "rulePath": []},
+        "prefix": [true, 0, 0]
+      }
+    },
+    "empty-literal/DeclarativeToken/empty-token-before-head": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a"], "farthestExpected": ["'a'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/DeclarativeToken/negative-lookahead-never": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["LAParser", "NEParser", "OPTParser"], "farthestOffset": 1, "kind": "trailing_input", "offset": 1},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/DeclarativeToken/rule-literal-fails": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"rest": "", "value": "a"}, "span": [0, 1], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/MatchedCursor/lookahead-fails": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["LB"], "farthestExpected": ["'b'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/MatchedCursor/lookahead-mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["LB"], "farthestExpected": ["'b'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/MatchedCursor/optional-resets-match-cursor": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 1}
+      }
+    },
+    "empty-literal/OptionalRepeat/missing-head": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a"], "farthestExpected": ["'a'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/OptionalRepeat/missing-tail": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"many": [""], "maybe": "", "more": "", "value": "a"}, "span": [0, 1], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/OptionalRepeat/optional-rollback": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''", "'y'"], "farthestOffset": 2, "kind": "trailing_input", "offset": 2},
+        "prefix": [true, 2, 2]
+      }
+    },
+    "empty-literal/OptionalRepeat/repeat-rollback": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''", "'y'"], "farthestOffset": 2, "kind": "trailing_input", "offset": 2},
+        "prefix": [true, 2, 2]
+      }
+    },
+    "empty-literal/OptionalRepeat/zero-optional-repeat": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"deepestRule": "OptionalRepeat::Root", "expected": ["end of input"], "farthestExpected": ["''", "'x'", "'y'"], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": ["OptionalRepeat::Root"]},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Progress/bounded-zero": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": []},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Progress/fallback-literal": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": []},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Progress/no-tail": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": "a"}, "span": [0, 1], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Progress/nullable-repeat-stops": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": []},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Progress/separator-head-fails": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1},
+        "prefix": [true, 1, 1]
+      }
+    },
+    "empty-literal/Root/ascii": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0},
+        "prefix": [true, 0, 0]
+      }
+    },
+    "empty-literal/Root/empty-input": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {}, "span": [0, 0], "type": "Result"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 0, 0]
+      }
+    },
+    "empty-literal/Root/supplementary": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0},
+        "prefix": [true, 0, 0]
+      }
+    },
+    "empty-literal/Sequence/empty-input": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["😀"], "farthestExpected": ["''", "'b'", "'😀'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/Sequence/eof-after-supplementary": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["b"], "farthestExpected": ["'b'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/Sequence/fails-after-supplementary": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": "😀"}, "span": [0, 2], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 2, 2]
+      }
+    },
+    "empty-literal/Sequence/missing-head": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["😀"], "farthestExpected": ["''", "'b'", "'😀'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/Stack/root-start": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a"], "farthestExpected": ["'a'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/Stack/unconsumed-at-item-start": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''", "'b'", "'😀'"], "farthestOffset": 1, "kind": "trailing_input", "offset": 1}
+      }
+    },
+    "empty-literal/Stack/unconsumed-inside-inner": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": "a"}, "span": [0, 2], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 2, 2]
+      }
+    },
+    "empty-literal/Stack/unconsumed-inside-item": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "allConsumed": true,
+        "ast": {"fields": {"value": "a"}, "span": [0, 2], "type": "Root"},
+        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
+        "prefix": [true, 2, 2]
+      }
+    },
+    "empty-literal/TokenStream/empty-input": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["NAME"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "NAMEParser", "__CaptureSite"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStream/missing-name": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["NAME"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "NAMEParser", "__CaptureSite"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStream/trailing-input": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'"], "farthestOffset": 3, "kind": "trailing_input", "offset": 3}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/longer": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/prior-matched-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertOptional/sequence": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/after-supplementary-eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/after-supplementary-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/after-supplementary-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/longer": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/prior-matched-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/prior-matched-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/second-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/sequence": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/short-prefix": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/supplementary": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/after-supplementary-eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/after-supplementary-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/after-supplementary-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/longer": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["cd"], "farthestExpected": ["'cd'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["cd"], "farthestExpected": ["'cd'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/prior-matched-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["cd"], "farthestExpected": ["'cd'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/prior-matched-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/second-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/short-prefix": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/supplementary": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/Trivia/leading-trivia-eof": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["z", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/Trivia/newline-supplementary": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["z", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/Trivia/trailing-trivia-eof": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["z", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 3, "kind": "syntax", "offset": 3}
+      }
+    },
+    "empty-literal/WordInvertControl/after-supplementary-eof": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/after-supplementary-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/after-supplementary-mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/eof": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/longer": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/WordInvertControl/mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/prior-matched-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/WordInvertControl/prior-matched-mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/second-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/sequence": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/WordInvertControl/short-prefix": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/WordInvertControl/supplementary": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["ab"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "error-elements/ChoiceError/both-branches-fail": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a", "need a"], "farthestExpected": ["'a'", "need a"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "error-elements/ChoiceError/valid-prefix-extra-input": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1}
+      }
+    },
+    "error-elements/LongestError/all-fail": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a", "ab", "longest failed"], "farthestExpected": ["'a'", "'ab'", "longest failed"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "error-elements/OptionalRepeatError/terminal-failure-after-optional-repeat": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["optional", "repeat", "b"], "farthestExpected": ["'b'", "optional", "repeat"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "error-elements/PredictiveError/first-set-failure": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["a", "predicted failure"], "farthestExpected": ["'a'", "predicted failure"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "error-elements/RuleNamedError/special-error-element": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["x", "fallback"], "farthestExpected": ["'x'", "fallback"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "error-elements/StateRollbackError/declaration-rolls-back-after-error": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["halt"], "farthestExpected": ["AlphabetNumericUnderScoreParser", "halt"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "error-elements/TriviaEscapedError/unicode-crlf-trivia-and-escaped-message": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["行\n'尾"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'", "行\n'尾"], "farthestOffset": 10, "kind": "syntax", "offset": 10}
+      }
+    },
+    "global-comment/CommentCrlfLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 6]
+      }
+    },
+    "global-comment/CommentCrlfLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 6]
+      }
+    },
+    "global-comment/CommentLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 5]
+      }
+    },
+    "global-comment/CommentLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 5]
+      }
+    },
+    "global-comment/CommentNoneLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 5]
+      }
+    },
+    "global-comment/CommentNoneLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 5]
+      }
+    },
+    "global-comment/ConsumeAfterLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 2]
+      }
+    },
+    "global-comment/ConsumeAfterLookaheadChoice/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 2]
+      }
+    },
+    "global-comment/ConsumeAfterLookaheadMemo/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 2]
+      }
+    },
+    "global-comment/JavaStyleConsumeAfterTrivia/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 4]
+      }
+    },
+    "global-comment/JavaStyleLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "global-comment/JavaStyleLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "global-comment/JavaStyleRepeatedLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 14]
+      }
+    },
+    "global-comment/JavaStyleRepeatedLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 14]
+      }
+    },
+    "global-comment/LookaheadChoiceFallbackFails/review": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 2]
+      }
+    },
+    "global-comment/LookaheadOptionalRuleFailure/review": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 2]
+      }
+    },
+    "global-comment/LookaheadRepeatLastFailure/review": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 2]
+      }
+    },
+    "global-comment/LookaheadSuccessMemo/review": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 2]
+      }
+    },
+    "global-comment/NamedRuleWhitespaceLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "global-comment/NamedRuleWhitespaceLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "global-comment/NamedWhitespaceLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "global-comment/NamedWhitespaceLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "global-comment/RuleWhitespaceLookahead/reach": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "global-comment/RuleWhitespaceLookahead/suffix": {
+      "status": "unresolved",
+      "reason": "#158 trivia 継承・先読みの公開診断",
+      "observed": {
+        "diagnostic": ["syntax", 3]
+      }
+    },
+    "recovery/EmptySyncDefault/empty-list-default": {
+      "status": "unresolved",
+      "reason": "#158 回復同期の受理・範囲",
+      "observed": {
+        "prefix": [false, 0, 0],
+        "recoveries": []
+      }
+    },
+    "recursive-helpers/enum-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "value requires one node"
+      }
+    },
+    "recursive-helpers/inner-captures/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "value requires one node"
+      }
+    },
+    "recursive-helpers/integer-node-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "value requires one node"
+      }
+    },
+    "recursive-helpers/node-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "value requires one node"
+      }
+    },
+    "recursive-helpers/node-text-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "value requires one node"
+      }
+    },
+    "skip-mapping/SkipMixed/skip-text-then-node-and-text": {
+      "status": "unresolved",
+      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
+      "observed": {
+        "ast": null,
+        "mapping": "failure"
+      }
+    }
+  },
+  "java": {
+    "empty-literal/AutoCommit/committed-at-eof": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["'n'"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/AutoCommit/committed-name": {
+      "status": "unresolved",
+      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "observed": {
+        "diagnostic": {"expected": ["'n'"], "farthestExpected": ["'n'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/DeclarativeToken/empty-token-before-head": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["'a'"], "farthestExpected": ["'a'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/DeclarativeToken/negative-lookahead-never": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["''", "LAParser", "NEParser", "OPTParser"], "farthestExpected": ["''", "LAParser", "NEParser", "OPTParser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/DeclarativeToken/rule-literal-fails": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["''", "LAParser", "NEParser", "OPTParser"], "farthestExpected": ["''", "LAParser", "NEParser", "OPTParser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/Progress/no-tail": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestExpected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/Progress/separator-head-fails": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestExpected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+      }
+    },
+    "empty-literal/TokenStream/empty-input": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["' '", "''", "'*/'", "'/*'", "'//'", "NAMEParser", "__CaptureSite"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "NAMEParser", "__CaptureSite"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStream/missing-name": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["' '", "''", "'*/'", "'/*'", "'//'", "NAMEParser", "__CaptureSite"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "NAMEParser", "__CaptureSite"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStream/trailing-input": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestOffset": 2, "kind": "syntax", "offset": 2},
+        "prefix": [false, 0, 0]
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/after-supplementary-eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/after-supplementary-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/after-supplementary-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/prior-matched-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/second-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/short-prefix": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertRoot/supplementary": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'"], "farthestExpected": ["'ab'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/after-supplementary-eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/after-supplementary-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/after-supplementary-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/eof": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/longer": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'cd'"], "farthestExpected": ["'cd'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'cd'"], "farthestExpected": ["'cd'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/prior-matched-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'cd'"], "farthestExpected": ["'cd'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/prior-matched-mismatch": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/second-match": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/short-prefix": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/TokenStreamInvertSequence/supplementary": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "diagnostic": {"expected": ["'ab'", "'cd'"], "farthestExpected": ["'ab'", "'cd'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "recursive-helpers/enum-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=9]"
+      }
+    },
+    "recursive-helpers/inner-captures/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=2]"
+      }
+    },
+    "recursive-helpers/integer-node-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=4]"
+      }
+    },
+    "recursive-helpers/node-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": null,
+        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=2]"
+      }
+    },
+    "recursive-helpers/node-text-list/0": {
+      "status": "unresolved",
+      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "observed": {
+        "ast": {"fields": {"value": {"fields": {"text": "😀"}, "span": [0, 1], "type": "Leaf"}}, "span": [0, 4], "type": "Container"}
+      }
+    },
+    "common-fields/DottedMixedFields": {
+      "status": "unsupported",
+      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
+      "observed": {
+        "front": {"diagnostics": [{"message": "Invalid Java identifier: 😀"}], "stage": "loader"}
+      }
+    },
+    "common-fields/MixedFields": {
+      "status": "unsupported",
+      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
+      "observed": {
+        "front": {"diagnostics": [{"message": "Invalid Java identifier: 😀"}], "stage": "loader"}
+      }
+    },
+    "empty-literal/TokenStream/trivia-before-token": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"expected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestOffset": 3, "kind": "syntax", "offset": 3, "origin": "Mapper.diagnose"},
+        "prefix": [false, 0, 0]
+      }
+    },
+    "empty-literal/TokenStream/zero-width": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"expected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestOffset": 2, "kind": "syntax", "offset": 2, "origin": "Mapper.diagnose"},
+        "prefix": [false, 0, 0]
+      }
+    },
+    "empty-literal/TokenStream/zero-width-then-token": {
+      "status": "unsupported",
+      "reason": "#176 token stream の空リテラル契約",
+      "observed": {
+        "allConsumed": false,
+        "ast": null,
+        "diagnostic": {"expected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'"], "farthestOffset": 2, "kind": "syntax", "offset": 2, "origin": "Mapper.diagnose"},
+        "prefix": [false, 0, 0]
+      }
+    },
+    "recovery/EmptySyncDefault": {
+      "status": "unsupported",
+      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
+      "observed": {
+        "front": {"diagnostics": [{"message": "Empty recovery sync pattern"}], "stage": "loader"}
+      }
+    }
+  }
+}

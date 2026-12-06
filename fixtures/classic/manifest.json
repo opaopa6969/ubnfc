@@ -1,0 +1,56 @@
+{
+  "repository": "opaopa6969/unlaxer-parser",
+  "commit": "d3ea73e8cfa440df8bdbb70abb29e06259435ba2",
+  "files": {
+    "capture-equality/corpus.json": {
+      "path": "spec-corpus/capture-equality/corpus.json",
+      "sha256": "cca234c28ff6c34bbf8435dc3ff90453adfd8791cc9aa312c8547a152cef075f"
+    },
+    "common-fields/generated-cases.json": {
+      "path": "spec-corpus/common-fields/generated-cases.json",
+      "sha256": "97dfade03b23b1deee98ba93a074cfc777f9cbd30634750f0bbb84b05c02a33d"
+    },
+    "empty-literal/corpus.json": {
+      "path": "spec-corpus/empty-literal/corpus.json",
+      "sha256": "8774bafb998cd06dce2a59ee610170bbe1488da05c1e5b614b630c3aee35b132"
+    },
+    "error-elements/corpus.json": {
+      "path": "spec-corpus/error-elements/corpus.json",
+      "sha256": "d34a1816be22f17b37f9f8daf6c4c658951cf64c43f872652d2d56d27c5b9b4b"
+    },
+    "family-projection/cases.json": {
+      "path": "spec-corpus/family-projection/cases.json",
+      "sha256": "5ac5ee40d24cd845a7c5db67326dfe5de04dfa1f5077100764e38f018cfdeb2f"
+    },
+    "global-comment/corpus.json": {
+      "path": "spec-corpus/global-comment/corpus.json",
+      "sha256": "90f04db29427159c0df8a586608cf62e1d0c14733923cb0b347544ae81dbd088"
+    },
+    "parameterized-rules/cases.json": {
+      "path": "spec-corpus/parameterized-rules/cases.json",
+      "sha256": "2bbbbc3bb5b1219ef82d084668307011e510c60a4012f30f49bb44e8b8d2a40f"
+    },
+    "recovery/corpus.json": {
+      "path": "spec-corpus/recovery/corpus.json",
+      "sha256": "c9a70e600787f3c0e48c2ee86c316e5067b0c990810c70cd075737a44b52f528"
+    },
+    "recursive-helpers/generated-cases.json": {
+      "path": "spec-corpus/recursive-helpers/generated-cases.json",
+      "sha256": "0393036f55b8827ad6ca0fb82cc80be132c5886847d067f1af8d0ea06667f9c1"
+    },
+    "skip-mapping/corpus.json": {
+      "path": "spec-corpus/skip-mapping/corpus.json",
+      "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
+    }
+  },
+  "partialCoverage": {
+    "empty-literal/AutoCommit": "#170 autoCommit による失敗伝播",
+    "empty-literal/TokenStream": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamChoice": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamCommitRepeat": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertOptional": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertRepeat": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertRoot": "#176 token stream の空リテラル",
+    "empty-literal/TokenStreamInvertSequence": "#176 token stream の空リテラル"
+  }
+}
