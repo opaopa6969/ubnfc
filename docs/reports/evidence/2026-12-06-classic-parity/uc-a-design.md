@@ -51,3 +51,10 @@ PR 公開時点の差分を読んだ設計メモであり、merge 後の最終�
 Maven package と通常 test の成功と合わせ、実装前の基準を確認できた。
 09:24 時点で PR #195 の wasm32/native CI はともに SUCCESS、PR は OPEN。
 この基準検証は対象7 issueの受け入れ条件を満たした証拠ではない。
+
+## 前提の進捗（09:40 確認）
+
+#159 は CLOSED。PR #195 の merge SHA は 2d841525a15d6dc7def5e29eabe7f52147f0b47b。
+#162 は OPEN、PR #196 の CI・merge 待ち。PR の設計は IR v1 継続、
+ゼロ反復の正準値を emptySuccessWithoutChildOrTerminator とし、旧値を reader で正準化する。
+#163 はこの正準値と golden を維持し、専用 RequiredFeature で adapter の能力を表す方針。
