@@ -38,3 +38,10 @@ CP span・本文と順序、`--strict` の失敗を比べる。受理する文�
 `unknown`・`missing-own`・`nested-unknown`。位置を持つ行は frontend の拒否として code・CP span・行・列を、
 位置の無い行は validate の拒否として code を比べる。code の無い系統は、その fixture を読む Classic のテストが
 要求する code（`E-BOUNDED-INVALID`、`E-ENUM`）を使う。直した正常対照は両生成 consumer で実行する。
+
+## builtin 言語 package
+
+#181 の対象は manifest の `packages` に記録した `lang-java-0.1.0.json`・`lang-rust-0.1.0.json`・
+`lang-typescript-0.1.0.json`（`crates/ubnfc-front/packages/` に同梱）。pin の SHA-256 で書いた lock から
+entry 文法を root として読み、artifact 同梱の `corpus.tsv` の公開 entry ごとの受理と CP 長を、両生成 consumer の
+既定と各モードで比べる。lock の SHA-256 を変えると読まないことも確かめる。

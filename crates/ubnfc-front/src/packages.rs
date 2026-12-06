@@ -5,7 +5,8 @@
 //! `ubnf.json`（manifest）と `ubnf.lock.json`（lock）を読み、lock が固定した
 //! artifact の SHA-256 を照合してから entry の `.ubnf` を返す。
 //!
-//! - `builtin:` の source は ubnfc に同梱した artifact（Classic の同梱物と byte 同一）を
+//! - `builtin:` の source は ubnfc に同梱した artifact（Classic の同梱物と byte 同一。
+//!   std/layout と固定版の言語 profile `lang/java`・`lang/typescript`・`lang/rust`）を
 //!   使う。cache は読まない。lock の SHA-256 が同梱物と違えば拒否する。
 //! - それ以外の source（`local:` / `https:`）は `.ubnf-cache/packages/<sha256>.json` を読み、
 //!   内容の SHA-256 が lock と一致するときだけ使う。
@@ -27,11 +28,30 @@ pub const VIRTUAL_DIR: &str = ".ubnf-packages";
 
 /// ubnfc に同梱する artifact（`builtin:` source）。Classic の
 /// `unlaxer-dsl/src/main/resources/ubnf-packages/` と byte 同一。
-const BUILTIN: &[(&str, &str, &str)] = &[(
-    "std/layout",
-    "1.0.0",
-    include_str!("../packages/std-layout-1.0.0.json"),
-)];
+/// 固定版の言語 profile（`lang/*@0.1.0`、Classic `docs/language-profiles.md`）は、
+/// Classic の `builtin:` source と同じ artifact を pin の raw SHA-256 で照合して読む（#181）。
+const BUILTIN: &[(&str, &str, &str)] = &[
+    (
+        "std/layout",
+        "1.0.0",
+        include_str!("../packages/std-layout-1.0.0.json"),
+    ),
+    (
+        "lang/java",
+        "0.1.0",
+        include_str!("../packages/lang-java-0.1.0.json"),
+    ),
+    (
+        "lang/typescript",
+        "0.1.0",
+        include_str!("../packages/lang-typescript-0.1.0.json"),
+    ),
+    (
+        "lang/rust",
+        "0.1.0",
+        include_str!("../packages/lang-rust-0.1.0.json"),
+    ),
+];
 
 /// `pkg:ID` の import を仮想パスに写す。`pkg:` で始まらなければ `None`。
 /// ID の検査（空の segment、`.`、`..`、backslash、colon）に通らなければ `Err`。
