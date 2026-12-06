@@ -195,7 +195,10 @@ class M3FeatureTest {
         f.types.add(obj("id", "Mode", "name", "Mode", "kind", "enum", "enclosingTypeId", null, "ruleId", "Root", "variants", variants));
         f.recipes.add(obj("id", "recipe:Root", "ruleId", "Root", "resultTypeId", "Mode", "kind", "enum", "fields", List.of(), "phase", "selectedMapping", "onFailure", "mappingFailure", "transformId", null, "leafFallback", null));
         try (var h = f.compile()) {
-            for (int i = 0; i < 4; i++) assertEquals(List.of("ON", "ON_3", "ON_2", "ON_4").get(i), h.canonical(h.parse(String.valueOf((char) ('a' + i)))));
+            // D-132: JSON は IR の variant（Rust と同じ）。Java の定数名の衝突回避は enum 定数で確かめる。
+            for (int i = 0; i < 4; i++) assertEquals("Variant" + i, h.canonical(h.parse(String.valueOf((char) ('a' + i)))));
+            var constants = h.loader.loadClass(h.pkg + ".ProbeAST$Mode").getEnumConstants();
+            assertEquals(List.of("ON", "ON_3", "ON_2", "ON_4"), java.util.Arrays.stream(constants).map(c -> ((Enum<?>) c).name()).toList());
         }
     }
 }

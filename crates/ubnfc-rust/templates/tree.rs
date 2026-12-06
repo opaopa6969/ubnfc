@@ -43,9 +43,9 @@ pub(crate) struct NestedCell {
     /// list: 要素の数。
     b: u32,
 }
-pub(crate) const CELL_VALUE: u8 = 0;
-pub(crate) const CELL_OPTIONAL: u8 = 1;
-pub(crate) const CELL_LIST: u8 = 2;
+pub const CELL_VALUE: u8 = 0;
+pub const CELL_OPTIONAL: u8 = 1;
+pub const CELL_LIST: u8 = 2;
 /// 1 回の parse の AST を arena に持つ木（`ParseOptions::ast_tree`）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AstTree {
