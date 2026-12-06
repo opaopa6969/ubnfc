@@ -605,6 +605,14 @@ fn parameterized_rejection_positions_after_supplementary_and_crlf() {
             classic["end"] = json!(classic["end"].as_u64().unwrap() + shift);
             classic["line"] = json!(classic["line"].as_u64().unwrap() + 1);
         }
+        // E-PARAM-ARITY の本文は定義の行を含む。前置した 1 行の分だけ進める。
+        if let Some(message) = classic.get("message").and_then(Value::as_str) {
+            if let Some((head, tail)) = message.split_once("defined at line ") {
+                let (line, rest) = tail.split_once(',').unwrap();
+                let line: u64 = line.parse().unwrap();
+                classic["message"] = json!(format!("{head}defined at line {},{rest}", line + 1));
+            }
+        }
         let source = format!("{prefix}{}", group["grammar"].as_str().unwrap());
         let actual = compile(&source).expect_err(name);
         assert!(
