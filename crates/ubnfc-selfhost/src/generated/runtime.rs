@@ -424,7 +424,7 @@ impl Buffers {
 /// 生成 parser の session。`DIAG` は診断を記録するかの単相化 flag で、`ParseOptions::diagnostics`
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
-/// COMMIT / LABEL が通常失敗から変えた失敗（D-122）。失敗が伝播する間だけ session に載り、
+/// COMMIT / LABEL が通常失敗から変えた失敗（D-123）。失敗が伝播する間だけ session に載り、
 /// 捕捉した構造（recovery・CATCH）が消す。offset は raise した演算子の開始 byte 位置。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Raised {
@@ -1670,7 +1670,7 @@ if name.is_empty()
         }
     }
     /// recovery 境界は committed error も通常失敗と同じく回復する。label は通す。回復できなければ
-    /// committed error のまま伝播する（D-122）。
+    /// committed error のまま伝播する（D-123）。
     #[allow(clippy::too_many_arguments)]
     pub fn recover<const MATCH: bool>(
         &mut self,
@@ -4738,7 +4738,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             length_cp: 0,
         });
     }
-    // D-122: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
+    // D-123: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
     let raised = if step.ok || self.resource_failure.is_some() { None } else { self.raised };
     if let Some(raised) = raised {
         let offset = self.cp(raised.offset);

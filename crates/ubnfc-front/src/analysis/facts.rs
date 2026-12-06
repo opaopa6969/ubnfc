@@ -276,7 +276,7 @@ fn evaluate(cx: &Context<'_>, i: usize) -> Facts {
         ExprNode::Error { .. } => Facts::bottom(),
         ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => cx.fact(child).clone(),
         // 子の通常失敗は raised failure になるので、どの文字（EOF を含む）でも候補を除外できない。
-        // 成功の形（nullable・最小消費）は子と同じ（D-122）。
+        // 成功の形（nullable・最小消費）は子と同じ（D-123）。
         ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => {
             let mut f = cx.fact(child).clone();
             f.chars = CharSet::all();

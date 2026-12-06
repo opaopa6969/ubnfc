@@ -16,7 +16,7 @@ pub(crate) struct Generator<'a> {
     /// rule 本体の expression index。memo・診断 frame は本体と共有 expression にだけ置く（expressions.rs 参照）。
     pub bodies: BTreeSet<usize>,
     pub owned: BTreeSet<&'a ExprId>,
-    /// COMMIT / LABEL を評価し得る式（D-122）。予測の候補除外と共通接頭辞の共有を行わない。
+    /// COMMIT / LABEL を評価し得る式（D-123）。予測の候補除外と共通接頭辞の共有を行わない。
     pub raising: BTreeSet<&'a ExprId>,
     /// 複数の親（expression の子、または rule 本体）から参照される expression。同一 rule の評価中に
     /// 同じ状態で再訪され得るので、plan が許せば memo を置く。

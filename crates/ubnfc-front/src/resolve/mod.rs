@@ -124,7 +124,7 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
         for pending in pending {
             resolver.finish(pending);
         }
-        // D-122: COMMIT / LABEL の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
+        // D-123: COMMIT / LABEL の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
         let mut found = Vec::new();
         for grammar in &resolver.result.grammars {
             for p in raising::problems(&resolver.result, grammar) {

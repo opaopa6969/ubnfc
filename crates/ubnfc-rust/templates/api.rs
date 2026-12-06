@@ -194,9 +194,9 @@ pub enum DiagnosticKind {
     Mapping,
     Resource,
     Recovery,
-    /// COMMIT の committed error（D-122）。位置は raise した演算子の開始、expected は message。
+    /// COMMIT の committed error（D-123）。位置は raise した演算子の開始、expected は message。
     Commit,
-    /// LABEL の labeled failure（D-122）。expected は label。
+    /// LABEL の labeled failure（D-123）。expected は label。
     Label,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
