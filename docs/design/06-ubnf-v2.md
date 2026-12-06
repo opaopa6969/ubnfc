@@ -364,7 +364,7 @@ ubnfc の front は Classic の綴りを受け付ける。ubnfc 独自の綴り�
 | 規則の中の `CAPTURE(name, e)` / `SAME_AS(name)` / `CAPTURE_SCOPE(e)` | IR の `ownedCapture` / `replay` / `captureScope` に落とし、両 backend で入力由来の text を束縛・照合する（#165、D-126） | Classic の `spec-corpus/owned-capture` の入力由来 21 文法を両生成 consumer で比較（`fixtures/classic/owned-capture`）。adapter 由来の Projected / Generated 値は #166 |
 | 規則の中の `COMMIT(e[, 'msg'])` / `LABEL(l, e)`（#700） | IR の `commit` / `label` に落とし、両 backend で通常失敗を raised failure に変えて伝播する（#168、D-127） | Classic の `spec-corpus/cut-labeled-failure` の 17 文法と拒否 9 件を両生成 consumer で比較（`fixtures/classic/cut-labeled-failure`） |
 | 規則の中の `CATCH(e, alt {, l})`（#700） | IR の `catch` に落とし、列挙した label の失敗だけを捕捉して開始位置から代わりを試す（#169、D-128） | Classic の `spec-corpus/cut-labeled-failure` の CATCH を使う 10 文法と拒否 6 件を両生成 consumer で比較 |
-| `@autoCommit`（#702） | 受理し、何も挿入しない | FIRST 集合で「受理と AST を変えない」位置にだけ `COMMIT` を入れる注釈なので、変わるのは失敗の位置と診断だけ。Classic が解析の対象外の文法で注釈を取り除くのと同じ |
+| `@autoCommit`（#702） | 引数付き規則の展開の後、Classic と同じ FIRST 解析で後ろを確定できる選択肢の後ろの参照を `COMMIT` で包む。解析を当てられない注釈は `W-AUTO-COMMIT-SKIPPED`（#170、D-131） | Classic の `spec-corpus/auto-commit` の lint 48 件・警告 25 文法と、注釈の文法・手書きの文法の 19 組の実行結果 |
 
 | plain form の注釈 `@ leftAssoc`（`@` の後に空白）、`(` の無い `@mapping`（#715） | 適用しない Simple 注釈にして `W-ANNOTATION-IGNORED`（D-085） | Classic と同じ |
 | `@lexicalContext(...)` / `@predicate(...)` / `@namePredicate(...)` / `@nestedCaptures` | その位置で `E-ANNOTATION-UNSUPPORTED`（D-085） | 受理または AST が変わる機能で、ubnfc に無い。以前は未知の注釈として警告だけ出して無視していた |

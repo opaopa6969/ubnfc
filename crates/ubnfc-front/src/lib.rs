@@ -11,6 +11,7 @@
 //! - `vocabulary`: UBNF v2 の言語中立な組込み token 語彙（D-040）
 
 pub mod analysis;
+pub mod autocommit;
 pub mod boundary;
 pub mod cli;
 pub mod declarative;

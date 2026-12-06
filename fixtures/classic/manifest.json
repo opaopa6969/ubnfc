@@ -10,6 +10,10 @@
       "path": "unlaxer-dsl/src/test/resources/ambiguity-boundaries/invalid.json",
       "sha256": "091de013858b0b85e734ec007eb8b77c21c56add515d7eef34a9da4406b8c589"
     },
+    "auto-commit/cases.json": {
+      "path": "spec-corpus/auto-commit/cases.json",
+      "sha256": "4f6cb258fd9be7a0fc287a2e226ab4dca9e2287f689b6864e85145d8aaedd9ce"
+    },
     "call-by-value/cases.json": {
       "path": "spec-corpus/call-by-value/cases.json",
       "sha256": "4ac88c06b93ef9857328b43fa43a989ddb0afc1e663b6d1373ac9d69e9135375"
@@ -167,7 +171,6 @@
     }
   },
   "partialCoverage": {
-    "empty-literal/AutoCommit": "#170 autoCommit による失敗伝播",
     "empty-literal/TokenStream": "#176 token stream の空リテラル",
     "empty-literal/TokenStreamChoice": "#176 token stream の空リテラル",
     "empty-literal/TokenStreamCommitRepeat": "#176 token stream の空リテラル",
@@ -220,6 +223,18 @@
     "call-by-value/call-by-value-arguments.md": {
       "path": "docs/call-by-value-arguments.md",
       "sha256": "75463124c99fa3eaa9d42a37d023a22664d10b0b76c0dd9352e0ba3af85e77ea"
+    },
+    "auto-commit/lint.json": {
+      "path": "spec-corpus/auto-commit/lint.json",
+      "sha256": "1c8e9c8e63e5b78f8657e66a2788f238e5e3631da2df4dbec083eb85e08388ed"
+    },
+    "auto-commit/warnings.json": {
+      "path": "spec-corpus/auto-commit/warnings.json",
+      "sha256": "cfc64d3bf65554a1db0aed41af7de1c2d42c8fbf3ce625961fc83a453875f6ef"
+    },
+    "auto-commit/auto-commit.md": {
+      "path": "docs/auto-commit.md",
+      "sha256": "ebe1058eec974b536f525bfe2dd4998afe73a22611222d62a31cb3ca5c63da9e"
     }
   },
   "packages": {

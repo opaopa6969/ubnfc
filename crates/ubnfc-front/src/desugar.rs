@@ -98,7 +98,20 @@ pub fn file(ast: &mut UbnfFile, issues: &mut Vec<ValidationIssue>) -> u64 {
         crate::boundary::validate(decl, version, issues);
         // パラメータ化ルール（D-043）を先に展開する。雛形が左再帰ルールの演算子や
         // 基底候補を供給できるよう、左再帰の脱糖より前に置く。
+        // `@autoCommit`（#170）は Classic と同じく引数付き規則の展開の後に解析する。展開で
+        // 呼出し位置の group になる instance の名前は、展開の前の文法から求める。
+        let instances = crate::templates::classic::instance_names(decl);
         crate::templates::expand(decl, version, issues);
+        for warning in crate::autocommit::apply(decl, &instances) {
+            issues.push(ValidationIssue {
+                span: Some(warning.span),
+                code: crate::autocommit::SKIPPED.into(),
+                message: warning.message(),
+                hint: "Remove @autoCommit, or keep the rule and grammar inside the analysed subset (docs/auto-commit.md of Classic).".into(),
+                rule: Some(warning.rule.clone()),
+                grammar: decl.name.clone(),
+            });
+        }
         max = max.max(version);
         grammar(decl, version, issues);
     }

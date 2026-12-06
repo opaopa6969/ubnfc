@@ -92,3 +92,11 @@ Classic の試験と同じく、その code が front の診断に含まれる�
 拒否は `E-PARAM-*` の段階・code・本文・CP 位置・行列を比べる。`instances` / `spans` / `expanded` は
 Classic の展開後の構文木の観測で、ubnfc は instance 名を検査にだけ使い従来の inlining で生成するので
 比べない（受理と AST で等価性を見る）。
+
+## autoCommit
+
+#170 の対象は `auto-commit/` の 3 表。`cases.json`（19 文法）は manifest の files に入れ、注釈の文法と、
+同じ行の `manual`（COMMIT を手で書いた文法、`<name>#manual`）の両方を classic_parity で走らせ、結果の
+種類・位置・文言を比べる。`lint.json`（42 文法 48 件）と `warnings.json`（25 文法）は references に入れ、
+`crates/ubnfc-front/tests/classic_auto_commit.rs` が規則・選択肢・先頭要素の原文・包む名前・挿入の有無と、
+警告の規則・reason・本文・位置を比べる。原文の位置は byte で、Classic の CP の範囲と同じ文字列を切り出す。
