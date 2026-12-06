@@ -1257,13 +1257,23 @@ impl Semantics {
         self.dependencies(ExprNode::is_owned_capture)
     }
     /// COMMIT / LABEL と、それを（rule 参照経由も含めて）評価し得る式。raised failure を
-    /// 運ぶので memo・予測・LL(1) の対象から外す（D-127）。
+    /// 運ぶので memo・予測・LL(1) の対象から外す（D-127）。`@namePredicate` の規則本体も
+    /// 名前の失敗（#180）を raised failure として運ぶので含める。
     pub fn raising_dependencies(&self) -> BTreeSet<&ExprId> {
-        self.dependencies(ExprNode::is_raising)
+        let named: BTreeSet<&ExprId> = self
+            .rules
+            .iter()
+            .filter(|rule| rule.annotations.iter().any(|a| a.name == "namePredicate"))
+            .map(|rule| &rule.body)
+            .collect();
+        self.seeded(|expr| expr.node.is_raising() || named.contains(&expr.id))
     }
     fn dependencies(&self, seed: fn(&ExprNode) -> bool) -> BTreeSet<&ExprId> {
+        self.seeded(|expr| seed(&expr.node))
+    }
+    fn seeded(&self, seed: impl Fn(&Expr) -> bool) -> BTreeSet<&ExprId> {
         let mut pending: Vec<_> = self.expressions.iter()
-            .filter(|expr| seed(&expr.node))
+            .filter(|expr| seed(expr))
             .map(|expr| &expr.id)
             .collect();
         if pending.is_empty() {

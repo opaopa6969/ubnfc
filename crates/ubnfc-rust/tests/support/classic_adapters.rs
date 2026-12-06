@@ -33,25 +33,27 @@ const FRONT_DIFFERENCES: [(&str, &str, &str); 4] = [
     ),
 ];
 
-struct Fixtures {
+pub(crate) struct Fixtures {
     root: PathBuf,
     commit: String,
     files: serde_json::Map<String, Value>,
 }
 
 impl Fixtures {
-    fn load() -> Self {
+    pub(crate) fn load() -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
         let manifest: Value =
             serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
         Fixtures {
             commit: manifest["commit"].as_str().unwrap().to_owned(),
             // #164 は owned-capture/cases.json（manifest の files）の非入力 source の行も読む。
+            // #180 の名前述語（namePredicates）も同じ表から読む。
             files: manifest["tokenAdapters"]
                 .as_object()
                 .unwrap()
                 .iter()
                 .chain(manifest["files"].as_object().unwrap())
+                .chain(manifest["namePredicates"].as_object().unwrap())
                 .map(|(name, source)| (name.clone(), source.clone()))
                 .collect(),
             root,
@@ -64,15 +66,15 @@ impl Fixtures {
             .unwrap_or_else(|| panic!("manifest の tokenAdapters に {name} がありません"));
         verify_source(&self.root, &self.commit, name, source)
     }
-    fn text(&self, name: &str) -> String {
+    pub(crate) fn text(&self, name: &str) -> String {
         String::from_utf8(self.bytes(name)).unwrap()
     }
-    fn json(&self, name: &str) -> Value {
+    pub(crate) fn json(&self, name: &str) -> Value {
         serde_json::from_slice(&self.bytes(name)).unwrap()
     }
 }
 
-fn crlf(source: &str) -> String {
+pub(crate) fn crlf(source: &str) -> String {
     source.replace("\r\n", "\n").replace('\n', "\r\n")
 }
 
@@ -295,11 +297,11 @@ public final class {name} {{
 
 /// custom adapter の provider の作り方（Rust の関数名・Java の class 名 → source）。
 #[derive(Clone, Copy)]
-struct Providers {
+pub(crate) struct Providers {
     rust: fn(&str) -> String,
     java: fn(&str) -> (String, String),
 }
-const SMILE_X: Providers = Providers { rust: rust_provider, java: java_provider };
+pub(crate) const SMILE_X: Providers = Providers { rust: rust_provider, java: java_provider };
 
 /// custom adapter の provider を足して consumer を生成・compile する。
 fn generate_with_providers(
@@ -682,7 +684,7 @@ fn noninput_java(class: &str) -> (String, String) {
 
 /// 生成 consumer に要求を送る。Java の実行では同じ IR の Rust consumer にも送り、
 /// 共有契約（受理・両カーソル・AST・mapping・診断の kind / farthest）を比べる（#93）。
-fn exchange_both(
+pub(crate) fn exchange_both(
     scratch: &Path,
     java: Option<&Path>,
     ir: &GrammarIr,
@@ -719,7 +721,7 @@ fn exchange_both(
     (responses, failures)
 }
 
-fn backend_and_java() -> (&'static str, Option<PathBuf>) {
+pub(crate) fn backend_and_java() -> (&'static str, Option<PathBuf>) {
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
     (if java.is_some() { "java" } else { "rust" }, java)
 }
