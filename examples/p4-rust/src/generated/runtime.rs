@@ -99,6 +99,14 @@ pub(crate) enum Event {
         span: Span,
         child: EventId,
     },
+    /// 原文でない値を返した ADAPTER の token（#164）。`span` は消費した入力、`logical` は値の
+    /// 論理範囲（生成は入口の幅 0）。text は `Session::sources[text]`。入力 span と混同しない。
+    Source {
+        span: Span,
+        logical: Span,
+        text: u32,
+        generated: bool,
+    },
 }
 /// mixed の葉（#173）を表す `nested_value` の葉の種類。
 pub(crate) const LEAF_MIXED: u8 = 255;
@@ -136,7 +144,8 @@ const EV_VALUES: u8 = 3;
 const EV_CAPTURE: u8 = 4;
 const EV_RULE: u8 = 5;
 const EV_TOKEN: u8 = 6;
-const EV_NEST: u8 = 7;
+const EV_SOURCE: u8 = 7;
+const EV_NEST: u8 = 8;
 const NO_RULE: u16 = u16::MAX;
 #[inline(always)]
 fn w32(value: usize) -> u32 {
@@ -247,6 +256,16 @@ impl PackedEvent {
                     w32(expr)
                 };
             }
+            Event::Source {
+                span,
+                logical,
+                text,
+                generated,
+            } => {
+                p.tag = EV_SOURCE;
+                p.flags = generated as u8;
+                p.w[..5].copy_from_slice(&[w32(span[0]), w32(span[1]), w32(logical[0]), w32(logical[1]), text]);
+            }
         }
         p
     }
@@ -296,6 +315,12 @@ impl PackedEvent {
                 expr: wide(w[6]),
                 rule: self.token_rule(),
                 span: self.span_at(0),
+            },
+            EV_SOURCE => Event::Source {
+                span: self.span_at(0),
+                logical: self.span_at(2),
+                text: w[4],
+                generated: self.flags != 0,
             },
             EV_RECOVERY => Event::Recovery {
                 span: self.span_at(0),
@@ -467,6 +492,8 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     pub arena: Vec<PackedEvent>,
     /// `Event::Recovery` の本体（`Event::Recovery::detail` が索く）。
     recovery_events: Vec<RecoveryEvent>,
+    /// ADAPTER が返した投影・生成 text（`Event::Source::text` が索く、#164）。
+    pub(crate) sources: Vec<String>,
     pub diag: Diagnostics,
     pub display: DisplayDiagnostics,
     pub memo: Memo<Saved>,
@@ -637,7 +664,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         } else {
             options.limits.arena_entries
         };
-        let arena_capacity = if options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY {
+        let arena_capacity = if options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY || HAS_SOURCES {
             // P4 実測 約 4.4 event / byte（小さい入力はこの見積りで倍々伸長を避ける）。
             // D-077: 大きい入力は 2 event / byte を下限に見積もる（JSON は D-072 後 1.56、
             // P4 3.8、Operators 9.0）。以前は 32,768 で打ち切って倍々で伸ばしていたので、
@@ -771,6 +798,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             value_region: 0,
             recovery_hints: Vec::new(),
             recovery_events: Vec::new(),
+            sources: Vec::new(),
         }
     }
     /// 大きな buffer を thread の pool へ返す（`finish` の最後）。
@@ -1103,6 +1131,7 @@ if name.is_empty()
             && !self.options.lexical
             && !HAS_SCOPE
             && !HAS_RECOVERY
+            && !HAS_SOURCES
         {
             return EventId(0);
         }
@@ -1748,7 +1777,8 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
                 Event::Capture { child, .. } | Event::Values { child, .. } | Event::Nest { child, .. } => {
                     stack.push((child, false))
                 }
-                Event::Rule { span: child, .. } | Event::Token { span: child, .. } => {
+                Event::Rule { span: child, .. } | Event::Token { span: child, .. }
+                | Event::Source { span: child, .. } => {
                     span = Some(span.map_or(child, |s: Span| [s[0], child[1]]));
                 }
                 Event::Empty => {}
@@ -1958,6 +1988,34 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
                 }
                 Event::Rule { child, .. } | Event::Capture { child, .. } | Event::Nest { child, .. } => {
                     stack.push((child, false))
+                }
+                _ => {}
+            }
+        }
+        self.give_stack(stack);
+        found
+    }
+    /// 部分木に原文でない ADAPTER token（#164）があれば、最初のものの論理開始。
+    /// AST field の site はこれを見て、投影・生成 source を値にしない（Classic と同じく構文失敗）。
+    pub(crate) fn noninput_source(&mut self, root: EventId) -> Option<usize> {
+        if self.sources.is_empty() {
+            return None;
+        }
+        let mut stack = self.take_stack();
+        stack.push((root, false));
+        let mut found = None;
+        while let Some((id, _)) = stack.pop() {
+            match self.ev(id) {
+                Event::Join(a, b) => {
+                    stack.push((b, false));
+                    stack.push((a, false));
+                }
+                Event::Values { child, .. } | Event::Rule { child, .. } | Event::Capture { child, .. } => {
+                    stack.push((child, false))
+                }
+                Event::Source { logical, .. } => {
+                    found = Some(logical[0]);
+                    break;
                 }
                 _ => {}
             }
@@ -3889,6 +3947,7 @@ p+=1;
 
 use super::ast::*;
 const HAS_RECOVERY:bool=false;
+const HAS_SOURCES:bool=false;
 const SCOPE_MODES:&[&str]=&["lexical"];
 const HAS_SCOPE:bool=true;
 const RULES:&[&str]=&["TinyExpressionP4::Formula", "TinyExpressionP4::CodeBlock", "TinyExpressionP4::ImportDeclaration", "TinyExpressionP4::ClassName", "TinyExpressionP4::VariableDeclaration", "TinyExpressionP4::NumberVariableDeclaration", "TinyExpressionP4::StringVariableDeclaration", "TinyExpressionP4::BooleanVariableDeclaration", "TinyExpressionP4::ObjectVariableDeclaration", "TinyExpressionP4::TypeHint", "TinyExpressionP4::NumberTypeHint", "TinyExpressionP4::StringTypeHint", "TinyExpressionP4::BooleanTypeHint", "TinyExpressionP4::ObjectTypeHint", "TinyExpressionP4::OnlyIfAbsent", "TinyExpressionP4::Description", "TinyExpressionP4::Annotation", "TinyExpressionP4::AnnotationParameters", "TinyExpressionP4::AnnotationParameter", "TinyExpressionP4::MethodDeclaration", "TinyExpressionP4::NumberMethodDeclaration", "TinyExpressionP4::StringMethodDeclaration", "TinyExpressionP4::BooleanMethodDeclaration", "TinyExpressionP4::ObjectMethodDeclaration", "TinyExpressionP4::MethodParameters", "TinyExpressionP4::MethodParameter", "TinyExpressionP4::NumberReturnType", "TinyExpressionP4::StringReturnType", "TinyExpressionP4::BooleanReturnType", "TinyExpressionP4::ObjectReturnType", "TinyExpressionP4::ReturnType", "TinyExpressionP4::ExternalBooleanInvocation", "TinyExpressionP4::ExternalNumberInvocation", "TinyExpressionP4::ExternalStringInvocation", "TinyExpressionP4::ExternalObjectInvocation", "TinyExpressionP4::MethodInvocationHeader", "TinyExpressionP4::MethodInvocation", "TinyExpressionP4::ArgumentTernary", "TinyExpressionP4::ArgumentExpression", "TinyExpressionP4::Arguments", "TinyExpressionP4::NumberExpression", "TinyExpressionP4::NumberTerm", "TinyExpressionP4::AddOp", "TinyExpressionP4::MulOp", "TinyExpressionP4::MathFunction", "TinyExpressionP4::SinFunction", "TinyExpressionP4::CosFunction", "TinyExpressionP4::TanFunction", "TinyExpressionP4::SqrtFunction", "TinyExpressionP4::MinFunction", "TinyExpressionP4::MaxFunction", "TinyExpressionP4::RandomFunction", "TinyExpressionP4::AbsFunction", "TinyExpressionP4::RoundFunction", "TinyExpressionP4::CeilFunction", "TinyExpressionP4::FloorFunction", "TinyExpressionP4::PowFunction", "TinyExpressionP4::LogFunction", "TinyExpressionP4::ExpFunction", "TinyExpressionP4::ToNumFunction", "TinyExpressionP4::NumberFactor", "TinyExpressionP4::ToUpperCaseFunction", "TinyExpressionP4::ToLowerCaseFunction", "TinyExpressionP4::TrimFunction", "TinyExpressionP4::LengthFunction", "TinyExpressionP4::LenFunction", "TinyExpressionP4::ToUpperCaseDotMethod", "TinyExpressionP4::ToLowerCaseDotMethod", "TinyExpressionP4::TrimDotMethod", "TinyExpressionP4::LengthDotMethod", "TinyExpressionP4::StartsWithFunction", "TinyExpressionP4::EndsWithFunction", "TinyExpressionP4::ContainsFunction", "TinyExpressionP4::InMethod", "TinyExpressionP4::StartsWithDotMethod", "TinyExpressionP4::EndsWithDotMethod", "TinyExpressionP4::ContainsDotMethod", "TinyExpressionP4::StringPredicateReceiver", "TinyExpressionP4::IsPresentFunction", "TinyExpressionP4::InTimeRangeFunction", "TinyExpressionP4::InDayTimeRangeFunction", "TinyExpressionP4::DayOfWeek", "TinyExpressionP4::SliceBaseReceiver", "TinyExpressionP4::SliceStartIndex", "TinyExpressionP4::SliceEndIndex", "TinyExpressionP4::SliceStepIndex", "TinyExpressionP4::SliceBaseExpression", "TinyExpressionP4::SliceNestedExpression", "TinyExpressionP4::SliceExpression", "TinyExpressionP4::StringExpression", "TinyExpressionP4::ParenthesizedStringExpression", "TinyExpressionP4::StringTerm", "TinyExpressionP4::StringCastVariable", "TinyExpressionP4::StringTypedVariable", "TinyExpressionP4::BooleanExpression", "TinyExpressionP4::BooleanAndExpression", "TinyExpressionP4::BooleanXorExpression", "TinyExpressionP4::NotExpression", "TinyExpressionP4::BooleanComparable", "TinyExpressionP4::BooleanEqualityExpression", "TinyExpressionP4::BooleanFactor", "TinyExpressionP4::StringComparisonExpression", "TinyExpressionP4::EqualityOp", "TinyExpressionP4::ComparisonExpression", "TinyExpressionP4::CompareOp", "TinyExpressionP4::ObjectExpression", "TinyExpressionP4::IfExpression", "TinyExpressionP4::BranchExpression", "TinyExpressionP4::TernaryExpression", "TinyExpressionP4::NumberMatchExpression", "TinyExpressionP4::NumberCase", "TinyExpressionP4::NumberDefaultCase", "TinyExpressionP4::NumberCaseValue", "TinyExpressionP4::StringMatchExpression", "TinyExpressionP4::StringCase", "TinyExpressionP4::StringDefaultCase", "TinyExpressionP4::StringCaseValue", "TinyExpressionP4::BooleanMatchExpression", "TinyExpressionP4::BooleanCase", "TinyExpressionP4::BooleanDefaultCase", "TinyExpressionP4::BooleanCaseValue", "TinyExpressionP4::VariableRef", "TinyExpressionP4::TypeKeyword", "TinyExpressionP4::Expression"];

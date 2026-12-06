@@ -1001,20 +1001,20 @@ const NESTED_LEAVES_DEFERRED: &[(&str, &str)] = &[
     ("nested-alias-captures/failures/decimal", "D-074 数値 token の直接 capture は原文の文字列"),
     ("nested-alias-captures/failures/negative-overflow", "D-074 数値 token の直接 capture は原文の文字列"),
     ("nested-alias-captures/failures/overflow", "D-074 数値 token の直接 capture は原文の文字列"),
-    // D-135: container の無い scalar の node / enum / mixed は flat と同じ field（境界の木を出さない）。
-    ("nested-alias-captures/AliasScalar/one", "D-135 scalar の nested capture は flat と同じ field"),
-    ("nested-mapped-leaves/ScalarNode/scalar", "D-135 scalar の nested capture は flat と同じ field"),
-    ("rust:nested-mapped-leaves/ScalarEnum", "D-135 scalar の nested capture は flat と同じ field"),
-    ("nested-mapped-leaves/ScalarEnum/scalar", "D-135 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
-    ("nested-mixed-values/same-enum-choice/5b73796e635d", "D-135 scalar の nested capture は flat と同じ field"),
-    ("rust:nested-mixed-values/same-enum-choice/rustType", "D-135 scalar の nested capture は flat と同じ field"),
-    ("rust:nested-mixed-values/same-node-choice/rustType", "D-135 scalar の nested capture は flat と同じ field"),
-    ("java:nested-mixed-values/same-enum-choice/javaType", "D-135 scalar の nested capture は flat と同じ field"),
-    ("java:nested-mixed-values/same-node-choice/javaType", "D-135 scalar の nested capture は flat と同じ field"),
-    // D-135: dotted な mapping 名（`Node.A`）の canonical の type は宣言名（flat と同じ）。
-    ("nested-mapped-leaves/NestedDottedFamily/[a😀]", "D-135 dotted な mapping 名の type は宣言名"),
-    // D-135: Classic の nested の text 上限（2 MiB で mapping 失敗）は持たない。
-    ("nested-mixed-values/text-budget/repeat", "D-135 Classic の nested の text 上限は持たない"),
+    // D-136: container の無い scalar の node / enum / mixed は flat と同じ field（境界の木を出さない）。
+    ("nested-alias-captures/AliasScalar/one", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-mapped-leaves/ScalarNode/scalar", "D-136 scalar の nested capture は flat と同じ field"),
+    ("rust:nested-mapped-leaves/ScalarEnum", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-mapped-leaves/ScalarEnum/scalar", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
+    ("nested-mixed-values/same-enum-choice/5b73796e635d", "D-136 scalar の nested capture は flat と同じ field"),
+    ("rust:nested-mixed-values/same-enum-choice/rustType", "D-136 scalar の nested capture は flat と同じ field"),
+    ("rust:nested-mixed-values/same-node-choice/rustType", "D-136 scalar の nested capture は flat と同じ field"),
+    ("java:nested-mixed-values/same-enum-choice/javaType", "D-136 scalar の nested capture は flat と同じ field"),
+    ("java:nested-mixed-values/same-node-choice/javaType", "D-136 scalar の nested capture は flat と同じ field"),
+    // D-136: dotted な mapping 名（`Node.A`）の canonical の type は宣言名（flat と同じ）。
+    ("nested-mapped-leaves/NestedDottedFamily/[a😀]", "D-136 dotted な mapping 名の type は宣言名"),
+    // D-136: Classic の nested の text 上限（2 MiB で mapping 失敗）は持たない。
+    ("nested-mixed-values/text-budget/repeat", "D-136 Classic の nested の text 上限は持たない"),
     // 後続 issue。
     ("nested-alias-captures/AliasTypeof", "#174 nested の @typeof"),
     ("nested-mixed-values/shared", "#174 shared nested mapping"),

@@ -18,8 +18,11 @@ fn parse_registered(
     entry: Option<&str>,
     input: &str,
     options: ParseOptions,
+    bindings: &ubnfc_generated::ParseBindings,
 ) -> Result<ubnfc_generated::ParseResult, &'static str> {
     // 字句 scanner を使わない文法には、native の深さ再試行を持つ公開入口を使う。
+    // custom ADAPTER の無い文法は parse bindings を読まない（#164）。
+    let _ = bindings;
     if EXTERN_CLASSES.is_empty() {
         return parse_entry_with_options(grammar, entry, input, options);
     }
@@ -79,6 +82,24 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
         None => ParseOptions::default().max_depth,
         _ => return Err("invalid maxDepth"),
     };
+    // #164: custom ADAPTER の context が読む parse bindings（string → 順序付き string 列）。
+    // 解析前に 1 度だけ固定し、prefix 解析と全入力解析の両方に同じ snapshot を渡す。
+    let bindings = match options.get("bindings") {
+        None | Some(Json::Null) => ubnfc_generated::ParseBindings::default(),
+        Some(Json::Object(entries)) => {
+            let mut values = std::collections::BTreeMap::new();
+            for (key, list) in entries {
+                let Json::Array(items) = list else { return Err("invalid bindings") };
+                let items = items
+                    .iter()
+                    .map(|item| item.string().map(str::to_owned).map_err(|_| "invalid bindings"))
+                    .collect::<Result<Vec<_>, _>>()?;
+                values.insert(key.clone(), items);
+            }
+            ubnfc_generated::ParseBindings::new(values)
+        }
+        Some(_) => return Err("invalid bindings"),
+    };
     // 位置ごとの字句 cache は既定 off。corpus 全体を cache 有効で回すための脱出口。
     let lexical_cache = std::env::var_os("UBNFC_LEXICAL_CACHE").is_some_and(|v| v != "0");
     let prefix = parse_registered(
@@ -100,6 +121,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             // 出現表の要求を含むので（D-035）、ここで別に要求する必要はない。value span は使わない。
             ..Default::default()
         },
+        &bindings,
     )?;
     let result = parse_registered(
         grammar,
@@ -120,6 +142,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             value_spans: true,
             ..Default::default()
         },
+        &bindings,
     )?;
     let ast = result.ast.as_ref().map_or(Json::Null, ToJson::to_json);
     let (value, evaluation_error) =

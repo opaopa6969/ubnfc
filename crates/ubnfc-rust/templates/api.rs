@@ -316,6 +316,23 @@ pub trait TokenScanner {
         match_only: bool,
         scope: &super::rt::scope::ScopeStore,
     ) -> ScanResult;
+    /// 版付き ADAPTER の context が読む parse bindings（#164）。既定は空。
+    fn bindings(&self) -> Option<&ParseBindings> {
+        None
+    }
+}
+/// 解析開始前に固定する外部データ（`string → ordered list<string>`、Classic の parse bindings）。
+/// key は完全一致で、値の順序・重複・空文字を保つ。作成後は変更できず、解析は所有した snapshot を読む。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ParseBindings(std::collections::BTreeMap<String, Vec<String>>);
+impl ParseBindings {
+    pub fn new(values: std::collections::BTreeMap<String, Vec<String>>) -> Self {
+        Self(values)
+    }
+    /// 未登録の key は空。
+    pub fn values(&self, name: &str) -> &[String] {
+        self.0.get(name).map_or(&[], Vec::as_slice)
+    }
 }
 pub struct RejectExtern;
 impl TokenScanner for RejectExtern {

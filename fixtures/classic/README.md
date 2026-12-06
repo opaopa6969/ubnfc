@@ -120,4 +120,20 @@ Classic の展開後の構文木の観測で、ubnfc は instance 名を検査�
 意図した差は D-133 に記録する。ubnfc は token ごとに Java class を生成しないので、生成 class 名の衝突
 （`adapter-name-collision`・`adapter-short-name-collision`・`adapter-short-name-reversed` の `P-STRUCTURE`）は起きない。
 custom adapter の `@memoSafeToken`（`custom-memo`）は既存の `E-MEMO-SAFE-TOKEN-KIND` で拒否する。context の `bindings`
-（`bindings.ubnf`）は #164 で扱う。legacy の FQN（`StringLiteralParser` など）は ubnfc では extern scanner（D-041）なので比べない。
+（`bindings.ubnf`）は #164 で受理する。legacy の FQN（`StringLiteralParser` など）は ubnfc では extern scanner（D-041）なので比べない。
+
+### parse bindings と返却 source（#164）
+
+`parse-bindings/runtime.json`（Classic `spec-corpus/parse-bindings/runtime.json`）と文法 `parse-bindings/dictionary.ubnf`
+（Classic `examples/parse-composition/dictionary.ubnf`）、契約文書 `parse-bindings/parse-composition.md`（references）を pin する。
+`crates/ubnfc-rust/tests/support/classic_adapters.rs` の `parse_bindings_runtime_matches_classic` が Classic の
+`ParseBindingsConformanceTest` と同じ置換で 4 文法 18 例を作り、Classic の辞書 provider と同じ手順の Rust 関数・Java class
+を生成物に足して、driver の `options.bindings` で snapshot を渡す。各モードで prefix の受理・両カーソル、AST の全 field と
+CP span、値（AST の値 span の原文と、同じ snapshot の `normalized.*` / `tags.*`）を比べる。`ahead`（入口での
+NOT(adapter)）は UBNF の規則に否定先読みが無いので、adapter だけの規則 `Probe` の受理の否定として観測する。
+fixture に無い CRLF は ubnfc の補足 1 例（Classic の実行結果ではない）で足す。
+
+`noninput_field_sources_match_classic` は `owned-capture/cases.json` の `*-without-owned` 6 文法で、AST field が投影・生成
+source を拾うと論理開始で `original input source` の構文失敗になることを比べる（provider は Classic の
+`OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を返す）。CAPTURE / SAME_AS を伴う残りの行は #166。
+Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。

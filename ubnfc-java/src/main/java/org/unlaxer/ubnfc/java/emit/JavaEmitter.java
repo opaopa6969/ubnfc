@@ -38,6 +38,7 @@ public final class JavaEmitter {
     private final DiagnosticPlan diagnosticPlan;
     private final Prediction prediction;
     private final Factoring factoring;
+    private final boolean customAdapters;
     /** D-080: {@code plan.scans} の根ごとの走査関数（D-072 の Java 版）。 */
     private final Scanning scanning;
     private final Ll1 ll1;
@@ -105,6 +106,8 @@ public final class JavaEmitter {
         for (String id : expressions.keySet()) exprIds.put(id, exprIds.size());
         for (String id : rules.keySet()) ruleIds.put(id, ruleIds.size());
         prediction = new Prediction(ir, expressions, rules, tokens, ruleIds, diagnosticPlan, this::labelText);
+        customAdapters = ir.semantics().tokens().stream().anyMatch(token -> token.spec().binding() != null
+            && "custom".equals(token.spec().binding().kind()));
         factoring = new Factoring(ir, expressions, rules, captures, semanticShapes, diagnosticPlan, this::labelText, id -> scopeSites().contains(id));
         scanning = new Scanning(ir, expressions, rules, tokens, recipes, exprIds, this::constant, swar);
         var memo = new LinkedHashMap<String, MemoEntry>();
@@ -632,8 +635,16 @@ public final class JavaEmitter {
             + ", " + (semanticShapes.of(expr.id()).many() || expr.id().contains("/lower/separated/"))
             + ", " + kLabels(diagnosticPlan.expression(expr.id()));
     }
+    /**
+     * #164: custom ADAPTER の文法で AST field の site を持つ式。field が投影・生成 source を拾ったかを
+     * {@code Session.capture} が調べるので、認識専用経路でも包みを飛ばさない（Rust の noninput_guard と同じ条件）。
+     */
+    private boolean noninputGuard(Expr expr) {
+        return customAdapters && expr.captureSiteIds().stream().map(captures::get).anyMatch(c -> !c.skip());
+    }
     /** 認識専用経路（{@code Session.bypassCapture}）で capture の包みが恒等になる式か（D-059）。 */
     private boolean bypassable(Expr expr) {
+        if (noninputGuard(expr)) return false;
         return expr.captureSiteIds().stream().map(captures::get).noneMatch(c -> scopeSites().contains(c.siteId()) && !c.skip());
     }
     /**
@@ -643,6 +654,7 @@ public final class JavaEmitter {
      * 反復下の site は包みが項目ごとの Match を組み直すので、site を持つ反復は対象外にする。
      */
     private boolean treeBypassable(Expr expr) {
+        if (noninputGuard(expr)) return false;
         var sites = expr.captureSiteIds();
         if (!sites.isEmpty() && Set.of("repeat", "optional", "separated").contains(expr.node().kind())) return false;
         return sites.stream().map(captures::get).noneMatch(c -> readSites().contains(c.siteId()) && !c.skip());
@@ -850,7 +862,9 @@ public final class JavaEmitter {
         }
         // D-061: 先頭要素を共有する連続候補の左因数分解。候補除外の条件が一致する群だけを作る。
         String groups = "null";
-        if (!predict && !longest && prediction.ordered(expr)) {
+        // #164: custom ADAPTER の文法は、field が投影・生成 source を拾ったかを capture で調べる。
+        // 共有要素を付け替える因数分解の経路にはその検査が無いので使わない（最適化のみ。Rust と同じ）。
+        if (!predict && !longest && !customAdapters && prediction.ordered(expr)) {
             var keys = expr.node().alternatives().stream().map(id -> guardKey(prediction.guard(id))).toList();
             var factored = factoring.plan(expr.node().alternatives(), keys);
             if (!factored.isEmpty()) groups = constant("Group[]", "new Group[]{" + factored.stream()
