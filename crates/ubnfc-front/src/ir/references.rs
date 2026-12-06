@@ -1186,7 +1186,7 @@ impl Semantics {
         self.dependencies(ExprNode::is_owned_capture)
     }
     /// COMMIT / LABEL と、それを（rule 参照経由も含めて）評価し得る式。raised failure を
-    /// 運ぶので memo・予測・LL(1) の対象から外す（D-122）。
+    /// 運ぶので memo・予測・LL(1) の対象から外す（D-127）。
     pub fn raising_dependencies(&self) -> BTreeSet<&ExprId> {
         self.dependencies(ExprNode::is_raising)
     }

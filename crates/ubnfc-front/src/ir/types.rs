@@ -33,7 +33,7 @@ pub enum RequiredFeature {
     PredictiveChoice,
     #[serde(rename = "longestChoice")]
     LongestChoice,
-    /// `@uniqueLongestChoice` の唯一最長選択（D-124）。
+    /// `@uniqueLongestChoice` の唯一最長選択（D-129）。
     #[serde(rename = "uniqueLongestChoice")]
     UniqueLongestChoice,
     #[serde(rename = "triviaInsertion")]
@@ -159,7 +159,7 @@ pub enum ChoicePlanStrategy {
     Predict,
     #[serde(rename = "longest")]
     Longest,
-    /// 全候補を試し、唯一の非空最長だけを選ぶ。同率・空一致は失敗（D-124）。
+    /// 全候補を試し、唯一の非空最長だけを選ぶ。同率・空一致は失敗（D-129）。
     #[serde(rename = "uniqueLongest")]
     UniqueLongest,
 }
@@ -263,7 +263,7 @@ pub enum ChoiceSelection {
     Predictive,
     #[serde(rename = "longest")]
     Longest,
-    /// `@uniqueLongestChoice`（D-124）。
+    /// `@uniqueLongestChoice`（D-129）。
     #[serde(rename = "uniqueLongest")]
     UniqueLongest,
 }
@@ -942,18 +942,18 @@ pub enum ExprNode {
     CaptureScope {
         child: ExprId,
     },
-    /// 子の通常失敗を committed error に変える（D-122）。message は既定値を補った公開文。
+    /// 子の通常失敗を committed error に変える（D-127）。message は既定値を補った公開文。
     Commit {
         child: ExprId,
         message: String,
     },
-    /// 子の通常失敗を label 付き失敗に変える（D-122）。
+    /// 子の通常失敗を label 付き失敗に変える（D-127）。
     Label {
         child: ExprId,
         label: String,
     },
     /// 子が `labels` のどれかの label 付き失敗で終わったときだけ、開始状態に戻して
-    /// `alternative` を試す（D-123）。通常失敗・committed error・他の label はそのまま伝播する。
+    /// `alternative` を試す（D-128）。通常失敗・committed error・他の label はそのまま伝播する。
     Catch {
         child: ExprId,
         alternative: ExprId,

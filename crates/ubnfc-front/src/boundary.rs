@@ -97,6 +97,7 @@ pub fn validate(decl: &GrammarDecl, version: u64, issues: &mut Vec<ValidationIss
         }
         if seen {
             issues.push(ValidationIssue {
+                span: None,
                 code: "E-LITERAL-BOUNDARY-DUPLICATE".into(),
                 message: "@literalBoundary は grammar ごとに一度だけ宣言できます".into(),
                 hint: "余分な @literalBoundary 設定を削除してください。".into(),
@@ -108,6 +109,7 @@ pub fn validate(decl: &GrammarDecl, version: u64, issues: &mut Vec<ValidationIss
         seen = true;
         if setting_value(setting).and_then(Mode::parse).is_none() {
             issues.push(ValidationIssue {
+                span: None,
                 code: "E-LITERAL-BOUNDARY-VALUE".into(),
                 message: format!(
                     "@literalBoundary は word か none です: {}",

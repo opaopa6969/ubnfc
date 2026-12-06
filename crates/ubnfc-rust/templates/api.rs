@@ -194,13 +194,13 @@ pub enum DiagnosticKind {
     Mapping,
     Resource,
     Recovery,
-    /// COMMIT の committed error（D-122）。位置は raise した演算子の開始、expected は message。
+    /// COMMIT の committed error（D-127）。位置は raise した演算子の開始、expected は message。
     Commit,
-    /// LABEL の labeled failure（D-122）。expected は label。
+    /// LABEL の labeled failure（D-127）。expected は label。
     Label,
-    /// unique-longest の最長候補の同率（D-124）。expected に `unique longest alternative` が残る。
+    /// unique-longest の最長候補の同率（D-129）。expected に `unique longest alternative` が残る。
     Ambiguity,
-    /// unique-longest の最長候補が空一致（D-124）。
+    /// unique-longest の最長候補が空一致（D-129）。
     EmptyChoice,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]

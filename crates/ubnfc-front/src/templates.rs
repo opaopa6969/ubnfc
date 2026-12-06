@@ -15,6 +15,8 @@
 //! 展開は resolve より前の構文木変換なので、下流（resolve / validate / lower /
 //! analysis / backend）は v1 の正規形しか見ない（D-038 / D-039 と同じ方法）。
 
+pub(crate) mod classic;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::syntax::ast::*;
@@ -30,6 +32,7 @@ fn issue(
     grammar: &str,
 ) -> ValidationIssue {
     ValidationIssue {
+        span: None,
         code: code.into(),
         message,
         hint: hint.into(),

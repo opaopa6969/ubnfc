@@ -347,7 +347,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             length_cp: 0,
         });
     }
-    // D-122: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
+    // D-127: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
     let raised = if step.ok || self.resource_failure.is_some() { None } else { self.raised };
     if let Some(raised) = raised {
         let offset = self.cp(raised.offset);
@@ -365,7 +365,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         });
     } else if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
         let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
-        // D-124: 最遠位置に unique-longest の期待値が残っていれば、その種類の失敗にする（Classic と同じ）。
+        // D-129: 最遠位置に unique-longest の期待値が残っていれば、その種類の失敗にする（Classic と同じ）。
         let kind = if self.unique_failed && expected.contains(&"unique longest alternative") {
             DiagnosticKind::Ambiguity
         } else if self.unique_failed && expected.contains(&"nonempty unique longest alternative") {

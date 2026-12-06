@@ -236,7 +236,7 @@ pub enum Annotation {
     PredictiveChoice {
         span: Span,
     },
-    /// `@uniqueLongestChoice`。全候補を同じ位置から試し、唯一の非空最長だけを選ぶ（D-124）。
+    /// `@uniqueLongestChoice`。全候補を同じ位置から試し、唯一の非空最長だけを選ぶ（D-129）。
     UniqueLongestChoice {
         span: Span,
     },

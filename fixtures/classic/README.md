@@ -24,6 +24,41 @@ AST を持つ fixture は型、全 field、CP span を再帰比較する。入�
 ubnfc の AST は元の字句を保持し、構文失敗時は診断の kind と CP 位置を照合する。
 `IntScalar` では通常の `Text` と、IR に明記した `Number(java=lexeme, rust=lexeme)` をそれぞれ生成して比べる。
 
+## Simple 注釈
+
+#161 の対象は `simple-annotations/corpus.json` の受理 16 文法と `rejected.json` の拒否 5 文法。
+[Classic の契約](simple-annotations/simple-annotations.md) に従い、`W-ANNOTATION-IGNORED` の rule・code・
+CP span・本文と順序、`--strict` の失敗を比べる。受理する文法は注釈を除いた `baseline` からも consumer を生成し、
+同じ入力に対する受理・AST・診断が既定と各モードで同じことを確かめる。拒否する文法は構文段階の失敗を比べる。
+
+## 不正文法
+
+#193 の対象は `zero-repeat/invalid-bounds.json` の 4 文法、`codepoint-escapes/invalid.json` の `range-surrogate`、
+`enums/invalid-cases.json` の `type-collision`・`third-shared-mapping`、`typeof/invalid-cases.json` の
+`unknown`・`missing-own`・`nested-unknown`。位置を持つ行は frontend の拒否として code・CP span・行・列を、
+位置の無い行は validate の拒否として code を比べる。code の無い系統は、その fixture を読む Classic のテストが
+要求する code（`E-BOUNDED-INVALID`、`E-ENUM`）を使う。直した正常対照は両生成 consumer で実行する。
+
+## builtin 言語 package
+
+#181 の対象は manifest の `packages` に記録した `lang-java-0.1.0.json`・`lang-rust-0.1.0.json`・
+`lang-typescript-0.1.0.json`（`crates/ubnfc-front/packages/` に同梱）。pin の SHA-256 で書いた lock から
+entry 文法を root として読み、artifact 同梱の `corpus.tsv` の公開 entry ごとの受理と CP 長を、両生成 consumer の
+既定と各モードで比べる。lock の SHA-256 を変えると読まないことも確かめる。
+
+## package の読み込み
+
+#182 の対象は `packages/` の 5 本（`references` に記録）。`package-json-acceptance.json` は Classic の
+`scripts/ubnf_package_json.py` の `setup()` を `crates/ubnfc-rust/tests/support/package_json.rs` に写して
+ファイルを作り、`generate` が `false` でない 413 件の読み込みを比べる。期待値は Rust 版 Classic のもの
+（`rustLoadError` / `rustLoadPrefix` があればそれ、無ければ `loadError` / `loadPrefix`）。失敗は `E-IMPORT-UNRESOLVED` の
+hint が `<prefix><error>` と一致し、位置が利用者の文法の `@import` 宣言であることを、受理は IR を作り、
+同じ IR ごとに生成 parser の結果が package を使わない同じ文法と一致することを確かめる。
+`invalid.json` は `operation: load` の 9 件（`PackageResolverConformanceTest` と同じ mutation、本文は部分一致）、
+`document-limits.tsv` は manifest・lock の 8 MiB の境界、`retry.json` は推移依存の失敗後の再試行、
+`package-grammar-paths.json` は字句的な grammar の位置（symlink をたどらない）を比べる。
+`deps resolve`（`generate: false` の 68 件と `operation: resolve`）、HTTPS・credentials・LSP 専用の観測は範囲外。
+
 ## 一般 owned capture
 
 #165 の対象は `owned-capture/cases.json` のうち manifest の `groups` に並べた入力由来の 21 文法。

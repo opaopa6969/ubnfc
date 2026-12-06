@@ -247,7 +247,7 @@ impl Plan {
                 let c = self.node(&string(n, "child"));
                 self.wrap("MatchOnly", c)
             }
-            // COMMIT / LABEL / CATCH は Classic の Commit / Label / CatchLabels と同じく子を持つ包み（D-122 / D-123）。
+            // COMMIT / LABEL / CATCH は Classic の Commit / Label / CatchLabels と同じく子を持つ包み（D-127 / D-128）。
             "commit" | "label" => {
                 let c = self.node(&string(n, "child"));
                 self.wrap(if n["kind"] == "commit" { "Commit" } else { "Label" }, c)

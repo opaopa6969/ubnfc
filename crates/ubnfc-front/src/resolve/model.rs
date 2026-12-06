@@ -210,7 +210,7 @@ pub enum ResolvedAtom {
         span: Span,
     },
     /// `CATCH(body, alternative, label {, label})`。`choice` は本体と代わりをそれぞれ 1 つの group にした
-    /// 2 候補の本体で、mapping・AST の形・capture は Classic と同じく 2 つの選択として見る（D-123）。
+    /// 2 候補の本体で、mapping・AST の形・capture は Classic と同じく 2 つの選択として見る（D-128）。
     /// 実行では本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す。
     Catch {
         choice: ResolvedBody,

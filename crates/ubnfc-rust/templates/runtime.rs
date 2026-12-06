@@ -421,10 +421,7 @@ impl Buffers {
                 * std::mem::size_of::<Cap>()
     }
 }
-/// 生成 parser の session。`DIAG` は診断を記録するかの単相化 flag で、`ParseOptions::diagnostics`
-/// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
-/// 機械語から消える。
-/// COMMIT / LABEL が通常失敗から変えた失敗（D-122）。失敗が伝播する間だけ session に載り、
+/// COMMIT / LABEL が通常失敗から変えた失敗（D-127）。失敗が伝播する間だけ session に載り、
 /// 捕捉した構造（recovery・CATCH）が消す。offset は raise した演算子の開始 byte 位置。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Raised {
@@ -432,9 +429,12 @@ pub(crate) struct Raised {
     pub message: &'static str,
     pub offset: usize,
 }
+/// 生成 parser の session。`DIAG` は診断を記録するかの単相化 flag で、`ParseOptions::diagnostics`
+/// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
+/// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
     pub raised: Option<Raised>,
-    /// unique-longest の選択が同率・空一致で失敗したか（D-124）。最終診断の kind を決める。
+    /// unique-longest の選択が同率・空一致で失敗したか（D-129）。最終診断の kind を決める。
     pub unique_failed: bool,
     /// 0 は空の束縛集合。各要素は直前の集合を指すので、分岐を定数時間で切り替えられる。
     pub owned: usize,
@@ -1661,9 +1661,6 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             }
         }
     }
-    /// design v1 §3.10。mode / 同期集合 / `consume_sync` / `no_sync` は IR が正本で、
-    /// ここでは推測しない。SYNC だけが同期文字列を消費し、AUTO の同期文字列（FOLLOW）は
-    /// 外側が待っている字句なので残す。SKIP は同期文字列の手前まで進む別規則。
     /// 子の通常失敗だけを raised failure に変える。内側の raised failure はそのまま通す。
     #[inline]
     pub fn raise(&mut self, label: bool, message: &'static str, offset: usize) {
@@ -1671,8 +1668,11 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             self.raised = Some(Raised { label, message, offset });
         }
     }
+    /// design v1 §3.10。mode / 同期集合 / `consume_sync` / `no_sync` は IR が正本で、
+    /// ここでは推測しない。SYNC だけが同期文字列を消費し、AUTO の同期文字列（FOLLOW）は
+    /// 外側が待っている字句なので残す。SKIP は同期文字列の手前まで進む別規則。
     /// recovery 境界は committed error も通常失敗と同じく回復する。label は通す。回復できなければ
-    /// committed error のまま伝播する（D-122）。
+    /// committed error のまま伝播する（D-127）。
     #[allow(clippy::too_many_arguments)]
     pub fn recover<const MATCH: bool>(
         &mut self,

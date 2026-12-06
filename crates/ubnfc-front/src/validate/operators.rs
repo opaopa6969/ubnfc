@@ -142,7 +142,7 @@ pub(super) fn validate_rule(rule: &ResolvedRule, cx: &mut Context<'_>) {
             );
         }
     }
-    // D-124: Classic の `validation/rules.rs` と同じ検査・同じ順序。
+    // D-129: Classic の `validation/rules.rs` と同じ検査・同じ順序。
     let unique = rule
         .annotations
         .iter()
@@ -324,7 +324,7 @@ pub(super) fn left_recursion(cx: &mut Context<'_>) {
             );
         }
     }
-    // D-124: unique-longest は左端の巡回を扱わない。Classic と同じく、どこかの規則が
+    // D-129: unique-longest は左端の巡回を扱わない。Classic と同じく、どこかの規則が
     // `@uniqueLongestChoice` を持つ文法では、左再帰の警告ごとに同じ本文の拒否を足す。
     let unique = grammar
         .rules

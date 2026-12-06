@@ -24,6 +24,7 @@ fn issue(
     grammar: &str,
 ) -> ValidationIssue {
     ValidationIssue {
+        span: None,
         code: code.into(),
         message,
         hint: hint.into(),

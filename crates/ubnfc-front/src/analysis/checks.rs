@@ -349,7 +349,7 @@ pub(super) fn cardinality(cx: &Context<'_>) -> Vec<AnalysisError> {
                     max: values.iter().map(|v| v.max).max().unwrap_or(0),
                 })
             }
-            // CATCH は本体と代わりのどちらか一方だけが結果になる（D-123）。
+            // CATCH は本体と代わりのどちらか一方だけが結果になる（D-128）。
             ExprNode::Catch { child, alternative, .. } => {
                 let (a, b) = (count(cx, cx.index(child), name), count(cx, cx.index(alternative), name));
                 own.add(Count { min: a.min.min(b.min), max: a.max.max(b.max) })

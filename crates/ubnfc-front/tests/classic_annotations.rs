@@ -82,7 +82,7 @@ fn classic_only_annotations_are_rejected_at_their_position() {
     assert_eq!(got, want);
 }
 
-/// `@uniqueLongestChoice` は D-124 で IR の `uniqueLongest` 選択に落とす（#171）。
+/// `@uniqueLongestChoice` は D-129 で IR の `uniqueLongest` 選択に落とす（#171）。
 #[test]
 fn unique_longest_choice_lowers_to_the_ir_selection() {
     let source = "grammar G { @root @uniqueLongestChoice U ::= 'u' | 'uu' ; }";

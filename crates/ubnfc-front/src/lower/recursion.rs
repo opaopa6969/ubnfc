@@ -5,15 +5,15 @@ use super::*;
 use r::{ResolvedAtom as A, ResolvedBody, ResolvedRule, SymbolId};
 use std::collections::BTreeSet;
 
-fn nullable_atom(a: &A, nullable: &BTreeSet<SymbolId>, cx: &Context<'_>) -> bool {
+fn nullable_atom(a: &A, nullable: &BTreeSet<SymbolId>, grammar: &ResolvedGrammar) -> bool {
     match a {
         A::Literal { value, .. } => value.is_empty(),
         A::Error { .. } => false,
         A::Ref { symbol, .. } => {
-            if cx.rule(*symbol).is_some() {
+            if find_rule(grammar, *symbol).is_some() {
                 nullable.contains(symbol)
             } else {
-                cx.grammar
+                grammar
                     .grammars
                     .iter()
                     .flat_map(|g| &g.tokens)
@@ -38,24 +38,24 @@ fn nullable_atom(a: &A, nullable: &BTreeSet<SymbolId>, cx: &Context<'_>) -> bool
             }
         }
         A::Replay { .. } => true,
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } => nullable_body(body, nullable, cx),
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } => nullable_body(body, nullable, grammar),
         A::Optional { .. } | A::Repeat { .. } => true,
-        A::OneOrMore { body, .. } => nullable_atom(body, nullable, cx),
-        A::Bounded { body, min, .. } => *min == 0 || nullable_atom(body, nullable, cx),
-        A::Separated { element, .. } => nullable_atom(element, nullable, cx),
+        A::OneOrMore { body, .. } => nullable_atom(body, nullable, grammar),
+        A::Bounded { body, min, .. } => *min == 0 || nullable_atom(body, nullable, grammar),
+        A::Separated { element, .. } => nullable_atom(element, nullable, grammar),
     }
 }
-fn nullable_body(b: &ResolvedBody, n: &BTreeSet<SymbolId>, cx: &Context<'_>) -> bool {
+fn nullable_body(b: &ResolvedBody, n: &BTreeSet<SymbolId>, grammar: &ResolvedGrammar) -> bool {
     b.alternatives
         .iter()
-        .any(|s| s.iter().all(|e| nullable_atom(&e.atom, n, cx)))
+        .any(|s| s.iter().all(|e| nullable_atom(&e.atom, n, grammar)))
 }
-fn nullable(cx: &Context<'_>) -> BTreeSet<SymbolId> {
+fn nullable(grammar: &ResolvedGrammar) -> BTreeSet<SymbolId> {
     let mut n = BTreeSet::new();
     loop {
         let prev = n.len();
-        for r in cx.grammar.grammars.iter().flat_map(|g| &g.rules) {
-            if nullable_body(&r.body, &n, cx) {
+        for r in grammar.grammars.iter().flat_map(|g| &g.rules) {
+            if nullable_body(&r.body, &n, grammar) {
                 n.insert(r.id);
             }
         }
@@ -64,44 +64,70 @@ fn nullable(cx: &Context<'_>) -> BTreeSet<SymbolId> {
         }
     }
 }
-fn heads(a: &A, n: &BTreeSet<SymbolId>, cx: &Context<'_>, out: &mut BTreeSet<SymbolId>) {
+fn heads(a: &A, n: &BTreeSet<SymbolId>, grammar: &ResolvedGrammar, out: &mut BTreeSet<SymbolId>) {
     match a {
         A::Ref { symbol, .. } => {
-            if cx.rule(*symbol).is_some() {
+            if find_rule(grammar, *symbol).is_some() {
                 out.insert(*symbol);
             }
         }
         A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
-            body_heads(body, n, cx, out)
+            body_heads(body, n, grammar, out)
         }
         A::Bounded { max: Some(0), .. } => {}
         A::OneOrMore { body, .. }
         | A::Bounded { body, .. }
-        | A::Separated { element: body, .. } => heads(body, n, cx, out),
+        | A::Separated { element: body, .. } => heads(body, n, grammar, out),
         _ => {}
     }
 }
 fn body_heads(
     b: &ResolvedBody,
     n: &BTreeSet<SymbolId>,
-    cx: &Context<'_>,
+    grammar: &ResolvedGrammar,
     out: &mut BTreeSet<SymbolId>,
 ) {
     for seq in &b.alternatives {
         for e in seq {
-            heads(&e.atom, n, cx, out);
-            if !nullable_atom(&e.atom, n, cx) {
+            heads(&e.atom, n, grammar, out);
+            if !nullable_atom(&e.atom, n, grammar) {
                 break;
             }
         }
     }
 }
+fn find_rule(grammar: &ResolvedGrammar, id: SymbolId) -> Option<&ResolvedRule> {
+    let owner = grammar.symbol(id).grammar;
+    grammar.grammars[owner.0]
+        .rules
+        .iter()
+        .find(|rule| rule.id == id)
+}
+
+pub(super) fn unsupported_classic_direct<'a>(
+    grammar: &'a ResolvedGrammar,
+    candidates: &BTreeSet<SymbolId>,
+) -> Option<&'a ResolvedRule> {
+    if candidates.is_empty() {
+        return None;
+    }
+    let n = nullable(grammar);
+    grammar.grammars.iter().flat_map(|g| &g.rules).find(|rule| {
+        if !candidates.contains(&rule.id) {
+            return false;
+        }
+        let mut heads = BTreeSet::new();
+        body_heads(&rule.body, &n, grammar, &mut heads);
+        heads.contains(&rule.id) && !supported(rule, &n, grammar)
+    })
+}
+
 pub(super) fn check(cx: &mut Context<'_>) {
-    let n = nullable(cx);
+    let n = nullable(cx.grammar);
     let mut graph = BTreeMap::new();
     for rule in cx.grammar.grammars.iter().flat_map(|g| &g.rules) {
         let mut h = BTreeSet::new();
-        body_heads(&rule.body, &n, cx, &mut h);
+        body_heads(&rule.body, &n, cx.grammar, &mut h);
         graph.insert(rule.id, h);
     }
     for rule in cx.grammar.grammars.iter().flat_map(|g| &g.rules) {
@@ -123,12 +149,12 @@ pub(super) fn check(cx: &mut Context<'_>) {
                 pending.extend(graph[&id].iter().copied());
             }
         }
-        if graph[&rule.id].contains(&rule.id) && !supported(rule, &n, cx) {
+        if graph[&rule.id].contains(&rule.id) && !supported(rule, &n, cx.grammar) {
             cx.errors.push(error("E-LOWER-D016",format!("{}: D-016 未定義の左再帰形（順序・nullable suffix・capture/mapping/scope/recovery の投影）",rule.name)));
         }
     }
 }
-fn supported(rule: &ResolvedRule, n: &BTreeSet<SymbolId>, cx: &Context<'_>) -> bool {
+fn supported(rule: &ResolvedRule, n: &BTreeSet<SymbolId>, grammar: &ResolvedGrammar) -> bool {
     let [recursive, base] = rule.body.alternatives.as_slice() else {
         return false;
     };
@@ -142,8 +168,8 @@ fn supported(rule: &ResolvedRule, n: &BTreeSet<SymbolId>, cx: &Context<'_>) -> b
         return false;
     }
     if !same_atom(&tail.atom, &base.atom)
-        || nullable_atom(&op.atom, n, cx)
-        || nullable_atom(&base.atom, n, cx)
+        || nullable_atom(&op.atom, n, grammar)
+        || nullable_atom(&base.atom, n, grammar)
     {
         return false;
     }
@@ -160,8 +186,8 @@ fn supported(rule: &ResolvedRule, n: &BTreeSet<SymbolId>, cx: &Context<'_>) -> b
     {
         return false;
     }
-    projection_free(rule, cx, &mut BTreeSet::new())
-        && !reaches(&op.atom, rule.id, cx, &mut BTreeSet::new())
+    projection_free(rule, grammar, &mut BTreeSet::new())
+        && !reaches(&op.atom, rule.id, grammar, &mut BTreeSet::new())
 }
 fn plain_annotation(a: &a::Annotation) -> bool {
     matches!(
@@ -173,7 +199,11 @@ fn plain_annotation(a: &a::Annotation) -> bool {
     )
 }
 // 参照先の scope/mapping/capture を含む投影は D-016 の対象外。
-fn projection_free(rule: &ResolvedRule, cx: &Context<'_>, seen: &mut BTreeSet<SymbolId>) -> bool {
+fn projection_free(
+    rule: &ResolvedRule,
+    grammar: &ResolvedGrammar,
+    seen: &mut BTreeSet<SymbolId>,
+) -> bool {
     if !seen.insert(rule.id) {
         return true;
     }
@@ -181,50 +211,64 @@ fn projection_free(rule: &ResolvedRule, cx: &Context<'_>, seen: &mut BTreeSet<Sy
         && rule.body.alternatives.iter().flatten().all(|e| {
             e.capture.is_none()
                 && e.typeof_constraint.is_none()
-                && atom_projection_free(&e.atom, cx, seen)
+                && atom_projection_free(&e.atom, grammar, seen)
         })
 }
-fn atom_projection_free(atom: &A, cx: &Context<'_>, seen: &mut BTreeSet<SymbolId>) -> bool {
+fn atom_projection_free(
+    atom: &A,
+    grammar: &ResolvedGrammar,
+    seen: &mut BTreeSet<SymbolId>,
+) -> bool {
     match atom {
-        A::Ref { symbol, .. } => cx
-            .rule(*symbol)
-            .is_none_or(|r| projection_free(r, cx, seen)),
+        A::Ref { symbol, .. } => {
+            find_rule(grammar, *symbol).is_none_or(|r| projection_free(r, grammar, seen))
+        }
         A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
             body.alternatives.iter().flatten().all(|e| {
                 e.capture.is_none()
                     && e.typeof_constraint.is_none()
-                    && atom_projection_free(&e.atom, cx, seen)
+                    && atom_projection_free(&e.atom, grammar, seen)
             })
         }
-        A::OneOrMore { body, .. } | A::Bounded { body, .. } => atom_projection_free(body, cx, seen),
+        A::OneOrMore { body, .. } | A::Bounded { body, .. } => {
+            atom_projection_free(body, grammar, seen)
+        }
         A::Separated {
             element, separator, ..
-        } => atom_projection_free(element, cx, seen) && atom_projection_free(separator, cx, seen),
+        } => {
+            atom_projection_free(element, grammar, seen)
+                && atom_projection_free(separator, grammar, seen)
+        }
         _ => true,
     }
 }
-fn reaches(atom: &A, target: SymbolId, cx: &Context<'_>, seen: &mut BTreeSet<SymbolId>) -> bool {
+fn reaches(
+    atom: &A,
+    target: SymbolId,
+    grammar: &ResolvedGrammar,
+    seen: &mut BTreeSet<SymbolId>,
+) -> bool {
     match atom {
         A::Ref { symbol, .. } => {
             *symbol == target
                 || (seen.insert(*symbol)
-                    && cx.rule(*symbol).is_some_and(|r| {
+                    && find_rule(grammar, *symbol).is_some_and(|r| {
                         r.body
                             .alternatives
                             .iter()
                             .flatten()
-                            .any(|e| reaches(&e.atom, target, cx, seen))
+                            .any(|e| reaches(&e.atom, target, grammar, seen))
                     }))
         }
         A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => body
             .alternatives
             .iter()
             .flatten()
-            .any(|e| reaches(&e.atom, target, cx, seen)),
-        A::OneOrMore { body, .. } | A::Bounded { body, .. } => reaches(body, target, cx, seen),
+            .any(|e| reaches(&e.atom, target, grammar, seen)),
+        A::OneOrMore { body, .. } | A::Bounded { body, .. } => reaches(body, target, grammar, seen),
         A::Separated {
             element, separator, ..
-        } => reaches(element, target, cx, seen) || reaches(separator, target, cx, seen),
+        } => reaches(element, target, grammar, seen) || reaches(separator, target, grammar, seen),
         _ => false,
     }
 }
@@ -241,7 +285,7 @@ pub(super) fn rewrite(
     original: ExprId,
     policy: &str,
 ) -> ExprId {
-    if !supported(rule, &nullable(cx), cx) {
+    if !supported(rule, &nullable(cx.grammar), cx.grammar) {
         return original;
     }
     let expressions = &cx.out.semantics.expressions;

@@ -228,7 +228,7 @@ pub fn compare(
         }
         "numeric-captures" => numeric_capture(row, actual, cmp),
         "unique-longest" | "ambiguity-boundaries" => {
-            // D-124: Classic の表は expected を 1 つの文字列で持つ。全入力解析の主診断の expected に
+            // D-129: Classic の表は expected を 1 つの文字列で持つ。全入力解析の主診断の expected に
             // その文字列が含まれるかを、種類・位置とあわせて比べる。
             cmp.check("allConsumed", &row["accepted"], &actual["allConsumed"]);
             cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
@@ -268,7 +268,7 @@ pub fn compare(
             }
         }
         "cut-labeled-failure" => {
-            // Classic の diagnose と同じ優先順位で、全入力解析の結果を 1 つの outcome に畳む（D-122）。
+            // Classic の diagnose と同じ優先順位で、全入力解析の結果を 1 つの outcome に畳む（D-127）。
             let diagnostics = actual["diagnostics"].as_array().unwrap();
             let raised = diagnostics.iter().find(|d| d["kind"] == "commit" || d["kind"] == "label");
             let recovery = diagnostics.iter().find(|d| d["origin"] == "recovery");
