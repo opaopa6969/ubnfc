@@ -4,7 +4,8 @@
 //!   Simple 注釈にして `W-ANNOTATION-IGNORED`。
 //! - ubnfc に無い意味の注釈（`@lexicalContext` / `@predicate` / `@namePredicate` /
 //!   `@uniqueLongestChoice` / `@nestedCaptures`）: 位置付きの `E-ANNOTATION-UNSUPPORTED`。
-//! - 版付き token adapter `ADAPTER('id', version=N)`（#158）: 位置付きの `E-TOKEN-ADAPTER-UNSUPPORTED`。
+//! - 版付き token adapter `ADAPTER('id', version=N)`（#158）: #163 で registry に解決し、#164 で context の
+//!   `bindings` も受理する。
 //! - 宣言的 token の `CHAR_RANGE` / `NEGATION` の `\uXXXX` / `\u{X…}`: code point へ展開する。
 
 use serde_json::Value;
@@ -89,23 +90,17 @@ fn unique_longest_choice_lowers_to_the_ir_selection() {
     assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
 }
 
-/// 版付き ADAPTER は #163（D-133）で registry に解決する。context の `bindings` だけは #164 まで
-/// `E-TOKEN-ADAPTER-UNSUPPORTED` で拒否する。
+/// 版付き ADAPTER は #163（D-133）で registry に解決する。context の `bindings`（parseBindingsV1）も
+/// #164 で受理する。
 #[test]
-fn token_adapters_resolve_and_only_bindings_are_rejected() {
+fn token_adapters_and_bindings_context_resolve() {
     let source = "grammar G { token S = ADAPTER('tinyexpression.string', version=1) \
                   @root R ::= S ; }";
     assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
     let source = "grammar G { @ubnf: v2 @feature: parseBindingsV1 \
                   @tokenAdapter: { id: 'a.b' version: '1' java: 'a.B' rust: 'crate::b' context: 'bindings' } \
                   token S = ADAPTER('a.b', version=1) @root R ::= S ; }";
-    assert_eq!(
-        diagnostics(source),
-        [(
-            "E-TOKEN-ADAPTER-UNSUPPORTED".to_owned(),
-            "token S = ADAPTER('a.b', version=1)".to_owned()
-        )]
-    );
+    assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
 }
 
 /// 宣言的 token の値を、位置を除いた JSON にする。

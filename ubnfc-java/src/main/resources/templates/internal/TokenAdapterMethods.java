@@ -10,13 +10,32 @@
         if (f.invert) return error(f, label);
         int position = input.cpIndex(start);
         var result = adapter.parse(new generated.api.TokenAdapter.Context(
-            source, source.substring(start), position, input.cpIndex(f.m)));
+            source, source.substring(start), position, input.cpIndex(f.m), options.bindings()));
+        int total = input.cpIndex(source.length());
+        if (result instanceof generated.api.TokenAdapter.Projected projected) {
+            int length = projected.length();
+            if (projected.text() != null && length >= 0 && length <= total - position
+                && (!"always".equals(consumes) || length > 0) && (!"never".equals(consumes) || length == 0)
+                && 0 <= projected.start() && projected.start() <= projected.end() && projected.end() <= total) {
+                int end = input.utf16Index(position + length);
+                sourceToken(projected.text(), projected.start(), projected.end(), false);
+                return adapterToken(f, start, end, start, end);
+            }
+            return error(f, "valid ADAPTER result");
+        }
+        if (result instanceof generated.api.TokenAdapter.Generated made) {
+            if (made.text() != null && !"always".equals(consumes)) {
+                sourceToken(made.text(), position, position, true);
+                return adapterToken(f, start, start, start, start);
+            }
+            return error(f, "valid ADAPTER result");
+        }
         int length = switch (result) {
             case generated.api.TokenAdapter.Match match -> match.length();
             case generated.api.TokenAdapter.Mismatch mismatch -> mismatch.offset();
-            case null -> -1;
+            case null, default -> -1;
         };
-        if (length >= 0 && length <= input.cpIndex(source.length()) - position) {
+        if (length >= 0 && length <= total - position) {
             int end = input.utf16Index(position + length);
             if (result instanceof generated.api.TokenAdapter.Match
                 && (!"always".equals(consumes) || length > 0) && (!"never".equals(consumes) || length == 0)) {

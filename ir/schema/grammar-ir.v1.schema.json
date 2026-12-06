@@ -3104,7 +3104,7 @@
                     "contextAccessors": {
                       "type": "array",
                       "uniqueItems": true,
-                      "items": {"enum": ["source", "remaining", "position", "matchedPosition"]}
+                      "items": {"enum": ["source", "remaining", "position", "matchedPosition", "bindings"]}
                     }
                   }
                 }

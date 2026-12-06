@@ -115,8 +115,25 @@ public final class Driver {
             maxDepth = number.intValueExact();
         }
         boolean memo = !options.containsKey("memo") || flag(options, "memo");
-        var prefixOptions = new ParseOptions(false, false, lexical, memo, scanners, maxDepth);
-        var fullOptions = new ParseOptions(true, true, lexical, memo, scanners, maxDepth);
+        // #164: custom ADAPTER の context が読む parse bindings（string → 順序付き string 列）。
+        // ParseOptions が不変の snapshot にし、prefix・全入力・診断の再解析に同じものを渡す。
+        Map<String, List<String>> bindings = new java.util.LinkedHashMap<>();
+        Object rawBindings = options.get("bindings");
+        if (rawBindings instanceof Map<?, ?> raw) {
+            for (var binding : raw.entrySet()) {
+                if (!(binding.getValue() instanceof List<?> list)) throw new IllegalArgumentException("invalid bindings");
+                var values = new java.util.ArrayList<String>();
+                for (Object value : list) {
+                    if (!(value instanceof String text)) throw new IllegalArgumentException("invalid bindings");
+                    values.add(text);
+                }
+                bindings.put((String) binding.getKey(), values);
+            }
+        } else if (rawBindings != null) {
+            throw new IllegalArgumentException("invalid bindings");
+        }
+        var prefixOptions = new ParseOptions(false, false, lexical, memo, scanners, maxDepth).withBindings(bindings);
+        var fullOptions = new ParseOptions(true, true, lexical, memo, scanners, maxDepth).withBindings(bindings);
         if (scanAb || ll1Ab) {
             prefixOptions = prefixOptions.withObservations(false, false).withLl1(ll1);
             fullOptions = fullOptions.withObservations(false, false);
@@ -202,7 +219,7 @@ public final class Driver {
             response.put("scope", state);
             response.put("scopeDepth", result.scope().depth());
             if (Boolean.TRUE.equals(observations.get("parentRollback"))) {
-                var rolled = __PARSER__.parseEntryRollback(grammar, entry, input, new ParseOptions(false, false, lexical, memo, scanners, maxDepth));
+                var rolled = __PARSER__.parseEntryRollback(grammar, entry, input, new ParseOptions(false, false, lexical, memo, scanners, maxDepth).withBindings(bindings));
                 var rollbackScope = scope(rolled, observations); rollbackScope.remove("events"); rollbackScope.remove("mode"); rollbackScope.remove("resolutions");
                 response.put("rollback", object("cursor", List.of(rolled.consumedCp(), rolled.matchedCp()), "scope", rollbackScope));
             }
