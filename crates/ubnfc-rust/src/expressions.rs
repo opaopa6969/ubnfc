@@ -326,7 +326,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             }
         }
         ExprNode::OwnedCapture { name, child } => {
-            writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state);}}", g.call(child, child_mode, "out.state")).unwrap();
+            writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state,out.events);}}", g.call(child, child_mode, "out.state")).unwrap();
         }
         ExprNode::CaptureScope { child } => {
             writeln!(s, "let owned=self.owned;out={};self.owned=owned;", g.call(child, child_mode, "out.state")).unwrap();

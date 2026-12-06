@@ -18,14 +18,14 @@
                 && (!"always".equals(consumes) || length > 0) && (!"never".equals(consumes) || length == 0)
                 && 0 <= projected.start() && projected.start() <= projected.end() && projected.end() <= total) {
                 int end = input.utf16Index(position + length);
-                sourceToken(projected.text(), projected.start(), projected.end(), false);
+                sourceToken(projected.text(), projected.start(), projected.end(), false, start, end);
                 return adapterToken(f, start, end, start, end);
             }
             return error(f, "valid ADAPTER result");
         }
         if (result instanceof generated.api.TokenAdapter.Generated made) {
             if (made.text() != null && !"always".equals(consumes)) {
-                sourceToken(made.text(), position, position, true);
+                sourceToken(made.text(), position, position, true, start, start);
                 return adapterToken(f, start, start, start, start);
             }
             return error(f, "valid ADAPTER result");

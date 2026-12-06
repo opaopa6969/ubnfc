@@ -835,26 +835,36 @@ fn parse_bindings_runtime_matches_classic() {
     assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
 }
 
-/// owned capture を使わずに AST field が投影・生成 source を拾う 6 文法（owned-capture/cases.json の
-/// `*-without-owned`）。Classic は field の値に入力由来の source を要求し、論理開始で構文失敗にする。
-/// CAPTURE / SAME_AS を伴う残りの行は #166 で扱う。
+/// owned-capture/cases.json のうち投影・生成 source を返す ADAPTER の 24 文法（#164 の `*-without-owned` 6 文法と
+/// #166 の残り）。provider は Classic の `OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を返す。
+/// - owned capture（CAPTURE）は子の結果の source（生成・投影の text）を束縛し、SAME_AS はその text を入力で照合する。
+/// - AST field は値に入力由来の source を要求し、投影・生成 source を拾うと論理開始で `original input source` の構文失敗。
+/// - `@nestedCaptures` の 6 文法は ubnfc に無い注釈（D-085 の `E-ANNOTATION-UNSUPPORTED`）なので front の拒否を確かめる。
+/// 束縛の由来（INPUT / PROJECTED / GENERATED と anchor）は ubnfc の公開 API に無いので、受理・両カーソル・AST・失敗位置で見る。
 #[test]
-fn noninput_field_sources_match_classic() {
+fn owned_capture_sources_match_classic() {
     let fixtures = Fixtures::load();
     let corpus = fixtures.json("owned-capture/cases.json");
     let groups: Vec<&Value> = corpus
         .as_array()
         .unwrap()
         .iter()
-        .filter(|g| g["name"].as_str().unwrap().ends_with("-without-owned"))
+        .filter(|g| g["grammar"].as_str().unwrap().contains("ADAPTER('owned."))
         .collect();
-    assert_eq!(groups.len(), 6);
+    assert_eq!(groups.len(), 24);
     let (backend, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
     let mut failures = Vec::new();
     for (index, group) in groups.iter().enumerate() {
         let name = group["name"].as_str().unwrap();
         let source = group["grammar"].as_str().unwrap();
+        if source.contains("@nestedCaptures") {
+            let code = compile(source).err().map(|e| e["diagnostics"][0]["code"].clone());
+            if code != Some(json!("E-ANNOTATION-UNSUPPORTED")) {
+                failures.push(format!("{name}: @nestedCaptures の拒否が {code:?}"));
+            }
+            continue;
+        }
         let ir = compile(source).unwrap_or_else(|e| panic!("{name}: {e}\n{source}"));
         let grammar = &ir.grammar_units[0].name;
         let cases = group["cases"].as_array().unwrap();
@@ -880,23 +890,27 @@ fn noninput_field_sources_match_classic() {
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
                 let response = &responses[&((n * MODES.len() + mode))];
                 assert!(response.get("error").is_none(), "{name}: {response}");
-                let diagnostic = &response["diagnostics"][0];
                 let mut cmp = Comparison::default();
                 cmp.check(
                     "prefix",
                     &json!([case["success"], case["consumed"], case["matched"]]),
                     &json!([response["accepted"], response["consumed"], response["matched"]]),
                 );
-                cmp.check("ast", &Value::Null, &response["ast"]);
-                cmp.check(
-                    "failure",
-                    &json!(["syntax", case["failureOffset"], true]),
-                    &json!([
-                        diagnostic["kind"],
-                        diagnostic["offset"],
-                        diagnostic["expected"].as_array().is_some_and(|e| e.iter().any(|e| e == "original input source"))
-                    ]),
-                );
+                // AST は全入力解析の結果（成功した行は全入力を消費する）。
+                cmp.check("ast", case.get("ast").unwrap_or(&Value::Null), &response["ast"]);
+                cmp.check("mappingError", &Value::Null, &response["mappingError"]);
+                if let Some(offset) = case.get("failureOffset") {
+                    let diagnostic = &response["diagnostics"][0];
+                    cmp.check(
+                        "failure",
+                        &json!(["syntax", offset, true]),
+                        &json!([
+                            diagnostic["kind"],
+                            diagnostic["offset"],
+                            diagnostic["expected"].as_array().is_some_and(|e| e.iter().any(|e| e == "original input source"))
+                        ]),
+                    );
+                }
                 if !cmp.0.is_empty() {
                     failures.push(format!("{name} {mode_name}: {}", serde_json::to_string(&cmp.0).unwrap()));
                 }

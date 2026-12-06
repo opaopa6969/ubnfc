@@ -189,6 +189,15 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
     } else {
         s.push_str("_=>{let _=(span,text);Err(mapping_failure(format!(\"unknown leaf type {ty}\")))}}}\nfn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);let result=match rule {\n");
     }
+    // #166: custom ADAPTER の文法は、端が投影・生成 source の token なら record の範囲の端をその論理範囲にする
+    // （Classic の CST は source token の位置を持つ）。
+    if crate::emit::custom_adapters(g.ir) {
+        s = s.replacen(
+            "let _=(caps,span,child,&out);let result=match rule {",
+            "let _=(caps,span,child,&out);let span=if self.sources.is_empty() {span} else {self.source_extent(span,child)};let result=match rule {",
+            1,
+        );
+    }
     for (i, rule) in g.ir.semantics.rules.iter().enumerate() {
         if opens_value_scope(g, rule) {
             // #86: 写像される規則の本体は新しい値の文脈。外側の値域の中にいても、
