@@ -65,7 +65,7 @@ fn classic_only_annotations_are_rejected_at_their_position() {
                   @root @lexicalContext(tokens=['ID'], literals=['>']) R ::= ID S T U V ; \
                   @predicate('octet') S ::= 's' ; \
                   @namePredicate(snapshot='cxx23', version='v1', name='name', kind='type') T ::= 't' @name ; \
-                  @uniqueLongestChoice U ::= 'u' | 'uu' ; \
+                  U ::= 'u' | 'uu' ; \
                   @nestedCaptures V ::= 'v' ; }";
     let mut got = diagnostics(source);
     got.sort();
@@ -74,13 +74,19 @@ fn classic_only_annotations_are_rejected_at_their_position() {
         "@namePredicate(snapshot='cxx23', version='v1', name='name', kind='type')",
         "@nestedCaptures",
         "@predicate('octet')",
-        "@uniqueLongestChoice",
     ]
     .into_iter()
     .map(|s| ("E-ANNOTATION-UNSUPPORTED".to_owned(), s.to_owned()))
     .collect();
     want.sort();
     assert_eq!(got, want);
+}
+
+/// `@uniqueLongestChoice` は D-124 で IR の `uniqueLongest` 選択に落とす（#171）。
+#[test]
+fn unique_longest_choice_lowers_to_the_ir_selection() {
+    let source = "grammar G { @root @uniqueLongestChoice U ::= 'u' | 'uu' ; }";
+    assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
 }
 
 #[test]

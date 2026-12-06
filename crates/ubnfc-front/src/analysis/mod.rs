@@ -312,6 +312,13 @@ pub fn plan_required_features(plan: &Plan) -> Vec<RequiredFeature> {
     {
         features.push(RequiredFeature::LongestChoice);
     }
+    if plan
+        .choices
+        .iter()
+        .any(|p| p.strategy == ChoicePlanStrategy::UniqueLongest)
+    {
+        features.push(RequiredFeature::UniqueLongestChoice);
+    }
     if !plan.memo.entries.is_empty() {
         features.push(RequiredFeature::MemoReplay);
     }

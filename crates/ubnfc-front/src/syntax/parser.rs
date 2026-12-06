@@ -901,7 +901,8 @@ impl Parser<'_> {
                 self.skip_balanced()?;
                 finish!(Unsupported, name)
             }
-            "uniqueLongestChoice" | "nestedCaptures" => finish!(Unsupported, name),
+            "nestedCaptures" => finish!(Unsupported, name),
+            "uniqueLongestChoice" => finish!(UniqueLongestChoice),
             "root" => finish!(Root),
             "leftAssoc" => finish!(LeftAssoc),
             "rightAssoc" => finish!(RightAssoc),

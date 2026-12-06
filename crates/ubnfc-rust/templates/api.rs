@@ -198,6 +198,10 @@ pub enum DiagnosticKind {
     Commit,
     /// LABEL の labeled failure（D-122）。expected は label。
     Label,
+    /// unique-longest の最長候補の同率（D-124）。expected に `unique longest alternative` が残る。
+    Ambiguity,
+    /// unique-longest の最長候補が空一致（D-124）。
+    EmptyChoice,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {

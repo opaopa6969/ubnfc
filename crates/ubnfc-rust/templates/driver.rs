@@ -137,6 +137,8 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             DiagnosticKind::Resource => "resource",
             DiagnosticKind::Commit => "commit",
             DiagnosticKind::Label => "label",
+            DiagnosticKind::Ambiguity => "ambiguity",
+            DiagnosticKind::EmptyChoice => "empty_choice",
             DiagnosticKind::Recovery => "recovery",
             DiagnosticKind::TrailingInput => "trailing_input",
             DiagnosticKind::Mapping => {

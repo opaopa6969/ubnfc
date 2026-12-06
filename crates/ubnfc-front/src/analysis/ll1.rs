@@ -89,7 +89,7 @@ fn local_ok(cx: &Context<'_>, i: usize) -> bool {
             selection,
             ..
         } => {
-            if *selection == ChoiceSelection::Longest {
+            if matches!(selection, ChoiceSelection::Longest | ChoiceSelection::UniqueLongest) {
                 return false;
             }
             let mut seen = CharSet::default();

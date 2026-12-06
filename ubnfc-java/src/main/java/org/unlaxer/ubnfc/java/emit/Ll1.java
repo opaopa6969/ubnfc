@@ -93,7 +93,7 @@ final class Ll1 {
             case "seq" -> op.kind().equals("sequence") && node.items().equals(op.targets().stream().map(this::target).toList());
             case "group" -> op.kind().equals("sequence") && op.targets().size() == 1
                 && node.child().equals(target(op.targets().getFirst()));
-            case "choice" -> !"longest".equals(node.selection()) && op.kind().equals("choice")
+            case "choice" -> !"longest".equals(node.selection()) && !"uniqueLongest".equals(node.selection()) && op.kind().equals("choice")
                 && node.alternatives().equals(op.transitions().stream().map(t -> target(t.target())).toList());
             case "optional" -> op.kind().equals("optional") && node.child().equals(target(op.target()));
             case "repeat" -> Integer.valueOf(0).equals(node.max()) && Integer.valueOf(0).equals(node.min())

@@ -2,6 +2,14 @@
   "repository": "opaopa6969/unlaxer-parser",
   "commit": "d3ea73e8cfa440df8bdbb70abb29e06259435ba2",
   "files": {
+    "ambiguity-boundaries/corpus.json": {
+      "path": "unlaxer-dsl/src/test/resources/ambiguity-boundaries/corpus.json",
+      "sha256": "5b6d2d542210a43d42bb3176fb49327339d780924f51e8de1bf2dadc87477be7"
+    },
+    "ambiguity-boundaries/invalid.json": {
+      "path": "unlaxer-dsl/src/test/resources/ambiguity-boundaries/invalid.json",
+      "sha256": "091de013858b0b85e734ec007eb8b77c21c56add515d7eef34a9da4406b8c589"
+    },
     "capture-equality/corpus.json": {
       "path": "spec-corpus/capture-equality/corpus.json",
       "sha256": "cca234c28ff6c34bbf8435dc3ff90453adfd8791cc9aa312c8547a152cef075f"
@@ -131,6 +139,14 @@
       "path": "spec-corpus/skip-mapping/corpus.json",
       "sha256": "a5cb4bc9e1989cb262adf30743bb7d7319b0450a5cc5821742693cd53a316a37"
     },
+    "unique-longest/corpus.json": {
+      "path": "unlaxer-dsl/src/test/resources/unique-longest/corpus.json",
+      "sha256": "461810fd4a4545ef60a333ca44d8fad825cbedf9d55d975edf3ee0d661ff4082"
+    },
+    "unique-longest/invalid.json": {
+      "path": "unlaxer-dsl/src/test/resources/unique-longest/invalid.json",
+      "sha256": "8d9878d140f3997aa6b036549c4034f79ba85c1cf21550cd77dfec30ef09fe34"
+    },
     "zero-repeat/generated-cases.json": {
       "path": "conformance/pure-success-memo/generated-cases.json",
       "sha256": "8a1e7d64d1c33c5cc82af38d140dd4a20a0cff77aae25786f8d9a06b0dc06171",
@@ -157,6 +173,10 @@
     "owned-capture/general-owned-capture-syntax.md": {
       "path": "docs/general-owned-capture-syntax.md",
       "sha256": "f7ede7d083a58f1bc18e85401b90834dcb733cdc451b85154310f1ca1601a0a0"
+    },
+    "unique-longest/explicit-ambiguity-profiles.md": {
+      "path": "docs/explicit-ambiguity-profiles.md",
+      "sha256": "86837072e144030e8f625a9f3cb26cbceefae51f80aa95be4a8d85baa7f1399f"
     },
     "zero-repeat/zero-repetition.md": {
       "path": "docs/zero-repetition.md",

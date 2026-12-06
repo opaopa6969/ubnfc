@@ -1111,10 +1111,7 @@ impl<'a> Converter<'a> {
                 name: "lexicalContext".into(),
                 span,
             },
-            "UniqueLongestChoiceAnnotation" => Annotation::Unsupported {
-                name: "uniqueLongestChoice".into(),
-                span,
-            },
+            "UniqueLongestChoiceAnnotation" => Annotation::UniqueLongestChoice { span },
             "NamePredicateAnnotation" => Annotation::Unsupported {
                 name: "namePredicate".into(),
                 span,

@@ -287,7 +287,7 @@ impl Reach<'_, '_> {
                 ExprNode::Seq { items } => self.at(items.first()?),
                 ExprNode::Choice {
                     alternatives,
-                    selection: ChoiceSelection::Ordered | ChoiceSelection::Longest,
+                    selection: ChoiceSelection::Ordered | ChoiceSelection::Longest | ChoiceSelection::UniqueLongest,
                     ..
                 } => self.at(alternatives.first()?),
                 ExprNode::Group { child } | ExprNode::Optional { child } => self.at(child),

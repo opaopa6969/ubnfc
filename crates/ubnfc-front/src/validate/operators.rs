@@ -142,6 +142,31 @@ pub(super) fn validate_rule(rule: &ResolvedRule, cx: &mut Context<'_>) {
             );
         }
     }
+    // D-124: Classic の `validation/rules.rs` と同じ検査・同じ順序。
+    let unique = rule
+        .annotations
+        .iter()
+        .filter(|a| matches!(a, Annotation::UniqueLongestChoice { .. }))
+        .count();
+    if unique > 0 {
+        if unique > 1 {
+            cx.rule(rule, "E-UNIQUE-LONGEST-DUPLICATE", format!("rule {name}: duplicate @uniqueLongestChoice"), "Keep a single profile.");
+        }
+        let alternatives = rule.body.alternatives.len();
+        if alternatives < 2 {
+            cx.rule(rule, "E-UNIQUE-LONGEST-SHAPE", format!("rule {name}: @uniqueLongestChoice requires multiple alternatives"), "Use 2 to 64 alternatives.");
+        } else if alternatives > 64 {
+            cx.rule(rule, "E-UNIQUE-LONGEST-LIMIT", format!("rule {name}: @uniqueLongestChoice exceeds 64 alternatives"), "Split the dispatch rule.");
+        }
+        if assoc != "NONE" || longest > 0 || predictive > 0 {
+            cx.rule(
+                rule,
+                "E-UNIQUE-LONGEST-CONFLICT",
+                format!("rule {name}: conflicting @uniqueLongestChoice profiles"),
+                "Use one choice profile and no associativity rewriting.",
+            );
+        }
+    }
     if longest > 0 && predictive > 0 {
         cx.rule(
             rule,
@@ -299,15 +324,30 @@ pub(super) fn left_recursion(cx: &mut Context<'_>) {
             );
         }
     }
+    // D-124: unique-longest は左端の巡回を扱わない。Classic と同じく、どこかの規則が
+    // `@uniqueLongestChoice` を持つ文法では、左再帰の警告ごとに同じ本文の拒否を足す。
+    let unique = grammar
+        .rules
+        .iter()
+        .any(|r| r.annotations.iter().any(|a| matches!(a, Annotation::UniqueLongestChoice { .. })));
     for cycle in cycles {
         let names: Vec<_> = cycle
             .iter()
             .map(|id| grammar.rules[index[id]].name.as_str())
             .collect();
+        let message = format!("left-recursive cycle detected: {}", names.join(" -> "));
+        if unique {
+            cx.add(
+                Some(names[0]),
+                "E-UNIQUE-LONGEST-LEFT-RECURSION",
+                message.clone(),
+                "The unique-longest profile supports acyclic left edges; rewrite the cycle.",
+            );
+        }
         cx.add(
             Some(names[0]),
             "W-LEFT-RECURSION",
-            format!("left-recursive cycle detected: {}", names.join(" -> ")),
+            message,
             "Rewrite using repetition (e.g. A ::= B { Op B }) or right recursion.",
         );
     }

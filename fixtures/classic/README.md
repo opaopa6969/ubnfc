@@ -42,3 +42,10 @@ prefix 成功なので、受理と両カーソルを比べ、全入力の受理�
 `invalid.json` の拒否 9 件。受理の行は全入力の受理と AST、失敗の行は結果の種類（success / commit /
 label / recovery / syntax）・位置・文言を比べる。値渡し引数を使う 1 文法は #167 で加える。
 #169 で `CATCH` を使う 10 文法と拒否 6 件（`E-CATCH-*` と、CATCH が捕捉しない反復の `E-RAISING-REPETITION`）を加えた。
+
+## unique-longest
+
+#171 の対象は `unique-longest/` と `ambiguity-boundaries/` の `corpus.json`（13 文法）と `invalid.json`
+（拒否 11 件）。受理の行は prefix・全入力の受理・AST、失敗の行は主診断の kind・位置と、Classic の表が
+1 つの文字列で持つ expected が ubnfc の expected に含まれることを比べる。拒否の表は位置を持たないので、
+Classic の試験と同じく、その code が front の診断に含まれることを比べる。

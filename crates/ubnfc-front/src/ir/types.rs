@@ -33,6 +33,9 @@ pub enum RequiredFeature {
     PredictiveChoice,
     #[serde(rename = "longestChoice")]
     LongestChoice,
+    /// `@uniqueLongestChoice` の唯一最長選択（D-124）。
+    #[serde(rename = "uniqueLongestChoice")]
+    UniqueLongestChoice,
     #[serde(rename = "triviaInsertion")]
     TriviaInsertion,
     #[serde(rename = "captures")]
@@ -156,6 +159,9 @@ pub enum ChoicePlanStrategy {
     Predict,
     #[serde(rename = "longest")]
     Longest,
+    /// 全候補を試し、唯一の非空最長だけを選ぶ。同率・空一致は失敗（D-124）。
+    #[serde(rename = "uniqueLongest")]
+    UniqueLongest,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -257,6 +263,9 @@ pub enum ChoiceSelection {
     Predictive,
     #[serde(rename = "longest")]
     Longest,
+    /// `@uniqueLongestChoice`（D-124）。
+    #[serde(rename = "uniqueLongest")]
+    UniqueLongest,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

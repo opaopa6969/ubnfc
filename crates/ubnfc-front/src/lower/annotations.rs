@@ -49,6 +49,7 @@ pub(super) fn annotation(cx: &Context<'_>, unit: r::UnitId, a: &A) -> Annotation
         A::RightAssoc { .. } => ("rightAssoc", vec![]),
         A::LongestChoice { .. } => ("longestChoice", vec![]),
         A::PredictiveChoice { .. } => ("predictiveChoice", vec![]),
+        A::UniqueLongestChoice { .. } => ("uniqueLongestChoice", vec![]),
         A::Precedence { level, .. } => ("precedence", vec![("level", json(level))]),
         A::Doc { text, .. } => ("doc", vec![("text", json(text))]),
         A::Recovery { mode, sync, .. } => {

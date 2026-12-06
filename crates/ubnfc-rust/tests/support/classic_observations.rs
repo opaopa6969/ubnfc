@@ -18,7 +18,17 @@ impl Comparison {
 }
 
 /// 拒否だけを並べた表（`{id, grammar, code, startCP, endCP}`）を、名前付き文法の拒否の形へ揃える。
+/// 位置の無い `{name, grammar, code, nativeMessage}`（unique-longest）は、Classic の試験と同じく
+/// 「その code が診断に含まれる」ことを比べる（`anyOf`）。
 pub fn normalize_group(group: Value) -> Value {
+    if group.get("nativeMessage").is_some() && group.get("cases").is_none() {
+        return json!({
+            "name": group["name"],
+            "grammar": group["grammar"],
+            "status": "reject",
+            "error": {"stage": "frontend", "code": group["code"], "anyOf": true},
+        });
+    }
     if group.get("name").is_some() || group.get("code").is_none() {
         return group;
     }
@@ -40,6 +50,12 @@ pub fn expected_front(group: &Value) -> Value {
 
 /// Classic の frontend は構文解析と名前解決の共通段階。ubnfc の細分類は実測値に残す。
 pub fn front_matches(source: &str, classic: &Value, actual: &Value) -> bool {
+    if classic["anyOf"] == true {
+        return matches!(actual["stage"].as_str(), Some("syntax" | "resolve" | "validate"))
+            && actual["diagnostics"]
+                .as_array()
+                .is_some_and(|all| all.iter().any(|d| d["code"] == classic["code"]));
+    }
     let stage = match actual["stage"].as_str().unwrap() {
         "syntax" | "resolve" => "frontend",
         stage => stage,
@@ -175,12 +191,14 @@ pub fn compare(
             &json!([actual["accepted"], actual["consumed"], actual["matched"]]),
         );
     }
+    let unique = matches!(family, "unique-longest" | "ambiguity-boundaries");
     if let Some(want) = if java {
         row.get("javaDiagnostic")
     } else {
         None
     }
     .or_else(|| row.get("diagnostic"))
+    .filter(|_| !unique)
     {
         diagnostic(cmp, want, actual);
     }
@@ -209,6 +227,24 @@ pub fn compare(
             cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
         }
         "numeric-captures" => numeric_capture(row, actual, cmp),
+        "unique-longest" | "ambiguity-boundaries" => {
+            // D-124: Classic の表は expected を 1 つの文字列で持つ。全入力解析の主診断の expected に
+            // その文字列が含まれるかを、種類・位置とあわせて比べる。
+            cmp.check("allConsumed", &row["accepted"], &actual["allConsumed"]);
+            cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
+            let primary = actual["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|entry| entry["origin"] == "Mapper.diagnose");
+            let observed = primary.map_or(Value::Null, |d| {
+                let want = &row["diagnostic"]["expected"];
+                let contains = d["expected"].as_array().is_some_and(|all| all.contains(want));
+                json!({"kind": d["kind"], "offset": d["offset"], "expected": if contains { want.clone() } else { d["expected"].clone() }})
+            });
+            let expected = row.get("diagnostic").cloned().unwrap_or(Value::Null);
+            cmp.check("diagnostic", &expected, &observed);
+        }
         "owned-capture" => {
             // Classic の success は root の prefix 成功。全入力の受理は消費位置が入力長に届いたとき。
             // ubnfc の driver は AST を全入力解析でだけ返す（D-024）ので、prefix 成功の AST は照合しない。
