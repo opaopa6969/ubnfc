@@ -10,7 +10,7 @@
 use super::*;
 
 /// 意図して残す差（D 番号）と後続 issue で扱う差。Classic の結果 → ubnfc の結果。
-const FRONT_DIFFERENCES: [(&str, &str, &str); 5] = [
+const FRONT_DIFFERENCES: [(&str, &str, &str); 4] = [
     (
         "custom-memo.ubnf",
         "E-MEMO-SAFE-TOKEN-KIND",
@@ -31,11 +31,6 @@ const FRONT_DIFFERENCES: [(&str, &str, &str); 5] = [
         "-",
         "D-133: 同上",
     ),
-    (
-        "bindings.ubnf",
-        "E-TOKEN-ADAPTER-UNSUPPORTED",
-        "#164: context の bindings（parseBindingsV1）は #164 で実装する",
-    ),
 ];
 
 struct Fixtures {
@@ -51,7 +46,14 @@ impl Fixtures {
             serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
         Fixtures {
             commit: manifest["commit"].as_str().unwrap().to_owned(),
-            files: manifest["tokenAdapters"].as_object().unwrap().clone(),
+            // #164 は owned-capture/cases.json（manifest の files）の非入力 source の行も読む。
+            files: manifest["tokenAdapters"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .chain(manifest["files"].as_object().unwrap())
+                .map(|(name, source)| (name.clone(), source.clone()))
+                .collect(),
             root,
         }
     }
@@ -291,11 +293,20 @@ public final class {name} {{
     (format!("{}.java", class.replace('.', "/")), source)
 }
 
+/// custom adapter の provider の作り方（Rust の関数名・Java の class 名 → source）。
+#[derive(Clone, Copy)]
+struct Providers {
+    rust: fn(&str) -> String,
+    java: fn(&str) -> (String, String),
+}
+const SMILE_X: Providers = Providers { rust: rust_provider, java: java_provider };
+
 /// custom adapter の provider を足して consumer を生成・compile する。
 fn generate_with_providers(
     ir: &GrammarIr,
     folder: &Path,
     java: Option<&Path>,
+    providers: Providers,
 ) -> runner::Executable {
     let mut rust_functions = BTreeSet::new();
     let mut java_classes = BTreeSet::new();
@@ -329,7 +340,7 @@ fn generate_with_providers(
             "Java 生成",
         );
         for class in &java_classes {
-            let (path, source) = java_provider(class);
+            let (path, source) = (providers.java)(class);
             let path = sources.join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, source).unwrap();
@@ -352,7 +363,7 @@ fn generate_with_providers(
     let root = folder.join("mod.rs");
     let mut text = fs::read_to_string(&root).unwrap();
     for function in &rust_functions {
-        text.push_str(&rust_provider(function));
+        text.push_str(&(providers.rust)(function));
     }
     fs::write(&root, text).unwrap();
     let target = folder.join("target");
@@ -444,10 +455,36 @@ fn runtime_groups(fixtures: &Fixtures) -> Vec<RuntimeGroup> {
     groups
 }
 
+/// 両 backend の公開結果のうち共有契約の部分（#93）。診断は 04-cursor-and-diagnostics-contract.md の
+/// kind・farthestOffset・farthestExpected を比べ、主位置と primary expected（言語別、D-011 / D-014）と、
+/// 文法に現れない合成 parser の表示名（D-027 の言語別 hints）は除く。
+fn shared_contract(response: &Value) -> Value {
+    let diagnostics: Vec<Value> = response["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            let shared: Vec<&Value> = d["farthestExpected"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|label| {
+                    let label = label.as_str().unwrap();
+                    !label.ends_with("Parser")
+                        && !matches!(label, "Repeat" | "OneOrMore" | "Bounded" | "Optional" | "__CaptureSite")
+                })
+                .collect();
+            json!([d["kind"], d["farthestOffset"], shared, d["origin"]])
+        })
+        .collect();
+    json!([response["accepted"], response["allConsumed"], response["consumed"], response["matched"],
+        response["ast"], response["mappingError"], diagnostics])
+}
+
 fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) -> Vec<String> {
     let label = &group.label;
     let ir = compile(&group.source).unwrap_or_else(|e| panic!("{label}: {e}\n{}", group.source));
-    let executable = generate_with_providers(&ir, scratch, java);
+    let executable = generate_with_providers(&ir, scratch, java, SMILE_X);
     let grammar = &ir
         .grammar_units
         .iter()
@@ -477,31 +514,10 @@ fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) ->
         // 文法に現れない合成 parser の表示名は D-027 の言語別 hints なので除く。
         let path = scratch.join("rust");
         fs::create_dir(&path).unwrap();
-        let rust = generate_with_providers(&ir, &path, None);
+        let rust = generate_with_providers(&ir, &path, None, SMILE_X);
         let observed = runner::exchange(&rust.program, &rust.args, &requests)
             .unwrap_or_else(|error| panic!("{label}: Rust 実行: {error}"));
-        let public = |response: &Value| {
-            let diagnostics: Vec<Value> = response["diagnostics"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|d| {
-                    let shared: Vec<&Value> = d["farthestExpected"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .filter(|label| {
-                            let label = label.as_str().unwrap();
-                            !label.ends_with("Parser")
-                                && !matches!(label, "Repeat" | "OneOrMore" | "Bounded" | "Optional" | "__CaptureSite")
-                        })
-                        .collect();
-                    json!([d["kind"], d["farthestOffset"], shared, d["origin"]])
-                })
-                .collect();
-            json!([response["accepted"], response["allConsumed"], response["consumed"], response["matched"],
-                response["ast"], response["mappingError"], diagnostics])
-        };
+        let public = shared_contract;
         for (id, response) in &responses {
             if public(response) != public(&observed[id]) {
                 failures.push(format!(
@@ -582,5 +598,309 @@ fn token_adapter_runtime_matches_classic() {
             .collect();
         workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
     });
+    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
+}
+
+// ---- #164: parse bindings と返却 source -------------------------------------------------
+
+/// Classic の examples/parse-composition の辞書 provider（Rust 版・Java 版と同じ手順）。
+/// `region`（無ければ default）の `words.<region>` を順に見て、最初に残りの接頭辞になる
+/// 空でない語を消費する。
+fn dictionary_rust(function: &str) -> String {
+    format!(
+        r#"
+pub fn {function}(context: api::TokenAdapterContext<'_>) -> api::TokenAdapterResult {{
+    let region = context.binding_values("region").first().map(String::as_str).unwrap_or("default");
+    let words = context.binding_values(&format!("words.{{region}}"));
+    match words.iter().find(|word| !word.is_empty() && context.remaining().starts_with(word.as_str())) {{
+        Some(word) => api::TokenAdapterResult::Match(word.chars().count()),
+        None => api::TokenAdapterResult::Mismatch {{ offset: 0, expected: "dictionary word" }},
+    }}
+}}
+"#
+    )
+}
+
+fn dictionary_java(class: &str) -> (String, String) {
+    let (package, name) = class.rsplit_once('.').unwrap();
+    let source = format!(
+        r#"package {package};
+
+import java.util.List;
+import target.api.TokenAdapter;
+
+public final class {name} {{
+    private {name}() {{}}
+    public static TokenAdapter.Result parse(TokenAdapter.Context context) {{
+        List<String> regions = context.bindingValues("region");
+        String region = regions.isEmpty() ? "default" : regions.get(0);
+        for (String word : context.bindingValues("words." + region)) {{
+            if (!word.isEmpty() && context.remaining().startsWith(word)) {{
+                return new TokenAdapter.Match(word.codePointCount(0, word.length()));
+            }}
+        }}
+        return new TokenAdapter.Mismatch(0, "dictionary word");
+    }}
+}}
+"#
+    );
+    (format!("{}.java", class.replace('.', "/")), source)
+}
+
+/// Classic の OwnedCaptureConformanceTest の provider。生成は入口に幅 0 の "bb"、投影は
+/// CP 1 が "b" のときだけ入力を 1 CP 消費し、値は論理範囲 [1,3) の "bb"。
+fn noninput_rust(function: &str) -> String {
+    let body = if function == "generated_token" {
+        r#"api::TokenAdapterResult::Generated { text: "bb".into() }"#
+    } else {
+        r#"if context.source().chars().nth(1) != Some('b') {
+        return api::TokenAdapterResult::Mismatch { offset: 0, expected: "projected source" };
+    }
+    api::TokenAdapterResult::Projected { length: 1, text: "bb".into(), span: [1, 3] }"#
+    };
+    format!(
+        "\n#[allow(unused_variables)]\npub fn {function}(context: api::TokenAdapterContext<'_>) -> api::TokenAdapterResult {{\n    {body}\n}}\n"
+    )
+}
+
+fn noninput_java(class: &str) -> (String, String) {
+    let (package, name) = class.rsplit_once('.').unwrap();
+    let body = if name.contains("Generated") {
+        r#"return new TokenAdapter.Generated("bb");"#
+    } else {
+        r#"if (context.source().codePointCount(0, context.source().length()) < 2
+            || context.source().codePointAt(context.source().offsetByCodePoints(0, 1)) != 'b') {
+            return new TokenAdapter.Mismatch(0, "projected source");
+        }
+        return new TokenAdapter.Projected(1, "bb", 1, 3);"#
+    };
+    let source = format!(
+        "package {package};\n\nimport target.api.TokenAdapter;\n\npublic final class {name} {{\n    private {name}() {{}}\n    public static TokenAdapter.Result parse(TokenAdapter.Context context) {{\n        {body}\n    }}\n}}\n"
+    );
+    (format!("{}.java", class.replace('.', "/")), source)
+}
+
+/// 生成 consumer に要求を送る。Java の実行では同じ IR の Rust consumer にも送り、
+/// 共有契約（受理・両カーソル・AST・mapping・診断の kind / farthest）を比べる（#93）。
+fn exchange_both(
+    scratch: &Path,
+    java: Option<&Path>,
+    ir: &GrammarIr,
+    providers: Providers,
+    label: &str,
+    requests: &[Value],
+) -> (BTreeMap<usize, Value>, Vec<String>) {
+    let executable = generate_with_providers(ir, scratch, java, providers);
+    let responses = runner::exchange(&executable.program, &executable.args, requests)
+        .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
+    let mut failures = Vec::new();
+    if java.is_some() {
+        let path = scratch.join("rust");
+        fs::create_dir(&path).unwrap();
+        let rust = generate_with_providers(ir, &path, None, providers);
+        let observed = runner::exchange(&rust.program, &rust.args, requests)
+            .unwrap_or_else(|error| panic!("{label}: Rust 実行: {error}"));
+        // mapping の無い入口（Probe）の AST・値 span の表現は言語別の既存差なので、入口が root の要求だけ比べる。
+        let public = |id: usize, response: &Value| {
+            let mut shared = shared_contract(response);
+            if requests[id]["entry"].is_null() {
+                shared.as_array_mut().unwrap().push(response["valueSpans"].clone());
+            } else {
+                shared[4] = Value::Null;
+            }
+            shared
+        };
+        for (id, response) in &responses {
+            if public(*id, response) != public(*id, &observed[id]) {
+                failures.push(format!("{label} 要求 {id}: Java {} / Rust {}", public(*id, response), public(*id, &observed[id])));
+            }
+        }
+    }
+    (responses, failures)
+}
+
+fn backend_and_java() -> (&'static str, Option<PathBuf>) {
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    (if java.is_some() { "java" } else { "rust" }, java)
+}
+
+#[test]
+fn parse_bindings_runtime_matches_classic() {
+    let fixtures = Fixtures::load();
+    let dictionary = fixtures.text("parse-bindings/dictionary.ubnf");
+    let corpus = fixtures.json("parse-bindings/runtime.json");
+    let groups = corpus.as_array().unwrap();
+    // Classic の docs/parse-composition.md の「18例」（4 文法）。
+    assert_eq!(groups.len(), 4);
+    assert_eq!(groups.iter().map(|g| g["cases"].as_array().unwrap().len()).sum::<usize>(), 18);
+    let (backend, java) = backend_and_java();
+    let scratch = Scratch::new().unwrap();
+    let mut failures = Vec::new();
+    for (index, group) in groups.iter().enumerate() {
+        let name = group["name"].as_str().unwrap();
+        // Classic の ParseBindingsConformanceTest と同じ置換。`ahead`（NOT(adapter) を入口で
+        // 評価した結果）は、UBNF の規則に否定先読みが無いので、adapter だけの規則 Probe を入口に
+        // した受理の否定として観測する（NOT は成否にかかわらず消費せず、両カーソルは 0 のまま）。
+        let source = dictionary
+            .replace("WORD @value END;", &format!("{};", group["body"].as_str().unwrap()))
+            .trim_end()
+            .strip_suffix('}')
+            .unwrap()
+            .to_owned()
+            + "  Probe ::= WORD;\n}\n";
+        let ir = compile(&source).unwrap_or_else(|e| panic!("{name}: {e}\n{source}"));
+        let grammar = &ir.grammar_units[0].name;
+        let mut cases = group["cases"].as_array().unwrap().clone();
+        if name == "dictionary" {
+            // ubnfc の補足（Classic の実行結果ではない）: fixture に無い CRLF を語の中に含む入力。
+            // 期待値は Classic の契約（語の CP 長だけ消費し、値は原文の CP 範囲）から書き起こした。
+            cases.push(json!({
+                "name": "ubnfc-crlf-word", "input": "a\r\n𠮷",
+                "bindings": {"words.default": ["a\r\n𠮷"], "tags.a\r\n𠮷": ["crlf"]},
+                "expected": {"ahead": [false, 0, 0], "prefix": [true, 4, 4],
+                    "ast": {"type": "Value", "span": [0, 4], "fields": {"value": "a\r\n𠮷"}},
+                    "values": [{"raw": "a\r\n𠮷", "normalized": "a\r\n𠮷", "tags": ["crlf"], "span": [0, 4]}]},
+            }));
+        }
+        let cases = &cases;
+        let mut requests = Vec::new();
+        for case in cases {
+            for entry in [Value::Null, json!("Probe")] {
+                for (_, flags) in MODES {
+                    let mut options = json!({"lexical": false, "scope": true, "bindings": case["bindings"]});
+                    for (flag, value) in flags {
+                        options[flag] = json!(value);
+                    }
+                    requests.push(json!({
+                        "id": requests.len(), "grammar": grammar, "entry": entry,
+                        "input": case["input"], "options": options,
+                        "observations": {"valueSpanField": "value"},
+                    }));
+                }
+            }
+        }
+        let path = scratch.0.join(format!("bindings-{index}"));
+        fs::create_dir(&path).unwrap();
+        let (responses, mismatched) =
+            exchange_both(&path, java.as_deref(), &ir, Providers { rust: dictionary_rust, java: dictionary_java }, name, &requests);
+        failures.extend(mismatched);
+        for (n, case) in cases.iter().enumerate() {
+            let expected = &case["expected"];
+            let input: Vec<char> = case["input"].as_str().unwrap().chars().collect();
+            let lookup = |key: String| -> Vec<Value> {
+                case["bindings"].get(&key).and_then(Value::as_array).cloned().unwrap_or_default()
+            };
+            for (mode, (mode_name, _)) in MODES.iter().enumerate() {
+                let root = &responses[&((n * 2 * MODES.len() + mode))];
+                let ahead = &responses[&(((n * 2 + 1) * MODES.len() + mode))];
+                assert!(root.get("error").is_none(), "{name}: {root}");
+                // 値はホスト側で AST の値 span と同じ snapshot から作る（Classic の captures と同じ）。
+                let values: Vec<Value> = root["valueSpans"]
+                    .as_array()
+                    .map(|spans| {
+                        spans
+                            .iter()
+                            .map(|span| {
+                                let [start, end] = [span[0].as_u64().unwrap() as usize, span[1].as_u64().unwrap() as usize];
+                                let raw: String = input[start..end].iter().collect();
+                                let normalized = lookup(format!("normalized.{raw}")).first().cloned().unwrap_or(json!(raw));
+                                json!({"raw": raw, "normalized": normalized, "tags": lookup(format!("tags.{raw}")), "span": [start, end]})
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let mut cmp = Comparison::default();
+                let probe = ahead["accepted"].as_bool().unwrap();
+                cmp.check("ahead", &expected["ahead"], &json!([!probe, 0, 0]));
+                if !probe {
+                    cmp.check("ahead-cursor", &json!([0, 0]), &json!([ahead["consumed"], ahead["matched"]]));
+                }
+                cmp.check("prefix", &expected["prefix"], &json!([root["accepted"], root["consumed"], root["matched"]]));
+                cmp.check("ast", &expected["ast"], &root["ast"]);
+                cmp.check("values", &expected["values"], &json!(values));
+                cmp.check("mappingError", &Value::Null, &root["mappingError"]);
+                if !cmp.0.is_empty() {
+                    failures.push(format!(
+                        "{name}/{} {mode_name}: {}",
+                        case["name"].as_str().unwrap(),
+                        serde_json::to_string(&cmp.0).unwrap()
+                    ));
+                }
+            }
+        }
+        fs::remove_dir_all(path).unwrap();
+    }
+    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
+}
+
+/// owned capture を使わずに AST field が投影・生成 source を拾う 6 文法（owned-capture/cases.json の
+/// `*-without-owned`）。Classic は field の値に入力由来の source を要求し、論理開始で構文失敗にする。
+/// CAPTURE / SAME_AS を伴う残りの行は #166 で扱う。
+#[test]
+fn noninput_field_sources_match_classic() {
+    let fixtures = Fixtures::load();
+    let corpus = fixtures.json("owned-capture/cases.json");
+    let groups: Vec<&Value> = corpus
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|g| g["name"].as_str().unwrap().ends_with("-without-owned"))
+        .collect();
+    assert_eq!(groups.len(), 6);
+    let (backend, java) = backend_and_java();
+    let scratch = Scratch::new().unwrap();
+    let mut failures = Vec::new();
+    for (index, group) in groups.iter().enumerate() {
+        let name = group["name"].as_str().unwrap();
+        let source = group["grammar"].as_str().unwrap();
+        let ir = compile(source).unwrap_or_else(|e| panic!("{name}: {e}\n{source}"));
+        let grammar = &ir.grammar_units[0].name;
+        let cases = group["cases"].as_array().unwrap();
+        let mut requests = Vec::new();
+        for case in cases {
+            for (_, flags) in MODES {
+                let mut options = json!({"lexical": false, "scope": true});
+                for (flag, value) in flags {
+                    options[flag] = json!(value);
+                }
+                requests.push(json!({
+                    "id": requests.len(), "grammar": grammar, "entry": null,
+                    "input": case["input"], "options": options,
+                }));
+            }
+        }
+        let path = scratch.0.join(format!("noninput-{index}"));
+        fs::create_dir(&path).unwrap();
+        let (responses, mismatched) =
+            exchange_both(&path, java.as_deref(), &ir, Providers { rust: noninput_rust, java: noninput_java }, name, &requests);
+        failures.extend(mismatched);
+        for (n, case) in cases.iter().enumerate() {
+            for (mode, (mode_name, _)) in MODES.iter().enumerate() {
+                let response = &responses[&((n * MODES.len() + mode))];
+                assert!(response.get("error").is_none(), "{name}: {response}");
+                let diagnostic = &response["diagnostics"][0];
+                let mut cmp = Comparison::default();
+                cmp.check(
+                    "prefix",
+                    &json!([case["success"], case["consumed"], case["matched"]]),
+                    &json!([response["accepted"], response["consumed"], response["matched"]]),
+                );
+                cmp.check("ast", &Value::Null, &response["ast"]);
+                cmp.check(
+                    "failure",
+                    &json!(["syntax", case["failureOffset"], true]),
+                    &json!([
+                        diagnostic["kind"],
+                        diagnostic["offset"],
+                        diagnostic["expected"].as_array().is_some_and(|e| e.iter().any(|e| e == "original input source"))
+                    ]),
+                );
+                if !cmp.0.is_empty() {
+                    failures.push(format!("{name} {mode_name}: {}", serde_json::to_string(&cmp.0).unwrap()));
+                }
+            }
+        }
+        fs::remove_dir_all(path).unwrap();
+    }
     assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
 }

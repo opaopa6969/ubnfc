@@ -23,6 +23,13 @@ pub(crate) const BIN: &str = "\n[[bin]]\nname = \"driver\"\npath = \"src/bin/dri
 
 pub(crate) fn generate(ir: &GrammarIr) -> String {
     let mut s = include_str!("../templates/driver.rs").to_owned();
+    if crate::emit::custom_adapters(ir) {
+        s = s.replacen(
+            "return parse_entry_with_options(grammar, entry, input, options);",
+            "return ubnfc_generated::parse_entry_with_bindings(grammar, entry, input, options, bindings);",
+            1,
+        );
+    }
     scanner_hook(ir, &mut s);
     s.push_str("\nimpl ToJson for Ast { fn to_json(&self)->Json { match self { Self::Text(s)=>s.to_json(),Self::Null=>Json::Null,\n");
     for ty in &ir.semantics.ast_types {

@@ -100,7 +100,15 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         expr.node,
         ExprNode::Optional { .. } | ExprNode::Repeat { .. }
     ) {
+        let guard = noninput_guard(g, expr);
+        if guard {
+            let restore = if memoized { "self.restore(mark);" } else if owned { "self.owned=owned;" } else { "" };
+            writeln!(s, "if let Some(at)=self.noninput_source(out.events) {{{restore}self.display_fail(at,\"original input source\");out=self.fail(state,at,\"original input source\");}} else {{").unwrap();
+        }
         s.push_str(&capture_events(g, expr, "state", "out"));
+        if guard {
+            s.push_str("}\n");
+        }
     } else {
         s.push_str(&capture_events_of(g, expr, "state", "out", Some(true)));
     }
@@ -283,6 +291,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 s.push_str("break;}self.restore(mark);\n");
             }
             writeln!(s,"let mut child={};out.diag=self.diag_join(out.diag,child.diag);out.state=child.state;if !child.ok {{self.restore(mark);{}break;}}",g.call(child,child_mode,"out.state"),if raising {"if self.raised.is_some() {raised=true;}"} else {""}).unwrap();
+            if noninput_guard(g, expr) {
+                // #164: 原文でない source を拾った field は、その反復要素の失敗にする。
+                s.push_str("if let Some(at)=self.noninput_source(child.events) {self.restore(mark);out.state=before;self.display_fail(at,\"original input source\");let d=self.diag_fail(at,\"original input source\");out.diag=self.diag_join(out.diag,d);break;}\n");
+            }
             s.push_str(&capture_events_of(g, expr, "before", "child", Some(false)));
             writeln!(s,"out.events=self.join(out.events,child.events);count+=1;\nif before.position::<{mode}>()==out.state.position::<{mode}>() {{break;}}").unwrap();
             if let Some(max) = max {
@@ -704,6 +716,15 @@ fn predict_literals(g: &Generator<'_>, order: &[ExprId], mode: bool, exclusive: 
     }
     s.push_str("child.state=out.state.commit(child.state);child.diag=self.diag_join(diagnostic,child.diag);break 'choice child;}}self.restore(mark); }\n");
     s
+}
+
+/// #164: custom ADAPTER のある文法で、AST field の site を持つ式か。
+/// Classic は field の値に入力由来の source を要求し、投影・生成 source なら capture の時点で失敗する。
+pub(crate) fn noninput_guard(g: &Generator<'_>, expr: &Expr) -> bool {
+    expr.capture_site_ids
+        .iter()
+        .any(|site| !g.ir.semantics.captures[g.sites[site.as_str()]].skip)
+        && crate::emit::custom_adapters(g.ir)
 }
 
 pub(crate) fn capture_events(g: &Generator<'_>, expr: &Expr, state: &str, out: &str) -> String {

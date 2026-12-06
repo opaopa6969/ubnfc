@@ -343,7 +343,7 @@ impl<'a> Validator<'a> {
                             && failure.as_deref().is_none_or(|value| matches!(value, "no-consume" | "may-consume"))
                             && consumes.as_deref().is_none_or(|value| matches!(value, "always" | "maybe" | "never"))
                             && context_accessors.windows(2).all(|names| names[0] < names[1])
-                            && context_accessors.iter().all(|name| matches!(name.as_str(), "source" | "remaining" | "position" | "matchedPosition"))
+                            && context_accessors.iter().all(|name| matches!(name.as_str(), "source" | "remaining" | "position" | "matchedPosition" | "bindings"))
                             && !token.memo_safety.success && !token.memo_safety.failure,
                     };
                 if !valid {

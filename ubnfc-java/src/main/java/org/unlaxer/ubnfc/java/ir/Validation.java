@@ -473,7 +473,7 @@ public final class Validation {
             && (binding.failure() == null || Set.of("no-consume", "may-consume").contains(binding.failure()))
             && (binding.consumes() == null || Set.of("always", "maybe", "never").contains(binding.consumes()))
             && binding.contextAccessors() != null
-            && binding.contextAccessors().stream().allMatch(Set.of("source", "remaining", "position", "matchedPosition")::contains)
+            && binding.contextAccessors().stream().allMatch(Set.of("source", "remaining", "position", "matchedPosition", "bindings")::contains)
             && binding.contextAccessors().stream().sorted().distinct().toList().equals(binding.contextAccessors())
             && !token.memoSafety().success() && !token.memoSafety().failure(), "Invalid token adapter binding: " + token.symbolId());
     }

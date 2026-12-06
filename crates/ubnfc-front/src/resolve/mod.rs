@@ -612,17 +612,6 @@ impl Resolver<'_> {
             let (mut value, unresolved) = if let TokenValue::Adapter { id, version, .. } = &token.value {
                 let binding = adapters[unit.0].resolve(id, *version)
                     .expect("adapter references were validated");
-                if let crate::ir::TokenAdapter::Custom { context_accessors, .. } = binding {
-                    if context_accessors.iter().any(|name| name == "bindings") {
-                        let path = self.result.units[unit.0].path.clone();
-                        self.error(
-                            &grammar.name, None, &path, token.span,
-                            "E-TOKEN-ADAPTER-UNSUPPORTED",
-                            format!("token {name}: adapter context 'bindings' is unsupported"),
-                            "Support for immutable bindings is tracked in #164.",
-                        );
-                    }
-                }
                 (ResolvedTokenValue::Adapter {
                     id: id.clone(),
                     version: *version as u32,

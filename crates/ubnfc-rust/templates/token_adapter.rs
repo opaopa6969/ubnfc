@@ -15,6 +15,19 @@ impl<const DIAG: bool> Session<'_, DIAG> {
         step
     }
 
+    /// 投影・生成 source の token（#164）。入力は `end` まで消費し、値の text と論理範囲は別に持つ。
+    fn source_token<const MATCH: bool>(
+        &mut self, mut state: State, end: usize, logical: Span, text: String, generated: bool,
+    ) -> Step {
+        let start = state.position::<MATCH>();
+        state.advance::<MATCH>(end - start);
+        let mut step = Step::yes(state);
+        let index = u32::try_from(self.sources.len()).expect("source table fits u32");
+        self.sources.push(text);
+        step.events = self.event(Event::Source { span: [start, end], logical, text: index, generated });
+        step
+    }
+
     pub fn custom_adapter<const MATCH: bool>(
         &mut self, state: State, parse: fn(TokenAdapterContext<'_>) -> TokenAdapterResult,
         failure: Option<&str>, consumes: Option<&str>, label: &'static str,
@@ -25,6 +38,7 @@ impl<const DIAG: bool> Session<'_, DIAG> {
         let context = TokenAdapterContext {
             source: self.text, remaining: &self.text[start..], position,
             matched_position: self.input.byte_to_cp(state.matched).expect("matched cursor at code point boundary"),
+            bindings: self.scanner.bindings(),
         };
         let offset = |length| position.checked_add(length).and_then(|end| self.input.cp_to_byte(end));
         match parse(context) {
@@ -34,6 +48,17 @@ impl<const DIAG: bool> Session<'_, DIAG> {
                 if let Some(end) = offset(length) {
                     return self.adapter_token::<MATCH>(state, end, [start, end]);
                 }
+            }
+            TokenAdapterResult::Projected { length, text, span: [from, to] }
+                if (consumes != Some("always") || length > 0)
+                    && (consumes != Some("never") || length == 0) && from <= to => {
+                let logical = (self.input.cp_to_byte(from), self.input.cp_to_byte(to));
+                if let (Some(end), (Some(from), Some(to))) = (offset(length), logical) {
+                    return self.source_token::<MATCH>(state, end, [from, to], text, false);
+                }
+            }
+            TokenAdapterResult::Generated { text } if consumes != Some("always") => {
+                return self.source_token::<MATCH>(state, start, [start, start], text, true);
             }
             TokenAdapterResult::Mismatch { offset: distance, expected } => {
                 if let Some(end) = offset(distance) {
