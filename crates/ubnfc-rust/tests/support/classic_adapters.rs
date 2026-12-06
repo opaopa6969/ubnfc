@@ -14,22 +14,22 @@ const FRONT_DIFFERENCES: [(&str, &str, &str); 5] = [
     (
         "custom-memo.ubnf",
         "E-MEMO-SAFE-TOKEN-KIND",
-        "D-131: custom adapter の @memoSafeToken は Classic と同じく拒否する。ubnfc の code は既存の memoSafeToken 検査",
+        "D-132: custom adapter の @memoSafeToken は Classic と同じく拒否する。ubnfc の code は既存の memoSafeToken 検査",
     ),
     (
         "adapter-name-collision.ubnf",
         "-",
-        "D-131: ubnfc は token ごとに Java class を生成しないので、生成 class 名の衝突（P-STRUCTURE）が起きない",
+        "D-132: ubnfc は token ごとに Java class を生成しないので、生成 class 名の衝突（P-STRUCTURE）が起きない",
     ),
     (
         "adapter-short-name-collision.ubnf",
         "-",
-        "D-131: 同上（adapter wrapper が別 token の短名 class を隠す問題が無い）",
+        "D-132: 同上（adapter wrapper が別 token の短名 class を隠す問題が無い）",
     ),
     (
         "adapter-short-name-reversed.ubnf",
         "-",
-        "D-131: 同上",
+        "D-132: 同上",
     ),
     (
         "bindings.ubnf",

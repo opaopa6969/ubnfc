@@ -229,6 +229,10 @@ public final class Validation {
                 require(ir.requiredFeatures().contains("declarativeTokens"), "Missing declarativeTokens feature");
                 LexicalPrograms.validate(spec.expression());
             }
+            if (spec.kind().equals("adapter")) {
+                require(ir.requiredFeatures().contains("tokenAdapters"), "Missing tokenAdapters feature");
+                validateAdapter(token);
+            }
             // D-063: 境界は code point（U+0000..U+10FFFF）。surrogate を**含む**範囲も拒否して
             // front / Rust backend（analysis/checks.rs、ir/references.rs）と同じ条件にする。
             if (spec.kind().equals("charRange")) require(spec.min() <= spec.max() && spec.max() <= 0x10ffff
@@ -329,7 +333,7 @@ public final class Validation {
                             case "declarative" -> LexicalPrograms.nullable(spec.expression());
                             case "builtin" -> spec.which().equals("EndOfSource");
                             case "caseInsensitive" -> spec.word().isEmpty();
-                            case "eof", "empty", "until", "lookahead", "negativeLookahead", "extern" -> true;
+                            case "eof", "empty", "until", "lookahead", "negativeLookahead", "extern", "adapter" -> true;
                             default -> false;
                         };
                     }
@@ -362,5 +366,57 @@ public final class Validation {
             case "catch" -> List.of(node.child(), node.alternative());
             case "separated" -> List.of(node.element(), node.separator()); default -> List.of();
         };
+    }
+
+    /** 組込み adapter の登録（版 1）。front の adapters.rs と同じ表（#163）。 */
+    private static final Map<String, String> BUILTIN_ADAPTERS = Map.of(
+        "tinyexpression.string", "stringLiteral", "tinyexpression.code-start", "codeStart",
+        "tinyexpression.code-end", "codeEnd", "tinyexpression.long-code-block", "longCodeBlock");
+    private static final java.util.regex.Pattern ADAPTER_ID = java.util.regex.Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*");
+    private static final java.util.regex.Pattern JAVA_CLASS = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)+");
+    private static final java.util.regex.Pattern RUST_PATH = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+");
+    // front の adapters.rs（valid_java_fqn / valid_rust_path）と同じ予約語の集合。
+    private static final Set<String> JAVA_RESERVED = Set.of("abstract", "assert", "boolean", "break", "byte", "case",
+        "catch", "char", "class", "const", "continue", "default", "do", "double", "else", "enum", "extends", "final",
+        "finally", "float", "for", "goto", "if", "implements", "import", "instanceof", "int", "interface", "long",
+        "native", "new", "package", "private", "protected", "public", "return", "short", "static", "strictfp", "super",
+        "switch", "synchronized", "this", "throw", "throws", "transient", "try", "void", "volatile", "while", "true",
+        "false", "null", "record", "var", "yield", "sealed", "permits", "_");
+    private static final Set<String> RUST_RESERVED = Set.of("as", "async", "await", "break", "const", "continue",
+        "crate", "dyn", "else", "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod",
+        "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type",
+        "unsafe", "use", "where", "while", "abstract", "become", "box", "do", "final", "gen", "macro", "override", "priv",
+        "try", "typeof", "unsized", "virtual", "yield", "union", "_");
+    private static boolean javaClass(String name) {
+        return name != null && JAVA_CLASS.matcher(name).matches()
+            && java.util.Arrays.stream(name.split("\\.")).noneMatch(JAVA_RESERVED::contains);
+    }
+    private static boolean rustPath(String path) {
+        if (path == null || !RUST_PATH.matcher(path).matches()) return false;
+        String[] parts = path.split("::");
+        for (int i = 0; i < parts.length; i++)
+            if (RUST_RESERVED.contains(parts[i]) && !(i == 0 && Set.of("crate", "self", "super").contains(parts[i]))) return false;
+        return true;
+    }
+    /** Rust の ir/references.rs と同じ条件で版付き ADAPTER の束縛を検査する（#93 の対称）。 */
+    private static void validateAdapter(Token token) {
+        TokenSpec spec = token.spec();
+        AdapterBinding binding = spec.binding();
+        require(spec.id() != null && ADAPTER_ID.matcher(spec.id()).matches() && spec.version() != null
+            && spec.version() >= 1 && binding != null, "Invalid token adapter: " + token.symbolId());
+        String builtin = spec.version() == 1 ? BUILTIN_ADAPTERS.get(spec.id()) : null;
+        if (binding.kind().equals("builtin")) {
+            require(binding.builtin() != null && binding.builtin().equals(builtin), "Invalid token adapter binding: " + token.symbolId());
+            return;
+        }
+        require(binding.kind().equals("custom") && builtin == null
+            && javaClass(binding.javaClass()) && rustPath(binding.rustFunction())
+            && (binding.accepts() == null || !binding.accepts().isBlank())
+            && (binding.failure() == null || Set.of("no-consume", "may-consume").contains(binding.failure()))
+            && (binding.consumes() == null || Set.of("always", "maybe", "never").contains(binding.consumes()))
+            && binding.contextAccessors() != null
+            && binding.contextAccessors().stream().allMatch(Set.of("source", "remaining", "position", "matchedPosition")::contains)
+            && binding.contextAccessors().stream().sorted().distinct().toList().equals(binding.contextAccessors())
+            && !token.memoSafety().success() && !token.memoSafety().failure(), "Invalid token adapter binding: " + token.symbolId());
     }
 }
