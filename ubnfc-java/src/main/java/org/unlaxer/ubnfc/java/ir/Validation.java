@@ -322,6 +322,9 @@ public final class Validation {
             if (analysis != null) require(!analysis.memoSafety().success() && !analysis.memoSafety().failure(), "Unsafe owned capture memo: " + id);
         }
         unsafe.addAll(unsafeOwned);
+        // #180: 名前述語の規則本体も名前の失敗を raised failure として運ぶ（Rust raising_dependencies と同じ）。
+        for (Rule rule : rules.values())
+            if (rule.annotations().stream().anyMatch(a -> a.name().equals("namePredicate"))) unsafeRaising.add(rule.body());
         propagateExpressions(unsafeRaising, expressions, rules);
         for (String id : unsafeRaising) {
             var analysis = analyses.get(id);
