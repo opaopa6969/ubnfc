@@ -1,5 +1,5 @@
 use super::*;
-use r::{ResolvedAtom as A, ResolvedBody};
+use r::{ResolvedAtom as A, ResolvedBody, ResolvedElement};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -67,7 +67,7 @@ fn merge(a: Shape, b: Shape, sequence: bool) -> Shape {
     }
 }
 pub(super) fn conversion(value: &ValueType) -> Conversion {
-    match value {
+    match value.leaf() {
         ValueType::Text {} => Conversion::Text,
         ValueType::Number { .. } => Conversion::Number,
         ValueType::Node { .. } => Conversion::Node,
@@ -75,12 +75,96 @@ pub(super) fn conversion(value: &ValueType) -> Conversion {
     }
 }
 pub(super) fn fields(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<String, Shape> {
-    body_captures(cx, &rule.body, true)
+    let mut out = body_captures(cx, &rule.body, true);
+    out.extend(nested_captures(cx, rule));
+    out
+}
+/// `@nestedCaptures` の規則（#172）。capture は外側の site に一度だけ束縛され、値は capture が
+/// 所有する全体の形（`valueType` の container と葉）。外側の container を cardinality にも持つ。
+/// 形の検査（site の一意性・深さ・未対応の葉）は resolve の `crate::nested::validate` が済ませている。
+/// 形が text の葉だけ（container も整数も無い）の capture は flat と同じ値なので、flat の形のまま。
+fn nested_captures(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<String, Shape> {
+    if !rule
+        .annotations
+        .iter()
+        .any(|a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION))
+    {
+        return BTreeMap::new();
+    }
+    let mut out = BTreeMap::new();
+    for e in rule.body.alternatives.iter().flatten() {
+        nested_sites(cx, e, &mut out);
+    }
+    out.retain(|_, shape| shape.value.is_nested());
+    out
+}
+fn nested_sites(cx: &Context<'_>, e: &ResolvedElement, out: &mut BTreeMap<String, Shape>) {
+    if let Some(name) = &e.capture {
+        let value = nested_value(cx, &e.atom);
+        let count = match value {
+            ValueType::Optional { .. } => Cardinality::Optional,
+            ValueType::List { .. } => Cardinality::List,
+            _ => Cardinality::Scalar,
+        };
+        out.insert(name.clone(), Shape { value, count });
+        return;
+    }
+    let mut visit = |body: &ResolvedBody| {
+        for e in body.alternatives.iter().flatten() {
+            nested_sites(cx, e, out);
+        }
+    };
+    match &e.atom {
+        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } => visit(body),
+        _ => {}
+    }
+}
+/// Classic `nested_captures::shape` の葉と container（optional は `[..]` と `?`、list は
+/// `{..}` / `+` / `{m,n}`）。
+pub(super) fn nested_value(cx: &Context<'_>, atom: &A) -> ValueType {
+    // 1 要素の本体はその要素の形。複数要素の並びは原文全体の text。選択は候補の形が同じ
+    // （text か整数の葉。検査済み）なので最初の候補の形。
+    let body = |body: &ResolvedBody| match body.alternatives.first().map(Vec::as_slice) {
+        Some([e]) => nested_value(cx, &e.atom),
+        _ => ValueType::Text {},
+    };
+    match atom {
+        A::Optional { body: b, .. } => ValueType::Optional {
+            element: Box::new(body(b)),
+        },
+        A::Repeat { body: b, .. } => ValueType::List {
+            element: Box::new(body(b)),
+        },
+        A::OneOrMore { body: b, .. } | A::Bounded { body: b, .. } => ValueType::List {
+            element: Box::new(nested_value(cx, b)),
+        },
+        A::Group { body: b, .. } | A::OwnedCapture { body: b, .. } | A::CaptureScope { body: b, .. } | A::Commit { body: b, .. } | A::Label { body: b, .. } | A::Catch { choice: b, .. } => body(b),
+        A::Ref { symbol, .. } => {
+            let integer = cx
+                .grammar
+                .grammars
+                .iter()
+                .flat_map(|g| &g.tokens)
+                .find(|t| t.id == *symbol)
+                .is_some_and(|t| crate::nested::integer_token(&t.declaration));
+            if integer {
+                ValueType::Number {
+                    java: ValueTypeNumberJava::Int32Exact,
+                    rust: ValueTypeNumberRust::Int32,
+                }
+            } else {
+                ValueType::Text {}
+            }
+        }
+        _ => ValueType::Text {},
+    }
 }
 /// capture の出現回数は、参照先 helper が返す意味値の個数とは別。
 /// AST field/recipe は fields の意味的 cardinality を保持する。
 pub(super) fn occurrences(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<String, Shape> {
-    body_captures(cx, &rule.body, false)
+    let mut out = body_captures(cx, &rule.body, false);
+    out.extend(nested_captures(cx, rule));
+    out
 }
 fn body_captures(cx: &Context<'_>, body: &ResolvedBody, semantic: bool) -> BTreeMap<String, Shape> {
     let alternatives: Vec<_> = body

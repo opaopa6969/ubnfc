@@ -42,7 +42,7 @@ pub(super) fn validate(rule: &ResolvedRule, scope: bool, v2: bool, cx: &mut Cont
     // D-045 / #161: Simple 注釈（`'@' IDENTIFIER`）は生成に使わない。Classic（unlaxer-parser #715、
     // `simple_annotations.rs`）と同じく、機能を持つ `@autoCommit` 以外を注釈ごとに
     // `W-ANNOTATION-IGNORED` として、`@` から名前の終わりまでの位置で報告する。
-    // `@nestedCaptures` は構文段階で D-085 の拒否に回る（Simple にならない）。
+    // `@nestedCaptures` も機能を持つ Simple 注釈（#172）なので警告しない。
     // `@autoCommit` が解析する文法（#170）では、脱糖が注釈を残すので、その有無で本文を選ぶ。
     let excludes = cx.grammar.rules.iter().any(|r| {
         r.annotations
@@ -51,7 +51,7 @@ pub(super) fn validate(rule: &ResolvedRule, scope: bool, v2: bool, cx: &mut Cont
     });
     for annotation in &rule.annotations {
         if let Annotation::Simple { name, span } = annotation {
-            if name == "autoCommit" {
+            if name == "autoCommit" || name == crate::nested::ANNOTATION {
                 continue;
             }
             let message = simple::message(&rule.name, name, excludes);

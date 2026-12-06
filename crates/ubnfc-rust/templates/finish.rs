@@ -67,7 +67,7 @@ fn occurrences<const OBSERVE: bool>(
                     stack.push((event.w[1], parent, false, NONE));
                     id = event.w[0];
                 }
-                EV_VALUES => id = event.w[2],
+                EV_VALUES | EV_NEST => id = event.w[2],
                 EV_CAPTURE => {
                     let child = event.w[3];
                     if !done {
@@ -246,7 +246,7 @@ fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>
                 }
                 stack.push(Visit::Enter(child));
             }
-            Event::Values { child, .. } => stack.push(Visit::Enter(child)),
+            Event::Values { child, .. } | Event::Nest { child, .. } => stack.push(Visit::Enter(child)),
             Event::Capture { child, .. } => {
                 stack.push(Visit::CaptureDone {
                     start: recoveries.len(),
@@ -447,6 +447,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     // D-077: AST は木（`self.tree`）へ作り、所有 `Ast` はそこから写す。
     let mut root = None;
     let mut mapped = false;
+    self.nested_roots.clear();
     if ok && self.options.wants_ast() {
         match self.build_values(step.events).and_then(|nodes| {
             if nodes.len() == 1 {
@@ -522,7 +523,9 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         }
         _ => None,
     };
+    let capture_boundaries = if mapped { self.capture_boundaries() } else { Vec::new() };
     let result = ParseResult {
+        capture_boundaries,
         value_spans,
         ok,
         consumed_cp,

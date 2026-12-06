@@ -35,6 +35,8 @@ pub(crate) struct Generator<'a> {
     /// D-078: 意味値を持つ選択（`M+ | '='`）の、意味値を持たない候補。その候補が採用されたら
     /// 一致範囲の字句を 1 つの意味値にする（旧実装の `#semantic:text`、Java `SemanticShape`）。
     pub text_alternatives: BTreeSet<usize>,
+    /// #172: `@nestedCaptures` の capture boundary（式の添字 → `tree::CELL_*`）。
+    pub nested: BTreeMap<usize, u8>,
 }
 impl<'a> Generator<'a> {
     pub fn new(ir: &'a GrammarIr) -> Self {
@@ -86,8 +88,18 @@ impl<'a> Generator<'a> {
             ll1_roots: BTreeMap::new(),
             ll1_proven: crate::ll1::validate(ir).is_ok(),
             text_alternatives: BTreeSet::new(),
+            nested: BTreeMap::new(),
         };
         g.text_alternatives = crate::expressions::text_alternatives(&g);
+        for capture in ir.semantics.captures.iter().filter(|c| c.value_type.is_nested()) {
+            for (i, kind) in ubnfc_front::ir::nested::boundaries(&ir.semantics, capture).unwrap_or_default() {
+                g.nested.insert(i, match kind {
+                    ubnfc_front::ir::nested::BoundaryKind::Value => 0,
+                    ubnfc_front::ir::nested::BoundaryKind::Optional => 1,
+                    ubnfc_front::ir::nested::BoundaryKind::List => 2,
+                });
+            }
+        }
         g.bodies = ir
             .semantics
             .rules

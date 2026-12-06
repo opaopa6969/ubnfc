@@ -84,7 +84,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | #169（D-128）で IR の `catch` と両 runtime の捕捉に実装。CATCH の 10 文法と拒否 6 件を両生成 consumer で照合 | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
 | autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | #170 で Classic と同じ解析を展開後に行い、`COMMIT` を挿入する。lint・`W-AUTO-COMMIT-SKIPPED` も同じ（D-131） | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_auto_commit.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
 | unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | #171（D-129）で IR の `uniqueLongest` 選択と両 runtime の同率・空一致の診断に実装。13 文法と拒否 11 件を両生成 consumer で照合。既存 longest の宣言順は不変 | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
-| nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | `E-ANNOTATION-UNSUPPORTED`。flat cardinality と structured occurrences は実装済みだが再帰型ではない | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
+| nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | 棚卸し時は `E-ANNOTATION-UNSUPPORTED`。#172（D-135）で text/i32 の葉と optional/list/group/反復を実装した | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
 | nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 同じ注釈拒否。既存 flat mixed 値に直接読み替えられない | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
 | nested shared/commonField/typeof | 共有 shape の完全一致、typeof は外側の意味型を浅く比較。private capture も対象 | flat 版だけ実装 | C/docs/nested-shared-fields.md、C/docs/nested-typeof.md、C/spec-corpus/nested-shared-fields/、C/spec-corpus/nested-typeof/、U/crates/ubnfc-front/src/lower/schema.rs | N3: shape の合流検査と比較用 capture を追加 | M | Java の nominal 型と Rust の enum 表現の差を吸収。mapping 失敗は構文再試行にしない |
 | nested evaluator | manual には集約値全体、auto は対応 shape/strategy を検証 | flat evaluator のみ | C/spec-corpus/nested-auto-eval/、C/rust/unlaxer-generator/src/evaluation.rs、U/crates/ubnfc-rust/src/evaluator.rs | N4: 対応 strategy の再帰型を生成し、非対応合成を Classic と同じく拒否 | S | 両公開 evaluator の型・引数・結果、auto/manual の境界 |
@@ -390,6 +390,19 @@ front に写した（D-131）。引数付き規則の展開の後、FIRST 集合
 切れた入力・末尾 CRLF・別の文字の入力の拒否を比べる。Java で `😀` の enum 名が loader で拒否されていた
 MixedFields・DottedMixedFields の既知差も消えた。schema の形は変えず、`CommonField` の説明に契約を書き足した。
 既存の IR golden・frozen IR の commonField は直接の record だけなので変わらない。
+
+### N1 の nested capture
+
+[#172](https://github.com/opaopa6969/ubnfc/issues/172) で `@nestedCaptures` の拒否（D-085）を外し、text / i32 の葉と
+optional / list の container を両 backend に実装した（D-135）。capture の `valueType` に container 全体を持ち、
+境界の式が成功したときに境界を記録して、mapper はその木から `Option<Vec<String>>` / `Optional<List<String>>` などを作る。
+公開の結果に境界の木を足し、driver は Classic の `boundary` と同じ形で出す。固定 fixture の `typed-nested-captures` を
+同梱し（manifest に sha256）、`typed_nested_captures_match_classic` で受理 14 文法の AST・capture・境界の木・値の形・
+field の型を既定と各最適化モードで、失敗例（i32 の範囲外・小数・構文の失敗）の mapping 失敗の範囲と位置を、
+不正文法 20 件と深さの境界 15 件の拒否（`E-NESTED-SHAPE`、規則全体の範囲、Classic の本文）を照合する。
+値の形と cardinality・境界が食い違う IR は両 backend の IR 検証が拒否する。node / enum / mixed の葉、helper 越し、
+区切り付き反復は #173、shared mapping と `@typeof` は #174 として、同じ code で位置付きに拒否する
+（`parameterized-rules/nested-captures-through-instances` は helper 越しなので #173 の差として記録した）。
 
 ## 子 issue と推奨順
 

@@ -288,6 +288,20 @@ impl Resolver<'_> {
                     }
                 }
             }
+            // #172: `@nestedCaptures` の形の検査（Classic `nested_captures.rs` と同じ順・本文）。
+            // Classic と同じく frontend 段階で、規則全体（注釈を含む）の範囲に付ける。
+            if let Some((index, rejection)) = crate::nested::validate(ast) {
+                let rule = &ast.rules[index];
+                self.error(
+                    &ast.name,
+                    Some(&rule.name),
+                    path,
+                    rule.span,
+                    rejection.code,
+                    format!("rule {}: {}", rejection.rule, rejection.detail),
+                    "@nestedCaptures の対象は capture が所有する text / i32 の optional・list・group です（docs/typed-nested-captures.md）。",
+                );
+            }
             let roots: Vec<_> = ast
                 .rules
                 .iter()
