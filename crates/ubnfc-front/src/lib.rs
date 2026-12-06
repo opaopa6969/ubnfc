@@ -21,6 +21,7 @@ pub mod desugar;
 pub mod escape;
 pub mod ir;
 pub mod lower;
+pub mod nested;
 pub mod packages;
 pub mod pipeline;
 pub mod resolve;

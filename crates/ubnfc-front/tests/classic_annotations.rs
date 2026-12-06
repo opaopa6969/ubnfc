@@ -72,12 +72,17 @@ fn classic_only_annotations_are_rejected_at_their_position() {
     got.sort();
     let mut want: Vec<(String, String)> = [
         "@lexicalContext(tokens=['ID'], literals=['>'])",
-        "@nestedCaptures",
         "@predicate('octet')",
     ]
     .into_iter()
     .map(|s| ("E-ANNOTATION-UNSUPPORTED".to_owned(), s.to_owned()))
     .collect();
+    // #172 で `@nestedCaptures` は使えるようになった。`@mapping` の無い規則は Classic と同じく
+    // 規則全体の範囲の E-NESTED-SHAPE で拒否する。
+    want.push((
+        "E-NESTED-SHAPE".to_owned(),
+        "@nestedCaptures V ::= 'v' ;".to_owned(),
+    ));
     want.sort();
     assert_eq!(got, want);
 }

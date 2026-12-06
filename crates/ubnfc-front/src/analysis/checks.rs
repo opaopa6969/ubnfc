@@ -380,6 +380,11 @@ pub(super) fn cardinality(cx: &Context<'_>) -> Vec<AnalysisError> {
         if !cx.active.contains(&cx.index(&c.expr_id)) {
             continue;
         }
+        // #172: nested capture は外側の site に一度だけ束縛され、cardinality は値の外側の
+        // container（valueType と一致することは型契約の検査が見る）。出現の個数ではない。
+        if c.value_type.is_nested() {
+            continue;
+        }
         let inferred = count(cx, cx.body(&c.rule_id), &c.name).cardinality();
         if inferred != c.cardinality {
             errors.push(AnalysisError::CaptureCardinality {

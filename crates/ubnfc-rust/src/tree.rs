@@ -26,9 +26,14 @@ pub(crate) enum Repr {
     OptNode,
     /// `Vec<Ast>`（2 slot）
     NodeList,
+    /// #172: `@nestedCaptures` の値（1 slot、`AstTree` の nested cell）
+    Nested,
 }
 impl Repr {
     pub(crate) fn of(f: &AstField) -> Self {
+        if f.value_type.is_nested() {
+            return Self::Nested;
+        }
         let text = text_type(&f.value_type);
         match f.cardinality {
             Cardinality::List if text => Self::TextList,
@@ -218,6 +223,7 @@ fn view(s: &mut String, ty: &AstType) {
                     Repr::Node => format!("-> NodeRef<'t> {{ NodeRef {{ tree: self.tree, id: self.tree.slot(self.id, {offset}) }} }}"),
                     Repr::OptNode => format!("-> Option<NodeRef<'t>> {{ let v = self.tree.slot(self.id, {offset}); (v != NONE).then_some(NodeRef {{ tree: self.tree, id: v }}) }}"),
                     Repr::NodeList => format!("-> NodeList<'t> {{ NodeList {{ tree: self.tree, ids: self.tree.items(self.id, {offset}) }} }}"),
+                    Repr::Nested => format!("-> NestedRef<'t> {{ self.tree.nested(self.tree.slot(self.id, {offset})) }}"),
                 };
                 writeln!(s, "pub fn {name}(&self) {body}").unwrap();
                 offset += repr.slots();
@@ -284,6 +290,7 @@ fn projection(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
                         Repr::Node => format!("Box::new(self.project(source, f[{offset}]))"),
                         Repr::OptNode => format!("{{ let v = f[{offset}]; (v != NONE).then(|| Box::new(self.project(source, v))) }}"),
                         Repr::NodeList => format!("self.list_at(f[{offset}], f[{next}]).iter().map(|&v| self.project(source, v)).collect()"),
+                        Repr::Nested => nested_projection(&f.value_type, &format!("f[{offset}]"), 0),
                     };
                     writeln!(s, "{}: {value},", ident(&f.name)).unwrap();
                     offset += repr.slots();
@@ -322,6 +329,7 @@ fn value_spans(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
                     Repr::Node => format!("self.collect_value_spans(source, self.slot(id, {offset}), path, out);"),
                     Repr::OptNode => format!("let v = self.slot(id, {offset}); if v != NONE {{ self.collect_value_spans(source, v, path, out); }}"),
                     Repr::NodeList => format!("for (i, &v) in self.items(id, {offset}).iter().enumerate() {{ let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!(\"/{{i}}\")); self.collect_value_spans(source, v, path, out); path.truncate(len); }}"),
+                    Repr::Nested => format!("self.nested_value_spans(source, self.slot(id, {offset}), path, out);"),
                 };
                 writeln!(s, "{{ let len = path.len(); path.push_str(\"/fields/{field}\"); {walk} path.truncate(len); }}").unwrap();
                 offset += repr.slots();
@@ -357,6 +365,7 @@ fn canonical(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
                         Repr::Node => format!("value(tree.slot(id, {offset}))"),
                         Repr::OptNode => format!("{{ let v = tree.slot(id, {offset}); (v != NONE).then(|| value(v)) }}"),
                         Repr::NodeList => format!("tree.items(id, {offset}).iter().map(|&v| value(v)).collect::<Vec<_>>()"),
+                        Repr::Nested => nested_canonical(&f.value_type, &format!("tree.slot(id, {offset})"), 0),
                     };
                     // json! は `{` で始まる値を object と読むので括弧で包む。
                     writeln!(s, "{:?}:({v}),", f.name).unwrap();
@@ -385,4 +394,38 @@ fn canonical(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
         }
     }
     s.push_str("_ => unreachable!(\"unknown AST node kind\"), } }\n}\n");
+}
+
+/// #172: nested cell `cell`（u32 の式）を所有の型付き値へ写す式。
+fn nested_projection(t: &ValueType, cell: &str, depth: usize) -> String {
+    let v = format!("c{depth}");
+    match t {
+        ValueType::Optional { element } => format!(
+            "self.nested_some({cell}).map(|{v}| {})",
+            nested_projection(element, &v, depth + 1)
+        ),
+        ValueType::List { element } => format!(
+            "self.nested_items({cell}).iter().map(|&{v}| {}).collect::<Vec<_>>()",
+            nested_projection(element, &v, depth + 1)
+        ),
+        ValueType::Number { .. } => format!("self.nested_integer({cell})"),
+        _ => format!("self.nested_text(source, {cell}).to_owned()"),
+    }
+}
+
+/// #172: nested cell を木から直接 canonical JSON の値にする式（所有 `Ast` と同じ値）。
+fn nested_canonical(t: &ValueType, cell: &str, depth: usize) -> String {
+    let v = format!("c{depth}");
+    match t {
+        ValueType::Optional { element } => format!(
+            "match tree.nested_some({cell}) {{ Some({v}) => {}, None => serde_json::Value::Null }}",
+            nested_canonical(element, &v, depth + 1)
+        ),
+        ValueType::List { element } => format!(
+            "serde_json::Value::Array(tree.nested_items({cell}).iter().map(|&{v}| {}).collect())",
+            nested_canonical(element, &v, depth + 1)
+        ),
+        ValueType::Number { .. } => format!("serde_json::Value::from(tree.nested_integer({cell}))"),
+        _ => format!("serde_json::Value::String(tree.nested_text(&tree.source, {cell}).to_owned())"),
+    }
 }

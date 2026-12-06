@@ -191,7 +191,14 @@ pub enum ValueTypeNumberJava {
     Lexeme,
     Int32Exact,
 }
-fixed_value!(ValueTypeNumberRust, "lexeme");
+/// Rust の数値表現。`int32` は `@nestedCaptures` の整数葉（#172、Java の `int32Exact` と組）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ValueTypeNumberRust {
+    #[default]
+    Lexeme,
+    Int32,
+}
 
 fixed_value!(RegexDfaAnchoredAtStart, true);
 fixed_value!(RegexDfaSemantics, "leftmostFirst");

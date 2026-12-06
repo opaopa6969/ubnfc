@@ -311,6 +311,22 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
     if evaluation_error {
         fields.insert("evaluationError".into(), Json::Bool(true));
     }
+    // #172: nested capture の境界の木（Classic の `boundary` と同じ形）。無い文法では出さない。
+    if !result.capture_boundaries.is_empty() {
+        fn boundary(b: &ubnfc_generated::CaptureBoundary, input: &str) -> Json {
+            Json::object([
+                ("name", b.name.to_json()),
+                ("kind", b.kind.to_json()),
+                ("span", b.span.to_json()),
+                ("text", slice(input, b.span).to_json()),
+                ("children", Json::Array(b.children.iter().map(|c| boundary(c, input)).collect())),
+            ])
+        }
+        fields.insert(
+            "captureBoundaries".into(),
+            Json::Array(result.capture_boundaries.iter().map(|b| boundary(b, input)).collect()),
+        );
+    }
     if ast != Json::Null {
         fields.insert(
             "texts".into(),

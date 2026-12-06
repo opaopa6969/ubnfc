@@ -3571,7 +3571,8 @@
               "const": "number"
             },
             "rust": {
-              "const": "lexeme"
+              "description": "lexeme keeps the source text (D-074). int32 is the signed 32-bit leaf of an @nestedCaptures value (#172) and is paired with java int32Exact.",
+              "enum": ["lexeme", "int32"]
             }
           },
           "required": [
@@ -4037,7 +4038,8 @@
           "typeof",
           "structuredOccurrences",
           "ownedCaptures",
-          "raisedFailures"
+          "raisedFailures",
+          "nestedCaptures"
         ]
       },
       "type": "array",
