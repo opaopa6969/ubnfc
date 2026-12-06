@@ -93,6 +93,14 @@ pub(crate) enum Event {
         rule: usize,
         span: Span,
     },
+    /// 原文でない値を返した ADAPTER の token（#164）。`span` は消費した入力、`logical` は値の
+    /// 論理範囲（生成は入口の幅 0）。text は `Session::sources[text]`。入力 span と混同しない。
+    Source {
+        span: Span,
+        logical: Span,
+        text: u32,
+        generated: bool,
+    },
 }
 /// 回復 event の本体（`Event::Recovery::detail` が索く）。
 #[derive(Clone, Copy, Debug)]
@@ -126,6 +134,7 @@ const EV_VALUES: u8 = 3;
 const EV_CAPTURE: u8 = 4;
 const EV_RULE: u8 = 5;
 const EV_TOKEN: u8 = 6;
+const EV_SOURCE: u8 = 7;
 const NO_RULE: u16 = u16::MAX;
 #[inline(always)]
 fn w32(value: usize) -> u32 {
@@ -231,6 +240,16 @@ impl PackedEvent {
                     w32(expr)
                 };
             }
+            Event::Source {
+                span,
+                logical,
+                text,
+                generated,
+            } => {
+                p.tag = EV_SOURCE;
+                p.flags = generated as u8;
+                p.w[..5].copy_from_slice(&[w32(span[0]), w32(span[1]), w32(logical[0]), w32(logical[1]), text]);
+            }
         }
         p
     }
@@ -275,6 +294,12 @@ impl PackedEvent {
                 expr: wide(w[6]),
                 rule: self.token_rule(),
                 span: self.span_at(0),
+            },
+            EV_SOURCE => Event::Source {
+                span: self.span_at(0),
+                logical: self.span_at(2),
+                text: w[4],
+                generated: self.flags != 0,
             },
             EV_RECOVERY => Event::Recovery {
                 span: self.span_at(0),
@@ -446,6 +471,8 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     pub arena: Vec<PackedEvent>,
     /// `Event::Recovery` の本体（`Event::Recovery::detail` が索く）。
     recovery_events: Vec<RecoveryEvent>,
+    /// ADAPTER が返した投影・生成 text（`Event::Source::text` が索く、#164）。
+    pub(crate) sources: Vec<String>,
     pub diag: Diagnostics,
     pub display: DisplayDiagnostics,
     pub memo: Memo<Saved>,
@@ -614,7 +641,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         } else {
             options.limits.arena_entries
         };
-        let arena_capacity = if options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY {
+        let arena_capacity = if options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY || HAS_SOURCES {
             // P4 実測 約 4.4 event / byte（小さい入力はこの見積りで倍々伸長を避ける）。
             // D-077: 大きい入力は 2 event / byte を下限に見積もる（JSON は D-072 後 1.56、
             // P4 3.8、Operators 9.0）。以前は 32,768 で打ち切って倍々で伸ばしていたので、
@@ -747,6 +774,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             value_region: 0,
             recovery_hints: Vec::new(),
             recovery_events: Vec::new(),
+            sources: Vec::new(),
         }
     }
     /// 大きな buffer を thread の pool へ返す（`finish` の最後）。
@@ -1079,6 +1107,7 @@ if name.is_empty()
             && !self.options.lexical
             && !HAS_SCOPE
             && !HAS_RECOVERY
+            && !HAS_SOURCES
         {
             return EventId(0);
         }
@@ -1594,7 +1623,8 @@ if name.is_empty()
                 Event::Capture { child, .. } | Event::Values { child, .. } => {
                     stack.push((child, false))
                 }
-                Event::Rule { span: child, .. } | Event::Token { span: child, .. } => {
+                Event::Rule { span: child, .. } | Event::Token { span: child, .. }
+                | Event::Source { span: child, .. } => {
                     span = Some(span.map_or(child, |s: Span| [s[0], child[1]]));
                 }
                 Event::Empty => {}
@@ -1802,6 +1832,34 @@ if name.is_empty()
                 }
                 Event::Rule { child, .. } | Event::Capture { child, .. } => {
                     stack.push((child, false))
+                }
+                _ => {}
+            }
+        }
+        self.give_stack(stack);
+        found
+    }
+    /// 部分木に原文でない ADAPTER token（#164）があれば、最初のものの論理開始。
+    /// AST field の site はこれを見て、投影・生成 source を値にしない（Classic と同じく構文失敗）。
+    pub(crate) fn noninput_source(&mut self, root: EventId) -> Option<usize> {
+        if self.sources.is_empty() {
+            return None;
+        }
+        let mut stack = self.take_stack();
+        stack.push((root, false));
+        let mut found = None;
+        while let Some((id, _)) = stack.pop() {
+            match self.ev(id) {
+                Event::Join(a, b) => {
+                    stack.push((b, false));
+                    stack.push((a, false));
+                }
+                Event::Values { child, .. } | Event::Rule { child, .. } | Event::Capture { child, .. } => {
+                    stack.push((child, false))
+                }
+                Event::Source { logical, .. } => {
+                    found = Some(logical[0]);
+                    break;
                 }
                 _ => {}
             }
@@ -3886,6 +3944,7 @@ p+=1;
 
 use super::ast::*;
 const HAS_RECOVERY:bool=false;
+const HAS_SOURCES:bool=false;
 const SCOPE_MODES:&[&str]=&["sameRuleText"];
 const HAS_SCOPE:bool=true;
 const RULES:&[&str]=&["UBNF::UBNFFile", "UBNF::ImportDecl", "UBNF::GrammarDecl", "UBNF::GlobalSetting", "UBNF::SettingValue", "UBNF::StringSettingValue", "UBNF::BlockSettingValue", "UBNF::KeyValuePair", "UBNF::TokenDecl", "UBNF::DeclarativeTokenValue", "UBNF::LexicalBody", "UBNF::LexicalSequence", "UBNF::LexicalElement", "UBNF::LexicalSuffix", "UBNF::LexicalAtom", "UBNF::TokenValue", "UBNF::UntilExpression", "UBNF::NegationExpression", "UBNF::LookaheadExpression", "UBNF::NegativeLookaheadExpression", "UBNF::CharRangeExpression", "UBNF::CIExpression", "UBNF::AdapterExpression", "UBNF::AnyExpression", "UBNF::EofExpression", "UBNF::EmptyExpression", "UBNF::RuleDecl", "UBNF::Annotation", "UBNF::RootAnnotation", "UBNF::MappingAnnotation", "UBNF::EvalAnnotation", "UBNF::WhitespaceAnnotation", "UBNF::LexicalContextAnnotation", "UBNF::InterleaveAnnotation", "UBNF::BackrefAnnotation", "UBNF::ScopeTreeAnnotation", "UBNF::DeclaresAnnotation", "UBNF::CatalogAnnotation", "UBNF::LeftAssocAnnotation", "UBNF::RightAssocAnnotation", "UBNF::LongestChoiceAnnotation", "UBNF::UniqueLongestChoiceAnnotation", "UBNF::NamePredicateAnnotation", "UBNF::PredicateAnnotation", "UBNF::PredictiveChoiceAnnotation", "UBNF::PrecedenceAnnotation", "UBNF::DocAnnotation", "UBNF::RecoveryAnnotation", "UBNF::SkipAnnotation", "UBNF::CommonFieldAnnotation", "UBNF::EnumAnnotation", "UBNF::SimpleAnnotation", "UBNF::ChoiceBody", "UBNF::SequenceBody", "UBNF::AnnotatedElement", "UBNF::PostfixQuantifier", "UBNF::SeparatedBy", "UBNF::BoundedQuantifier", "UBNF::Digits", "UBNF::AtomicElement", "UBNF::OwnedCaptureElement", "UBNF::ReplayElement", "UBNF::CaptureScopeElement", "UBNF::CommitElement", "UBNF::LabelElement", "UBNF::CatchElement", "UBNF::GroupElement", "UBNF::OptionalElement", "UBNF::RepeatElement", "UBNF::ErrorElement", "UBNF::TerminalElement", "UBNF::QuantifiedRef", "UBNF::TypeofElement", "UBNF::DottedIdentifier", "UBNF::RuleBody"];

@@ -558,6 +558,7 @@ public final class Session {
                 if (!scope.isDeclared(effect.name())) scope.addDiagnostic("未定義のシンボル: '" + effect.name() + "'", effect.offsetCp(), effect.lengthCp(), Severity.WARNING);
             }
             case "error" -> scope.addDiagnostic(effect.name(), effect.offsetCp(), effect.lengthCp(), Severity.ERROR);
+            case "source" -> { }
             default -> throw new IllegalArgumentException("Unsupported scanner effect: " + effect.action());
         }
     }
@@ -745,9 +746,36 @@ public final class Session {
     }
     public Match capture(Frame f, Call call, String[] sites, String[] names, String[] spanRules, boolean[] skips, boolean[] scoped,
                          String rule, String expr, boolean quantified, boolean terminal, String semanticKind, boolean semanticMany, Label[] failureHints) {
-        int c = f.c, m = f.m; Match result = call.parse(this, f);
+        int c = f.c, m = f.m, effects0 = effects.size(); Match result = call.parse(this, f);
         progress(f);
+        if (result != null && sourced) {
+            // #164: AST field の値に原文でない ADAPTER source が入ったら、その論理開始で構文失敗にする。
+            int at = noninputSince(effects0, skips);
+            if (at >= 0) { f.c = c; f.m = m; fail(at, "original input source"); return null; }
+        }
         return wrap(f, c, m, result, sites, names, spanRules, skips, scoped, rule, expr, quantified, terminal, semanticKind, semanticMany, failureHints);
+    }
+    /** 投影・生成 source を返した ADAPTER token があるか（#164。検査を省くための目印）。 */
+    private boolean sourced;
+    /**
+     * 原文でない ADAPTER source（#164）を効果列に記録する。効果列は失敗時の巻戻し・memo の再生・
+     * 最長選択の再生を既に持つので、採用された経路に残った source だけが field の検査に見える。
+     * scope には作用せず、公開の scope event にも出さない。
+     */
+    void sourceToken(String text, int startCp, int endCp, boolean generated) {
+        sourced = true;
+        effect(new TokenScanner.Effect("source", text, startCp, endCp - startCp, generated ? "generated" : "projected"));
+    }
+    /** {@code from} 以降の効果に原文でない source があれば、最初のものの論理開始（UTF-16）。field の site だけが見る。 */
+    private int noninputSince(int from, boolean[] skips) {
+        boolean field = false;
+        for (boolean skip : skips) if (!skip) { field = true; break; }
+        if (!field) return -1;
+        for (int i = from, n = effects.size(); i < n; i++) {
+            var effect = effects.get(i);
+            if (effect.action().equals("source")) return input.utf16Index(effect.offsetCp());
+        }
+        return -1;
     }
     /** {@link #capture} の「包む側」だけ。左因数分解（D-061）は中身を自分で評価してからここへ渡す。 */
     private Match wrap(Frame f, int c, int m, Match result, String[] sites, String[] names, String[] spanRules, boolean[] skips, boolean[] scoped,
@@ -1636,6 +1664,7 @@ public final class Session {
         if (!effects.isEmpty()) {
             var collected = new ArrayList<ParseResult.ScopeEvent>(effects.size()); scopeEvents = collected;
             for (int i = 0, n = effects.size(); i < n; i++) { var effect = effects.get(i);
+                if (effect.action().equals("source")) continue;
                 collected.add(new ParseResult.ScopeEvent(collected.size(), effect.action(), effect.mode(), effect.name(), effect.offsetCp(), effect.lengthCp())); }
         }
         var diagnostic = failure != null

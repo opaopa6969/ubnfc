@@ -455,6 +455,32 @@ fn runtime_groups(fixtures: &Fixtures) -> Vec<RuntimeGroup> {
     groups
 }
 
+/// 両 backend の公開結果のうち共有契約の部分（#93）。診断は 04-cursor-and-diagnostics-contract.md の
+/// kind・farthestOffset・farthestExpected を比べ、主位置と primary expected（言語別、D-011 / D-014）と、
+/// 文法に現れない合成 parser の表示名（D-027 の言語別 hints）は除く。
+fn shared_contract(response: &Value) -> Value {
+    let diagnostics: Vec<Value> = response["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            let shared: Vec<&Value> = d["farthestExpected"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|label| {
+                    let label = label.as_str().unwrap();
+                    !label.ends_with("Parser")
+                        && !matches!(label, "Repeat" | "OneOrMore" | "Bounded" | "Optional" | "__CaptureSite")
+                })
+                .collect();
+            json!([d["kind"], d["farthestOffset"], shared, d["origin"]])
+        })
+        .collect();
+    json!([response["accepted"], response["allConsumed"], response["consumed"], response["matched"],
+        response["ast"], response["mappingError"], diagnostics])
+}
+
 fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) -> Vec<String> {
     let label = &group.label;
     let ir = compile(&group.source).unwrap_or_else(|e| panic!("{label}: {e}\n{}", group.source));
@@ -491,28 +517,7 @@ fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) ->
         let rust = generate_with_providers(&ir, &path, None, SMILE_X);
         let observed = runner::exchange(&rust.program, &rust.args, &requests)
             .unwrap_or_else(|error| panic!("{label}: Rust 実行: {error}"));
-        let public = |response: &Value| {
-            let diagnostics: Vec<Value> = response["diagnostics"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|d| {
-                    let shared: Vec<&Value> = d["farthestExpected"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .filter(|label| {
-                            let label = label.as_str().unwrap();
-                            !label.ends_with("Parser")
-                                && !matches!(label, "Repeat" | "OneOrMore" | "Bounded" | "Optional" | "__CaptureSite")
-                        })
-                        .collect();
-                    json!([d["kind"], d["farthestOffset"], shared, d["origin"]])
-                })
-                .collect();
-            json!([response["accepted"], response["allConsumed"], response["consumed"], response["matched"],
-                response["ast"], response["mappingError"], diagnostics])
-        };
+        let public = shared_contract;
         for (id, response) in &responses {
             if public(response) != public(&observed[id]) {
                 failures.push(format!(
@@ -695,19 +700,19 @@ fn exchange_both(
         let rust = generate_with_providers(ir, &path, None, providers);
         let observed = runner::exchange(&rust.program, &rust.args, requests)
             .unwrap_or_else(|error| panic!("{label}: Rust 実行: {error}"));
-        let public = |response: &Value| {
-            let diagnostics: Vec<Value> = response["diagnostics"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|d| json!([d["kind"], d["offset"], d["farthestOffset"], d["expected"]]))
-                .collect();
-            json!([response["accepted"], response["allConsumed"], response["consumed"], response["matched"],
-                response["ast"], response["mappingError"], response["valueSpans"], diagnostics])
+        // mapping の無い入口（Probe）の AST・値 span の表現は言語別の既存差なので、入口が root の要求だけ比べる。
+        let public = |id: usize, response: &Value| {
+            let mut shared = shared_contract(response);
+            if requests[id]["entry"].is_null() {
+                shared.as_array_mut().unwrap().push(response["valueSpans"].clone());
+            } else {
+                shared[4] = Value::Null;
+            }
+            shared
         };
         for (id, response) in &responses {
-            if public(response) != public(&observed[id]) {
-                failures.push(format!("{label} 要求 {id}: Java {} / Rust {}", public(response), public(&observed[id])));
+            if public(*id, response) != public(*id, &observed[id]) {
+                failures.push(format!("{label} 要求 {id}: Java {} / Rust {}", public(*id, response), public(*id, &observed[id])));
             }
         }
     }
@@ -745,7 +750,19 @@ fn parse_bindings_runtime_matches_classic() {
             + "  Probe ::= WORD;\n}\n";
         let ir = compile(&source).unwrap_or_else(|e| panic!("{name}: {e}\n{source}"));
         let grammar = &ir.grammar_units[0].name;
-        let cases = group["cases"].as_array().unwrap();
+        let mut cases = group["cases"].as_array().unwrap().clone();
+        if name == "dictionary" {
+            // ubnfc の補足（Classic の実行結果ではない）: fixture に無い CRLF を語の中に含む入力。
+            // 期待値は Classic の契約（語の CP 長だけ消費し、値は原文の CP 範囲）から書き起こした。
+            cases.push(json!({
+                "name": "ubnfc-crlf-word", "input": "a\r\n𠮷",
+                "bindings": {"words.default": ["a\r\n𠮷"], "tags.a\r\n𠮷": ["crlf"]},
+                "expected": {"ahead": [false, 0, 0], "prefix": [true, 4, 4],
+                    "ast": {"type": "Value", "span": [0, 4], "fields": {"value": "a\r\n𠮷"}},
+                    "values": [{"raw": "a\r\n𠮷", "normalized": "a\r\n𠮷", "tags": ["crlf"], "span": [0, 4]}]},
+            }));
+        }
+        let cases = &cases;
         let mut requests = Vec::new();
         for case in cases {
             for entry in [Value::Null, json!("Probe")] {
