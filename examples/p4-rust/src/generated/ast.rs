@@ -1077,6 +1077,8 @@ pub(crate) struct NestedCell {
     kind: u8,
     /// 値の葉が i32 なら `a` が値（`CELL_VALUE` のとき）。
     integer: bool,
+    /// 値の葉が mapped node / enum なら `a` が木の節点（`CELL_VALUE` のとき、#173）。
+    node: bool,
     /// code point の範囲。
     span: [u32; 2],
     /// 原文の byte 範囲。
@@ -1089,6 +1091,10 @@ pub(crate) struct NestedCell {
 pub const CELL_VALUE: u8 = 0;
 pub const CELL_OPTIONAL: u8 = 1;
 pub const CELL_LIST: u8 = 2;
+/// value の境界の葉の種類（#173）。text・i32・mapped node / enum。
+pub const LEAF_TEXT: u8 = 0;
+pub const LEAF_INTEGER: u8 = 1;
+pub const LEAF_NODE: u8 = 2;
 /// 1 回の parse の AST を arena に持つ木（`ParseOptions::ast_tree`）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AstTree {
@@ -1258,6 +1264,7 @@ impl AstTree {
         self.cells.push(NestedCell {
             kind,
             integer: integer.is_some(),
+            node: false,
             span: [to_u32(span[0]), to_u32(span[1])],
             bytes: [to_u32(bytes[0]), to_u32(bytes[1])],
             a,
@@ -1265,9 +1272,28 @@ impl AstTree {
         });
         id
     }
+    /// 葉が mapped node / enum の value の境界（#173）。`node` は木の節点。
+    #[doc(hidden)]
+    pub fn nested_node_cell(&mut self, span: Span, bytes: [usize; 2], node: u32) -> u32 {
+        let id = to_u32(self.cells.len());
+        self.cells.push(NestedCell {
+            kind: CELL_VALUE,
+            integer: false,
+            node: true,
+            span: [to_u32(span[0]), to_u32(span[1])],
+            bytes: [to_u32(bytes[0]), to_u32(bytes[1])],
+            a: node,
+            b: 0,
+        });
+        id
+    }
     #[doc(hidden)]
     pub fn nested_value_spans(&self, source: &str, cell: u32, path: &mut String, out: &mut Vec<ValueSpan>) {
         let c = self.cells[cell as usize];
+        if c.kind == CELL_VALUE && c.node {
+            self.collect_value_spans(source, c.a, path, out);
+            return;
+        }
         match c.kind {
             CELL_OPTIONAL => {
                 if c.a != NONE {
@@ -1421,6 +1447,11 @@ impl<'t> NestedRef<'t> {
         let c = self.cell();
         (c.kind == CELL_VALUE && c.integer).then_some(c.a as i32)
     }
+    /// mapped node / enum の葉の節点（#173）。
+    pub fn node(&self) -> Option<NodeRef<'t>> {
+        let c = self.cell();
+        (c.kind == CELL_VALUE && c.node).then_some(NodeRef { tree: self.tree, id: c.a })
+    }
 }
 impl AstTree {
     fn source_or_empty(&self) -> &str {
@@ -1430,6 +1461,22 @@ impl AstTree {
     pub fn nested_text<'s>(&self, source: &'s str, cell: u32) -> &'s str {
         let c = &self.cells[cell as usize];
         &source[c.bytes[0] as usize..c.bytes[1] as usize]
+    }
+    /// value の境界の葉の種類（`LEAF_TEXT` / `LEAF_INTEGER` / `LEAF_NODE`、#173）。
+    #[doc(hidden)]
+    pub fn nested_leaf(&self, cell: u32) -> u8 {
+        let c = self.cells[cell as usize];
+        if c.node {
+            LEAF_NODE
+        } else if c.integer {
+            LEAF_INTEGER
+        } else {
+            LEAF_TEXT
+        }
+    }
+    #[doc(hidden)]
+    pub fn nested_node(&self, cell: u32) -> u32 {
+        self.cells[cell as usize].a
     }
     #[doc(hidden)]
     pub fn nested_integer(&self, cell: u32) -> i32 {
