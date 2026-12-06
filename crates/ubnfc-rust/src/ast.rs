@@ -20,9 +20,38 @@ pub(crate) fn nullable(t: &ValueType) -> bool {
         || matches!(t,ValueType::Mixed{members} if members.iter().any(nullable))
 }
 pub(crate) fn text_type(t: &ValueType) -> bool {
-    matches!(t, ValueType::Text {} | ValueType::Number { .. })
+    matches!(t, ValueType::Text {} | ValueType::Number { .. }) && !t.is_nested()
+}
+/// #172: `@nestedCaptures` の値の Rust 型（`Option<Vec<String>>` など。整数葉は i32）。
+pub(crate) fn nested_type(t: &ValueType) -> String {
+    match t {
+        ValueType::Optional { element } => format!("Option<{}>", nested_type(element)),
+        ValueType::List { element } => format!("Vec<{}>", nested_type(element)),
+        ValueType::Number { .. } => "i32".into(),
+        _ => "String".into(),
+    }
+}
+/// nested の値 `expr`（型 `nested_type(t)` の参照）を canonical JSON の値にする式。
+/// optional は中身（無ければ null）、list は配列、text は文字列、i32 は数。
+pub(crate) fn nested_json(t: &ValueType, expr: &str, depth: usize) -> String {
+    let v = format!("n{depth}");
+    match t {
+        ValueType::Optional { element } => format!(
+            "match {expr} {{ Some({v}) => {}, None => serde_json::Value::Null }}",
+            nested_json(element, &v, depth + 1)
+        ),
+        ValueType::List { element } => format!(
+            "serde_json::Value::Array({expr}.iter().map(|{v}| {}).collect())",
+            nested_json(element, &v, depth + 1)
+        ),
+        ValueType::Number { .. } => format!("serde_json::Value::from(*{expr})"),
+        _ => format!("serde_json::Value::String({expr}.clone())"),
+    }
 }
 pub(crate) fn field_type(f: &AstField) -> String {
+    if f.value_type.is_nested() {
+        return nested_type(&f.value_type);
+    }
     let base = if text_type(&f.value_type) {
         "String"
     } else {
@@ -159,7 +188,9 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, crate::EmitError> {
                 canonical_fields.sort_by(|a, b| a.name.cmp(&b.name));
                 for f in canonical_fields {
                     let field = format!("node.{}", ident(&f.name));
-                    let v = if text_type(&f.value_type) {
+                    let v = if f.value_type.is_nested() {
+                        format!("({{ let n = &{field}; {} }})", nested_json(&f.value_type, "n", 0))
+                    } else if text_type(&f.value_type) {
                         field
                     } else {
                         match f.cardinality {

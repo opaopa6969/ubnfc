@@ -93,6 +93,12 @@ pub(crate) enum Event {
         rule: usize,
         span: Span,
     },
+    /// `@nestedCaptures` の境界（#172）。kind は `tree::CELL_*`、span は消費した byte 範囲。
+    Nest {
+        kind: u8,
+        span: Span,
+        child: EventId,
+    },
     /// 原文でない値を返した ADAPTER の token（#164）。`span` は消費した入力、`logical` は値の
     /// 論理範囲（生成は入口の幅 0）。text は `Session::sources[text]`。入力 span と混同しない。
     Source {
@@ -135,6 +141,7 @@ const EV_CAPTURE: u8 = 4;
 const EV_RULE: u8 = 5;
 const EV_TOKEN: u8 = 6;
 const EV_SOURCE: u8 = 7;
+const EV_NEST: u8 = 8;
 const NO_RULE: u16 = u16::MAX;
 #[inline(always)]
 fn w32(value: usize) -> u32 {
@@ -180,6 +187,11 @@ impl PackedEvent {
             } => {
                 p.tag = EV_VALUES;
                 p.flags = wrap as u8 | (text as u8) << 1;
+                p.w[..3].copy_from_slice(&[w32(span[0]), w32(span[1]), w32(child.0)]);
+            }
+            Event::Nest { kind, span, child } => {
+                p.tag = EV_NEST;
+                p.flags = kind;
                 p.w[..3].copy_from_slice(&[w32(span[0]), w32(span[1]), w32(child.0)]);
             }
             Event::Capture {
@@ -275,6 +287,11 @@ impl PackedEvent {
                 child: EventId(w[2] as usize),
                 wrap: self.flags & 1 != 0,
                 text: self.flags & 2 != 0,
+            },
+            EV_NEST => Event::Nest {
+                kind: self.flags,
+                span: self.span_at(0),
+                child: EventId(w[2] as usize),
             },
             EV_CAPTURE => Event::Capture {
                 token_extent: self.flags != 0,
@@ -526,6 +543,8 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     effect_work: usize,
     effect_bytes: usize,
     mapping_depth: usize,
+    /// #172: mapping で作った nested capture の根の cell（site, cell）。`capture_boundaries` に写す。
+    pub(crate) nested_roots: Vec<(usize, u32)>,
     mapping_anchor: Option<usize>,
     /// #86: いま値を組み立てている意味値の領域（`Values{text:false}`）の入れ子の深さ。
     /// 写像される規則の本体に入るたびに 0 から数え直す。
@@ -778,6 +797,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             effect_work: 0,
             effect_bytes: 0,
             mapping_depth: 0,
+            nested_roots: Vec::new(),
             mapping_anchor: None,
             value_region: 0,
             recovery_hints: Vec::new(),
@@ -1535,6 +1555,104 @@ if name.is_empty()
     pub fn give_stack(&mut self, stack: Vec<(EventId, bool)>) {
         self.stacks.push(stack);
     }
+    /// #172: nested capture の field 値。capture の event の下の境界（`Event::Nest`）から
+    /// nested cell の木を作る（原文は解析し直さない）。整数葉は Java `String.trim()` と同じ端の
+    /// 文字を除いて十進 i32 に変換し、範囲外・小数は葉の範囲の mapping 失敗にする。
+    fn nested_value(&mut self, caps: &[Cap], sites: &[usize], integer: bool) -> MappingResult<u32> {
+        let Some(&(site, _, child)) = caps.iter().find(|c| sites.contains(&c.0)) else {
+            return Err(mapping_failure("nested capture requires one value"));
+        };
+        let mut roots = Vec::new();
+        self.nest_children(child, &mut roots);
+        let [root] = roots[..] else {
+            return Err(mapping_failure("nested capture requires one boundary"));
+        };
+        let cell = self.nested_cell_of(root, integer)?;
+        self.nested_roots.push((site, cell));
+        Ok(cell)
+    }
+    /// `root` の下の最も近い境界（`Event::Nest`）を出現順に集める。境界の中には入らない。
+    fn nest_children(&self, root: EventId, out: &mut Vec<EventId>) {
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            match self.ev(id) {
+                Event::Join(a, b) => {
+                    stack.push(b);
+                    stack.push(a);
+                }
+                Event::Nest { .. } => out.push(id),
+                Event::Capture { child, .. } | Event::Values { child, .. } | Event::Rule { child, .. } => {
+                    stack.push(child)
+                }
+                _ => {}
+            }
+        }
+    }
+    fn nested_cell_of(&mut self, id: EventId, integer: bool) -> MappingResult<u32> {
+        let Event::Nest { kind, span, child } = self.ev(id) else {
+            return Err(mapping_failure("nested capture boundary expected"));
+        };
+        let cp = self.span(span);
+        let mut children = Vec::new();
+        self.nest_children(child, &mut children);
+        match kind {
+            tree::CELL_OPTIONAL => {
+                let inner = match children.first() {
+                    Some(&c) => Some(self.nested_cell_of(c, integer)?),
+                    None => None,
+                };
+                Ok(self.tree.nested_cell(kind, cp, span, inner, &[], None))
+            }
+            tree::CELL_LIST => {
+                let mut cells = Vec::with_capacity(children.len());
+                for c in children {
+                    cells.push(self.nested_cell_of(c, integer)?);
+                }
+                Ok(self.tree.nested_cell(kind, cp, span, None, &cells, None))
+            }
+            _ => {
+                let value = if integer {
+                    let text = self.text[span[0]..span[1]].trim_matches(|c: char| c <= '\u{20}');
+                    match text.parse::<i32>() {
+                        Ok(value) => Some(value),
+                        Err(_) => {
+                            return Err(Box::new(MappingFailure {
+                                message: format!("nested capture value is not a signed 32-bit integer: {}", &self.text[span[0]..span[1]]),
+                                span: Some(span),
+                            }))
+                        }
+                    }
+                } else {
+                    None
+                };
+                Ok(self.tree.nested_cell(tree::CELL_VALUE, cp, span, None, &[], value))
+            }
+        }
+    }
+    /// #172: mapping で作った nested capture の境界の木（公開の `CaptureBoundary`）。
+    pub fn capture_boundaries(&self) -> Vec<CaptureBoundary> {
+        // 境界の span は cell に code point で持つ（Classic の `boundary` と同じ）。
+        fn walk<const D: bool>(s: &Session<'_, D>, site: usize, cell: u32) -> CaptureBoundary {
+            let tree = &s.tree;
+            let children = match tree.nested_kind(cell) {
+                tree::CELL_OPTIONAL => tree.nested_some(cell).into_iter().map(|c| walk(s, site, c)).collect(),
+                tree::CELL_LIST => tree.nested_items(cell).iter().map(|&c| walk(s, site, c)).collect(),
+                _ => Vec::new(),
+            };
+            CaptureBoundary {
+                site_id: SITES[site].0,
+                name: SITES[site].1,
+                kind: match tree.nested_kind(cell) {
+                    tree::CELL_OPTIONAL => "optional",
+                    tree::CELL_LIST => "list",
+                    _ => "value",
+                },
+                span: tree.nested_span(cell),
+                children,
+            }
+        }
+        self.nested_roots.iter().map(|&(site, cell)| walk(self, site, cell)).collect()
+    }
     /// rule の直下 capture 出現（完了順）を出現収集が並べた区間から写す。
     /// 以前は rule ごとに局所 event を再走査していた（`collect_captures`）。同じ木を 2 度
     /// 下るのをやめ、出現収集の 1 回の走査で rule ごとに切り出しておく。
@@ -1634,7 +1752,7 @@ if name.is_empty()
                     stack.push((b, false));
                     stack.push((a, false));
                 }
-                Event::Capture { child, .. } | Event::Values { child, .. } => {
+                Event::Capture { child, .. } | Event::Values { child, .. } | Event::Nest { child, .. } => {
                     stack.push((child, false))
                 }
                 Event::Rule { span: child, .. } | Event::Token { span: child, .. }
@@ -1660,6 +1778,7 @@ if name.is_empty()
                 }
                 Event::Rule { child, .. }
                 | Event::Capture { child, .. }
+                | Event::Nest { child, .. }
                 | Event::Values { child, .. } => stack.push(child),
                 Event::Token { span, .. } => return Some(span[1]),
                 _ => {}
@@ -1687,6 +1806,7 @@ if name.is_empty()
                 }
                 Event::Capture { child, .. }
                 | Event::Rule { child, .. }
+                | Event::Nest { child, .. }
                 | Event::Values { child, .. } => stack.push((child, false)),
                 _ => {}
             }
@@ -1701,7 +1821,7 @@ if name.is_empty()
         loop {
             match self.ev(root) {
                 Event::Recovery { .. } => return true,
-                Event::Capture { child, .. } | Event::Values { child, .. } => root = child,
+                Event::Capture { child, .. } | Event::Values { child, .. } | Event::Nest { child, .. } => root = child,
                 _ => return false,
             }
         }
@@ -1844,7 +1964,7 @@ if name.is_empty()
                     stack.push((b, false));
                     stack.push((a, false));
                 }
-                Event::Rule { child, .. } | Event::Capture { child, .. } => {
+                Event::Rule { child, .. } | Event::Capture { child, .. } | Event::Nest { child, .. } => {
                     stack.push((child, false))
                 }
                 _ => {}
@@ -1913,9 +2033,10 @@ if name.is_empty()
                     stack.push((b, false));
                     stack.push((a, false));
                 }
-                Event::Values { child, .. } | Event::Rule { child, .. } | Event::Capture { child, .. } => {
-                    stack.push((child, false))
-                }
+                Event::Values { child, .. }
+                | Event::Rule { child, .. }
+                | Event::Capture { child, .. }
+                | Event::Nest { child, .. } => stack.push((child, false)),
                 Event::Source { logical, .. } => {
                     found = Some(logical[0]);
                     break;
@@ -1931,6 +2052,7 @@ if name.is_empty()
             match self.ev(root) {
                 Event::Capture { child, .. }
                 | Event::Rule { child, .. }
+                | Event::Nest { child, .. }
                 | Event::Values { child, .. } => root = child,
                 Event::Token { text_span, .. } => return text_span.is_some(),
                 _ => return false,
@@ -1942,6 +2064,7 @@ if name.is_empty()
             match self.ev(root) {
                 Event::Capture { child, .. }
                 | Event::Rule { child, .. }
+                | Event::Nest { child, .. }
                 | Event::Values { child, .. } => root = child,
                 Event::Token {
                     text_span: Some(span),
@@ -1954,7 +2077,7 @@ if name.is_empty()
     fn text_content_extent(&self, mut root: EventId, fallback: Span) -> Span {
         loop {
             match self.ev(root) {
-                Event::Capture { child, .. } | Event::Rule { child, .. } | Event::Values { child, .. } => root = child,
+                Event::Capture { child, .. } | Event::Rule { child, .. } | Event::Values { child, .. } | Event::Nest { child, .. } => root = child,
                 Event::Token { content_span, text_span, .. } => return content_span.or(text_span).unwrap_or(fallback),
                 _ => return fallback,
             }
@@ -1967,7 +2090,7 @@ if name.is_empty()
         let mut node = root;
         let token = loop {
             match self.ev(node) {
-                Event::Capture { child, .. } | Event::Rule { child, .. } | Event::Values { child, .. } => node = child,
+                Event::Capture { child, .. } | Event::Rule { child, .. } | Event::Values { child, .. } | Event::Nest { child, .. } => node = child,
                 Event::Token { text_span, content_span, .. } => break Some((text_span, content_span)),
                 _ => break None,
             }
@@ -1999,7 +2122,7 @@ if name.is_empty()
                     stack.push((b, false));
                     stack.push((a, false));
                 }
-                Event::Values { child, .. } => stack.push((child, false)),
+                Event::Values { child, .. } | Event::Nest { child, .. } => stack.push((child, false)),
                 Event::Capture {
                     site, span, child, ..
                 } => {
@@ -4019,12 +4142,12 @@ fn build_values_inner(&mut self,mut root:EventId,out:&mut Vec<u32>)->MappingResu
 // 大半の呼出しは Join を含まない 1 本の枝（P4 実測: complex-x64 で 10,883 回すべてが 1 event）。
 // その場合は pool から stack を借りずに降りる。
 loop {match self.ev(root) {
-Event::Capture{child,..}=>root=child,
+Event::Capture{child,..}|Event::Nest{child,..}=>root=child,
 Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}return Ok(());},
 Event::Rule{rule,span,child,caps}=>return self.build_rule(rule,caps,span,child,out),
 Event::Join(..)=>break,
 _=>return Ok(()),}}
-let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}
+let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}|Event::Nest{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}
 fn leaf(&mut self,ty:usize,span:Span,text:u32)->MappingResult<u32> {let span=self.span(span);self.tree.set_extent(text,span);let _=(span,text);Err(mapping_failure(format!("unknown leaf type {ty}")))}
 fn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);let result=match rule {
 0=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_0(caps,span,child,out);self.value_region=outer;built},
@@ -4579,7 +4702,7 @@ fn occurrences<const OBSERVE: bool>(
                     stack.push((event.w[1], parent, false, NONE));
                     id = event.w[0];
                 }
-                EV_VALUES => id = event.w[2],
+                EV_VALUES | EV_NEST => id = event.w[2],
                 EV_CAPTURE => {
                     let child = event.w[3];
                     if !done {
@@ -4758,7 +4881,7 @@ fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>
                 }
                 stack.push(Visit::Enter(child));
             }
-            Event::Values { child, .. } => stack.push(Visit::Enter(child)),
+            Event::Values { child, .. } | Event::Nest { child, .. } => stack.push(Visit::Enter(child)),
             Event::Capture { child, .. } => {
                 stack.push(Visit::CaptureDone {
                     start: recoveries.len(),
@@ -4963,6 +5086,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     // D-077: AST は木（`self.tree`）へ作り、所有 `Ast` はそこから写す。
     let mut root = None;
     let mut mapped = false;
+    self.nested_roots.clear();
     if ok && self.options.wants_ast() {
         match self.build_values(step.events).and_then(|nodes| {
             if nodes.len() == 1 {
@@ -5038,7 +5162,9 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         }
         _ => None,
     };
+    let capture_boundaries = if mapped { self.capture_boundaries() } else { Vec::new() };
     let result = ParseResult {
+        capture_boundaries,
         value_spans,
         ok,
         consumed_cp,

@@ -311,10 +311,25 @@ fn validate_left_recursion(ir: &GrammarIr) -> Result<(), EmitError> {
 
 fn validate_value_type(ty: &ValueType) -> Result<(), EmitError> {
     match ty {
-        ValueType::Optional { .. } | ValueType::List { .. } => Err(unsupported(
-            "deferredMapping.valueType",
-            "use field cardinality for Option/List; nested value containers are not implemented",
-        )),
+        // #172: container は `@nestedCaptures` の値だけ（葉は text か int32。front の検証が
+        // capture の境界と外側の cardinality を確かめる）。
+        ValueType::Optional { .. } | ValueType::List { .. } => {
+            if matches!(
+                ty.leaf(),
+                ValueType::Text {}
+                    | ValueType::Number {
+                        java: ValueTypeNumberJava::Int32Exact,
+                        rust: ValueTypeNumberRust::Int32,
+                    }
+            ) {
+                Ok(())
+            } else {
+                Err(unsupported(
+                    "deferredMapping.valueType",
+                    "nested value containers hold text or int32 leaves",
+                ))
+            }
+        }
         ValueType::Mixed { members } => {
             if members.is_empty() {
                 return Err(EmitError::InvalidIr("empty mixed value type".into()));

@@ -8,6 +8,7 @@ mod common_fields;
 mod constants;
 mod first_chars;
 mod json;
+pub mod nested;
 mod references;
 mod types;
 

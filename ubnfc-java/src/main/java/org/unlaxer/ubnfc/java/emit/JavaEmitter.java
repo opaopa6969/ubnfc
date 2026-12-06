@@ -47,6 +47,8 @@ public final class JavaEmitter {
     private final Scanning scanning;
     private final Ll1 ll1;
     private final Map<String, Integer> exprIds = new LinkedHashMap<>(), ruleIds = new LinkedHashMap<>();
+    /** #172: nested capture の境界の式（式 ID → 種類）。 */
+    private final Map<String, Integer> nestedKinds;
     /** Generated constants (arrays of boundaries, fields, hints, ...) hoisted to static finals: expression text -> field name. */
     private final Map<String, String> constants = new LinkedHashMap<>();
     /**
@@ -76,6 +78,7 @@ public final class JavaEmitter {
         tokens = Validation.index(ir.semantics().tokens(), Token::symbolId);
         recipes = Validation.index(ir.semantics().recipes(), Recipe::ruleId);
         semanticShapes = new SemanticShape(expressions, rules);
+        nestedKinds = org.unlaxer.ubnfc.java.ir.NestedBoundaries.all(expressions, ir.semantics().captures());
         for (Expr expr : expressions.values()) {
             if (!expr.node().kind().equals("choice") || semanticShapes.of(expr.id()).kind().equals("text")) continue;
             for (String alternative : expr.node().alternatives()) {
@@ -196,7 +199,10 @@ public final class JavaEmitter {
             default -> throw new IllegalArgumentException(value.kind());
         };
     }
+    private static boolean nested(ValueType value) { return org.unlaxer.ubnfc.java.ir.NestedBoundaries.nested(value); }
     private String fieldType(AstField field) {
+        // #172: nested の値の形は container 全体を持ち、外側の container が cardinality と一致する。
+        if (nested(field.valueType()) && !field.cardinality().equals("scalar")) return javaType(field.valueType(), true);
         String type = javaType(field.valueType(), !field.cardinality().equals("scalar"));
         return switch (field.cardinality()) { case "optional" -> "java.util.Optional<" + type + ">"; case "list" -> "java.util.List<" + type + ">"; default -> type; };
     }
@@ -400,7 +406,7 @@ public final class JavaEmitter {
             .append("        if (match.mappingFailure()) throw s.mapping(match.start(), match.end(), \"Recovered input cannot be mapped\", null);\n")
             .append("        if (match.nodes().isEmpty()) return syntax;\n")
             .append("        AstEvent root = match.nodes().get(0);\n")
-            .append("        return syntax.withAst((").append(ast).append(") build(root, s), s.spans(), s.valueSpans(root));\n    }\n");
+            .append("        return syntax.withAst((").append(ast).append(") build(root, s), s.spans(), s.valueSpans(root), s.captureBoundaries());\n    }\n");
         emitBuild(out);
         for (Rule rule : rules.values()) emitRule(out, rule);
         for (Expr expr : expressions.values()) emitExpr(out, expr);
@@ -687,8 +693,13 @@ public final class JavaEmitter {
         out.append("        return s.capture(f, f.matched ? ").append(parser).append("::").append(method).append("M : ").append(parser).append("::").append(method).append("C, ")
             .append(capArgs(expr)).append(");\n    }\n");
         String body = expression(expr);
+        // #172: nested capture の境界の式は、成功時に境界の木を局所出現として残す（Session.nest）。
+        Integer nestKind = nestedKinds.get(expr.id());
+        String inner = nestKind == null ? "" : "Nest";
+        if (nestKind != null) for (String mode : List.of("C", "M")) out.append("    private static Match ").append(method).append(mode)
+            .append("(Session s, Frame f) {\n        return s.nest(f, ").append(nestKind).append(", ").append(parser).append("::").append(method).append(mode).append(inner).append(");\n    }\n");
         // D-080: 走査は consumed mode（C）だけ。matchOnly mode（M）は参照経路のまま。
-        for (String mode : List.of("C", "M")) out.append("    private static Match ").append(method).append(mode).append("(Session s, Frame f) {\n        ")
+        for (String mode : List.of("C", "M")) out.append("    private static Match ").append(method).append(mode).append(inner).append("(Session s, Frame f) {\n        ")
             .append(mode.equals("C") ? scanning.fastPath(expr.id()) + ll1.fastPath(expr.id()) : "").append(body).append("\n    }\n");
     }
     /** {@code Session.capture} / {@code Session.Cap} が共有する 12 引数（site 表・span 規則・意味形・失敗 hint）。 */
@@ -700,7 +711,7 @@ public final class JavaEmitter {
             + ", " + q(expr.ruleId()) + ", " + q(expr.id())
             + ", " + Set.of("repeat", "optional", "separated").contains(expr.node().kind())
             + ", " + Set.of("literal", "tokenRef", "any", "eof", "empty", "replay").contains(expr.node().kind())
-            + ", " + q(textAlternatives.contains(expr.id()) ? "textAlternative" : semanticShapes.of(expr.id()).kind())
+            + ", " + q(sites.stream().anyMatch(c -> nested(c.valueType())) ? "nested" : textAlternatives.contains(expr.id()) ? "textAlternative" : semanticShapes.of(expr.id()).kind())
             + ", " + (semanticShapes.of(expr.id()).many() || expr.id().contains("/lower/separated/"))
             + ", " + kLabels(diagnosticPlan.expression(expr.id()));
     }
@@ -1063,6 +1074,8 @@ public final class JavaEmitter {
             }
             String method = "b" + methodIndex++;
             out.append(method).append("(r, s);\n");
+            int methodStart = methods.length();
+            boolean unchecked = false;
             methods.append("    private static Object ").append(method).append("(AstEvent r, Session s) {\n")
                 .append("        ValueFields positions = s.valueFields();\n");
             var locals = new LinkedHashMap<String, String>();
@@ -1074,6 +1087,16 @@ public final class JavaEmitter {
                 int index = recipe.fields().indexOf(mapping);
                 String javaType = fieldType(field);
                 String path = q("/fields/" + field.name().replace("~", "~0").replace("/", "~1"));
+                if (nested(field.valueType())) {
+                    // #172: 境界の木から値を作る（Session.nested）。境界は mapping の順に公開する。
+                    String site = mapping.siteIds().isEmpty() ? null : mapping.siteIds().get(0);
+                    boolean integer = integerCapture(org.unlaxer.ubnfc.java.ir.NestedBoundaries.leaf(field.valueType()));
+                    unchecked = true;
+                    methods.append("        ").append(javaType).append(' ').append(local).append(" = (").append(javaType(field.valueType(), true))
+                        .append(") s.nested(s.firstValue(r,").append(index).append("), ").append(q(site)).append(", ")
+                        .append(q(captures.get(site).name())).append(", ").append(integer).append(");\n");
+                    continue;
+                }
                 switch (mapping.cardinality()) {
                     case "scalar" -> methods.append("        AstEvent.Value v").append(n).append(" = s.scalarValue(r,").append(index).append(',').append(q(field.name())).append(");\n")
                         .append("        ").append(javaType).append(' ').append(local).append(" = s.present(")
@@ -1104,6 +1127,7 @@ public final class JavaEmitter {
                     .append(q(own.name())).append(',').append(locals.get(own.name())).append(',')
                     .append(q(referenced.name())).append(',').append(locals.get(referenced.name())).append(");\n");
             }
+            if (unchecked) methods.insert(methodStart, "    @SuppressWarnings(\"unchecked\")\n");
             methods.append("        if (positions != null) s.rememberValueFields(r, positions);\n")
                 .append("        return new ").append(typeName(type.id())).append('(')
                 .append(String.join(", ", locals.values())).append(");\n    }\n");

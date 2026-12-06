@@ -144,6 +144,18 @@ impl FieldValue {
         Self::Optional(value.map(Box::new))
     }
 
+    /// #172: `@nestedCaptures` の値（optional / list / text / i32）。
+    fn nested(value: super::super::ast::tree::NestedRef<'_>) -> Self {
+        match value.kind() {
+            "optional" => Self::optional(value.some().map(Self::nested)),
+            "list" => Self::List(value.children().into_iter().map(Self::nested).collect()),
+            _ => match value.integer() {
+                Some(n) => Self::Number(n.to_string()),
+                None => Self::text(value.text()),
+            },
+        }
+    }
+
     fn node(value: NodeRef<'_>) -> Self {
         if let Some(text) = value.text() {
             Self::text(text)

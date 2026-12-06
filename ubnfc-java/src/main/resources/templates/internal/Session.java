@@ -938,6 +938,10 @@ public final class Session {
         boolean field = false;
         for (boolean skip : skips) if (!skip) { field = true; break; }
         if (!field) return -1;
+        return firstSource(from);
+    }
+    /** {@code from} 以降の効果で最初の原文でない source の論理開始（UTF-16）。無ければ -1。 */
+    private int firstSource(int from) {
         for (int i = from, n = effects.size(); i < n; i++) {
             var effect = effects.get(i);
             if (effect.action().equals("source")) return input.utf16Index(effect.offsetCp());
@@ -958,6 +962,7 @@ public final class Session {
             for (int i = 0; i < scoped.length; i++) if (scoped[i] && !skips[i]) { needed = true; break; }
             if (!needed) return result;
         }
+        if (tree && semanticKind.equals("nested")) return nestedCapture(f, c, result, sites, names, skips, rule, expr, terminal);
         List<Value> values = tree ? projected(result, semanticKind, semanticMany) : result.values();
         if (quantified && sites.length > 0) {
             var items = new ArrayList<Match>(result.items().size());
@@ -1001,6 +1006,104 @@ public final class Session {
         List<Trace> traces = List.of(new Trace(rule, expr, c, f.c, result.traces(), terminal ? source.substring(result.start(), result.end()) : null));
         return new Match(result.nodes(), local, captures, traces, result.start(), result.end(),
             result.mappingFailure(), result.recoveries(), result.items(), result.text(), values);
+    }
+    /** 境界の局所出現の site（公開の出現表には入れず、nested capture の包みが値へ取り込む）。 */
+    static final String NEST_SITE = "#nest";
+    /**
+     * #172: nested capture の境界の式。成功したら、子の境界（局所出現）を取り込んだ境界の木を 1 つの
+     * 局所出現にする。木は実解析の結果だけから作り、mapper は原文を解析し直さない。
+     */
+    public Match nest(Frame f, int kind, Call body) {
+        int start = f.c, matched = f.m, effects0 = effects.size();
+        Match result = body.parse(this, f);
+        if (result != null && sourced && kind == AstEvent.Nest.VALUE) {
+            // #166: nested の値の葉は原文でない source を拒む（Rust の expressions.rs と同じ）。
+            // 外の省略・反復は「無い」側へ進める。
+            int at = firstSource(effects0);
+            if (at >= 0) { f.c = start; f.m = matched; fail(at, "original input source"); return null; }
+        }
+        if (result == null || !tree) return result;
+        List<Occurrence> local = result.local();
+        ArrayList<AstEvent.Nest> children = null; ArrayList<Occurrence> kept = null;
+        for (int i = 0, n = local.size(); i < n; i++) {
+            Occurrence occurrence = local.get(i);
+            if (occurrence.site() == NEST_SITE) {
+                if (children == null) { children = new ArrayList<>(); kept = new ArrayList<>(local.subList(0, i)); }
+                children.add(occurrence.value().nest());
+            } else if (kept != null) kept.add(occurrence);
+        }
+        List<AstEvent.Nest> items = children == null ? List.of() : kind == AstEvent.Nest.VALUE ? List.of()
+            : kind == AstEvent.Nest.OPTIONAL ? List.of(children.get(0)) : List.copyOf(children);
+        var tree = new AstEvent.Nest(kind, start, Math.max(start, f.c), items);
+        var occurrence = new Occurrence(NEST_SITE, null, new Value(tree.start(), tree.end(), List.of(), null, null, tree));
+        List<Occurrence> next = appended(kept == null ? local : kept, occurrence);
+        return new Match(result.nodes(), next, result.captures(), result.traces(), result.start(), result.end(),
+            result.mappingFailure(), result.recoveries(), result.items(), result.text(), result.values());
+    }
+    /** nested capture の包み。境界の木を取り出し、capture 出現の値にする（反復でも出現は 1 つ）。 */
+    private Match nestedCapture(Frame f, int c, Match result, String[] sites, String[] names, boolean[] skips,
+                                String rule, String expr, boolean terminal) {
+        List<Occurrence> local = result.local(), rest = new ArrayList<>(local.size());
+        AstEvent.Nest root = null;
+        for (Occurrence occurrence : local) {
+            if (occurrence.site() == NEST_SITE && root == null) root = occurrence.value().nest();
+            else rest.add(occurrence);
+        }
+        if (root == null) throw new IllegalStateException("nested capture without a boundary: " + expr);
+        List<Occurrence> captures = result.captures();
+        var value = new Value(c, Math.max(c, f.c), List.of(), null, null, root);
+        for (int i = 0; i < sites.length; i++) {
+            if (skips[i]) continue;
+            var occurrence = new Occurrence(sites[i], names[i], value);
+            rest = appended(rest, occurrence);
+            if (occ) captures = appended(captures, occurrence);
+        }
+        List<Trace> traces = options.lexical()
+            ? List.of(new Trace(rule, expr, c, f.c, result.traces(), terminal ? source.substring(result.start(), result.end()) : null))
+            : result.traces();
+        return new Match(result.nodes(), rest, captures, traces, result.start(), result.end(),
+            result.mappingFailure(), result.recoveries(), result.items(), result.text(), result.values());
+    }
+    private ArrayList<ParseResult.CaptureBoundary> boundaries;
+    /**
+     * nested field の値（Optional / List / String / Integer の入れ子）。整数の葉は Java の
+     * {@code String.trim} と同じ端を除いて i32 に変換し、範囲外・小数は葉の範囲の mapping 失敗。
+     */
+    public Object nested(Value value, String site, String name, boolean integer) {
+        AstEvent.Nest root = value == null ? null : value.nest();
+        if (root == null) throw mapping(value == null ? 0 : value.start(), value == null ? 0 : value.end(), "nested capture requires one boundary", null);
+        Object result = nestedValue(root, integer);
+        if (boundaries == null) boundaries = new ArrayList<>();
+        boundaries.add(boundary(root, site, name));
+        return result;
+    }
+    private Object nestedValue(AstEvent.Nest nest, boolean integer) {
+        return switch (nest.kind()) {
+            case AstEvent.Nest.OPTIONAL -> nest.children().isEmpty() ? Optional.empty() : Optional.of(nestedValue(nest.children().get(0), integer));
+            case AstEvent.Nest.LIST -> {
+                var items = new Object[nest.children().size()];
+                for (int i = 0; i < items.length; i++) items[i] = nestedValue(nest.children().get(i), integer);
+                yield List.of(items);
+            }
+            default -> {
+                String text = source.substring(nest.start(), nest.end());
+                if (!integer) yield text;
+                try { yield Integer.parseInt(text.trim()); }
+                catch (NumberFormatException error) {
+                    throw mapping(nest.start(), nest.end(), "nested capture value is not a signed 32-bit integer: " + text, error);
+                }
+            }
+        };
+    }
+    private ParseResult.CaptureBoundary boundary(AstEvent.Nest nest, String site, String name) {
+        var children = new ArrayList<ParseResult.CaptureBoundary>(nest.children().size());
+        for (AstEvent.Nest child : nest.children()) children.add(boundary(child, site, name));
+        String kind = nest.kind() == AstEvent.Nest.OPTIONAL ? "optional" : nest.kind() == AstEvent.Nest.LIST ? "list" : "value";
+        return new ParseResult.CaptureBoundary(site, name, kind, span(nest.start(), nest.end()), children);
+    }
+    /** mapping の順に集めた capture boundary（AST を作った解析だけ）。 */
+    public List<ParseResult.CaptureBoundary> captureBoundaries() {
+        return boundaries == null ? List.of() : List.copyOf(boundaries);
     }
     /**
      * {@link #wrap} の意味値射影だけを行う（D-068）。読まれる site を持たない式の迂回で使う。

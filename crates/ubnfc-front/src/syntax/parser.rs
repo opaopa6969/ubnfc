@@ -905,9 +905,9 @@ impl Parser<'_> {
             });
         }
         // `@nestedCaptures` は Classic では機能を持つ Simple 注釈なので、`@` の後に空白があっても
-        // 同じ意味になる。ubnfc に無い意味なので D-085 の拒否を保つ。
-        if name == "nestedCaptures" && !self.is_at(0, "(") {
-            return finish!(Unsupported, name);
+        // 同じ意味になる（#172。検査と形は `crate::nested`）。
+        if name == crate::nested::ANNOTATION && !self.is_at(0, "(") {
+            return finish!(Simple, name);
         }
         if plain || (NEEDS_ARGUMENTS.contains(&name.as_str()) && !self.is_at(0, "(")) {
             return finish!(Simple, name);
@@ -942,7 +942,6 @@ impl Parser<'_> {
                 self.require(")")?;
                 finish!(NamePredicate, snapshot, version, name, kind)
             }
-            "nestedCaptures" => finish!(Unsupported, name),
             "uniqueLongestChoice" => finish!(UniqueLongestChoice),
             "root" => finish!(Root),
             "leftAssoc" => finish!(LeftAssoc),

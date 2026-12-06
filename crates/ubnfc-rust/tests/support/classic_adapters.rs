@@ -864,18 +864,19 @@ fn owned_capture_sources_match_classic() {
     for (index, group) in groups.iter().enumerate() {
         let name = group["name"].as_str().unwrap();
         let source = group["grammar"].as_str().unwrap();
-        if source.contains("@nestedCaptures") {
-            let code = compile(source).err().map(|e| e["diagnostics"][0]["code"].clone());
-            if code != Some(json!("E-ANNOTATION-UNSUPPORTED")) {
-                failures.push(format!("{name}: @nestedCaptures の拒否が {code:?}"));
-            }
-            continue;
-        }
         let ir = compile(source).unwrap_or_else(|e| panic!("{name}: {e}\n{source}"));
         let grammar = &ir.grammar_units[0].name;
         let cases = group["cases"].as_array().unwrap();
+        // Classic の AST は prefix 解析の結果。入力の一部だけを受理する行（nested の省略が「無い」側へ
+        // 進む行）は、受理した prefix だけを入力にした全入力解析の AST と比べる。
+        let prefix_of = |case: &Value| -> Option<String> {
+            let input = case["input"].as_str().unwrap();
+            let consumed = case["consumed"].as_u64().unwrap() as usize;
+            (case["success"] == json!(true) && consumed < input.chars().count())
+                .then(|| input.chars().take(consumed).collect())
+        };
         let mut requests = Vec::new();
-        for case in cases {
+        for input in cases.iter().map(|c| c["input"].clone()).chain(cases.iter().filter_map(|c| prefix_of(c).map(Value::from))) {
             for (_, flags) in MODES {
                 let mut options = json!({"lexical": false, "scope": true});
                 for (flag, value) in flags {
@@ -883,7 +884,7 @@ fn owned_capture_sources_match_classic() {
                 }
                 requests.push(json!({
                     "id": requests.len(), "grammar": grammar, "entry": null,
-                    "input": case["input"], "options": options,
+                    "input": input, "options": options,
                 }));
             }
         }
@@ -892,7 +893,12 @@ fn owned_capture_sources_match_classic() {
         let (responses, mismatched) =
             exchange_both(&path, java.as_deref(), &ir, Providers { rust: noninput_rust, java: noninput_java, host_rust: "", host_java: &[] }, name, &requests);
         failures.extend(mismatched);
+        let mut prefixes = cases.len();
         for (n, case) in cases.iter().enumerate() {
+            let prefix = prefix_of(case).map(|_| {
+                prefixes += 1;
+                prefixes - 1
+            });
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
                 let response = &responses[&((n * MODES.len() + mode))];
                 assert!(response.get("error").is_none(), "{name}: {response}");
@@ -902,8 +908,15 @@ fn owned_capture_sources_match_classic() {
                     &json!([case["success"], case["consumed"], case["matched"]]),
                     &json!([response["accepted"], response["consumed"], response["matched"]]),
                 );
-                // AST は全入力解析の結果（成功した行は全入力を消費する）。
-                cmp.check("ast", case.get("ast").unwrap_or(&Value::Null), &response["ast"]);
+                // AST は全入力解析の結果。prefix だけを受理する行は、全入力解析が AST を持たないことと、
+                // prefix を入力にした解析の AST を比べる。
+                let ast = case.get("ast").unwrap_or(&Value::Null);
+                if let Some(p) = prefix {
+                    cmp.check("ast", &Value::Null, &response["ast"]);
+                    cmp.check("prefixAst", ast, &responses[&(p * MODES.len() + mode)]["ast"]);
+                } else {
+                    cmp.check("ast", ast, &response["ast"]);
+                }
                 cmp.check("mappingError", &Value::Null, &response["mappingError"]);
                 if let Some(offset) = case.get("failureOffset") {
                     let diagnostic = &response["diagnostics"][0];

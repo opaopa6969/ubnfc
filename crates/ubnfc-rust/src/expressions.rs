@@ -92,11 +92,18 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     } else if g.text_alternatives.contains(&i) {
         s.push_str(TEXT_ALTERNATIVE_VALUES);
     }
+    // #172: nested capture の境界。子の event を包むので、mapper は境界の木を辿れる。
+    if let Some(kind) = g.nested.get(&i) {
+        writeln!(s,"out.events=self.event(Event::Nest{{kind:{kind},span:[state.consumed,out.state.consumed],child:out.events}});").unwrap();
+    }
     if !matches!(
         expr.node,
         ExprNode::Optional { .. } | ExprNode::Repeat { .. }
     ) {
-        let guard = noninput_guard(g, expr);
+        // #166: nested capture（#172）の値の境界は、葉ごとに原文でない source を拒む。Classic は
+        // 葉の値を capture するときに失敗するので、外の省略・反復は「無い」側へ進める。
+        let guard = noninput_guard(g, expr)
+            || (g.nested.get(&i) == Some(&0) && crate::emit::custom_adapters(g.ir));
         if guard {
             let restore = if memoized { "self.restore(mark);" } else if owned { "self.owned=owned;" } else { "" };
             writeln!(s, "if let Some(at)=self.noninput_source(out.events) {{{restore}self.display_fail(at,\"original input source\");out=self.fail(state,at,\"original input source\");}} else {{").unwrap();
@@ -105,6 +112,8 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         if guard {
             s.push_str("}\n");
         }
+    } else {
+        s.push_str(&capture_events_of(g, expr, "state", "out", Some(true)));
     }
     writeln!(
         s,
@@ -297,7 +306,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 // #164: 原文でない source を拾った field は、その反復要素の失敗にする。
                 s.push_str("if let Some(at)=self.noninput_source(child.events) {self.restore(mark);out.state=before;self.display_fail(at,\"original input source\");let d=self.diag_fail(at,\"original input source\");out.diag=self.diag_join(out.diag,d);break;}\n");
             }
-            s.push_str(&capture_events(g, expr, "before", "child"));
+            s.push_str(&capture_events_of(g, expr, "before", "child", Some(false)));
             writeln!(s,"out.events=self.join(out.events,child.events);count+=1;\nif before.position::<{mode}>()==out.state.position::<{mode}>() {{break;}}").unwrap();
             if let Some(max) = max {
                 writeln!(s, "if count>={} {{break;}}", max).unwrap();
@@ -730,11 +739,23 @@ pub(crate) fn noninput_guard(g: &Generator<'_>, expr: &Expr) -> bool {
 }
 
 pub(crate) fn capture_events(g: &Generator<'_>, expr: &Expr, state: &str, out: &str) -> String {
+    capture_events_of(g, expr, state, out, None)
+}
+
+/// `nested` が `Some(b)` なら、値の形が nested（#172）かどうかが `b` の site だけを記録する。
+/// 反復・省略の flat な capture は反復ごとの出現、nested な capture は式全体で 1 出現になる。
+pub(crate) fn capture_events_of(
+    g: &Generator<'_>,
+    expr: &Expr,
+    state: &str,
+    out: &str,
+    nested: Option<bool>,
+) -> String {
     let mut s = String::new();
     for site in &expr.capture_site_ids {
         let index = g.sites[site.as_str()];
         let capture = &g.ir.semantics.captures[index];
-        if capture.skip {
+        if capture.skip || nested.is_some_and(|b| capture.value_type.is_nested() != b) {
             continue;
         }
         let token_extent = match &expr.node {

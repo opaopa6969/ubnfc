@@ -148,7 +148,7 @@ class FeatureTest {
         f.recipes.add(obj("id", "recipe:Color", "ruleId", "Color", "resultTypeId", "Color", "kind", "enum", "fields", List.of(), "phase", "selectedMapping", "onFailure", "mappingFailure", "transformId", null, "leafFallback", null));
         f.rule("Root", f.choice("Root", "ordered", f.ref("Root", "Item"), f.ref("Root", "Color")));
         try (var h = f.compile()) {
-            assertEquals("Item", Json.object(h.canonical(h.parse("a"))).get("type")); assertEquals("RED", h.canonical(h.parse("red")));
+            assertEquals("Item", Json.object(h.canonical(h.parse("a"))).get("type")); assertEquals("Red", h.canonical(h.parse("red"))); // D-132: JSON は IR の variant（Rust と同じ）
             assertTrue(h.loader.loadClass(h.pkg + ".ProbeAST$Node").isSealed());
             assertEquals(String.class, h.loader.loadClass(h.pkg + ".ProbeAST$Node").getMethod("value").getReturnType());
         }

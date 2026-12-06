@@ -622,6 +622,28 @@ impl<'a> Validator<'a> {
             self.check("rule", &capture.rule_id, &format!("{p}/ruleId"));
             self.owned_expr(&capture.expr_id, &capture.rule_id, &format!("{p}/exprId"));
             self.value_type(&capture.value_type, &format!("{p}/valueType"));
+            // #172: nested の値は葉が text か int32（Java int32Exact と組）で、container は
+            // capture の式から辿れる optional / 反復と対応する。外側は cardinality と一致する。
+            if capture.value_type.is_nested() {
+                let leaf_ok = match capture.value_type.leaf() {
+                    ValueType::Text {} => true,
+                    ValueType::Number { java, rust } => {
+                        *java == ValueTypeNumberJava::Int32Exact
+                            && *rust == ValueTypeNumberRust::Int32
+                    }
+                    _ => false,
+                };
+                let outer = match capture.value_type {
+                    ValueType::Optional { .. } => Cardinality::Optional,
+                    ValueType::List { .. } => Cardinality::List,
+                    _ => Cardinality::Scalar,
+                };
+                if !leaf_ok || outer != capture.cardinality {
+                    self.error(&format!("{p}/valueType"), "nested の葉は text か int32、外側の container は cardinality と一致する");
+                } else if let Err(message) = super::nested::boundaries(s, capture) {
+                    self.error(&format!("{p}/valueType"), &message);
+                }
+            }
             if let Some(expr) = s.expressions.iter().find(|e| e.id == capture.expr_id) {
                 if let Some(index) = expr
                     .capture_site_ids
@@ -1133,6 +1155,7 @@ impl<'a> Validator<'a> {
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
+        require(NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested()));
         require(
             DeclarativeTokens,
             s.tokens
