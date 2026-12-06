@@ -45,6 +45,7 @@ pub(super) fn transition(cx: &Context<'_>, i: usize) -> CursorTransition {
         e.node,
         ExprNode::Seq { .. }
             | ExprNode::Choice { .. }
+            | ExprNode::Catch { .. }
             | ExprNode::Optional { .. }
             | ExprNode::Repeat { .. }
             | ExprNode::Separated { .. }

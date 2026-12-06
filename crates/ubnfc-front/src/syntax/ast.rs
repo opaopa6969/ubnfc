@@ -378,8 +378,8 @@ pub enum Atom {
     /// Classic の規則中の関数形式（unlaxer-parser `docs/general-owned-capture-syntax.md`、
     /// `docs/cut-and-labeled-failures.md`）。名前と `(` が隣接するときだけこの形になる。
     /// 一般の owned capture（`CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`）は IR の `ownedCapture` /
-    /// `replay` / `captureScope` に落とす（#165）。値渡し引数の展開と cut は resolve が位置付きで
-    /// 拒否する（`E-OWNED-CAPTURE-UNSUPPORTED` / `E-CUT-UNSUPPORTED`）。
+    /// `replay` / `captureScope`、`COMMIT` / `LABEL` / `CATCH` は `commit` / `label` / `catch` に落とす
+    /// （#165 / #168 / #169）。値渡し引数の展開は resolve が位置付きで拒否する（`E-OWNED-CAPTURE-UNSUPPORTED`）。
     Builtin {
         call: BuiltinCall,
         span: Span,

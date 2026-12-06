@@ -32,7 +32,7 @@ fn children(n: &Value) -> Vec<String> {
         .iter()
         .flat_map(|k| n[k].as_array().into_iter().flatten())
         .chain(
-            ["child", "element", "separator", "terminator"]
+            ["child", "alternative", "element", "separator", "terminator"]
                 .iter()
                 .filter_map(|k| n.get(k)),
         )
@@ -246,6 +246,18 @@ impl Plan {
             "lookahead" | "negativeLookahead" => {
                 let c = self.node(&string(n, "child"));
                 self.wrap("MatchOnly", c)
+            }
+            // COMMIT / LABEL / CATCH は Classic の Commit / Label / CatchLabels と同じく子を持つ包み（D-127 / D-128）。
+            "commit" | "label" => {
+                let c = self.node(&string(n, "child"));
+                self.wrap(if n["kind"] == "commit" { "Commit" } else { "Label" }, c)
+            }
+            "catch" => {
+                let kids = vec![
+                    self.node(&string(n, "child")),
+                    self.node(&string(n, "alternative")),
+                ];
+                self.add("CatchLabels".into(), vec![], kids)
             }
             "error" => self.terminal("ErrorMessageParser", string(n, "message")),
             kind => self.plain(kind),

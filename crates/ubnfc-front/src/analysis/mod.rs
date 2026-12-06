@@ -89,6 +89,9 @@ pub(super) fn children(node: &ExprNode) -> Vec<&ExprId> {
         ExprNode::Separated {
             element, separator, ..
         } => vec![element, separator],
+        ExprNode::Catch {
+            child, alternative, ..
+        } => vec![child, alternative],
         _ => Vec::new(),
     }
 }

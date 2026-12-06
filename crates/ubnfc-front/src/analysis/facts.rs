@@ -284,6 +284,16 @@ fn evaluate(cx: &Context<'_>, i: usize) -> Facts {
             f.certainty = MayStartCertainty::Unknown;
             f
         }
+        // CATCH は本体と代わりの選択と同じ形で成功し、本体の raised failure を受けるので候補を除外できない（D-128）。
+        ExprNode::Catch { child, alternative, .. } => {
+            let mut f = Facts::bottom();
+            f.union(cx.fact(child));
+            f.union(cx.fact(alternative));
+            f.chars = CharSet::all();
+            f.eof = true;
+            f.certainty = MayStartCertainty::Unknown;
+            f
+        }
         ExprNode::Replay { .. } => {
             let mut f = Facts::empty();
             f.chars = CharSet::all();

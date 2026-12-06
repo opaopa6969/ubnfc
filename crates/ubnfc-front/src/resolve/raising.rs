@@ -71,6 +71,15 @@ impl<'a> Walk<'a> {
                 self.sites.push(Site { rule, atom, catching: None });
                 self.body(cx, rule, body, catching);
             }
+            A::Catch { choice, labels, .. } => {
+                self.sites.push(Site { rule, atom, catching: None });
+                // 捕捉するのは本体だけで、代わりは捕捉の後に走る（Classic と同じ）。
+                let (body, alternative) = ResolvedAtom::catch_operands(choice);
+                let mut inner = catching.clone();
+                inner.extend(labels.iter().map(String::as_str));
+                self.body(cx, rule, body, &inner);
+                self.body(cx, rule, alternative, catching);
+            }
             A::Ref { symbol, .. } => {
                 if cx.rules.contains_key(symbol) {
                     self.references.push(Reference { from: rule, to: *symbol, catching: catching.clone() });
@@ -146,16 +155,29 @@ pub(super) fn problems<'a>(resolved: &'a ResolvedGrammar, grammar: &'a Grammar) 
         walk.body(&cx, rule.id, &rule.body, &BTreeSet::new());
     }
     let mut problems = Vec::new();
-    for site in &walk.sites {
-        if let ResolvedAtom::Commit { message, span, .. } = site.atom {
-            if site.catching.is_none() && message.is_empty() {
-                problems.push(Problem {
-                    rule: cx.rules[&site.rule],
-                    span: *span,
-                    code: "E-COMMIT-EMPTY-MESSAGE",
-                    message: format!("rule {}: COMMIT の message が空です", cx.rules[&site.rule].name),
-                });
+    for site in walk.sites.iter().filter(|s| s.catching.is_none()) {
+        let rule = cx.rules[&site.rule];
+        let mut problem = |span: Span, code: &'static str, message: String| {
+            problems.push(Problem { rule, span, code, message: format!("rule {}: {message}", rule.name) })
+        };
+        match site.atom {
+            ResolvedAtom::Commit { message, span, .. } if message.is_empty() => {
+                problem(*span, "E-COMMIT-EMPTY-MESSAGE", "COMMIT の message が空です".to_owned())
             }
+            ResolvedAtom::Catch { labels, span, .. } if labels.is_empty() => {
+                problem(*span, "E-CATCH-EMPTY", "CATCH には捕捉する label が 1 つ以上必要です".to_owned())
+            }
+            ResolvedAtom::Catch { labels, span, .. } => {
+                let mut seen = BTreeSet::new();
+                for label in labels {
+                    if !seen.insert(label.as_str()) {
+                        problem(*span, "E-CATCH-DUPLICATE-LABEL", format!("CATCH の label {label} が重複しています"));
+                    } else if !walk.declared.contains(label.as_str()) {
+                        problem(*span, "E-CATCH-UNKNOWN-LABEL", format!("CATCH の label {label} を raise する LABEL がありません"));
+                    }
+                }
+            }
+            _ => {}
         }
     }
     let has_raise = walk
@@ -348,7 +370,8 @@ impl<'a> Raising<'a> {
             | A::CaptureScope { body, .. }
             | A::Group { body, .. }
             | A::Commit { body, .. }
-            | A::Label { body, .. } => self.nullable_body(body),
+            | A::Label { body, .. }
+            | A::Catch { choice: body, .. } => self.nullable_body(body),
             A::OneOrMore { body, .. } => self.nullable_atom(body),
             A::Bounded { body, min, .. } => *min == 0 || self.nullable_atom(body),
             A::Separated { element, .. } => self.nullable_atom(element),

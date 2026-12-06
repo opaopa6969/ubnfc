@@ -3,7 +3,7 @@
 //!
 //! - 引数付き規則 `F(p) ::=` と呼び出し `F(a)`（#701）: `<...>` の雛形（D-043）と同じ展開。
 //! - 値渡しの引数 `F(=p)`（#704）: `CAPTURE_SCOPE` / `CAPTURE` / `SAME_AS` に展開し、拒否する。
-//! - 規則の中の `CAPTURE(` `SAME_AS(` `CAPTURE_SCOPE(` `COMMIT(` `LABEL(` `CATCH(`: 拒否する。
+//! - 規則の中の `CAPTURE(` `SAME_AS(` `CAPTURE_SCOPE(` `COMMIT(` `LABEL(` `CATCH(`: IR に落とす（D-126〜128）。
 //! - `@autoCommit`（#702）: 受理と AST を変えない注釈なので、受け付けて何も挿入しない。
 
 use serde_json::Value;
@@ -185,13 +185,17 @@ fn classic_checks_use_the_classic_codes() {
 }
 
 #[test]
-fn owned_captures_and_cuts_compile_and_catch_is_rejected_at_its_position() {
+fn owned_captures_cuts_and_catch_compile() {
     let source = "grammar G { @root Root ::= CAPTURE(w, 'x') ':' SAME_AS(w) Rest ; \
                   Rest ::= CAPTURE_SCOPE('y') COMMIT('z', 'msg') LABEL(l, 'a') CATCH('b', 'c', l) ; }";
+    assert!(rejection(source).is_empty(), "{:?}", rejection(source));
+    // CATCH の label の静的検査は Classic と同じ位置で拒否する（D-128）。
+    let source = "grammar G { @root Root ::= LABEL(l, 'a') CATCH('b', 'c', l, l) CATCH('d', 'e', m) ; }";
     let mut got = rejection(source);
     got.sort();
     let mut want: Vec<(String, String)> = [
-        ("E-CUT-UNSUPPORTED", "CATCH('b', 'c', l)"),
+        ("E-CATCH-DUPLICATE-LABEL", "CATCH('b', 'c', l, l)"),
+        ("E-CATCH-UNKNOWN-LABEL", "CATCH('d', 'e', m)"),
     ]
     .into_iter()
     .map(|(c, s)| (c.to_owned(), s.to_owned()))
