@@ -368,7 +368,7 @@ ubnfc の front は Classic の綴りを受け付ける。ubnfc 独自の綴り�
 
 | plain form の注釈 `@ leftAssoc`（`@` の後に空白）、`(` の無い `@mapping`（#715） | 適用しない Simple 注釈にして `W-ANNOTATION-IGNORED`（D-085） | Classic と同じ |
 | `@lexicalContext(...)` / `@predicate(...)` / `@namePredicate(...)` | その位置で `E-ANNOTATION-UNSUPPORTED`（D-085） | 受理または AST が変わる機能で、ubnfc に無い。以前は未知の注釈として警告だけ出して無視していた |
-| `@nestedCaptures` | text / i32 の葉と optional / list の container を、実解析で記録した capture boundary の木から作る（#172、D-133）。node / enum / mixed の葉・helper 越し・区切り付き反復（#173）と shared mapping・`@typeof`（#174）は、Classic の不正文法と同じ `E-NESTED-SHAPE` で規則の位置に拒否する | Classic の `spec-corpus/typed-nested-captures` の受理 14 文法・失敗例・不正文法 20 件・深さの境界 15 件を両生成 consumer で比較（`fixtures/classic/typed-nested-captures`） |
+| `@nestedCaptures` | text / i32 の葉と optional / list の container を、実解析で記録した capture boundary の木から作る（#172、D-133）。mapped node・enum・mixed（`NestedValue`）の葉、区切り付き反復、透過 alias を通る境界（#173、D-134）。shared mapping・`@typeof`（#174）は、Classic の不正文法と同じ `E-NESTED-SHAPE` で規則の位置に拒否する | Classic の `spec-corpus/typed-nested-captures`・`nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・`nested-alias-captures` を両生成 consumer で比較（`fixtures/classic/`） |
 | `@uniqueLongestChoice` | IR の `uniqueLongest` 選択に落とし、唯一の非空最長だけを選ぶ。同率は `ambiguity`、空一致は `empty_choice`（#171、D-129） | Classic の `unique-longest` / `ambiguity-boundaries` の 13 文法と拒否 11 件を両生成 consumer で比較（`fixtures/classic/unique-longest` ほか） |
 | token adapter `ADAPTER('id', version=N)`（#158） | その位置で `E-TOKEN-ADAPTER-UNSUPPORTED`（D-085） | Classic の adapter registry は ubnfc の extern registry（D-041）と別物なので読み替えない |
 | 宣言的 token の `CHAR_RANGE` / `NEGATION` の `\uXXXX` / `\u{X…}` | code point 1 個へ展開する（D-085） | D-063 を宣言的 token にも当てる。Classic と同じ |
