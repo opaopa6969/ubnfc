@@ -1555,9 +1555,9 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                     stack.push(a);
                 }
                 Event::Nest { .. } => out.push(id),
-                Event::Capture { child, .. } | Event::Values { child, .. } | Event::Rule { child, .. } => {
-                    stack.push(child)
-                }
+                // 境界は capture の規則の中だけにある（alias は展開済み）。参照した規則の中の境界
+                // （その規則自身の nested capture）は数えない。
+                Event::Capture { child, .. } | Event::Values { child, .. } => stack.push(child),
                 _ => {}
             }
         }

@@ -139,7 +139,7 @@ fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
                     stack.push(path);
                 }
             } else if !java && name.ends_with(".rs") {
-                texts.push(fs::read_to_string(&path).unwrap());
+                texts.push(rust_type_names(&fs::read_to_string(&path).unwrap()));
             } else if java && name.ends_with("AST$Root.class") {
                 let output = std::process::Command::new("javap")
                     .arg("-p")
@@ -147,18 +147,14 @@ fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
                     .output()
                     .expect("javap");
                 assert!(output.status.success(), "javap: {path:?}");
-                texts.push(
-                    String::from_utf8(output.stdout)
-                        .unwrap()
-                        .replace("java.util.", "")
-                        .replace("java.lang.", ""),
-                );
+                texts.push(java_type_names(&String::from_utf8(output.stdout).unwrap()));
             }
         }
     }
     // Root の nested の field（capture 名の順）。Rust は生成した源、Java は record の field。
     for (field, expected) in group[key]["Root"].as_object().unwrap() {
-        let expected_text = expected.as_str().unwrap();
+        let normalized = if java { java_type_names(expected.as_str().unwrap()) } else { expected.as_str().unwrap().to_owned() };
+        let expected_text = normalized.as_str();
         let ident = field;
         let pattern = if java {
             format!("{expected_text} {ident};")
@@ -169,6 +165,55 @@ fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
             cmp.check(format!("{key}/{field}"), expected, &json!("生成物に見つかりません"));
         }
     }
+}
+
+/// 生成 Rust の型の識別子（`g_<文法>AST_2e_Mode` のような ubnfc の綴り）を、型の単純名に戻す。
+fn rust_type_names(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("g_") {
+        let boundary = at == 0 || !rest[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        let end = rest[at..].find(|c: char| !(c.is_alphanumeric() || c == '_')).map_or(rest.len(), |n| at + n);
+        let word = &rest[at..end];
+        out.push_str(&rest[..at]);
+        match word.rfind("_2e_") {
+            Some(dot) if boundary => out.push_str(&word[dot + 4..]),
+            _ => out.push_str(word),
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Java の型の綴りを単純名にする（パッケージ・`XxxAST.` / `XxxAST$` の外側の型を外す）。javap の
+/// 出力と Classic の表（`NestedMixedAST.Leaf` と `Leaf` が混在）の両方に使う。
+fn java_type_names(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut word = String::new();
+    let flush = |word: &mut String, out: &mut String| {
+        let segments: Vec<&str> = word.split(['.', '$']).collect();
+        let mut kept: Vec<&str> = segments
+            .iter()
+            .copied()
+            .skip_while(|s| s.starts_with(|c: char| c.is_ascii_lowercase()) && segments.len() > 1)
+            .collect();
+        while kept.len() > 1 && kept[0].ends_with("AST") {
+            kept.remove(0);
+        }
+        out.push_str(&kept.join("."));
+        word.clear();
+    };
+    for c in text.chars() {
+        if c.is_alphanumeric() || matches!(c, '_' | '.' | '$') {
+            word.push(c);
+        } else {
+            flush(&mut word, &mut out);
+            out.push(c);
+        }
+    }
+    flush(&mut word, &mut out);
+    out
 }
 
 /// 全 nested capture の value 境界（前順）の範囲と原文。Classic の `leaves`。
@@ -263,7 +308,16 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
             cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
             cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
             cmp.check("ast", &row["ast"], &baseline["ast"]);
-            cmp.check("captures", &row["captures"], &baseline["captures"]);
+            // Classic の captures は根の規則の capture（captureNames）だけ。
+            let names = group.get("captureNames").cloned().unwrap_or(json!(["value"]));
+            let captures: Vec<Value> = baseline["captures"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|c| names.as_array().unwrap().contains(&c["name"]))
+                .cloned()
+                .collect();
+            cmp.check("captures", &row["captures"], &json!(captures));
             let tree = boundary_tree(baseline);
             if row.get("leaves").is_some() {
                 // #173 の形式: 値の境界は leaves（全 capture の value 境界）で比べる。
@@ -402,8 +456,10 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                 "stage": actual["stage"],
                 "diagnostics": diagnostics.iter().map(|d| {
                     let mut kept = json!({"code": d["code"], "span": d["span"]});
-                    if expected["diagnostics"][0].get("message").is_some() {
-                        kept["message"] = d["message"].clone();
+                    // Classic の detail は本文の先頭（`multi-element container` など）。
+                    if let Some(prefix) = expected["diagnostics"][0]["message"].as_str() {
+                        let message = d["message"].as_str().unwrap_or_default();
+                        kept["message"] = if message.starts_with(prefix) { json!(prefix) } else { d["message"].clone() };
                     }
                     kept
                 }).collect::<Vec<_>>(),

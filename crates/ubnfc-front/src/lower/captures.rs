@@ -150,8 +150,19 @@ pub(super) fn expand_nested_aliases(grammar: &mut r::ResolvedGrammar) {
         }
     };
     fn expand(atom: &A, inlined: &dyn Fn(&A) -> Option<A>) -> A {
+        // 展開した要素は参照の位置の group に包む。式 ID（範囲と役割）が helper 自身の式と
+        // 重ならないようにするため（group は境界・値の形とも透過）。
         if let Some(element) = inlined(atom) {
-            return expand(&element, inlined);
+            let span = atom.span();
+            let inner = expand(&element, inlined);
+            let inner_span = inner.span();
+            return A::Group {
+                body: ResolvedBody {
+                    alternatives: vec![vec![ResolvedElement { atom: inner, capture: None, typeof_constraint: None, span: inner_span }]],
+                    span,
+                },
+                span,
+            };
         }
         let single = |body: &ResolvedBody| {
             let mut body = body.clone();

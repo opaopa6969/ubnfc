@@ -217,7 +217,9 @@ public final class Validation {
         for (var field : s.commonFields()) {
             reference(types, field.interfaceTypeId());
             valueType(field.field().valueType(), types);
-            if (NestedBoundaries.nested(field.field().valueType())) unsupported("nestedValueType:commonField");
+            // #173: nested の共通 field は、各 record の nested field と同じ値の型（Rust と同じく受ける）。
+            if (NestedBoundaries.nested(field.field().valueType()))
+                require(NestedBoundaries.wellFormed(field.field().valueType(), field.field().cardinality()), "Invalid nested common field: " + field.field().name());
             var variants = concreteVariants(types, field.interfaceTypeId());
             require(variants.equals(field.variantTypeIds()), "Expected the commonField family's concrete variants in declaration order");
             for (String variant : variants) {
