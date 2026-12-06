@@ -621,6 +621,7 @@ impl<'a> Validator<'a> {
                 }
             }
         }
+        let ast_types: BTreeMap<_, _> = s.ast_types.iter().map(|ty| (ty.id(), ty)).collect();
         for (i, common) in s.common_fields.iter().enumerate() {
             let p = format!("/semantics/commonFields/{i}");
             self.check(
@@ -634,6 +635,32 @@ impl<'a> Validator<'a> {
                 &format!("{p}/variantTypeIds"),
             );
             self.value_type(&common.field.value_type, &format!("{p}/field/valueType"));
+            let variants = ast_types
+                .get(common.interface_type_id.as_str())
+                .and_then(|ty| concrete_variants(&ast_types, ty));
+            let Some(variants) = variants else {
+                self.error(&p, "commonField requires an acyclic family of records");
+                continue;
+            };
+            if variants
+                .iter()
+                .map(|ty| ty.id())
+                .ne(common.variant_type_ids.iter().map(String::as_str))
+            {
+                self.error(
+                    &format!("{p}/variantTypeIds"),
+                    "expected the family's concrete variants in declaration order",
+                );
+            }
+            for ty in variants {
+                if !matches!(ty, AstType::Record { fields, .. } if fields.iter().any(|f| f.satisfies_common_field(&common.field)))
+                {
+                    self.error(
+                        &format!("{p}/field"),
+                        format!("commonField mismatch: {}", ty.id()),
+                    );
+                }
+            }
         }
         for (i, recipe) in s.recipes.iter().enumerate() {
             let p = format!("/semantics/recipes/{i}");

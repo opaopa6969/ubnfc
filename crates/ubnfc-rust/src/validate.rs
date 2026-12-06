@@ -172,13 +172,6 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
             }
         }
     }
-    for common in &ir.semantics.common_fields {
-        for id in &common.variant_type_ids {
-            if !ir.semantics.ast_types.iter().any(|t|matches!(t,AstType::Record{id:found,fields,..} if found==id && fields.contains(&common.field))) {
-                return Err(EmitError::InvalidIr(format!("commonField {} missing or incompatible in {id}",common.field.name)));
-            }
-        }
-    }
     for p in &ir.plan.choices {
         let expr = ir
             .semantics

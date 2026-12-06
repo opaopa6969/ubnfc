@@ -1,5 +1,7 @@
 package org.unlaxer.ubnfc.java.ir;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +41,50 @@ public final class Validation {
     }
     private static void require(boolean condition, String reason) { if (!condition) throw new IllegalArgumentException(reason); }
     private static void reference(Map<String, ?> map, String id) { require(id != null && map.containsKey(id), "Unresolved reference: " + id); }
+
+    private static List<String> concreteVariants(Map<String, AstType> types, String family) {
+        record Visit(String id, boolean exiting) {}
+        require(types.get(family).kind().equals("transparentUnion"), "commonField requires interface");
+        var pending = new ArrayDeque<Visit>();
+        var active = new HashSet<String>();
+        var visited = new HashSet<String>();
+        var records = new ArrayList<String>();
+        pending.push(new Visit(family, false));
+        while (!pending.isEmpty()) {
+            var visit = pending.pop();
+            String id = visit.id();
+            if (visit.exiting()) {
+                active.remove(id);
+                visited.add(id);
+            } else if (!visited.contains(id)) {
+                var type = types.get(id);
+                if (type.kind().equals("record")) {
+                    visited.add(id);
+                    records.add(id);
+                } else {
+                    require(type.kind().equals("transparentUnion") && active.add(id),
+                        "commonField requires an acyclic family of records");
+                    pending.push(new Visit(id, true));
+                    for (var variant : type.variants().reversed()) {
+                        pending.push(new Visit(variant.variant(), false));
+                    }
+                }
+            }
+        }
+        require(!records.isEmpty(), "commonField requires a record variant");
+        return records;
+    }
+
+    private static boolean satisfiesCommonField(AstField actual, AstField contract) {
+        if (!actual.name().equals(contract.name()) || !actual.cardinality().equals(contract.cardinality())) return false;
+        ValueType from = actual.valueType(), to = contract.valueType();
+        if (from.equals(to)) return true;
+        if (!from.kind().equals("mixed") || !to.kind().equals("mixed")) return false;
+        return from.members().stream().filter(v -> !v.kind().equals("null")).count() > 1
+            && from.members().stream().anyMatch(v -> v.kind().equals("null"))
+                == to.members().stream().anyMatch(v -> v.kind().equals("null"))
+            && to.members().containsAll(from.members());
+    }
     /** UBNF 表層言語のバージョン（D-038）。追加フィールドなので欠落は 1 とみなす。 */
     public static final int MAX_LANGUAGE_VERSION = 2;
     public static void validate(GrammarIr ir) {
@@ -139,10 +185,12 @@ public final class Validation {
         }
         for (var field : s.commonFields()) {
             reference(types, field.interfaceTypeId());
-            require(types.get(field.interfaceTypeId()).kind().equals("transparentUnion"), "commonField requires interface");
-            for (String variant : field.variantTypeIds()) {
-                reference(types, variant);
-                require(types.get(variant).fields().contains(field.field()), "commonField mismatch: " + variant);
+            valueType(field.field().valueType(), types);
+            var variants = concreteVariants(types, field.interfaceTypeId());
+            require(variants.equals(field.variantTypeIds()), "Expected the commonField family's concrete variants in declaration order");
+            for (String variant : variants) {
+                require(types.get(variant).fields().stream().anyMatch(f -> satisfiesCommonField(f, field.field())),
+                    "commonField mismatch: " + variant);
             }
         }
         for (var insertion : s.trivia().insertionPlan()) {

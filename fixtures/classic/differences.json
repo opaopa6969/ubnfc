@@ -21,13 +21,6 @@
         "mapping": "ok"
       }
     },
-    "common-fields/Nested": {
-      "status": "unsupported",
-      "reason": "#192 共通 field の family / mixed 型の IR 化",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.text: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.maybe: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.many: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "NestedAST.Node.mode: variants の field 型/cardinality が不整合", "span": null}], "stage": "ir"}
-      }
-    },
     "common-fields/Numeric/0": {
       "status": "intentional",
       "reason": "D-074 直接数値 capture の原文字列",
@@ -40,13 +33,6 @@
       "reason": "D-074 直接数値 capture の原文字列",
       "observed": {
         "numericCapture": "7"
-      }
-    },
-    "common-fields/SharedMixedFields": {
-      "status": "unsupported",
-      "reason": "#192 共通 field の family / mixed 型の IR 化",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.value: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.maybe: variants の field 型/cardinality が不整合", "span": null}, {"code": "E-LOWER-COMMON-FIELD", "message": "SharedMixedFieldsAST.Node.many: variants の field 型/cardinality が不整合", "span": null}], "stage": "ir"}
       }
     },
     "empty-literal/AssociativePrefix": {

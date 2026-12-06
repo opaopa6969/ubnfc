@@ -4,12 +4,14 @@
 //! 横断的な ID 参照と機能宣言の検査は `validate_references` で明示的に行う。
 //! `to_canonical_json` は値の順序を保って ubnfc-json.v1 形式へ直列化する。
 
+mod common_fields;
 mod constants;
 mod first_chars;
 mod json;
 mod references;
 mod types;
 
+pub(crate) use common_fields::concrete_variants;
 pub use constants::*;
 pub use first_chars::{
     apply_extern_first_chars, normalize_ranges, parse_extern_first_chars, ExternFirstChars,

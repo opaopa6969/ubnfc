@@ -23,6 +23,8 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 mod observations;
 #[path = "support/package_json.rs"]
 mod package_json;
+#[path = "support/classic_common_field_consumer.rs"]
+mod common_field_consumer;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -354,6 +356,9 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         .unwrap_or(&group["cases"])
         .as_array()
         .unwrap();
+    if family == "common-fields" && matches!(name, "Nested" | "SharedMixedFields") {
+        common_field_consumer::compare(scratch, java.is_some(), &executable, &ir, name, rows);
+    }
     let mut requests = Vec::new();
     for row in rows {
         let input = observations::input(row);
