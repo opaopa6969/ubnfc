@@ -651,19 +651,19 @@ impl Parser<'_> {
         }
         // Classic の引数付き規則（unlaxer-parser #701 / #704）。`F (x) ::=` は従来どおり構文エラー。
         if self.is_at(0, "(") && name_span.end == self.peek(0).span.start {
-            if BUILTIN_CALLS.contains(&name.as_str()) {
-                return Err(SyntaxError {
-                    message: format!(
-                        "E-PARAM-RESERVED: {name} は既存の関数形式の綴りなので、引数付き規則の名前にできません"
-                    ),
-                    span: name_span,
-                    expected: vec!["rule name"],
-                });
-            }
             let (params, by_value) = self.classic_params()?;
             self.require("::=")?;
             let body = self.body()?;
             self.require(";")?;
+            if BUILTIN_CALLS.contains(&name.as_str()) {
+                return Err(SyntaxError {
+                    message: format!(
+                        "E-PARAM-RESERVED: parameterized rule name {name} is reserved by a builtin call"
+                    ),
+                    span: self.span_from(start),
+                    expected: Vec::new(),
+                });
+            }
             return Ok(Declaration::Template(TemplateDecl {
                 annotations,
                 name,

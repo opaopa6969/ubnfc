@@ -7,7 +7,7 @@
 //! 複数 grammar は宣言順に保持し、最後の grammar をエントリにする。
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -172,6 +172,9 @@ fn compile_parsed_with_strict(
     strict: bool,
 ) -> Result<Compiled, PipelineError> {
     let prepared = prepare_parsed(main_path, main, loader)?;
+    if let Some(issue) = prepared.classic_left_recursion() {
+        return Err(PipelineError::Validation(vec![issue]));
+    }
     let mut warnings = prepared.issues.clone();
     warnings.extend(validate::validate(&prepared.grammar));
     if warnings.iter().any(|i| i.severity() == "ERROR") {
@@ -281,6 +284,9 @@ pub fn validate_file(
         let ast = syntax::parse_file(&text).map_err(ParsedLoadError::Syntax)?;
         Ok(ParsedSource::new(text, ast))
     })?;
+    if let Some(issue) = prepared.classic_left_recursion() {
+        return Ok(vec![issue]);
+    }
     let mut issues = prepared.issues.clone();
     issues.extend(validate::validate(&prepared.grammar));
     if issues.iter().all(|i| i.severity() != "ERROR") {
@@ -309,8 +315,29 @@ struct Prepared {
     sources: Vec<SourceInput>,
     /// `@ubnf` の最大宣言値（D-038）。IR の `languageVersion` になる。
     language_version: u64,
+    classic_rules: BTreeSet<resolve::SymbolId>,
     /// 脱糖・バージョン門の診断（resolve より前に出る）。
     issues: Vec<ValidationIssue>,
+}
+
+impl Prepared {
+    fn classic_left_recursion(&self) -> Option<ValidationIssue> {
+        let rule = lower::unsupported_classic_direct(&self.grammar, &self.classic_rules)?;
+        let hint = "Rewrite using repetition or input-consuming right recursion.";
+        let name = &rule.name;
+        Some(ValidationIssue {
+            code: "E-LEFT-RECURSION".into(),
+            message: format!(
+                "E-LEFT-RECURSION: left recursion at {name} -> {name}; {}",
+                hint.to_lowercase()
+            ),
+            hint: hint.into(),
+            rule: Some(name.clone()),
+            grammar: self.grammar.grammars[self.grammar.symbol(rule.id).grammar.0]
+                .name
+                .clone(),
+        })
+    }
 }
 
 fn parse_source(
@@ -342,6 +369,16 @@ fn prepare_parsed(
     let issues = RefCell::new(Vec::new());
     let language_version = RefCell::new(crate::desugar::DEFAULT_LANGUAGE_VERSION);
     let mut main = main;
+    let classic = RefCell::new(BTreeMap::from([(
+        path.clone(),
+        crate::templates::classic::calling_rules(&main.ast),
+    )]));
+    crate::templates::classic::check(&main.text, &main.ast).map_err(|error| {
+        PipelineError::Syntax {
+            path: path.clone(),
+            error,
+        }
+    })?;
     {
         let mut issues = issues.borrow_mut();
         let version = crate::desugar::file(&mut main.ast, &mut issues);
@@ -353,6 +390,12 @@ fn prepare_parsed(
             ParsedLoadError::Io(error) => resolve::LoadError::Io(error),
             ParsedLoadError::Syntax(error) => resolve::LoadError::Syntax(error),
         })?;
+        crate::templates::classic::check(&parsed.text, &parsed.ast)
+            .map_err(resolve::LoadError::Syntax)?;
+        classic.borrow_mut().insert(
+            import.to_path_buf(),
+            crate::templates::classic::calling_rules(&parsed.ast),
+        );
         let version = crate::desugar::file(&mut parsed.ast, &mut issues.borrow_mut());
         let mut current = language_version.borrow_mut();
         *current = (*current).max(version);
@@ -390,8 +433,23 @@ fn prepare_parsed(
             Ok(SourceInput::parsed(path, logical, parsed.text, parsed.ast))
         })
         .collect::<Result<_, PipelineError>>()?;
+    let classic = classic.into_inner();
+    let classic_rules = grammar
+        .grammars
+        .iter()
+        .flat_map(|g| &g.rules)
+        .filter_map(|rule| {
+            let unit = &grammar.units[rule.unit.0];
+            classic
+                .get(&unit.path)
+                .and_then(|units| units.get(unit.declaration_index))
+                .filter(|rules| rules.contains(&rule.span.start))
+                .map(|_| rule.id)
+        })
+        .collect();
     Ok(Prepared {
         grammar,
+        classic_rules,
         sources,
         language_version: language_version.into_inner(),
         issues: issues.into_inner(),

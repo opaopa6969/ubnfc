@@ -586,3 +586,32 @@ enum DifferenceStatus {
     Unsupported,
     Unresolved,
 }
+
+/// 補助面文字と CRLF の行を前に置いても、拒否の CP 位置・行・列が同じだけずれることを確かめる。
+#[test]
+fn parameterized_rejection_positions_after_supplementary_and_crlf() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/classic/parameterized-rules/cases.json"
+    ))
+    .unwrap();
+    let prefix = "// \u{1D4B3}\u{1F600}\r\n";
+    let shift = prefix.chars().count() as u64;
+    let mut checked = 0;
+    for group in cases.iter().filter(|group| group["status"] == "reject") {
+        let name = group["name"].as_str().unwrap();
+        let mut classic = observations::expected_front(group);
+        if let Some(start) = classic.get("start").and_then(Value::as_u64) {
+            classic["start"] = json!(start + shift);
+            classic["end"] = json!(classic["end"].as_u64().unwrap() + shift);
+            classic["line"] = json!(classic["line"].as_u64().unwrap() + 1);
+        }
+        let source = format!("{prefix}{}", group["grammar"].as_str().unwrap());
+        let actual = compile(&source).expect_err(name);
+        assert!(
+            observations::front_matches(&source, &classic, &actual),
+            "{name}: Classic {classic}, ubnfc {actual}"
+        );
+        checked += 1;
+    }
+    assert_eq!(checked, 25, "拒否する文法");
+}

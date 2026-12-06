@@ -23,6 +23,13 @@ use crate::resolve::{self as r, ResolvedGrammar};
 use crate::syntax::ast as a;
 use serde::Serialize;
 
+pub(crate) fn unsupported_classic_direct<'a>(
+    grammar: &'a ResolvedGrammar,
+    candidates: &std::collections::BTreeSet<r::SymbolId>,
+) -> Option<&'a r::ResolvedRule> {
+    recursion::unsupported_classic_direct(grammar, candidates)
+}
+
 pub(crate) use source::sha256;
 pub use source::SourceInput;
 
