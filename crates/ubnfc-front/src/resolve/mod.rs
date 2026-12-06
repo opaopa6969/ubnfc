@@ -738,12 +738,12 @@ impl Resolver<'_> {
                 span,
             },
             Atom::Builtin { call, .. } => match call {
-                BuiltinCall::Capture { name, body } if !name.contains("(=") => R::OwnedCapture {
+                BuiltinCall::Capture { name, body } => R::OwnedCapture {
                     name: name.clone(),
                     body: self.body(pending, unit, prefix, rule, body),
                     span,
                 },
-                BuiltinCall::SameAs { name } if !name.contains("(=") => R::Replay {
+                BuiltinCall::SameAs { name } => R::Replay {
                     name: name.clone(),
                     span,
                 },
@@ -776,18 +776,6 @@ impl Resolver<'_> {
                         labels: labels.clone(),
                         span,
                     }
-                }
-                _ => {
-                    let keyword = call.keyword();
-                    let path = self.result.units[unit.0].path.clone();
-                    // 残るのは値渡し引数の展開から来た CAPTURE / SAME_AS だけ（#167）。
-                    let (code, message, hint) = (
-                        "E-OWNED-CAPTURE-UNSUPPORTED",
-                        format!("rule {rule}: 値渡し引数の {keyword}(...) は未対応です"),
-                        "値渡し引数を使う文法は Classic で生成してください。",
-                    );
-                    self.error(&pending.name, Some(rule), &path, span, code, message, hint);
-                    return None;
                 }
             }
         })

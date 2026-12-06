@@ -10,6 +10,10 @@
       "path": "unlaxer-dsl/src/test/resources/ambiguity-boundaries/invalid.json",
       "sha256": "091de013858b0b85e734ec007eb8b77c21c56add515d7eef34a9da4406b8c589"
     },
+    "call-by-value/cases.json": {
+      "path": "spec-corpus/call-by-value/cases.json",
+      "sha256": "4ac88c06b93ef9857328b43fa43a989ddb0afc1e663b6d1373ac9d69e9135375"
+    },
     "capture-equality/corpus.json": {
       "path": "spec-corpus/capture-equality/corpus.json",
       "sha256": "cca234c28ff6c34bbf8435dc3ff90453adfd8791cc9aa312c8547a152cef075f"
@@ -27,36 +31,7 @@
     },
     "cut-labeled-failure/cases.json": {
       "path": "spec-corpus/cut-labeled-failure/cases.json",
-      "sha256": "d4f3c47f9b1ae5a81031c259b20f0d859e26c6890d95ce855347463195238d03",
-      "groups": [
-        "commit-choice",
-        "commit-rule-default-message",
-        "commit-optional",
-        "label-repeat",
-        "catch-alternative",
-        "catch-memoized-rule",
-        "nested-catch",
-        "recovery-commit",
-        "unicode-label",
-        "parameter-inside-commit",
-        "commit-as-argument",
-        "label-argument-caught-in-callee",
-        "parameter-in-label-and-catch",
-        "call-inside-catch",
-        "label-repetition-inside-catch",
-        "commit-repetition-in-recovery-rule",
-        "label-repetition-through-reference-inside-catch",
-        "label-repetition-through-instance-inside-catch",
-        "label-repetition-caught-in-one-context",
-        "commit-repetition-through-reference-in-recovery-rule",
-        "nullable-commit-repetition",
-        "nullable-commit-through-reference",
-        "nullable-label-body-rule",
-        "nullable-commit-body-rule",
-        "nullable-commit-through-two-references",
-        "nullable-recursive-rule-inside-label",
-        "nullable-commit-repetition-in-recovery-rule"
-      ]
+      "sha256": "d4f3c47f9b1ae5a81031c259b20f0d859e26c6890d95ce855347463195238d03"
     },
     "cut-labeled-failure/invalid.json": {
       "path": "spec-corpus/cut-labeled-failure/invalid.json",
@@ -241,6 +216,10 @@
     "packages/retry.json": {
       "path": "unlaxer-dsl/src/test/resources/packages/retry.json",
       "sha256": "e1c50aefc203040cccb5d5e51d73c6123d90bd6c97f0ab42f857330bfd78e629"
+    },
+    "call-by-value/call-by-value-arguments.md": {
+      "path": "docs/call-by-value-arguments.md",
+      "sha256": "75463124c99fa3eaa9d42a37d023a22664d10b0b76c0dd9352e0ba3af85e77ea"
     }
   },
   "packages": {

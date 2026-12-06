@@ -17,6 +17,24 @@ const RESERVED: [&str; 7] = [
     "ERROR",
 ];
 
+/// 値渡しの実引数を雛形の CAPTURE へ運ぶ隠れた名前渡しの引数の接頭辞。NUL は識別子に
+/// 現れないので、利用者の名前とは一致しない（Classic `params.rs` の `VALUE_PREFIX`）。
+const VALUE_PREFIX: &str = "\u{0}value";
+
+/// 値渡しの引数 `param` の binding 名（Classic と同じ `F(=p)`）。UBNF の識別子には `(`・`=`・`)`
+/// が入らないので、利用者の CAPTURE とは名前を共有しない。
+pub(crate) fn capture_name(rule: &str, param: &str) -> String {
+    format!("{rule}(={param})")
+}
+
+fn is_value_param(template: &TemplateDecl, name: &str) -> bool {
+    template
+        .params
+        .iter()
+        .zip(&template.by_value)
+        .any(|(param, by_value)| *by_value && param == name)
+}
+
 fn error(code: &str, span: Span, message: impl std::fmt::Display) -> SyntaxError {
     SyntaxError {
         message: format!("{code}: {message}"),
@@ -35,12 +53,10 @@ pub(crate) fn check(source: &str, file: &UbnfFile) -> CheckResult<()> {
         let mut checker = Check::new(source, grammar)?;
         checker.uses()?;
         checker.cycles()?;
-        // 値渡しの展開とその計数は #167 で扱う。混在文法の独自雛形も従来の経路を通る。
-        if grammar
-            .templates
-            .iter()
-            .all(|t| t.classic && !t.by_value.contains(&true))
-        {
+        // 値渡しの規則の scope に入るユーザーの CAPTURE は、循環の検査の後・展開の前に拒否する（#167）。
+        checker.scoped_captures()?;
+        // 混在文法の独自雛形は従来の経路を通る。
+        if grammar.templates.iter().all(|t| t.classic) {
             checker.instances()?;
         }
     }
@@ -286,6 +302,19 @@ impl<'a> Check<'a> {
                     self.unknown.push((scope.name, name, *span));
                 }
             }
+            Atom::Builtin {
+                call: BuiltinCall::SameAs { name },
+                span,
+            } if scope.template.is_some_and(|t| is_value_param(t, name)) => {
+                return Err(error(
+                    "E-PARAM-SHADOW",
+                    *span,
+                    format_args!(
+                        "SAME_AS({name}) in rule {} names value parameter {name}; write {name} to replay its value",
+                        scope.name
+                    ),
+                ));
+            }
             _ => {
                 for child in children(atom) {
                     self.check_body(child, scope)?;
@@ -340,15 +369,165 @@ impl<'a> Check<'a> {
         Ok(())
     }
 
+    /// 値渡しの規則の `CAPTURE_SCOPE` の中で照合されるユーザーの `CAPTURE` を拒否する（#167）。
+    /// Classic `params.rs` の `reject_scoped_captures` と同じ手順で、書いた文法の上で判定する。
+    /// 引数付きの規則ごとに、各引数が展開で残るかと、残るならどの値渡しの規則の scope に入るかを
+    /// 呼び出し先から順に求め、次に呼び出し元から順に各規則の展開を囲む scope を求める。
+    /// scope の集合は「空か」と「辞書順で最小の規則名」だけで持つ（合流が線形で済む）。
+    /// 報告は原文の開始位置が最小の `CAPTURE`、同じなら規則名が最小の scope。
+    fn scoped_captures(&self) -> CheckResult<()> {
+        if !self.defs.values().any(|d| d.by_value.contains(&true)) {
+            return Ok(());
+        }
+        // 呼び出し先が先（引数付き呼び出しのグラフはここでは循環しない）。
+        let mut roots: Vec<&TemplateDecl> = self.defs.values().copied().collect();
+        roots.sort_by_key(|d| d.span.start);
+        let mut order: Vec<&str> = Vec::new();
+        let mut state: BTreeMap<&str, u8> = BTreeMap::new();
+        for root in roots {
+            let root = root.name.as_str();
+            if state.contains_key(root) {
+                continue;
+            }
+            state.insert(root, 1);
+            let mut stack = vec![(root, 0usize)];
+            while let Some(top) = stack.last_mut() {
+                let node = top.0;
+                let edges = self.edges.get(node).map_or(&[][..], Vec::as_slice);
+                let Some(&(target, _)) = edges.get(top.1) else {
+                    state.insert(node, 2);
+                    order.push(node);
+                    stack.pop();
+                    continue;
+                };
+                top.1 += 1;
+                if !state.contains_key(target) {
+                    state.insert(target, 1);
+                    stack.push((target, 0));
+                }
+            }
+        }
+        let mut flow = Flow {
+            kept: self.defs.iter().map(|(&n, d)| (n, vec![false; d.params.len()])).collect(),
+            scopes: self.defs.iter().map(|(&n, d)| (n, vec![None; d.params.len()])).collect(),
+        };
+        for &rule in &order {
+            let def = self.defs[rule];
+            let mut events = Vec::new();
+            flow.body(&def.body, None, &mut events);
+            for (event, rel) in events {
+                if let Event::Use(name) = event {
+                    if let Some(j) = def.params.iter().position(|p| p == name) {
+                        flow.kept.get_mut(rule).unwrap()[j] = true;
+                        let scopes = flow.scopes.get_mut(rule).unwrap();
+                        scopes[j] = least(scopes[j], rel);
+                    }
+                }
+            }
+            if def.by_value.contains(&true) {
+                for (j, by_value) in def.by_value.iter().enumerate() {
+                    let kept = flow.kept.get_mut(rule).unwrap();
+                    let scopes = flow.scopes.get_mut(rule).unwrap();
+                    if *by_value {
+                        // 値渡しの実引数は scope の先頭の CAPTURE で照合される。
+                        kept[j] = true;
+                        scopes[j] = Some(rule);
+                    } else if kept[j] {
+                        scopes[j] = least(scopes[j], Some(rule));
+                    }
+                }
+            }
+        }
+        // 各規則の展開を囲む scope を、呼び出し元から順に求める。
+        let mut around: BTreeMap<&str, Least<'_>> = self
+            .defs
+            .iter()
+            .map(|(&n, d)| (n, d.by_value.contains(&true).then_some(n)))
+            .collect();
+        let bodies: Vec<(&str, &RuleBody)> = self
+            .grammar
+            .rules
+            .iter()
+            .filter(|r| !self.defs.contains_key(r.name.as_str()))
+            .map(|r| (r.name.as_str(), &r.body))
+            .chain(order.iter().rev().map(|&n| (n, &self.defs[n].body)))
+            .collect();
+        let mut walked = Vec::with_capacity(bodies.len());
+        for &(rule, body) in &bodies {
+            let mut events = Vec::new();
+            flow.body(body, None, &mut events);
+            for &(ref event, rel) in &events {
+                if let Event::Call(callee) = *event {
+                    let outer = least(rel, around.get(rule).copied().flatten());
+                    let entry = around.entry(callee).or_insert(None);
+                    *entry = least(*entry, outer);
+                }
+            }
+            walked.push((rule, events));
+        }
+        let mut found: Option<(usize, &str, &str, Span)> = None;
+        for (rule, events) in &walked {
+            for &(ref event, rel) in events {
+                let Event::Capture(name, span) = *event else {
+                    continue;
+                };
+                let Some(scope) = least(rel, around.get(rule).copied().flatten()) else {
+                    continue;
+                };
+                let candidate = (span.start, scope, name, span);
+                if found
+                    .as_ref()
+                    .is_none_or(|l| (candidate.0, candidate.1) < (l.0, l.1))
+                {
+                    found = Some(candidate);
+                }
+            }
+        }
+        match found {
+            Some((_, scope, name, span)) => Err(error(
+                "E-PARAM-CAPTURE",
+                span,
+                format_args!(
+                    "CAPTURE({name}, ...) cannot appear in the body or call arguments of rule {scope}, whose value parameters restore every capture when it returns"
+                ),
+            )),
+            None => Ok(()),
+        }
+    }
+
     fn instances(&self) -> CheckResult<()> {
+        let arity = self.defs.values().map(|d| d.params.len()).max().unwrap_or(0);
+        let hidden: Vec<String> = (0..arity).map(|i| format!("{VALUE_PREFIX}{i}")).collect();
+        let captures: BTreeMap<&str, Vec<Option<String>>> = self
+            .defs
+            .iter()
+            .map(|(&name, def)| {
+                let names = def
+                    .params
+                    .iter()
+                    .zip(&def.by_value)
+                    .map(|(param, by_value)| by_value.then(|| capture_name(name, param)))
+                    .collect();
+                (name, names)
+            })
+            .collect();
         let templates: BTreeMap<_, _> = self
             .defs
             .iter()
-            .map(|(&name, def)| (name, lower_body(&def.body)))
+            .map(|(&name, def)| {
+                let body = if def.by_value.contains(&true) {
+                    value_template(def, &captures[name], &hidden)
+                } else {
+                    lower_body(&def.body)
+                };
+                (name, body)
+            })
             .collect();
         let mut expander = Instances {
             defs: &self.defs,
             templates: &templates,
+            captures: &captures,
+            hidden: &hidden,
             known: &self.known,
             names: BTreeSet::new(),
             keys: BTreeMap::new(),
@@ -567,6 +746,10 @@ fn measure_atom(atom: &Expr<'_>, env: &Env<'_>) -> Size {
 struct Instances<'a> {
     defs: &'a BTreeMap<&'a str, &'a TemplateDecl>,
     templates: &'a BTreeMap<&'a str, Body<'a>>,
+    /// 値渡しの引数ごとの binding 名（`F(=p)`）。名前渡しの引数は `None`。
+    captures: &'a BTreeMap<&'a str, Vec<Option<String>>>,
+    /// 値渡しの実引数を雛形の CAPTURE へ運ぶ隠れた引数名。
+    hidden: &'a [String],
     known: &'a BTreeSet<&'a str>,
     names: BTreeSet<String>,
     keys: BTreeMap<String, String>,
@@ -698,7 +881,22 @@ impl Instances<'_> {
                     size: size.and(Size::ATOM),
                 },
             };
-            replacements.insert(parameter, value);
+            match &self.captures[name][i] {
+                // 実引数は雛形の CAPTURE に入り、引数の使用はすべて同じ値の SAME_AS になる。
+                Some(capture) => {
+                    replacements.insert(self.hidden[i].as_str(), value);
+                    replacements.insert(
+                        parameter,
+                        Value {
+                            key: format!("y({capture})"),
+                            size: Size::ATOM,
+                        },
+                    );
+                }
+                None => {
+                    replacements.insert(parameter, value);
+                }
+            }
         }
         key.push(')');
         if let Some(instance) = self.keys.get(&key) {
@@ -730,4 +928,107 @@ impl Instances<'_> {
         self.body(template, &replacements, level + 1)?;
         Ok(instance)
     }
+}
+
+/// 書いた本体の走査で出会うもの（scope は走査した本体からの相対）。
+enum Event<'a> {
+    Use(&'a str),
+    Call(&'a str),
+    Capture(&'a str, Span),
+}
+
+/// 値渡しの規則の集合を、報告に要る「空か」と「辞書順で最小の規則名」だけで持つ。
+type Least<'a> = Option<&'a str>;
+
+fn least<'a>(a: Least<'a>, b: Least<'a>) -> Least<'a> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(if y < x { y } else { x }),
+        (a, None) => a,
+        (None, b) => b,
+    }
+}
+
+/// 引数付きの規則の各引数が展開で残るか（`kept`）と、その規則の展開の中で囲む値の scope（`scopes`）。
+/// 使われない名前渡しの引数は中身ごと捨てられるので走査しない。
+struct Flow<'a> {
+    kept: BTreeMap<&'a str, Vec<bool>>,
+    scopes: BTreeMap<&'a str, Vec<Least<'a>>>,
+}
+
+impl<'a> Flow<'a> {
+    fn body(&self, body: &'a RuleBody, rel: Least<'a>, out: &mut Vec<(Event<'a>, Least<'a>)>) {
+        for element in body.alternatives().iter().flat_map(|s| &s.elements) {
+            self.atom(&element.atom, rel, out);
+            if let Some(separator) = &element.separator {
+                self.atom(separator, rel, out);
+            }
+        }
+    }
+
+    fn atom(&self, atom: &'a Atom, rel: Least<'a>, out: &mut Vec<(Event<'a>, Least<'a>)>) {
+        match atom {
+            Atom::Instantiate {
+                name,
+                args,
+                classic: true,
+                ..
+            } => {
+                let callee = name.as_str();
+                out.push((Event::Call(callee), rel));
+                let (Some(kept), Some(scopes)) = (self.kept.get(callee), self.scopes.get(callee))
+                else {
+                    return;
+                };
+                for (j, argument) in args.iter().enumerate() {
+                    if kept.get(j).copied().unwrap_or(false) {
+                        self.atom(argument, least(rel, scopes[j]), out);
+                    }
+                }
+            }
+            Atom::Ref {
+                namespace: None,
+                name,
+                ..
+            } => out.push((Event::Use(name), rel)),
+            Atom::Builtin {
+                call: BuiltinCall::Capture { name, body },
+                span,
+            } => {
+                out.push((Event::Capture(name, *span), rel));
+                self.body(body, rel, out);
+            }
+            _ => {
+                for child in children(atom) {
+                    self.body(child, rel, out);
+                }
+            }
+        }
+    }
+}
+
+/// 値渡しの引数を持つ規則の雛形 `CAPTURE_SCOPE(CAPTURE(F(=p), <隠れた p>) ... body)`
+/// （Classic `params.rs` の `value_template`）。定義ごとに 1 回作り、計数と鍵の生成では普通の
+/// 定義本体として扱う。選択肢が 1 つの本体は CAPTURE の後に並べ、選択を含むなら group にする。
+fn value_template<'a>(
+    def: &'a TemplateDecl,
+    captures: &[Option<String>],
+    hidden: &'a [String],
+) -> Body<'a> {
+    let mut elements: Vec<Expr<'a>> = captures
+        .iter()
+        .enumerate()
+        .filter_map(|(i, capture)| {
+            let capture = capture.as_ref()?;
+            Some(Expr::Body(
+                format!("c({capture},"),
+                vec![vec![Expr::Ref(hidden[i].as_str())]],
+                ")".into(),
+            ))
+        })
+        .collect();
+    match lower_body(&def.body).as_slice() {
+        [_] => elements.extend(lower_body(&def.body).into_iter().next().unwrap()),
+        _ => elements.push(Expr::Body("g(".into(), lower_body(&def.body), ")".into())),
+    }
+    vec![vec![Expr::Body("k(".into(), vec![elements], ")".into())]]
 }
