@@ -34,3 +34,12 @@ RUSTUP_TOOLCHAIN=stable と、作業場所の CARGO_TARGET_DIR を検証時に�
 - choice が返す source と親の sequence が収集した source は異なり得る。入力 span だけでは owned capture/predicate の契約を表せない。
 - #180 の UNKNOWN、欠落、版不一致等は候補 rollback で消えない entry 失敗。別種の既知名だけを通常失敗にする。
 - #183 は bounded 本文の全消費、#184 は同じ原文の現在 CP から prefix 呼出し。identity registry を共有しても呼出し API と状態境界は分ける。
+
+## #159 の接続予定（PR #195 の読取り）
+
+PR #195 は fixtures/classic/manifest.json に原本パスと SHA-256 を記録し、
+crates/ubnfc-rust/tests/classic_parameterized.rs と support/classic_observations.rs を
+Java の ClassicParityTest からも実行する構成。生成・コンパイルした両 consumer に
+同じ観測要求を送る。#163 の fixture と専用 host consumer もこの共通検証方式へ接続する。
+PR 公開時点の差分を読んだ設計メモであり、merge 後の最終コードを必ず再確認する。
+09:10 の待機ループでも前提は未完了。実装は未着手。
