@@ -260,6 +260,42 @@
     "zero-repeat/invalid-bounds.json": {
       "path": "conformance/zero-repeat/invalid-bounds.json",
       "sha256": "8facfe806cf5096c3c717e383ff5c697980752fabf7fa4c45288a1220d6b645b"
+    },
+    "nested-auto-eval/README.md": {
+      "path": "spec-corpus/nested-auto-eval/README.md",
+      "sha256": "3a55f3c5761bce51b9351a46700d66e157f56f76fca110aff18b557ccf7f80f3"
+    },
+    "nested-auto-eval/LiteralLeaf.ubnf": {
+      "path": "spec-corpus/nested-auto-eval/LiteralLeaf.ubnf",
+      "sha256": "448e117cc23ab715195709d656523c2de80a17078be7d95cc9a22b450fb54eef"
+    },
+    "nested-auto-eval/LiteralLeaf-cases.json": {
+      "path": "spec-corpus/nested-auto-eval/LiteralLeaf-cases.json",
+      "sha256": "163acafa8253d3727f30f6a14d16d1aa09e360a88d37895514899f12c5c24ada"
+    },
+    "nested-auto-eval/LiteralLeaf-probe.rs": {
+      "path": "spec-corpus/nested-auto-eval/LiteralLeaf-probe.rs",
+      "sha256": "0dee500ab98045094525cecc7c8db923df7b55e528d0f2be049ad981a020c4ec"
+    },
+    "nested-auto-eval/LiteralLeaf-probe.java.txt": {
+      "path": "spec-corpus/nested-auto-eval/LiteralLeaf-probe.java.txt",
+      "sha256": "8fcf5c363e787325c130db64b3f3f2e6d8179e32fa2cb0d7e245e55dc8446f71"
+    },
+    "nested-auto-eval/PassthroughLeaf.ubnf": {
+      "path": "spec-corpus/nested-auto-eval/PassthroughLeaf.ubnf",
+      "sha256": "a152a2922d19244f1c7b12e9f2f93f65de078a1d0ba599015f863fc55d1bcf23"
+    },
+    "nested-auto-eval/PassthroughLeaf-cases.json": {
+      "path": "spec-corpus/nested-auto-eval/PassthroughLeaf-cases.json",
+      "sha256": "e7b0bf660035af92d4bdf9c4e37b423ba202c0d9c5d37d3797dc401c94e57934"
+    },
+    "nested-auto-eval/PassthroughLeaf-probe.rs": {
+      "path": "spec-corpus/nested-auto-eval/PassthroughLeaf-probe.rs",
+      "sha256": "e0831e643e1aa8e064d5616cd1941a7dc1fdafce49834d756bf11898efa6bdd3"
+    },
+    "nested-auto-eval/PassthroughLeaf-probe.java.txt": {
+      "path": "spec-corpus/nested-auto-eval/PassthroughLeaf-probe.java.txt",
+      "sha256": "2e2240b64f9f6364ea5039f0958261835f055775d2c20eb03414c01d17e8c971"
     }
   },
   "partialCoverage": {

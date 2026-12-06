@@ -29,6 +29,8 @@ mod adapters;
 mod common_field_consumer;
 #[path = "support/classic_nested.rs"]
 mod nested;
+#[path = "support/classic_nested_eval.rs"]
+mod nested_eval;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -1232,6 +1234,52 @@ fn nested_shared_and_typeof_match_classic() {
 }
 
 /// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を
+
+/// 固定 Classic の `nested-auto-eval`（#175）: 既存の auto の evaluator と nested の capture の合成を、
+/// 両 backend の生成 consumer の typed evaluator で照合する。manual callback は nested の値全体を受ける。
+/// 値・callback の順・選んだ AST の CP 範囲・失敗の範囲を、memo off/on × 診断の各構成と、別の入力の
+/// 解析の後の保持した AST の再評価で比べる。全文の拒否は evaluator を呼ばずに位置を比べる。
+#[test]
+fn nested_auto_eval_matches_classic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let read = |name: &str| -> Vec<u8> {
+        let source = &manifest["files"][name];
+        assert!(source.is_object(), "{name}: manifest にありません");
+        verify_source(&root, commit, name, source)
+    };
+    // README と Classic の probe も原本と同じことを確かめる（期待値の出所と callback の契約）。
+    for name in ["README.md", "LiteralLeaf-probe.rs", "LiteralLeaf-probe.java.txt",
+        "PassthroughLeaf-probe.rs", "PassthroughLeaf-probe.java.txt"] {
+        read(&format!("nested-auto-eval/{name}"));
+    }
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let mut differences = Vec::new();
+    for name in ["LiteralLeaf", "PassthroughLeaf"] {
+        let source = String::from_utf8(read(&format!("nested-auto-eval/{name}.ubnf"))).unwrap();
+        let cases: Value = serde_json::from_slice(&read(&format!("nested-auto-eval/{name}-cases.json"))).unwrap();
+        let ir = compile(&source).unwrap_or_else(|e| panic!("{name}: front: {e}"));
+        let folder = scratch.0.join(name);
+        fs::create_dir(&folder).unwrap();
+        let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref())
+            .unwrap_or_else(|e| panic!("{name}: 生成: {e}"));
+        differences.extend(nested_eval::compare(
+            &folder,
+            java.is_some(),
+            &executable,
+            name,
+            cases.as_array().unwrap(),
+        ));
+    }
+    assert!(
+        differences.is_empty(),
+        "nested-auto-eval の差: {}",
+        serde_json::to_string_pretty(&differences).unwrap()
+    );
+}
 /// `<name>#manual` の文法として走らせ、注釈の書き換えと同じ結果になることを Classic の値で確かめる。
 fn manual_twin(group: Value) -> Vec<Value> {
     let Some(manual) = group.get("manual").cloned() else {
