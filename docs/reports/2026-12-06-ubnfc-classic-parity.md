@@ -102,7 +102,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | preferred AST snapshot | source call-site 由来の候補を順位付けし所有、再選択可能。全候補 forest ではない | 選択済み AST/arena はあるが候補 snapshot API はない | C/docs/preferred-ast-snapshots.md、C/spec-corpus/preferred-ast/cases.json、C/rust/unlaxer-generator/src/preferred.rs、U/crates/ubnfc-rust/templates/tree.rs | R1: source call-site/candidate metadata と専用解析入口、候補選択/所有 snapshot | M | 両 mapper の候補順・span・型・保持期間・上限。Java object identity と Rust address 同一性は共通条件にしない |
 | 非捕捉literalを挟む結合演算子 | prefix/suffix/op-right間のdelimiterを実行に残し、意味列だけを検査。空literalも生成する | validate成功後 `E-LOWER-OPERATOR-SHAPE` | C/docs/associative-projection.md、C/spec-corpus/associative-delimiters/cases.json、C/spec-corpus/empty-literal/corpus.json、U/crates/ubnfc-front/src/lower/annotations.rs | F1: shape検査用の列と実行IRを分離。7文法と空literalの2文法の拒否を解消 | M | 両operator emitter/recipe、元CP spanとdelimiterの失敗診断。token profileはL1に依存 |
 | Optional/Repeatの非捕捉delimiter | 1段のnullable delimiterを前後・内部に置ける | 6文法ともIRで同じshape拒否 | C/spec-corpus/associative-nullable-delimiters/cases.json、C/docs/associative-projection.md | F2: op/rightを持つ意味上の反復を特定し、delimiterを捨てずにlower | M | 両backendのrollback、primary/farthest、空/複数delimiter。一般helper/choiceへの拡大はしない |
-| flat commonFieldの入れ子family・mixed共有 | Nested / SharedMixedFieldsは共通fieldを型付きで生成する | validate成功後 `E-LOWER-COMMON-FIELD`。`@nestedCaptures`とは別の欠落 | C/spec-corpus/common-fields/generated-cases.json の5/9、C/docs/family-projection.md、U/crates/ubnfc-front/src/lower/schema.rs | F3: familyを再帰解決し、field型/cardinality/unionを合流 | M | 両typed accessor・mapper・evaluator、AST型/span。N3の共有schema基盤として先行 |
+| flat commonFieldの入れ子family・mixed共有 | Nested / SharedMixedFieldsは共通fieldを型付きで生成する | 棚卸し時は validate成功後 `E-LOWER-COMMON-FIELD`。`@nestedCaptures`とは別の欠落。#192（D-126）で入れ子 family と mixed の合流を実装した | C/spec-corpus/common-fields/generated-cases.json の5/9、C/docs/family-projection.md、U/crates/ubnfc-front/src/lower/schema.rs | F3: familyを再帰解決し、field型/cardinality/unionを合流 | M | 両typed accessor・mapper・evaluator、AST型/span。N3の共有schema基盤として先行 |
 | 不正文法の検査段階と内部エラー | invalid bounds/range/enum/typeofを位置付きで拒否 | 棚卸し時は一部がvalidate成功後、IRで `InvalidSemantics` や内部エラー、別codeになった。#193 で対象例をfrontの拒否に揃えた | C/conformance/zero-repeat/invalid-bounds.json の2/3、C/spec-corpus/codepoint-escapes/invalid.json の8、C/spec-corpus/enums/invalid-cases.json の8/26、C/spec-corpus/typeof/invalid-cases.json の2、U/crates/ubnfc-front/src/validate/ | T4: Classicの検査順・code/CP位置をfrontへ追加。schema検査を緩めない | M | 共通frontで拒否し、正常対照は両backendで実行。D-085の拒否ではない |
 
 ### 実装済みの共通部分と適用範囲
@@ -377,6 +377,19 @@ front に写した（D-131）。引数付き規則の展開の後、FIRST 集合
 `excludesAutoCommit` の本文にした。固定 Classic の `spec-corpus/auto-commit` の lint 42 文法 48 件と
 警告 25 文法を front のテストで、`cases.json` の 19 文法を注釈の文法と手書きの `manual` の両方で、
 既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。IR は変えていない。
+
+### F3 の flat commonField
+
+[#192](https://github.com/opaopa6969/ubnfc/issues/192) で、`@commonField` の対象を interface から透明な union を
+宣言順に辿った具体 record（各 1 回）にし、共通 field の型を合流した（D-132）。cardinality と名前は全 record で
+一致を求め、mixed は各 record の mixed members の和集合にする（Java の `Object` と Rust の `Ast` 参照の表現を保つため、
+単一型と mixed の合流、null の有無の違いは従来どおり `E-LOWER-COMMON-FIELD`）。Java の enum 定数は Java の識別子に
+使えない文字（`😀` など）だけを `U<16進>_` に置き換え、JSON の値は `@SourceName` で IR の名前に戻す。固定 fixture の
+`common-fields` の 5（Nested）・9（SharedMixedFields）で、受理・AST の span・共通 field の投影・enum の出現区間を
+既定と各最適化モードで照合し、両生成 consumer の typed evaluator（共通 field の accessor）の結果と、空入力・途中で
+切れた入力・末尾 CRLF・別の文字の入力の拒否を比べる。Java で `😀` の enum 名が loader で拒否されていた
+MixedFields・DottedMixedFields の既知差も消えた。schema の形は変えず、`CommonField` の説明に契約を書き足した。
+既存の IR golden・frozen IR の commonField は直接の record だけなので変わらない。
 
 ## 子 issue と推奨順
 

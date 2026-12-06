@@ -98,7 +98,7 @@ pub(super) fn finish(cx: &mut Context<'_>) {
                             EnumVariant {
                                 literal: literal.clone(),
                                 variant: name.clone(),
-                                java_name: name.clone(),
+                                java_name: java_enum_name(literal),
                                 rust_name: name,
                             }
                         })
@@ -463,41 +463,55 @@ fn common(cx: &mut Context<'_>, rule: &r::ResolvedRule) {
     let Some(id) = cx.types.get(&rule.id) else {
         return;
     };
-    let Some(AstType::TransparentUnion { variants, .. }) =
-        cx.out.semantics.ast_types.iter().find(|t| type_id(t) == id)
-    else {
+    let names = rule.annotations.iter().flat_map(|a| match a {
+        a::Annotation::CommonField { fields, .. } => fields.as_slice(),
+        _ => &[],
+    });
+    if names.clone().next().is_none() {
         return;
-    };
-    let variants = variants.clone();
-    for name in rule.annotations.iter().flat_map(|a| {
-        if let a::Annotation::CommonField { fields, .. } = a {
-            fields.as_slice()
-        } else {
-            &[]
-        }
-    }) {
-        let fields: Vec<_> = variants
-            .iter()
-            .filter_map(|v| {
-                cx.out.semantics.ast_types.iter().find_map(|t| match t {
-                    AstType::Record { id, fields, .. } if id == v => {
-                        fields.iter().find(|f| &f.name == name).cloned()
-                    }
+    }
+    let types: BTreeMap<_, _> = cx
+        .out
+        .semantics
+        .ast_types
+        .iter()
+        .map(|ty| (ty.id(), ty))
+        .collect();
+    let variants = types
+        .get(id.as_str())
+        .and_then(|ty| concrete_variants(&types, ty));
+    for name in names {
+        let fields = variants.as_ref().and_then(|variants| {
+            variants
+                .iter()
+                .map(|ty| match ty {
+                    AstType::Record { fields, .. } => fields.iter().find(|f| &f.name == name),
                     _ => None,
                 })
-            })
-            .collect();
-        if fields.len() != variants.len() || fields.windows(2).any(|p| p[0] != p[1]) {
+                .collect::<Option<Vec<_>>>()
+        });
+        let contract = fields.as_ref().and_then(|fields| {
+            let (first, rest) = fields.split_first()?;
+            let field = rest.iter().fold((*first).clone(), |mut field, next| {
+                field.value_type = captures::join(field.value_type, next.value_type.clone());
+                field
+            });
+            fields
+                .iter()
+                .all(|actual| actual.satisfies_common_field(&field))
+                .then_some(field)
+        });
+        if let (Some(field), Some(variants)) = (contract, &variants) {
+            cx.out.semantics.common_fields.push(CommonField {
+                field,
+                interface_type_id: id.clone(),
+                variant_type_ids: variants.iter().map(|ty| ty.id().into()).collect(),
+            });
+        } else {
             cx.errors.push(error(
                 "E-LOWER-COMMON-FIELD",
                 format!("{id}.{name}: variants の field 型/cardinality が不整合"),
             ));
-        } else if let Some(field) = fields.first() {
-            cx.out.semantics.common_fields.push(CommonField {
-                field: field.clone(),
-                interface_type_id: id.clone(),
-                variant_type_ids: variants.clone(),
-            });
         }
     }
 }
@@ -525,4 +539,27 @@ fn enum_name(literal: &str) -> String {
         }
     }
     out
+}
+
+/// Java の識別子に使えない文字（絵文字など）だけを `U<16進>_` に置き換える。
+/// 元の名前は IR の `variant` に残り、Java 側は `@SourceName` で JSON に戻す。
+fn java_enum_name(literal: &str) -> String {
+    use std::fmt::Write;
+
+    let name = enum_name(literal);
+    if name.chars().all(|ch| ch == '_' || ch.is_alphanumeric()) {
+        return name;
+    }
+    let mut escaped = String::new();
+    for ch in name.chars() {
+        if ch == '_' || ch.is_alphanumeric() {
+            escaped.push(ch);
+        } else {
+            if !escaped.is_empty() && !escaped.ends_with('_') {
+                escaped.push('_');
+            }
+            write!(escaped, "U{:X}_", u32::from(ch)).unwrap();
+        }
+    }
+    escaped
 }

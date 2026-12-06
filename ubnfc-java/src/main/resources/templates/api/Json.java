@@ -117,7 +117,14 @@ public final class Json {
     private static Object value(Object object, Map<Object, Span> spans) {
         if (object instanceof Optional<?> optional) return value(optional.orElse(null), spans);
         if (object instanceof List<?> list) return list.stream().map(v -> value(v, spans)).toList();
-        if (object instanceof Enum<?> e) return e.name();
+        if (object instanceof Enum<?> e) {
+            try {
+                var original = e.getDeclaringClass().getField(e.name()).getAnnotation(SourceName.class);
+                return original == null ? e.name() : original.value();
+            } catch (NoSuchFieldException error) {
+                throw new IllegalStateException(error);
+            }
+        }
         if (object == null || !object.getClass().isRecord()) return object;
         Span span = spans.get(object);
         if (span == null) throw new IllegalArgumentException("Missing node span");
