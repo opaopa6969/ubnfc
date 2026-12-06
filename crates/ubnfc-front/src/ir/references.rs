@@ -328,6 +328,28 @@ impl<'a> Validator<'a> {
             );
             self.annotations(&token.annotations, &format!("{p}/annotations"));
             self.memo_safety(&token.memo_safety, &format!("{p}/memoSafety"));
+            if let TokenSpec::Adapter { id, version, binding } = &token.spec {
+                let registry = crate::adapters::AdapterRegistry::builtins();
+                let reserved = registry.resolve(id, u64::from(*version)).ok();
+                let valid = crate::adapters::valid_id(id) && (1..=2147483647).contains(version) &&
+                    match binding {
+                        TokenAdapter::Builtin { .. } => reserved == Some(binding),
+                        TokenAdapter::Custom {
+                            java_class, rust_function, accepts, failure, consumes, context_accessors,
+                        } => reserved.is_none()
+                            && crate::adapters::valid_java_fqn(java_class)
+                            && crate::adapters::valid_rust_path(rust_function)
+                            && accepts.as_deref().is_none_or(|value| !crate::adapters::java_is_blank(value))
+                            && failure.as_deref().is_none_or(|value| matches!(value, "no-consume" | "may-consume"))
+                            && consumes.as_deref().is_none_or(|value| matches!(value, "always" | "maybe" | "never"))
+                            && context_accessors.windows(2).all(|names| names[0] < names[1])
+                            && context_accessors.iter().all(|name| matches!(name.as_str(), "source" | "remaining" | "position" | "matchedPosition"))
+                            && !token.memo_safety.success && !token.memo_safety.failure,
+                    };
+                if !valid {
+                    self.error(&format!("{p}/spec"), "invalid token adapter binding");
+                }
+            }
             if let TokenSpec::Declarative { expression } = &token.spec {
                 if let Err(message) = expression.validate() {
                     self.error(&format!("{p}/spec/expression"), message);
@@ -1094,6 +1116,7 @@ impl<'a> Validator<'a> {
                     .any(|d| matches!(d, Delimiter::Lexical { .. }))
             }),
         );
+        require(TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. })));
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));

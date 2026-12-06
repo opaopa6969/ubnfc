@@ -281,8 +281,15 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
     if options.emit_editor || options.emit_lsp {
         root.push_str("pub mod editor;\n");
     }
+    let adapters = ir.required_features.contains(&RequiredFeature::TokenAdapters);
+    let mut api = include_str!("../templates/api.rs").to_owned();
+    if adapters {
+        root.push_str("mod adapter_fence;\n");
+        files.insert("adapter_fence.rs".into(), include_str!("../templates/adapter_fence.rs").into());
+        api.push_str(include_str!("../templates/token_adapter_api.rs"));
+    }
     files.insert("mod.rs".into(), root);
-    files.insert("api.rs".into(), include_str!("../templates/api.rs").into());
+    files.insert("api.rs".into(), api);
     files.insert("ast.rs".into(), crate::ast::generate(ir)?);
     files.insert("metadata.rs".into(), crate::metadata::generate(ir));
     files.insert("evaluator.rs".into(), crate::evaluator::generate(ir)?);
@@ -301,6 +308,10 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         runtime.push_str("\npub mod lexical_program {\n");
         runtime.push_str(include_str!("../templates/declarative.rs").trim_start_matches("//! Atomic lexical programs generated from UBNF. Matching has no host-context side effects.\n"));
         runtime.push_str("\n}\n");
+    }
+    if adapters {
+        runtime.push_str("\nuse super::adapter_fence;\n");
+        runtime.push_str(include_str!("../templates/token_adapter.rs"));
     }
     runtime.push_str(&crate::ll1::generate(&g));
     runtime.push_str(&crate::lexical::generate(&g));

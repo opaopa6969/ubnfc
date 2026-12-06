@@ -150,9 +150,7 @@ pub enum TokenValue {
         name: String,
         span: Span,
     },
-    /// Classic の版付き token adapter（`ADAPTER('tinyexpression.string', version=1)`、
-    /// unlaxer-parser #158）。ubnfc の extern registry とは別物なので、resolve が位置付きで
-    /// 拒否する（`E-TOKEN-ADAPTER-UNSUPPORTED`）。
+    /// Classic の版付き token adapter（`ADAPTER('tinyexpression.string', version=1)`）。
     Adapter {
         id: String,
         version: u64,
