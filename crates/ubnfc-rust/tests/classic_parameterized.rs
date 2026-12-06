@@ -391,19 +391,24 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         }
         for (case, tampered) in tampered {
             let serialized = to_canonical_json(&tampered);
-            let rejected = if let Some(classpath) = java {
+            // Rust の IR 検証は常に、Java の IR 検証は Java がある構成で確かめる（片側だけにしない）。
+            let rust_rejected = match ubnfc_front::ir::from_json(&serialized) {
+                Ok(loaded) => ubnfc_rust::emit(&loaded, &Default::default()).is_err(),
+                Err(_) => true,
+            };
+            assert!(
+                rust_rejected,
+                "{label}: {case} の commonField を Rust の IR 検証が拒否しませんでした"
+            );
+            if let Some(classpath) = java {
                 let path = scratch.join(format!("tampered-{case}"));
                 fs::create_dir(&path).unwrap();
                 let result = generate(&serialized, &path, Some(classpath));
-                matches!(result, Err(error) if error["stage"] == "loader")
-            } else {
-                let loaded = ubnfc_front::ir::from_json(&serialized).expect("Rust IR loader");
-                ubnfc_rust::emit(&loaded, &Default::default()).is_err()
-            };
-            assert!(
-                rejected,
-                "{label}: {case} の commonField を IR 検証が拒否しませんでした"
-            );
+                assert!(
+                    matches!(result, Err(error) if error["stage"] == "loader"),
+                    "{label}: {case} の commonField を Java の IR 検証が拒否しませんでした"
+                );
+            }
         }
     }
     let mut requests = Vec::new();
