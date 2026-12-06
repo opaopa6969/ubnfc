@@ -259,6 +259,8 @@ impl Builder<'_, '_> {
             A::OwnedCapture { .. } => "ownedCapture",
             A::Replay { .. } => "replay",
             A::CaptureScope { .. } => "captureScope",
+            A::Commit { .. } => "commit",
+            A::Label { .. } => "label",
             A::Separated { .. } => "separated",
             A::Optional { .. } if bracket_optional => "optional",
             A::Optional { .. } | A::Repeat { .. } | A::OneOrMore { .. } | A::Bounded { .. } => {
@@ -302,6 +304,14 @@ impl Builder<'_, '_> {
             A::Replay { name, .. } => ExprNode::Replay { name: name.clone() },
             A::CaptureScope { body, .. } => ExprNode::CaptureScope {
                 child: self.body(body, &format!("{role}/0"), true, false),
+            },
+            A::Commit { message, body, .. } => ExprNode::Commit {
+                child: self.body(body, &format!("{role}/0"), true, false),
+                message: message.clone(),
+            },
+            A::Label { label, body, .. } => ExprNode::Label {
+                child: self.body(body, &format!("{role}/0"), true, false),
+                label: label.clone(),
             },
             A::Group { body, .. } => ExprNode::Group {
                 child: self.body(body, &format!("{role}/0"), true, false),
@@ -472,7 +482,8 @@ pub(super) fn execution(node: &ExprNode) -> Execution {
             e.transaction = ExecutionTransaction::Occurs
         }
         ExprNode::RuleRef { .. } | ExprNode::TokenRef { .. } | ExprNode::Group { .. }
-        | ExprNode::OwnedCapture { .. } | ExprNode::Replay { .. } | ExprNode::CaptureScope { .. } => {
+        | ExprNode::OwnedCapture { .. } | ExprNode::Replay { .. } | ExprNode::CaptureScope { .. }
+        | ExprNode::Commit { .. } | ExprNode::Label { .. } => {
             e.transaction = ExecutionTransaction::Delegate;
             e.failure_cursor = ExecutionFailureCursor::Delegate;
         }

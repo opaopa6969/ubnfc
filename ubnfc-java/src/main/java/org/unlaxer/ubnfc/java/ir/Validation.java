@@ -64,6 +64,7 @@ public final class Validation {
         }
         var owned = Set.of("ownedCapture", "captureScope", "replay");
         var unsafeOwned = new HashSet<String>();
+        var unsafeRaising = new HashSet<String>();
         for (Expr e : expressions.values()) {
             reference(rules, e.ruleId()); reference(analyses, e.id());
             for (String site : e.captureSiteIds()) reference(captures, site);
@@ -71,6 +72,11 @@ public final class Validation {
             if (owned.contains(n.kind())) {
                 require(ir.requiredFeatures().contains("ownedCaptures"), "Missing ownedCaptures feature");
                 unsafeOwned.add(e.id());
+            }
+            if (n.kind().equals("commit") || n.kind().equals("label")) {
+                require(ir.requiredFeatures().contains("raisedFailures"), "Missing raisedFailures feature");
+                require(n.kind().equals("commit") ? n.message() != null && !n.message().isEmpty() : n.label() != null && !n.label().isEmpty(), "Empty raised failure text: " + e.id());
+                unsafeRaising.add(e.id());
             }
             for (String child : children(n)) reference(expressions, child);
             if (n.kind().equals("ruleRef")) reference(rules, n.symbolId());
@@ -82,7 +88,7 @@ public final class Validation {
                 case "error" -> x.transaction().equals("none") ? "none" : "once";
                 case "group" -> x.transaction().equals("delegate") ? "delegate" : "once";
                 case "choice" -> "perAlternative"; case "repeat", "eof", "optional" -> "occurs";
-                case "ruleRef", "tokenRef", "empty", "ownedCapture", "captureScope", "replay" -> "delegate"; default -> "none";
+                case "ruleRef", "tokenRef", "empty", "ownedCapture", "captureScope", "replay", "commit", "label" -> "delegate"; default -> "none";
             };
             if (!x.transaction().equals(transaction)) unsupported("execution.transaction:" + n.kind() + ":" + x.transaction());
             boolean look = n.kind().equals("lookahead") || n.kind().equals("negativeLookahead");
@@ -237,6 +243,12 @@ public final class Validation {
             if (analysis != null) require(!analysis.memoSafety().success() && !analysis.memoSafety().failure(), "Unsafe owned capture memo: " + id);
         }
         unsafe.addAll(unsafeOwned);
+        propagateExpressions(unsafeRaising, expressions, rules);
+        for (String id : unsafeRaising) {
+            var analysis = analyses.get(id);
+            if (analysis != null) require(!analysis.memoSafety().success() && !analysis.memoSafety().failure(), "Unsafe raised failure memo: " + id);
+        }
+        unsafe.addAll(unsafeRaising);
         propagateExpressions(unsafe, expressions, rules);
         for (var memo : ir.plan().memo().entries()) {
             reference(expressions, memo.exprId());
@@ -298,7 +310,7 @@ public final class Validation {
                     case "seq" -> n.items().stream().allMatch(nullable::contains);
                     case "choice" -> n.alternatives().stream().anyMatch(nullable::contains);
                     case "ruleRef" -> nullable.contains(rules.get(n.symbolId()).body());
-                    case "group", "ownedCapture", "captureScope" -> nullable.contains(n.child());
+                    case "group", "ownedCapture", "captureScope", "commit", "label" -> nullable.contains(n.child());
                     case "replay" -> true;
                     case "repeat" -> n.min() == 0 || nullable.contains(n.child());
                     case "separated" -> n.min() == 0 || nullable.contains(n.element());
@@ -338,7 +350,7 @@ public final class Validation {
         return switch (node.kind()) {
             case "seq" -> node.items(); case "choice" -> node.alternatives();
             case "repeat" -> node.terminator() == null ? List.of(node.child()) : List.of(node.child(), node.terminator());
-            case "group", "optional", "lookahead", "negativeLookahead", "ownedCapture", "captureScope" -> List.of(node.child());
+            case "group", "optional", "lookahead", "negativeLookahead", "ownedCapture", "captureScope", "commit", "label" -> List.of(node.child());
             case "separated" -> List.of(node.element(), node.separator()); default -> List.of();
         };
     }

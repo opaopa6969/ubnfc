@@ -447,6 +447,7 @@ fn classic_parity() {
         let current_count = groups.len();
         for group in source_groups
             .into_iter()
+            .map(observations::normalize_group)
             .filter(|group| selected.is_none_or(|ids| ids.contains(&group["name"])))
         {
             let family = name.split('/').next().unwrap();

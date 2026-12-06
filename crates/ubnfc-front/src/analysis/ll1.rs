@@ -26,6 +26,7 @@ fn token_ok(spec: &TokenSpec) -> bool {
 fn rule_ok(cx: &Context<'_>, r: usize) -> bool {
     let rule = &cx.sem.rules[r];
     !cx.owned.contains(&rule.body)
+        && !cx.raising.contains(&rule.body)
         && rule.operator.is_none()
         && !cx
             .sem

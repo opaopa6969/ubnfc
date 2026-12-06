@@ -35,3 +35,9 @@ prefix 成功なので、受理と両カーソルを比べ、全入力の受理�
 `supplements` は Classic の corpus に無い入力を、pin した Classic の文書（`references`）の契約から
 書き起こした ubnfc 側の表で、Classic の実行結果ではない。原本の hash 検証の対象外とし、出典を
 `basis` に書く。`owned-capture/ubnfc-supplement.json` は CRLF・補助面文字の再試行・空入力を持つ。
+
+## COMMIT / LABEL
+
+#168 の対象は `cut-labeled-failure/cases.json` の `CATCH` と値渡し引数を使わない 17 文法と、
+`invalid.json` の拒否 9 件。受理の行は全入力の受理と AST、失敗の行は結果の種類（success / commit /
+label / recovery / syntax）・位置・文言を比べる。`CATCH` を使う文法は #169、値渡し引数は #167 で加える。

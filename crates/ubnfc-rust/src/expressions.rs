@@ -44,6 +44,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     );
     let mut s = format!("fn e{i}_{suf}(&mut self,state:State)->Step {{\n");
     let owned = g.owned.contains(&expr.id);
+    let raising = g.raising.contains(&expr.id);
     if owned {
         s.push_str("let owned=self.owned;\n");
     }
@@ -185,7 +186,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 s.push_str(&predict_literals(g, order, child_mode, exclusive));
             }
             // §3.4: 先頭文字で失敗を証明できる候補は呼ばず、失敗経路の再生関数を呼ぶ（predict.rs）。
-            let (guarded, policy) = if owned { (Vec::new(), None) } else { crate::predict::guarded_alternatives(g, order, longest) };
+            // raised failure（D-122）は候補を飛ばすと失われるので、状態に依存する choice は全候補を順に試す。
+            let stateful = owned || raising;
+            let (guarded, policy) = if stateful { (Vec::new(), None) } else { crate::predict::guarded_alternatives(g, order, longest) };
             if guarded.iter().any(|x| !x.known.direct.is_empty()) {
                 writeln!(s,"let c0=self.input.cp_at(out.state.begin().position::<{child_mode}>()).map(|(c,_)|c);").unwrap();
             }
@@ -202,7 +205,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             };
             // 共通接頭辞を持つ連続候補は共有要素を 1 回だけ評価する（factor.rs）。参照経路は
             // `options.factor` が偽のときのために残す。
-            if !longest && !owned {
+            if !longest && !stateful {
                 if let Some(plan) = crate::factor::plan(g, order, &guarded) {
                     s.push_str(&crate::factor::emit(
                         g, order, child_mode, &plan, &guarded, &candidate,
@@ -211,6 +214,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             }
             for index in 0..order.len() {
                 s.push_str(&candidate(index));
+                if raising {
+                    // 後の候補の raised failure は、先に成功した候補があっても choice を中断する。
+                    s.push_str("if !child.ok && self.raised.is_some() {self.restore(mark);out.ok=false;out.diag=diagnostic;break 'choice out;}\n");
+                }
                 if longest && owned {
                     s.push_str("if child.ok && best.as_ref().is_none_or(|(b,_,_)|child.state.consumed>b.state.consumed) {child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects,self.owned));}\n");
                 } else if longest {
@@ -235,12 +242,16 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 } => (*min, *max, terminator.as_ref()),
                 _ => (0, Some(1), None),
             };
+            if raising {
+                s.push_str("let mut raised=false;\n");
+            }
             s.push_str("let mut count=0usize;loop {let mark=self.mark();let before=out.state;\n");
             if let Some(t) = terminator {
                 writeln!(
                     s,
-                    "let end={};out.diag=self.diag_join(out.diag,end.diag);if end.ok {{",
-                    g.call(t, false, "out.state.begin()")
+                    "let end={};out.diag=self.diag_join(out.diag,end.diag);{}if end.ok {{",
+                    g.call(t, false, "out.state.begin()"),
+                    if raising { "if !end.ok && self.raised.is_some() {self.restore(mark);raised=true;break;}" } else { "" }
                 )
                 .unwrap();
                 if !mode {
@@ -250,7 +261,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 }
                 s.push_str("break;}self.restore(mark);\n");
             }
-            writeln!(s,"let mut child={};out.diag=self.diag_join(out.diag,child.diag);out.state=child.state;if !child.ok {{self.restore(mark);break;}}",g.call(child,child_mode,"out.state")).unwrap();
+            writeln!(s,"let mut child={};out.diag=self.diag_join(out.diag,child.diag);out.state=child.state;if !child.ok {{self.restore(mark);{}break;}}",g.call(child,child_mode,"out.state"),if raising {"if self.raised.is_some() {raised=true;}"} else {""}).unwrap();
             s.push_str(&capture_events(g, expr, "before", "child"));
             writeln!(s,"out.events=self.join(out.events,child.events);count+=1;\nif before.position::<{mode}>()==out.state.position::<{mode}>() {{break;}}").unwrap();
             if let Some(max) = max {
@@ -265,6 +276,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 (min, Some(max)) => format!("!({min}..={max}).contains(&count)"),
             };
             writeln!(s,"if {bound} {{out.ok=false;out.state=state;let d=self.diag_fail(state.position::<{mode}>(),{label:?});out.diag=self.diag_join(out.diag,d);}}").unwrap();
+            if raising {
+                s.push_str("if raised {out.ok=false;out.state=state;}\n");
+            }
         }
         ExprNode::Separated {
             element,
@@ -280,12 +294,21 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             } else {
                 s.push_str("let _=count;\n");
             }
+            if raising {
+                s.push_str("if self.raised.is_some() {self.restore(mark);out.ok=false;out.state=state;}\n");
+            }
         }
         ExprNode::OwnedCapture { name, child } => {
             writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state);}}", g.call(child, child_mode, "out.state")).unwrap();
         }
         ExprNode::CaptureScope { child } => {
             writeln!(s, "let owned=self.owned;out={};self.owned=owned;", g.call(child, child_mode, "out.state")).unwrap();
+        }
+        ExprNode::Commit { child, message } => {
+            writeln!(s, "let start=out.state.position::<{mode}>();out={};if !out.ok {{self.raise(false,{message:?},start);}}", g.call(child, child_mode, "out.state")).unwrap();
+        }
+        ExprNode::Label { child, label: name } => {
+            writeln!(s, "let start=out.state.position::<{mode}>();out={};if !out.ok {{self.raise(true,{name:?},start);}}", g.call(child, child_mode, "out.state")).unwrap();
         }
         ExprNode::Replay { name } => {
             writeln!(s, "out=self.replay_owned::<{mode}>(out.state,{name:?},{label:?});").unwrap();
@@ -352,7 +375,14 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             )
             .unwrap();
             if matches!(expr.node, ExprNode::NegativeLookahead { .. }) {
+                if raising {
+                    // 否定 lookahead も raised failure を成功に変えない（肯定側は失敗をそのまま返す）。
+                    s.push_str("if !child.ok && self.raised.is_some() {self.display_discard();out.ok=false;out.state=state;out.diag=child.diag;} else {\n");
+                }
                 writeln!(s,"out=if child.ok {{self.display_leave_guard();let mut failed=self.fail(state,state.position::<{mode}>(),{label:?});failed.diag=self.diag_join(child.diag,failed.diag);failed}} else {{self.display_discard();Step::yes(state.commit(out.state))}};").unwrap();
+                if raising {
+                    s.push_str("}\n");
+                }
             } else {
                 s.push_str("self.display_leave();out.ok=child.ok;out.diag=child.diag;out.events=EventId(0);out.state=if child.ok {state.commit(child.state)} else {state};\n");
             }
@@ -769,7 +799,7 @@ fn semantic_shape_cached(
                     Cardinality::Scalar
                 }
             }),
-        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => semantic_shape_cached(g, child, visiting, cache),
+        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => semantic_shape_cached(g, child, visiting, cache),
         ExprNode::Optional { child } => semantic_shape_cached(g, child, visiting, cache).map(|n| {
             if n == Cardinality::List {
                 n

@@ -47,7 +47,8 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
             ExprNode::Repeat { .. } | ExprNode::Optional { .. } => ExecutionTransaction::Occurs,
             ExprNode::Separated { .. } => ExecutionTransaction::Once,
             ExprNode::Group { .. } | ExprNode::RuleRef { .. } | ExprNode::TokenRef { .. }
-            | ExprNode::Replay { .. } | ExprNode::OwnedCapture { .. } | ExprNode::CaptureScope { .. } => {
+            | ExprNode::Replay { .. } | ExprNode::OwnedCapture { .. } | ExprNode::CaptureScope { .. }
+            | ExprNode::Commit { .. } | ExprNode::Label { .. } => {
                 ExecutionTransaction::Delegate
             }
             ExprNode::Lookahead { .. } | ExprNode::NegativeLookahead { .. } => {
@@ -122,9 +123,13 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
     }
     validate_left_recursion(ir)?;
     let owned = ir.semantics.owned_capture_dependencies();
+    let raising = ir.semantics.raising_dependencies();
     for expr in &ir.analysis.expressions {
         if owned.contains(&expr.expr_id) && (expr.memo_safety.success || expr.memo_safety.failure) {
             return Err(EmitError::InvalidIr(format!("unsafe owned capture memo: {}", expr.expr_id)));
+        }
+        if raising.contains(&expr.expr_id) && (expr.memo_safety.success || expr.memo_safety.failure) {
+            return Err(EmitError::InvalidIr(format!("unsafe raised failure memo: {}", expr.expr_id)));
         }
     }
     for e in &ir.plan.memo.entries {
@@ -249,7 +254,7 @@ fn validate_left_recursion(ir: &GrammarIr) -> Result<(), EmitError> {
                     alternatives.iter().any(|id| nullable.contains(id))
                 }
                 ExprNode::RuleRef { symbol_id } => nullable.contains(rules[symbol_id]),
-                ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => nullable.contains(child),
+                ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => nullable.contains(child),
                 ExprNode::Replay { .. } => true,
                 ExprNode::Repeat { child, min, .. } => *min == 0 || nullable.contains(child),
                 ExprNode::Separated { element, min, .. } => *min == 0 || nullable.contains(element),

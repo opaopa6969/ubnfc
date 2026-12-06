@@ -96,6 +96,8 @@ impl Editor<'_> {
                 DiagnosticKind::TrailingInput => "trailing_input",
                 DiagnosticKind::Mapping => "mapping",
                 DiagnosticKind::Resource => "resource",
+                DiagnosticKind::Commit => "commit",
+                DiagnosticKind::Label => "label",
                 DiagnosticKind::Recovery => "recovery",
             };
             let message = d.message.clone().unwrap_or_else(|| {

@@ -1046,6 +1046,7 @@ impl<'a> Validator<'a> {
         );
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
+        require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
         require(
             DeclarativeTokens,
             s.tokens
@@ -1179,8 +1180,16 @@ impl AstType {
 impl Semantics {
     /// General binding operations and expressions that can invoke them, including through rule references.
     pub fn owned_capture_dependencies(&self) -> BTreeSet<&ExprId> {
+        self.dependencies(ExprNode::is_owned_capture)
+    }
+    /// COMMIT / LABEL と、それを（rule 参照経由も含めて）評価し得る式。raised failure を
+    /// 運ぶので memo・予測・LL(1) の対象から外す（D-122）。
+    pub fn raising_dependencies(&self) -> BTreeSet<&ExprId> {
+        self.dependencies(ExprNode::is_raising)
+    }
+    fn dependencies(&self, seed: fn(&ExprNode) -> bool) -> BTreeSet<&ExprId> {
         let mut pending: Vec<_> = self.expressions.iter()
-            .filter(|expr| expr.node.is_owned_capture())
+            .filter(|expr| seed(&expr.node))
             .map(|expr| &expr.id)
             .collect();
         if pending.is_empty() {
@@ -1214,6 +1223,9 @@ impl ExprNode {
     pub fn is_owned_capture(&self) -> bool {
         matches!(self, Self::OwnedCapture { .. } | Self::CaptureScope { .. } | Self::Replay { .. })
     }
+    pub fn is_raising(&self) -> bool {
+        matches!(self, Self::Commit { .. } | Self::Label { .. })
+    }
     /// 文法順の構造上の子。ruleRef/tokenRef の参照先は子に含めない。
     pub fn children(&self) -> Vec<&ExprId> {
         match self {
@@ -1223,6 +1235,8 @@ impl ExprNode {
             | Self::Group { child }
             | Self::OwnedCapture { child, .. }
             | Self::CaptureScope { child }
+            | Self::Commit { child, .. }
+            | Self::Label { child, .. }
             | Self::Lookahead { child }
             | Self::NegativeLookahead { child } => vec![child],
             Self::Repeat {

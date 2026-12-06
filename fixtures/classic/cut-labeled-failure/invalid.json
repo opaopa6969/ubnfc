@@ -1,0 +1,109 @@
+[
+  {
+    "id": "unknown-label",
+    "grammar": "grammar Bad { @root Root ::= CATCH('a', 'b', missing) ; }",
+    "code": "E-CATCH-UNKNOWN-LABEL",
+    "startCP": 29,
+    "endCP": 53
+  },
+  {
+    "id": "empty-catch",
+    "grammar": "grammar Bad { @root Root ::= LABEL(L, 'a') CATCH('a', 'b') ; }",
+    "code": "E-CATCH-EMPTY",
+    "startCP": 43,
+    "endCP": 58
+  },
+  {
+    "id": "duplicate-label",
+    "grammar": "grammar Bad { @root Root ::= CATCH(LABEL(L, 'a'), 'b', L, L) ; }",
+    "code": "E-CATCH-DUPLICATE-LABEL",
+    "startCP": 29,
+    "endCP": 60
+  },
+  {
+    "id": "empty-message",
+    "grammar": "grammar Bad { @root Root ::= COMMIT('a', '') ; }",
+    "code": "E-COMMIT-EMPTY-MESSAGE",
+    "startCP": 29,
+    "endCP": 44
+  },
+  {
+    "id": "raising-repetition",
+    "grammar": "grammar Bad { @root Root ::= 'k' COMMIT('a', 'm')+ ; }",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 33,
+    "endCP": 50
+  },
+  {
+    "id": "raising-repetition-through-parameter",
+    "grammar": "grammar Cut {\n  @package: cutprobe\n  @whitespace: none\n  @root @mapping(Doc)\n  Root ::= F(COMMIT('a')) 'x' ;\n  F(x) ::= { x } ;\n}\n",
+    "code": "E-RAISING-REPETITION",
+    "rule": "F_36f58ca21227c6d8",
+    "startCP": 120,
+    "endCP": 125
+  },
+  {
+    "id": "catch-does-not-catch-commit",
+    "grammar": "grammar Cut {\n  @package: cutprobe\n  @whitespace: none\n  @root @mapping(Doc)\n  Root ::= CATCH({ COMMIT('a') }, 'b', L) ;\n  Z ::= LABEL(L, 'z') LABEL(M, 'z') ;\n}\n",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 94,
+    "endCP": 109
+  },
+  {
+    "id": "catch-does-not-catch-other-label",
+    "grammar": "grammar Cut {\n  @package: cutprobe\n  @whitespace: none\n  @root @mapping(Doc)\n  Root ::= CATCH({ LABEL(M, 'a') }, 'b', L) ;\n  Z ::= LABEL(L, 'z') LABEL(M, 'z') ;\n}\n",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 94,
+    "endCP": 111
+  },
+  {
+    "id": "catch-alternative-is-not-caught",
+    "grammar": "grammar Cut {\n  @package: cutprobe\n  @whitespace: none\n  @root @mapping(Doc)\n  Root ::= CATCH('x', { LABEL(L, 'a') } 'y', L) ;\n  Z ::= LABEL(L, 'z') LABEL(M, 'z') ;\n}\n",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 99,
+    "endCP": 116
+  },
+  {
+    "id": "recovery-does-not-catch-label",
+    "grammar": "grammar Cut {\n  @package: cutprobe\n  @whitespace: none\n  @root @mapping(Doc, params=[s])\n  Root ::= { Statement @s } ;\n  @recovery(sync=';')\n  Statement ::= { LABEL(L, 'a') } ';' ;\n  Z ::= LABEL(L, 'z') ;\n}\n",
+    "code": "E-RAISING-REPETITION",
+    "rule": "Statement",
+    "startCP": 157,
+    "endCP": 174
+  },
+  {
+    "id": "repeated-recovery-rule-raises-again",
+    "grammar": "grammar Cut {\n  @package: cutprobe\n  @whitespace: none\n  @root @mapping(Doc, params=[s])\n  Root ::= { Statement @s } ;\n  @recovery(sync=';')\n  Statement ::= { COMMIT('a', 'need a') } ';' ;\n}\n",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 100,
+    "endCP": 116
+  },
+  {
+    "id": "repeated-recovery-rule-through-reference",
+    "grammar": "grammar Cut {\n  @package: cutprobe\n  @whitespace: none\n  @root @mapping(Doc, params=[s])\n  Root ::= { Statement @s } ;\n  @recovery(sync=';')\n  Statement ::= Item ';' ;\n  Item ::= { COMMIT('a', 'need a') } ;\n}\n",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 100,
+    "endCP": 116
+  },
+  {
+    "id": "empty-literal-commit-repetition",
+    "grammar": "grammar Bad { @root Root ::= '😀' { COMMIT('') } ; }",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 33,
+    "endCP": 47
+  },
+  {
+    "id": "empty-literal-commit-message-repetition",
+    "grammar": "grammar Bad { @root Root ::= 'a' { COMMIT('', 'm') } ; }",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 33,
+    "endCP": 52
+  },
+  {
+    "id": "empty-literal-uncaught-label-repetition",
+    "grammar": "grammar Bad { @root Root ::= 'a' { LABEL(L, '') } ; }",
+    "code": "E-RAISING-REPETITION",
+    "startCP": 33,
+    "endCP": 49
+  }
+]

@@ -347,7 +347,23 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             length_cp: 0,
         });
     }
-    if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
+    // D-122: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
+    let raised = if step.ok || self.resource_failure.is_some() { None } else { self.raised };
+    if let Some(raised) = raised {
+        let offset = self.cp(raised.offset);
+        diagnostics.push(Diagnostic {
+            kind: if raised.label { DiagnosticKind::Label } else { DiagnosticKind::Commit },
+            offset_cp: offset,
+            farthest_cp: offset,
+            expected: vec![raised.message],
+            farthest_expected: vec![raised.message],
+            deepest_rule: None,
+            rule_path: vec![],
+            message: Some(raised.message.into()),
+            recovery_id: None,
+            length_cp: 0,
+        });
+    } else if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
         let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
         diagnostics.push(Diagnostic {
             kind: DiagnosticKind::Syntax,

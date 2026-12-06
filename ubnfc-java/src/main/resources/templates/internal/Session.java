@@ -441,7 +441,7 @@ public final class Session {
         Mark start = mark(); int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         try { return entry.parse(this, f); }
         catch (DepthLimit | StackOverflowError limit) {
-            restore(start); f.c = c0; f.m = m0; f.reset = reset0;
+            restore(start); f.c = c0; f.m = m0; f.reset = reset0; raised = null;
             if (diag) diagnostics = new Diagnostics(Label.count(), 256);
             String reason = limit instanceof StackOverflowError ? "JVM stack limit; maxDepth=" : "maxDepth=";
             if (limit instanceof StackOverflowError) stackOverflowTripped = true;
@@ -510,6 +510,12 @@ public final class Session {
         if (diag) diagnostics.failAt(at, id, consumed, matched);
         if (at > reached) reached = at;
     }
+    /**
+     * COMMIT / LABEL が通常失敗から変えた失敗（D-122）。失敗が伝播する間だけ載り、捕捉した構造
+     * （recovery・CATCH）が消す。offset は raise した演算子の開始位置。
+     */
+    private record Raised(boolean label, String message, int offset) {}
+    private Raised raised;
     private record OwnedBinding(String name, int start, int end, OwnedBinding previous) {}
     private record Mark(int checkpoint, int effects, OwnedBinding owned) {}
     private OwnedBinding owned;
@@ -996,6 +1002,8 @@ public final class Session {
                 Mark mark = mark(); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
                 Match result = alternatives[i].parse(this, f);
                 if (result != null && !longest) { f.reset = reset0; return result; }
+                // 後の候補の raised failure は、先に成功した候補があっても選択を中断する（D-122）。
+                if (result == null && raised != null) { restore(mark); f.c = c0; f.m = m0; f.reset = reset0; return null; }
                 if (result != null && (best == null || f.c > bestC)) {
                     best = result; bestC = f.c; bestM = f.m; bestEffects = effectsSince(mark); bestOwned = owned;
                 }
@@ -1078,7 +1086,7 @@ public final class Session {
             Branch branch = branches[i];
             Match result = branch.level != null ? level(f, branch.level, buf, start, reset0, c, m)
                 : tail(f, branch, buf, start, reset0, c, m);
-            if (result != null) return result;
+            if (result != null || raised != null) return result;
         }
         return null;
     }
@@ -1133,6 +1141,7 @@ public final class Session {
             Match result = group != null ? factored(f, group) : alternatives[i].parse(this, f);
             if (result != null) { f.reset = reset0; return result; }
             restore(mark);
+            if (raised != null) break;
             if (group != null) i = group.end - 1;
         }
         f.reset = reset0; f.c = c0; f.m = m0;
@@ -1174,13 +1183,15 @@ public final class Session {
                     break;
                 }
                 restore(mark); f.c = c1; f.m = m1;
+                if (raised != null) { count = -1; break; }
             }
             Mark mark = mark(); Match result = child.parse(this, f);
-            if (result == null) { restore(mark); break; }
+            if (result == null) { restore(mark); if (raised != null) count = -1; break; }
             if (tree) matches.add(result); else local = keep(local, result);
             count++;
             if (before == f.position() || count >= max) break;
         }
+        if (count < 0) { f.c = c0; f.m = m0; f.reset = reset0; restore(whole); return null; }
         if (count < min || count > max) {
             int at = Math.max(c0, m0), fc = f.c, fm = f.m;
             f.c = c0; f.m = m0; f.reset = reset0;
@@ -1210,7 +1221,7 @@ public final class Session {
         Match initial = element.parse(this, f);
         if (initial == null) {
             restore(first);
-            if (min > 0) { restore(whole); f.c = c0; f.m = m0; f.reset = reset0; return null; }
+            if (min > 0 || raised != null) { restore(whole); f.c = c0; f.m = m0; f.reset = reset0; return null; }
             f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
         } else {
             if (tree) { matches.add(initial); elements.add(initial); } else local = keep(local, initial);
@@ -1221,7 +1232,11 @@ public final class Session {
                 int before = f.position();
                 Match sep = separator.parse(this, f); Match next = sep == null ? null : element.parse(this, f);
                 f.reset = reset1;
-                if (next == null) { restore(mark); f.c = c1; f.m = m1; break; }
+                if (next == null) {
+                    restore(mark); f.c = c1; f.m = m1;
+                    if (raised != null) { restore(whole); f.c = c0; f.m = m0; f.reset = reset0; return null; }
+                    break;
+                }
                 if (tree) { matches.add(sep); matches.add(next); elements.add(next); }
                 else { local = keep(local, sep); local = keep(local, next); }
                 parts += 2;
@@ -1253,6 +1268,15 @@ public final class Session {
         }
         if (result == null) { f.c = c0; f.m = m0; return null; }
         return success(f.c, f.c);
+    }
+    /** 子の通常失敗だけを raised failure に変える。内側の raised failure はそのまま通す。 */
+    public Match commit(Frame f, Call child, String message) { return raise(f, child, false, message); }
+    public Match label(Frame f, Call child, String label) { return raise(f, child, true, label); }
+    private Match raise(Frame f, Call child, boolean label, String message) {
+        int start = f.position();
+        Match result = child.parse(this, f);
+        if (result == null && raised == null) raised = new Raised(label, message, start);
+        return result;
     }
     public Match ownedCapture(Frame f, String name, Call child) {
         int start = f.position();
@@ -1491,6 +1515,16 @@ public final class Session {
         f.reset = reset0;
         if (result != null) return result;
         f.c = c0; f.m = m0;
+        // recovery 境界は committed error も回復し、label は通す。回復できなければ committed error のまま（D-122）。
+        Raised pending = raised;
+        if (pending != null && pending.label()) { restore(mark); return null; }
+        raised = null;
+        Match recovered = recoverAt(f, mark, failure, rule, mode, patterns, consumeSync, noSync, projection, recipe);
+        if (recovered == null) raised = pending;
+        return recovered;
+    }
+    private Match recoverAt(Frame f, Mark mark, Diagnostics.Snapshot failure, String rule, String mode, String[] patterns, boolean consumeSync,
+                            String noSync, String projection, String recipe) {
         restore(mark); int start = f.position(), syncStart = -1, syncLength = 0;
         String selected = null;
         for (String pattern : patterns) {
@@ -1522,6 +1556,8 @@ public final class Session {
         boolean ok = match != null; String kind = ok ? "none" : "syntax"; int offset = -1;
         if (ok && options.requireFullInput() && f.c != input.length()) { ok = false; kind = "trailing_input"; offset = f.c; }
         if (!ok && offset < 0) offset = diagnostics.farthest() < 0 ? reached : diagnostics.farthest();
+        // D-122: 最終の失敗は最遠失敗より raised failure を優先する。
+        Raised failure = match == null ? raised : null;
         // 出現表・lexical・catalog・scope event は要求されなければ空のままなので、空なら何も確保しない。
         List<Capture> captures = List.of(); List<ParseResult.Lexical> lexical = List.of();
         Map<String, List<Capture>> catalog = Map.of();
@@ -1554,7 +1590,10 @@ public final class Session {
             for (int i = 0, n = effects.size(); i < n; i++) { var effect = effects.get(i);
                 collected.add(new ParseResult.ScopeEvent(collected.size(), effect.action(), effect.mode(), effect.name(), effect.offsetCp(), effect.lengthCp())); }
         }
-        var diagnostic = new Diagnostic(kind, offset < 0 ? -1 : input.cpIndex(offset), diagnostics.farthest() < 0 ? kind.equals("trailing_input") ? input.cpIndex(Math.max(diagnostics.reached(), Math.max(f.c, f.m))) : -1 : input.cpIndex(diagnostics.farthest()),
+        var diagnostic = failure != null
+            ? new Diagnostic(failure.label() ? "label" : "commit", input.cpIndex(failure.offset()), input.cpIndex(failure.offset()),
+                List.of(failure.message()), null, List.of(), List.of(failure.message()))
+            : new Diagnostic(kind, offset < 0 ? -1 : input.cpIndex(offset), diagnostics.farthest() < 0 ? kind.equals("trailing_input") ? input.cpIndex(Math.max(diagnostics.reached(), Math.max(f.c, f.m))) : -1 : input.cpIndex(diagnostics.farthest()),
             kind.equals("trailing_input") ? List.of("end of input") : farthestExpected,
             diagnostics.deepestRule() < 0 ? null : ruleNames[diagnostics.deepestRule()],
             ruleNames(diagnostics.ruleStack()), farthestExpected);

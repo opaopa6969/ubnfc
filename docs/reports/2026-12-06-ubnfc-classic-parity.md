@@ -80,7 +80,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | 一般 owned capture | `CAPTURE` / `SAME_AS` / `CAPTURE_SCOPE`。束縛は choice で rollback、scope 出口で復元、未定義は通常失敗、空 replay は成功 | #165（D-121）で IR の `ownedCapture` / `replay` / `captureScope` と両 runtime の束縛に実装。入力由来の 21 文法を両生成 consumer で照合。値渡し引数（O3）と adapter 由来の値（O2）は拒否のまま | C/docs/general-owned-capture-syntax.md、C/spec-corpus/owned-capture/cases.json、U/crates/ubnfc-front/src/resolve/mod.rs、U/crates/ubnfc-front/src/ir/types.rs | O1: 入力由来の束縛/undo log/replay を式 IR と両 runtime に追加。状態依存の memo/predict/LL1/scan は保守的に除外 | M | 両 cursor・rollback・空 replay・Unicode・scope lifetime。`@sameText` への置換は禁止 |
 | owned capture の source 由来 | Input / Projected / Generated の値を保持。AST field は入力由来だけ。master は collector と規則参照の返却 source をさらに整備 | extern は入力 span 中心で、投影/生成 text の source union がない | C/docs/owned-capture-replay.md、M/conformance/owned-capture-virtual/、M/conformance/collector-source/、U/crates/ubnfc-front/src/ir/types.rs（TokenSpec::Extern） | O2: A2 の source 型を owned 値へ接続。pin と master の期待値を混ぜない | M | 原文と生成 text の区別、anchor、field capture 拒否、後続 parse 後の所有値保持 |
 | 値渡し引数 | `F(=p)` 定義を scope/capture/replay へ脱糖。未使用でも値を消費し、値 scope 内のユーザー capture を静的検査 | 脱糖はあるが最後に owned capture 拒否。Classic 固有検査・位置の完全同値は未検証 | C/docs/call-by-value-arguments.md、C/spec-corpus/call-by-value/、U/crates/ubnfc-front/src/templates.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | O3: O1/T1 の後で到達可能な capture/shadow/合成名を検査し、値渡しの拒否を解除 | S | runtime は O1 を再利用。入れ子・複数値引数・未使用引数を両 AST/診断で比較 |
-| COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | 構文受理、`E-CUT-UNSUPPORTED`。成功/失敗の既存経路だけでは種類を保持できない | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
+| COMMIT / LABEL | 通常失敗だけを committed/labeled に変換。choice・反復・先読みも伝播。最遠失敗とは別の raised 位置 | #168（D-122）で IR の `commit` / `label` と両 runtime の raised failure に実装。17 文法と拒否 9 件を両生成 consumer で照合。`CATCH` は C2 まで拒否のまま | C/docs/cut-and-labeled-failures.md、C/spec-corpus/cut-labeled-failure/、C/rust/unlaxer-generator/src/raising.rs、U/crates/ubnfc-front/tests/classic_spelling.rs | C1: raised outcome と式を追加。committed のみ recovery で捕捉。resource abort は別の fatal のまま | M | memo replay、全 combinator、再診断、公開 kind/message/位置を同時に変更 |
 | CATCH | 指定 label だけ捕捉して開始位置から alternative。通常失敗/commit/別 label は通す | 同じ `E-CUT-UNSUPPORTED` | 同上 | C2: C1 の outcome 上に label 集合・alternative を追加。成功枝の state だけ残す | S | 両 runtime の checkpoint 復元、重複/空 label 検査、内側優先 |
 | autoCommit | FIRST に基づく限定挿入、失敗は `commit`。対象外 lint、trivia と Simple 注釈も考慮 | 受理して無視。IR plan/analysis/body が不変であるテストあり | C/docs/auto-commit.md、C/spec-corpus/auto-commit/、U/crates/ubnfc-front/tests/classic_spelling.rs | C3: 展開後に Classic と同じ保守的挿入を行い、lint/位置も固定 | M | C1 の生成経路を使う。診断は変わる。成功 AST 不変の検証が必要 |
 | unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | `E-ANNOTATION-UNSUPPORTED`。既存 longest は同率を宣言順で選ぶ | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
@@ -273,6 +273,17 @@ rollback・choice の候補・lookahead・scope 出口で戻す。これらに�
 補助面文字の補足 2 文法を、既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。
 Classic の `success` は prefix の成功なので、全入力の AST は消費が入力長に届いた行だけを比べる（D-024）。
 adapter の Projected / Generated 値を使う 24 文法は #166、値渡し引数の拒否は #167 で扱う。
+
+### C1 の COMMIT / LABEL
+
+[#168](https://github.com/opaopa6969/ubnfc/issues/168) で、規則の中の `COMMIT` / `LABEL` を IR の
+`commit` / `label` と `requiredFeatures` の `raisedFailures` に落とした。子の通常失敗だけを raised failure に
+変え、choice・反復・先読みは代わりの候補を試さずに伝える。recovery は commit だけを捕捉し、最終の診断は
+kind `commit` / `label` と raised の位置・文言を返す。front は Classic の `raising.rs` と同じ
+`E-COMMIT-EMPTY-MESSAGE` / `E-RAISING-REPETITION` を雛形の展開後に検査する。固定 Classic の
+`spec-corpus/cut-labeled-failure` のうち `CATCH` と値渡し引数を使わない 17 文法と拒否 9 件を、
+既定・memo 無効・最適化無効・LL(1)・scan の各モードで照合する。引数を通した反復の拒否範囲は
+D-043 で呼出し位置に移る（意図的差）。`CATCH` を使う文法は #169 で扱う。
 
 ## 子 issue と推奨順
 

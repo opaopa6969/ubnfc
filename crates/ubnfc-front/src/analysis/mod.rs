@@ -65,6 +65,8 @@ struct Context<'a> {
     pub facts: Vec<Facts>,
     pub active: BTreeSet<usize>,
     pub owned: BTreeSet<&'a ExprId>,
+    /// COMMIT / LABEL に依存する式（D-122）。
+    pub raising: BTreeSet<&'a ExprId>,
     pub rule_graph: Vec<Vec<usize>>,
     pub rule_sccs: Vec<Vec<usize>>,
 }
@@ -77,6 +79,8 @@ pub(super) fn children(node: &ExprNode) -> Vec<&ExprId> {
         | ExprNode::Group { child }
         | ExprNode::OwnedCapture { child, .. }
         | ExprNode::CaptureScope { child }
+        | ExprNode::Commit { child, .. }
+        | ExprNode::Label { child, .. }
         | ExprNode::Lookahead { child }
         | ExprNode::NegativeLookahead { child } => vec![child],
         ExprNode::Repeat {
@@ -161,6 +165,7 @@ pub fn analyze_with_choice_issues(
         facts: vec![Facts::bottom(); semantics.expressions.len()],
         active: BTreeSet::new(),
         owned: semantics.owned_capture_dependencies(),
+        raising: semantics.raising_dependencies(),
         rule_graph: vec![Vec::new(); semantics.rules.len()],
         rule_sccs: Vec::new(),
     };
