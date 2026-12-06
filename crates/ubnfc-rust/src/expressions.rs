@@ -100,7 +100,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         expr.node,
         ExprNode::Optional { .. } | ExprNode::Repeat { .. }
     ) {
-        let guard = noninput_guard(g, expr);
+        // #166: nested capture（#172）の値の境界は、葉ごとに原文でない source を拒む。Classic は
+        // 葉の値を capture するときに失敗するので、外の省略・反復は「無い」側へ進める。
+        let guard = noninput_guard(g, expr)
+            || (g.nested.get(&i) == Some(&0) && crate::emit::custom_adapters(g.ir));
         if guard {
             let restore = if memoized { "self.restore(mark);" } else if owned { "self.owned=owned;" } else { "" };
             writeln!(s, "if let Some(at)=self.noninput_source(out.events) {{{restore}self.display_fail(at,\"original input source\");out=self.fail(state,at,\"original input source\");}} else {{").unwrap();

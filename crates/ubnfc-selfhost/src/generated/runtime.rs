@@ -2033,9 +2033,10 @@ if name.is_empty()
                     stack.push((b, false));
                     stack.push((a, false));
                 }
-                Event::Values { child, .. } | Event::Rule { child, .. } | Event::Capture { child, .. } => {
-                    stack.push((child, false))
-                }
+                Event::Values { child, .. }
+                | Event::Rule { child, .. }
+                | Event::Capture { child, .. }
+                | Event::Nest { child, .. } => stack.push((child, false)),
                 Event::Source { logical, .. } => {
                     found = Some(logical[0]);
                     break;

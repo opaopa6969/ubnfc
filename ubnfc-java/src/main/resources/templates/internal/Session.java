@@ -872,6 +872,10 @@ public final class Session {
         boolean field = false;
         for (boolean skip : skips) if (!skip) { field = true; break; }
         if (!field) return -1;
+        return firstSource(from);
+    }
+    /** {@code from} 以降の効果で最初の原文でない source の論理開始（UTF-16）。無ければ -1。 */
+    private int firstSource(int from) {
         for (int i = from, n = effects.size(); i < n; i++) {
             var effect = effects.get(i);
             if (effect.action().equals("source")) return input.utf16Index(effect.offsetCp());
@@ -944,8 +948,14 @@ public final class Session {
      * 局所出現にする。木は実解析の結果だけから作り、mapper は原文を解析し直さない。
      */
     public Match nest(Frame f, int kind, Call body) {
-        int start = f.c;
+        int start = f.c, matched = f.m, effects0 = effects.size();
         Match result = body.parse(this, f);
+        if (result != null && sourced && kind == AstEvent.Nest.VALUE) {
+            // #166: nested の値の葉は原文でない source を拒む（Rust の expressions.rs と同じ）。
+            // 外の省略・反復は「無い」側へ進める。
+            int at = firstSource(effects0);
+            if (at >= 0) { f.c = start; f.m = matched; fail(at, "original input source"); return null; }
+        }
         if (result == null || !tree) return result;
         List<Occurrence> local = result.local();
         ArrayList<AstEvent.Nest> children = null; ArrayList<Occurrence> kept = null;
