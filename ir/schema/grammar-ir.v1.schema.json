@@ -4023,6 +4023,7 @@
           "externTokens",
           "declarativeTokens",
           "tokenAdapters",
+          "namePredicates",
           "lexicalTrivia",
           "regex",
           "operators",

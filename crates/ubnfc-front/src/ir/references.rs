@@ -291,6 +291,23 @@ impl<'a> Validator<'a> {
         for (i, rule) in s.rules.iter().enumerate() {
             let p = format!("/semantics/rules/{i}");
             self.symbol_kind(&rule.symbol_id, SymbolKind::Rule, &format!("{p}/symbolId"));
+            // #180: 規則注釈 namePredicate の引数と、TEXT の capture がちょうど 1 つあること。
+            let predicates: Vec<_> = rule.annotations.iter().filter(|a| a.name == "namePredicate").collect();
+            if !predicates.is_empty() {
+                let valid = match (predicates.as_slice(), predicates.first().and_then(|a| crate::names::NamePredicate::from_annotation(a))) {
+                    ([_], Some(predicate)) => {
+                        let sites: Vec<_> = s.captures.iter().filter(|c| c.rule_id == rule.symbol_id && c.name == predicate.name && !c.skip).collect();
+                        crate::names::valid_id(&predicate.snapshot)
+                            && crate::names::valid_version(&predicate.version)
+                            && matches!(predicate.kind.as_str(), "type" | "value" | "resolved")
+                            && matches!(sites.as_slice(), [c] if c.cardinality == Cardinality::Scalar && matches!(c.value_type, ValueType::Text {}))
+                    }
+                    _ => false,
+                };
+                if !valid {
+                    self.error(&format!("{p}/annotations"), "namePredicate は版付き snapshot と TEXT の capture 1 つを要ります");
+                }
+            }
             self.owned_expr(&rule.body, &rule.symbol_id, &format!("{p}/body"));
             self.check(
                 "triviaPolicy",
@@ -1095,6 +1112,10 @@ impl<'a> Validator<'a> {
             }),
         );
         require(TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. })));
+        require(
+            NamePredicates,
+            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
+        );
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
