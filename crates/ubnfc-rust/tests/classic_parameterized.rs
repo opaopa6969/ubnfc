@@ -874,3 +874,117 @@ fn parameterized_rejection_positions_after_supplementary_and_crlf() {
     }
     assert_eq!(checked, 25, "拒否する文法");
 }
+
+/// Classic の builtin 言語 package（`lang/*@0.1.0`、#181）を pin の raw SHA-256 の lock で照合し、
+/// artifact の entry 文法を root にして、同梱 corpus の公開 entry ごとの受理・CP 長を両生成 consumer で比べる。
+#[test]
+fn builtin_language_packages_run_public_entries() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let bundled = Path::new(env!("CARGO_MANIFEST_DIR")).join("../ubnfc-front/packages");
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let packages = manifest["packages"].as_object().unwrap();
+    assert_eq!(packages.len(), 3, "lang/java・typescript・rust");
+    for (index, (file, source)) in packages.iter().enumerate() {
+        // 同梱物は pin の原本と byte 同一（UNLAXER_PARSER_DIR があれば Git blob とも比べる）。
+        let bytes = verify_source(&bundled, commit, file, source);
+        let artifact: Value = serde_json::from_slice(&bytes).unwrap();
+        let id = artifact["id"].as_str().unwrap();
+        let version = artifact["version"].as_str().unwrap();
+        let sha = source["sha256"].as_str().unwrap();
+        let files = BTreeMap::from([
+            (
+                PathBuf::from("/virtual/ubnf.json"),
+                json!({"schemaVersion": 1, "dependencies": {id: {"version": version, "source": format!("builtin:{id}@{version}")}}}).to_string(),
+            ),
+            (
+                PathBuf::from("/virtual/ubnf.lock.json"),
+                json!({"schemaVersion": 1, "roots": {id: version}, "packages": {id: {"id": id, "version": version, "sha256": sha, "dependencies": {}}}}).to_string(),
+            ),
+        ]);
+        let base = |path: &Path| {
+            files
+                .get(path)
+                .cloned()
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, path.display().to_string()))
+        };
+        let entry = ubnfc_front::packages::virtual_path(Path::new("/virtual"), &format!("pkg:{id}"))
+            .unwrap()
+            .unwrap();
+        let ir = pipeline::compile(&entry, &base)
+            .unwrap_or_else(|error| panic!("{id}: {error}"))
+            .ir;
+        // lock の SHA-256 が pin と違えば読まない。
+        let mut tampered = files.clone();
+        let lock = tampered.get_mut(Path::new("/virtual/ubnf.lock.json")).unwrap();
+        *lock = lock.replace(sha, &"0".repeat(64));
+        let tampered_base = |path: &Path| {
+            tampered
+                .get(path)
+                .cloned()
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, path.display().to_string()))
+        };
+        assert!(
+            pipeline::compile(&entry, &tampered_base).is_err(),
+            "{id}: lock と一致しない artifact を読みました"
+        );
+        let path = scratch.0.join(index.to_string());
+        fs::create_dir(&path).unwrap();
+        let executable = generate(&to_canonical_json(&ir), &path, java.as_deref())
+            .unwrap_or_else(|error| panic!("{id}: {error}"));
+        let grammar = &ir
+            .grammar_units
+            .iter()
+            .find(|u| u.id == ir.entry.grammar_id)
+            .unwrap()
+            .name;
+        let corpus = artifact["files"]["corpus.tsv"].as_str().unwrap();
+        let rows: Vec<Vec<&str>> = corpus
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(|line| line.split('\t').collect())
+            .collect();
+        let mut requests = Vec::new();
+        for row in &rows {
+            let hex = row[2].as_bytes();
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(std::str::from_utf8(&hex[i..i + 2]).unwrap(), 16).unwrap())
+                .collect();
+            let input = String::from_utf8(bytes).unwrap();
+            assert_eq!(input.chars().count().to_string(), row[4], "{id}/{}: CP 長", row[0]);
+            for (_, flags) in MODES {
+                let mut options = json!({"lexical": false, "scope": true});
+                for (name, value) in flags {
+                    options[name] = json!(value);
+                }
+                requests.push(json!({
+                    "id": requests.len(), "grammar": grammar, "entry": row[1],
+                    "input": input, "options": options,
+                }));
+            }
+        }
+        let responses = runner::exchange(&executable.program, &executable.args, &requests)
+            .unwrap_or_else(|error| panic!("{id}: 実行: {error}"));
+        for (i, row) in rows.iter().enumerate() {
+            let accepted = row[3] == "true";
+            for (mode, (mode_name, _)) in MODES.iter().enumerate() {
+                let response = &responses[&(i * MODES.len() + mode)];
+                assert!(response.get("error").is_none(), "{id}/{}: {response}", row[0]);
+                assert_eq!(
+                    response["allConsumed"],
+                    json!(accepted),
+                    "{id}/{} {mode_name}: {response}",
+                    row[0]
+                );
+                if accepted {
+                    assert_eq!(response["consumed"].to_string(), row[4], "{id}/{} {mode_name}", row[0]);
+                }
+            }
+        }
+    }
+}
+

@@ -113,5 +113,19 @@
       "path": "docs/zero-repetition.md",
       "sha256": "cf0008b24bccfd02de21d81d0b7405af3d15a601d745d6760a6fa36902545e03"
     }
+  },
+  "packages": {
+    "lang-java-0.1.0.json": {
+      "path": "unlaxer-dsl/src/main/resources/ubnf-packages/lang-java-0.1.0.json",
+      "sha256": "b470bf620a742672bc16f2525e6f825a9ed3b7dcb092b81b3030d0df81c68c7c"
+    },
+    "lang-rust-0.1.0.json": {
+      "path": "unlaxer-dsl/src/main/resources/ubnf-packages/lang-rust-0.1.0.json",
+      "sha256": "ebb102969505c701a428706f68155c63ca3388c731bf0ec57d08d99fac6d9f0f"
+    },
+    "lang-typescript-0.1.0.json": {
+      "path": "unlaxer-dsl/src/main/resources/ubnf-packages/lang-typescript-0.1.0.json",
+      "sha256": "5430c802cb570717e07ef5c0c565a86af8fb9c97af04b27610c9bd4c44408af0"
+    }
   }
 }
