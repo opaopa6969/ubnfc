@@ -276,7 +276,7 @@ fn evaluate(cx: &Context<'_>, i: usize) -> Facts {
         ExprNode::Error { .. } => Facts::bottom(),
         ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => cx.fact(child).clone(),
         // 子の通常失敗は raised failure になるので、どの文字（EOF を含む）でも候補を除外できない。
-        // 成功の形（nullable・最小消費）は子と同じ（D-122）。
+        // 成功の形（nullable・最小消費）は子と同じ（D-127）。
         ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => {
             let mut f = cx.fact(child).clone();
             f.chars = CharSet::all();
@@ -284,7 +284,7 @@ fn evaluate(cx: &Context<'_>, i: usize) -> Facts {
             f.certainty = MayStartCertainty::Unknown;
             f
         }
-        // CATCH は本体と代わりの選択と同じ形で成功し、本体の raised failure を受けるので候補を除外できない（D-123）。
+        // CATCH は本体と代わりの選択と同じ形で成功し、本体の raised failure を受けるので候補を除外できない（D-128）。
         ExprNode::Catch { child, alternative, .. } => {
             let mut f = Facts::bottom();
             f.union(cx.fact(child));

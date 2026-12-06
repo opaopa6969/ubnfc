@@ -1247,14 +1247,43 @@
     ]
   },
   {
-    "case": "supplement/typeof/nestedConstraintBarrier",
+    "case": "supplement/typeof/nestedConstraint",
     "source": "grammar G { @root Start ::= 'a' @a @typeof(a) (@typeof(missing) 'b') @b; }",
-    "issues": []
+    "issues": [
+      {
+        "grammar": "G",
+        "rule": "Start",
+        "code": "E-TYPEOF-MISSING-CAPTURE",
+        "message": "rule Start: @typeof(missing) must be paired with a capture name (e.g. @typeof(x) @myCapture)",
+        "hint": "Add a capture name after @typeof(x).",
+        "severity": "ERROR",
+        "category": "GENERAL"
+      },
+      {
+        "grammar": "G",
+        "rule": "Start",
+        "code": "E-TYPEOF-UNKNOWN-CAPTURE",
+        "message": "rule Start: @typeof(missing) refers to unknown capture 'missing'",
+        "hint": "Use a capture name defined in the same rule (e.g. @captureRef).",
+        "severity": "ERROR",
+        "category": "GENERAL"
+      }
+    ]
   },
   {
-    "case": "supplement/bounded/oneOrMoreBarrier",
+    "case": "supplement/bounded/oneOrMore",
     "source": "grammar G { @root Start ::= ('a'{3,2})+; }",
-    "issues": []
+    "issues": [
+      {
+        "grammar": "G",
+        "rule": "Start",
+        "code": "E-BOUNDED-INVALID",
+        "message": "rule Start has BoundedRepeatElement with min=3 > max=2",
+        "hint": "Ensure min <= max in {min,max} quantifier.",
+        "severity": "ERROR",
+        "category": "GENERAL"
+      }
+    ]
   },
   {
     "case": "supplement/assoc/oneOrMoreNotRepeat",

@@ -347,7 +347,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             length_cp: 0,
         });
     }
-    // D-122: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
+    // D-127: 最終の失敗は最遠失敗より raised failure を優先する（資源上限はさらに優先）。
     let raised = if step.ok || self.resource_failure.is_some() { None } else { self.raised };
     if let Some(raised) = raised {
         let offset = self.cp(raised.offset);

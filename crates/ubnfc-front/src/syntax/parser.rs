@@ -651,19 +651,19 @@ impl Parser<'_> {
         }
         // Classic の引数付き規則（unlaxer-parser #701 / #704）。`F (x) ::=` は従来どおり構文エラー。
         if self.is_at(0, "(") && name_span.end == self.peek(0).span.start {
-            if BUILTIN_CALLS.contains(&name.as_str()) {
-                return Err(SyntaxError {
-                    message: format!(
-                        "E-PARAM-RESERVED: {name} は既存の関数形式の綴りなので、引数付き規則の名前にできません"
-                    ),
-                    span: name_span,
-                    expected: vec!["rule name"],
-                });
-            }
             let (params, by_value) = self.classic_params()?;
             self.require("::=")?;
             let body = self.body()?;
             self.require(";")?;
+            if BUILTIN_CALLS.contains(&name.as_str()) {
+                return Err(SyntaxError {
+                    message: format!(
+                        "E-PARAM-RESERVED: parameterized rule name {name} is reserved by a builtin call"
+                    ),
+                    span: self.span_from(start),
+                    expected: Vec::new(),
+                });
+            }
             return Ok(Declaration::Template(TemplateDecl {
                 annotations,
                 name,
@@ -892,6 +892,23 @@ impl Parser<'_> {
             "declares", "catalog", "precedence", "doc", "recovery", "commonField",
             "lexicalContext", "namePredicate", "predicate",
         ];
+        // Classic の catch-all は `@namePredicate` / `@predicate` の 1 語を除くので、`(` の無い形は
+        // 構文エラー（Classic #1006、spec-corpus/simple-annotations/rejected.json）。`@` の後に
+        // 空白がある形は Simple 注釈のまま（annotation-plain-forms.ubnf）。
+        if matches!(name.as_str(), "namePredicate" | "predicate") && !plain && !self.is_at(0, "(") {
+            return Err(SyntaxError {
+                message: format!(
+                    "@{name} には `(...)` の引数が要ります（Simple 注釈にはなりません）"
+                ),
+                span: self.span_from(start),
+                expected: vec!["("],
+            });
+        }
+        // `@nestedCaptures` は Classic では機能を持つ Simple 注釈なので、`@` の後に空白があっても
+        // 同じ意味になる。ubnfc に無い意味なので D-085 の拒否を保つ。
+        if name == "nestedCaptures" && !self.is_at(0, "(") {
+            return finish!(Unsupported, name);
+        }
         if plain || (NEEDS_ARGUMENTS.contains(&name.as_str()) && !self.is_at(0, "(")) {
             return finish!(Simple, name);
         }

@@ -65,7 +65,7 @@ struct Context<'a> {
     pub facts: Vec<Facts>,
     pub active: BTreeSet<usize>,
     pub owned: BTreeSet<&'a ExprId>,
-    /// COMMIT / LABEL に依存する式（D-122）。
+    /// COMMIT / LABEL に依存する式（D-127）。
     pub raising: BTreeSet<&'a ExprId>,
     pub rule_graph: Vec<Vec<usize>>,
     pub rule_sccs: Vec<Vec<usize>>,

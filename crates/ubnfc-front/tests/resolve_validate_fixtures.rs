@@ -99,7 +99,7 @@ fn external_fixture_diagnostics() {
                 } else if name.ends_with("/keyword-boundary.ubnf") {
                     // `@rooted` は `@root` の綴り間違い（D-045 で初めて診断が付いた）。
                     // entry が `lower/mod.rs` の「最初の規則」fallback に落ちて動いていた。
-                    BTreeMap::from([("W-GENERAL-NO-ROOT", 1), ("W-ANNOTATION-UNKNOWN", 1)])
+                    BTreeMap::from([("W-GENERAL-NO-ROOT", 1), ("W-ANNOTATION-IGNORED", 1)])
                 } else if ["/eval-default.ubnf", "/common-field-space.ubnf"]
                     .iter()
                     .any(|suffix| name.ends_with(suffix))
@@ -110,8 +110,8 @@ fn external_fixture_diagnostics() {
                     // 非推奨警告が付く（D-046）。
                     BTreeMap::from([("W-ANNOTATION-BACKREF-AMBIGUOUS", 2)])
                 } else if name.ends_with("/positive/annotations.ubnf") {
-                    // 合成 fixture の `@custom`（D-045）。
-                    BTreeMap::from([("W-ANNOTATION-UNKNOWN", 1)])
+                    // 合成 fixture の `@custom`（D-045。#161 から Classic と同じ code）。
+                    BTreeMap::from([("W-ANNOTATION-IGNORED", 1)])
                 } else if name == "unlaxer-dsl/grammar/ubnf.ubnf" {
                     // 2026-10 に未知の注釈（capability metadata）は自己記述文法から消えた。
                     BTreeMap::from([("W-ANNOTATION-BACKREF-AMBIGUOUS", 1)])
@@ -164,7 +164,7 @@ fn external_fixture_diagnostics() {
             ("W-LEFT-RECURSION".into(), 2),
             ("W-GENERAL-NO-ROOT".into(), 3),
             // ubnf.ubnf の未知の注釈 4 件が消え、P4（v2 へ移った）の @backref 2 件が増えた。
-            ("W-ANNOTATION-UNKNOWN".into(), 2),
+            ("W-ANNOTATION-IGNORED".into(), 2),
             ("W-ANNOTATION-BACKREF-AMBIGUOUS".into(), 3)
         ])
     );

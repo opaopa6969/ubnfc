@@ -186,7 +186,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 s.push_str(&predict_literals(g, order, child_mode, exclusive));
             }
             // §3.4: 先頭文字で失敗を証明できる候補は呼ばず、失敗経路の再生関数を呼ぶ（predict.rs）。
-            // raised failure（D-122）は候補を飛ばすと失われるので、状態に依存する choice は全候補を順に試す。
+            // raised failure（D-127）は候補を飛ばすと失われるので、状態に依存する choice は全候補を順に試す。
             let stateful = owned || raising;
             let (guarded, policy) = if stateful { (Vec::new(), None) } else { crate::predict::guarded_alternatives(g, order, longest) };
             if guarded.iter().any(|x| !x.known.direct.is_empty()) {
@@ -311,7 +311,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             writeln!(s, "let start=out.state.position::<{mode}>();out={};if !out.ok {{self.raise(true,{name:?},start);}}", g.call(child, child_mode, "out.state")).unwrap();
         }
         ExprNode::Catch { child, alternative, labels } => {
-            // 本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す（D-123）。
+            // 本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す（D-128）。
             let caught = labels.iter().map(|l| format!("{l:?}")).collect::<Vec<_>>().join("|");
             // 状態の扱いは 2 候補の choice と同じ（候補ごとに begin、成功は commit、失敗は印へ戻す）。
             writeln!(s, "let mark=self.mark();let mut child={};if !child.ok && self.raised.is_some_and(|r|r.label&&matches!(r.message,{caught})) {{self.raised=None;self.restore(mark);let caught=child.diag;child={};child.diag=self.diag_join(caught,child.diag);}}\nif child.ok {{child.state=out.state.commit(child.state);out=child;}} else {{self.restore(mark);out.ok=false;out.diag=child.diag;}}", g.call(child, child_mode, "out.state.begin()"), g.call(alternative, child_mode, "out.state.begin()")).unwrap();

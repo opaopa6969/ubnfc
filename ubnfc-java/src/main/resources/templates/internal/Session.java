@@ -511,7 +511,7 @@ public final class Session {
         if (at > reached) reached = at;
     }
     /**
-     * COMMIT / LABEL が通常失敗から変えた失敗（D-122）。失敗が伝播する間だけ載り、捕捉した構造
+     * COMMIT / LABEL が通常失敗から変えた失敗（D-127）。失敗が伝播する間だけ載り、捕捉した構造
      * （recovery・CATCH）が消す。offset は raise した演算子の開始位置。
      */
     private record Raised(boolean label, String message, int offset) {}
@@ -1002,7 +1002,7 @@ public final class Session {
                 Mark mark = mark(); f.c = c0; f.m = reset0 ? c0 : m0; f.reset = reset0;
                 Match result = alternatives[i].parse(this, f);
                 if (result != null && !longest) { f.reset = reset0; return result; }
-                // 後の候補の raised failure は、先に成功した候補があっても選択を中断する（D-122）。
+                // 後の候補の raised failure は、先に成功した候補があっても選択を中断する（D-127）。
                 if (result == null && raised != null) { restore(mark); f.c = c0; f.m = m0; f.reset = reset0; return null; }
                 if (result != null && (best == null || f.c > bestC)) {
                     best = result; bestC = f.c; bestM = f.m; bestEffects = effectsSince(mark); bestOwned = owned;
@@ -1279,7 +1279,7 @@ public final class Session {
         return result;
     }
     /**
-     * 本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す（D-123）。通常失敗・committed error・
+     * 本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す（D-128）。通常失敗・committed error・
      * 他の label はそのまま伝播する。状態の扱いは 2 候補の choice と同じ。
      */
     public Match catchLabels(Frame f, Call child, Call alternative, String[] labels) {
@@ -1531,7 +1531,7 @@ public final class Session {
         f.reset = reset0;
         if (result != null) return result;
         f.c = c0; f.m = m0;
-        // recovery 境界は committed error も回復し、label は通す。回復できなければ committed error のまま（D-122）。
+        // recovery 境界は committed error も回復し、label は通す。回復できなければ committed error のまま（D-127）。
         Raised pending = raised;
         if (pending != null && pending.label()) { restore(mark); return null; }
         raised = null;
@@ -1572,7 +1572,7 @@ public final class Session {
         boolean ok = match != null; String kind = ok ? "none" : "syntax"; int offset = -1;
         if (ok && options.requireFullInput() && f.c != input.length()) { ok = false; kind = "trailing_input"; offset = f.c; }
         if (!ok && offset < 0) offset = diagnostics.farthest() < 0 ? reached : diagnostics.farthest();
-        // D-122: 最終の失敗は最遠失敗より raised failure を優先する。
+        // D-127: 最終の失敗は最遠失敗より raised failure を優先する。
         Raised failure = match == null ? raised : null;
         // 出現表・lexical・catalog・scope event は要求されなければ空のままなので、空なら何も確保しない。
         List<Capture> captures = List.of(); List<ParseResult.Lexical> lexical = List.of();

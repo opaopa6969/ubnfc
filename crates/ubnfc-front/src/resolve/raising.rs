@@ -1,4 +1,4 @@
-//! COMMIT / LABEL の静的検査（D-122）。Classic の `rust/unlaxer-generator/src/raising.rs`
+//! COMMIT / LABEL の静的検査（D-127）。Classic の `rust/unlaxer-generator/src/raising.rs`
 //! （#700・#722・#749）と同じ判定を、引数付き規則を展開した後の解決済みの木で行う。
 //!
 //! - `E-COMMIT-EMPTY-MESSAGE`: `COMMIT(body, '')`。

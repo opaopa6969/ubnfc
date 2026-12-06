@@ -933,18 +933,18 @@ pub enum ExprNode {
     CaptureScope {
         child: ExprId,
     },
-    /// 子の通常失敗を committed error に変える（D-122）。message は既定値を補った公開文。
+    /// 子の通常失敗を committed error に変える（D-127）。message は既定値を補った公開文。
     Commit {
         child: ExprId,
         message: String,
     },
-    /// 子の通常失敗を label 付き失敗に変える（D-122）。
+    /// 子の通常失敗を label 付き失敗に変える（D-127）。
     Label {
         child: ExprId,
         label: String,
     },
     /// 子が `labels` のどれかの label 付き失敗で終わったときだけ、開始状態に戻して
-    /// `alternative` を試す（D-123）。通常失敗・committed error・他の label はそのまま伝播する。
+    /// `alternative` を試す（D-128）。通常失敗・committed error・他の label はそのまま伝播する。
     Catch {
         child: ExprId,
         alternative: ExprId,

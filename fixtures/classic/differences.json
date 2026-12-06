@@ -293,186 +293,11 @@
         "prefix": [true, 10, 10]
       }
     },
-    "parameterized-rules/annotation-mapping": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-ANNOTATION", "message": "F: 雛形に注釈は置けません", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/annotation-root": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-ANNOTATION", "message": "F: 雛形に注釈は置けません", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/arity-bare-reference": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-ARITY", "message": "Root: 引数付き規則 F は 1 個の引数を取りますが、引数なしで参照されています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/arity-too-many": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-ARITY", "message": "F: パラメータ 1 個に対して実引数が 2 個です", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/arity-trivia-before-parenthesis": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-ARITY", "message": "Root: 引数付き規則 F は 1 個の引数を取りますが、引数なしで参照されています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/capture-in-argument": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-CAPTURE", "message": "F: 引数付き規則の実引数に @capture / @typeof は書けません", "span": null}, {"code": "E-MAPPING-MISSING-CAPTURE", "message": "rule Root @mapping(Node) param 't' has no matching capture", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/capture-in-body": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-CAPTURE", "message": "F: 引数付き規則の本体に @capture / @typeof は書けません", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/ce002-self-argument": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-LOWER-D016", "message": "Root: D-016 未定義の左再帰形（順序・nullable suffix・capture/mapping/scope/recovery の投影）", "span": null}], "stage": "ir"}
-      }
-    },
-    "parameterized-rules/cycle-identity": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-CYCLE", "message": "雛形が循環しています: F -> F", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/cycle-mutual-crlf": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-CYCLE", "message": "雛形が循環しています: F -> G -> F", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/cycle-self": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-CYCLE", "message": "雛形が循環しています: Copy -> Copy", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/duplicate-parameter": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-DUPLICATE", "message": "F: パラメータ x が重複しています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/duplicate-rule": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-DUPLICATE", "message": "F: 雛形の名前が既存の規則 / token / 雛形と重複しています", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/limit-argument-nesting": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"emptyInput": false, "stage": "execution"}
-      }
-    },
-    "parameterized-rules/limit-chain-flat": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"emptyInput": false, "stage": "execution"}
-      }
-    },
-    "parameterized-rules/limit-chain-nested": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"emptyInput": false, "stage": "execution"}
-      }
-    },
-    "parameterized-rules/limit-chain-times-nesting": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-LIMIT", "message": "C43: 展開した本体の入れ子が 151 段で、上限 128 を超えました", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/limit-elements": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-LIMIT", "message": "D12: 展開した要素が上限 65536 を超えました", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/limit-nesting": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-LIMIT", "message": "F: 展開した本体の入れ子が 131 段で、上限 128 を超えました", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/limit-unused-argument-growth": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"emptyInput": false, "stage": "execution"}
-      }
-    },
-    "parameterized-rules/name-collision": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"emptyInput": false, "stage": "execution"}
-      }
-    },
     "parameterized-rules/nested-captures-through-instances": {
       "status": "unsupported",
       "reason": "#172 D-085 の注釈機能",
       "observed": {
         "front": {"diagnostics": [{"code": "E-ANNOTATION-UNSUPPORTED", "message": "rule Root: @nestedCaptures は ubnfc では使えません（受理または AST が Classic と変わるため）", "span": [67, 82]}], "stage": "resolve"}
-      }
-    },
-    "parameterized-rules/nullable-prefix-after-expansion": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-LOWER-D016", "message": "Root: D-016 未定義の左再帰形（順序・nullable suffix・capture/mapping/scope/recovery の投影）", "span": null}], "stage": "ir"}
-      }
-    },
-    "parameterized-rules/parameter-shadows-rule": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-SHADOW", "message": "F: パラメータ Root が同名の規則 / token を隠します", "span": null}, {"code": "W-GENERAL-NO-ROOT", "message": "grammar Bad has no @root rule", "span": null}], "stage": "validate"}
-      }
-    },
-    "parameterized-rules/reserved-name": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-PARAM-RESERVED", "message": "E-PARAM-RESERVED: CAPTURE は既存の関数形式の綴りなので、引数付き規則の名前にできません", "span": [28, 35]}], "stage": "syntax"}
-      }
-    },
-    "parameterized-rules/undefined-parameter": {
-      "status": "unresolved",
-      "reason": "#160 引数展開後の受理・上限・公開診断",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-RULE-UNDEFINED", "message": "rule Root references undefined rule or token 'y'", "span": [23, 29]}], "stage": "resolve"}
       }
     },
     "recovery/LongestSyncToken/longest-at-same-position": {
@@ -517,6 +342,14 @@
       "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
       "observed": {
         "ast": {"fields": {"value": "end"}, "span": [0, 3], "type": "Container"}
+      }
+    },
+    "simple-annotations/with-auto-commit": {
+      "status": "unsupported",
+      "reason": "#170 autoCommit の解析。ubnfc は COMMIT を挿入しないので、Classic の excludesAutoCommit の本文ではなく has no effect を出す",
+      "observed": {
+        "strict": [{"code": "W-ANNOTATION-IGNORED", "message": "W-ANNOTATION-IGNORED: R: unknown annotation @custom has no effect", "span": [104, 111]}],
+        "warnings": [{"code": "W-ANNOTATION-IGNORED", "message": "W-ANNOTATION-IGNORED: R: unknown annotation @custom has no effect", "rule": "R", "span": [104, 111]}]
       }
     },
     "skip-mapping/SkipAliasRoot/alias-root-has-no-projection": {
