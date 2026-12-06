@@ -43,3 +43,11 @@ Java の ClassicParityTest からも実行する構成。生成・コンパイ�
 同じ観測要求を送る。#163 の fixture と専用 host consumer もこの共通検証方式へ接続する。
 PR 公開時点の差分を読んだ設計メモであり、merge 後の最終コードを必ず再確認する。
 09:10 の待機ループでも前提は未完了。実装は未着手。
+
+## 基準検証の完了
+
+`RUSTUP_TOOLCHAIN=stable cargo test --workspace --no-fail-fast` は終了コード0。
+115 suite（doc-test を含む）の集計は659 passed、0 failed、0 ignored。
+Maven package と通常 test の成功と合わせ、実装前の基準を確認できた。
+09:24 時点で PR #195 の wasm32/native CI はともに SUCCESS、PR は OPEN。
+この基準検証は対象7 issueの受け入れ条件を満たした証拠ではない。
