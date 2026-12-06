@@ -329,9 +329,10 @@ tinyexpression P4 は 2026-10 にこの綴りへ移った（`pkg:std/layout` の
 
 - `pkg:ID` の import は、grammar と同じディレクトリの `ubnf.json`（manifest）と `ubnf.lock.json`（lock）で
   解決する。Classic と同じく取得はしない。manifest の版と lock の `roots` が違えば stale lock として拒否する。
-- `builtin:` の source は ubnfc に同梱した artifact（`crates/ubnfc-front/packages/`、Classic の同梱物と byte 同一）を
-  使い、lock の SHA-256 と照合する。それ以外の source は `.ubnf-cache/packages/<sha256>.json` を読み、内容の
-  SHA-256 が lock と一致するときだけ使う。
+- source の種類（`builtin:` を含む）によらず、Classic と同じく `.ubnf-cache/packages/<sha256>.json` を読み、内容の
+  SHA-256 が lock と一致するときだけ使う（D-125。`unlaxer deps resolve` は builtin の artifact も cache に書く）。
+  検査の順・8 MiB / 64 MiB の上限・診断の本文（`E-PACKAGE: …`）も Classic の read-only loader と同じ。
+  同梱した artifact（`crates/ubnfc-front/packages/`、Classic の同梱物と byte 同一）は std/layout の javaStyle 判定に使う。
 - resolve は `pkg:ID` を仮想パス `<grammar のディレクトリ>/.ubnf-packages/ID` に写す。IR の `sources[]` には
   この論理パスと entry 本文の SHA-256 が載る。
 - `@whitespace` の値（設定・規則注釈とも）には宣言的 token を書ける（D-103）。

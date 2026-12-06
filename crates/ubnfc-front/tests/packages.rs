@@ -32,6 +32,11 @@ fn project(main: &str) -> BTreeMap<PathBuf, String> {
         (PathBuf::from("/p/main.ubnf"), main.to_owned()),
         (PathBuf::from("/p/ubnf.json"), MANIFEST.to_owned()),
         (PathBuf::from("/p/ubnf.lock.json"), lock()),
+        // `unlaxer deps resolve` は builtin の artifact も cache に書き、読み込みは cache だけを使う。
+        (
+            PathBuf::from(format!("/p/.ubnf-cache/packages/{STD_SHA}.json")),
+            include_str!("../packages/std-layout-1.0.0.json").to_owned(),
+        ),
     ])
 }
 

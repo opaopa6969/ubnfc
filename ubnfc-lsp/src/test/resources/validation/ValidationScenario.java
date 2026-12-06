@@ -62,6 +62,10 @@ public final class ValidationScenario {
         // pkg: の manifest / lock は元文書の隣で読む。一時ファイルの隣へ探しに行かない。
         Files.copy(fixture.resolve("ubnf.json"), sub.resolve("ubnf.json"));
         Files.copy(fixture.resolve("ubnf.lock.json"), sub.resolve("ubnf.lock.json"));
+        // deps resolve は builtin の artifact も cache に書き、読み込みは cache だけを使う（D-125）。
+        Path cache = Files.createDirectories(sub.resolve(".ubnf-cache/packages"));
+        Files.copy(fixture.resolve("std-layout-1.0.0.json"),
+                cache.resolve("2701f6884ea6c712d28c76ec3d340c3b27fca4575846239bd0854933205f4b67.json"));
         try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), front),
                 sub.resolve("package.ubnf").toUri().toString())) {
             wire.initialize(null);
