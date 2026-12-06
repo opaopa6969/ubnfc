@@ -94,7 +94,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | lexical context | rule の間だけ terminal goal を切替、最長完全一致、復帰時に goal を戻す | `E-ANNOTATION-UNSUPPORTED` | C/docs/contextual-lexing.md、C/spec-corpus/contextual-lexing/、C/rust/unlaxer-generator/src/lexical_contexts.rs | L3: rule→goal ID と goal-aware lexing/cache、import alias 解決 | M | scannerless と token mode の双方、nested rollback・named trivia・独立 entry |
 | 汎用 predicate | `@predicate(name)` は成功候補の text/span を純粋 callback へ渡す。false は通常失敗、未登録/例外/source 不適合は sticky entry failure | `E-ANNOTATION-UNSUPPORTED`（引数は括弧の釣合いしか見ない） | C/docs/semantic-predicates.md、C/unlaxer-dsl/src/test/resources/semantic-predicate/、M/conformance/semantic-predicate-source/ | P1: predicate と entry requirement、専用 failure、immutable registry | M | 両 callback API、false と異常の区別、再試行、source provenance。callback 自体の副作用は巻戻せない |
 | name predicate | exact version snapshot の TYPE/VALUE/resolved。UNKNOWN 等は entry を失敗させ、recovery でも消えない | `E-ANNOTATION-UNSUPPORTED`。scope lookup は snapshot 判定の代替ではない | C/docs/versioned-name-snapshots.md、C/spec-corpus/name-snapshots/runtime.json、C/unlaxer-dsl/src/test/resources/name-predicate/ | P2: entry requirements と typed snapshot/制限・専用診断 | M | 両 root API、memo/FIRST 無効化、CP span、欠落/衝突/version 境界 |
-| packages | lock/cache 検証・推移依存・named trivia・std/layout に加え builtin lang/java/typescript/rust | D-103 で相対 import・推移依存・一般 lexical trivia は実装済み。棚卸し時の builtin は std/layout だけで、#181 で lang/java・typescript・rust を同梱した。全拒否診断・文書上限の一致は未保証 | C/docs/ubnf-packages.md、C/rust/unlaxer-generator/src/packages.rs、C/spec-corpus/package-json-acceptance.json、U/crates/ubnfc-front/src/packages.rs、U/crates/ubnfc-front/tests/packages.rs | K1: builtin 3 package の固定 artifact 追加。K2: read-only loader の検証順・拒否・上限・path を Classic fixture で揃える | S + M | front 共通の解決済み文法を両 backend へ。取得 CLI の新設は下の意図的な範囲外 |
+| packages | lock/cache 検証・推移依存・named trivia・std/layout に加え builtin lang/java/typescript/rust | D-103 で相対 import・推移依存・一般 lexical trivia は実装済み。棚卸し時の builtin は std/layout だけで、#181 で lang/java・typescript・rust を同梱した。棚卸し時は全拒否診断・文書上限の一致は未保証。#182（D-125）で読み込みの検査順・拒否・上限・path を揃えた | C/docs/ubnf-packages.md、C/rust/unlaxer-generator/src/packages.rs、C/spec-corpus/package-json-acceptance.json、U/crates/ubnfc-front/src/packages.rs、U/crates/ubnfc-front/tests/packages.rs | K1: builtin 3 package の固定 artifact 追加。K2: read-only loader の検証順・拒否・上限・path を Classic fixture で揃える | S + M | front 共通の解決済み文法を両 backend へ。取得 CLI の新設は下の意図的な範囲外 |
 | 埋め込み文法 | `@embedded` の直接 body capture を bounded child に渡す。`@embedding: enabled` は provider API 生成。原文範囲・language identity を保持 | 設定の綴りは読めるが provider/region の意味を生成しない | C/docs/embedded-grammar-declarations.md、C/docs/fixtures/embedded-grammars/、C/rust/unlaxer-generator/src/embedded.rs | E1: 宣言検査・provider entry・body 全消費・region/source map | M | 両生成 API、未登録/版不一致/回復、Unicode と子の診断位置変換 |
 | shared-input language call | ADAPTER 経由で同じ原文/現在位置から子 entry を prefix 解析し親へ戻る。raised failure は境界で通常失敗データになる | Classic adapter/registry がない | C/docs/shared-language-calls.md、C/docs/fixtures/shared-language-calls/ | E2: E1 の registry を再利用し、prefix 呼出しと独立 lexical session 境界を追加 | M | 両 cursor、caller scope/goal、成功 state と失敗 rollback、親 suffix |
 | semantic rules の loader | UBNF 文法に結び付ける別 JSON（schema v1 / portableNominal/1）。node/capture/field/依存を検証 | `@eval` や scope/catalog はあるが別 JSON の loader はない | C/docs/declarative-semantics.md、C/spec-corpus/semantic-rules/、C/rust/unlaxer-generator/src/semantic_rules.rs | S1: 検証済み semantic program と inventory。UBNF の新構文にはしない | M | front の ID を両 runtime が同じ順で読む。実装中機能を黙って無視しない |
@@ -300,6 +300,16 @@ D-085 の位置付き拒否を保ち、空白なしで `(` の無い `@namePredi
 `lang/rust@0.1.0` の artifact を byte 同一で同梱し、`builtin:` source として lock の SHA-256 で照合して読む。
 `pkg:ID` を root にして entry 文法を選び、同梱 `corpus.tsv` の 3 言語の全入力で、公開 entry ごとの受理と CP 長を
 両生成 consumer で確かめる。言語全体への対応、取得 CLI、`@embedding` の API は追加しない（E1）。IR は変えていない。
+
+### K2 の package 読み込み
+
+[#182](https://github.com/opaopa6969/ubnfc/issues/182) で、`pkg:` の読み込みを Classic の read-only loader
+（`rust/unlaxer-generator/src/packages.rs` の `Resolver` と Gson 互換の JSON 木）の写しにした（D-125）。
+固定 fixture の `package-json-acceptance.json` から、Classic が生成（読み込み）を比べる 413 件の受理と
+`E-PACKAGE` の本文・`@import` の CP 位置（CRLF・補助面文字の前置）、受理 157 件の両生成 parser の結果
+（package を使わない同じ文法と比較）、`packages/invalid.json` の読み込み 9 件、`document-limits.tsv` 18 件、
+`retry.json`、`package-grammar-paths.json` 14 件を照合する。`builtin:` も cache から読むようにした。
+`deps resolve` 専用の 68 件と resolve 側の 9 件、HTTPS・credentials・LSP 専用の観測は範囲外。IR は変えていない。
 
 ## 子 issue と推奨順
 

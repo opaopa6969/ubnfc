@@ -45,3 +45,16 @@ CP span・本文と順序、`--strict` の失敗を比べる。受理する文�
 `lang-typescript-0.1.0.json`（`crates/ubnfc-front/packages/` に同梱）。pin の SHA-256 で書いた lock から
 entry 文法を root として読み、artifact 同梱の `corpus.tsv` の公開 entry ごとの受理と CP 長を、両生成 consumer の
 既定と各モードで比べる。lock の SHA-256 を変えると読まないことも確かめる。
+
+## package の読み込み
+
+#182 の対象は `packages/` の 5 本（`references` に記録）。`package-json-acceptance.json` は Classic の
+`scripts/ubnf_package_json.py` の `setup()` を `crates/ubnfc-rust/tests/support/package_json.rs` に写して
+ファイルを作り、`generate` が `false` でない 413 件の読み込みを比べる。期待値は Rust 版 Classic のもの
+（`rustLoadError` / `rustLoadPrefix` があればそれ、無ければ `loadError` / `loadPrefix`）。失敗は `E-IMPORT-UNRESOLVED` の
+hint が `<prefix><error>` と一致し、位置が利用者の文法の `@import` 宣言であることを、受理は IR を作り、
+同じ IR ごとに生成 parser の結果が package を使わない同じ文法と一致することを確かめる。
+`invalid.json` は `operation: load` の 9 件（`PackageResolverConformanceTest` と同じ mutation、本文は部分一致）、
+`document-limits.tsv` は manifest・lock の 8 MiB の境界、`retry.json` は推移依存の失敗後の再試行、
+`package-grammar-paths.json` は字句的な grammar の位置（symlink をたどらない）を比べる。
+`deps resolve`（`generate: false` の 68 件と `operation: resolve`）、HTTPS・credentials・LSP 専用の観測は範囲外。

@@ -7,7 +7,8 @@
         "project/sub/文法 😀.ubnf": "grammar Demo { @root Start ::= 'x' ; }",
         "project/lib 😀.ubnf": "grammar Library { Item ::= 'x' ; }",
         "project/sub/ubnf.json": "{\n  \"schemaVersion\": 1,\n  \"dependencies\": {\n    \"std/layout\": {\n      \"version\": \"1.0.0\",\n      \"source\": \"builtin:std/layout@1.0.0\"\n    }\n  }\n}\n",
-        "project/sub/ubnf.lock.json": "{\n  \"schemaVersion\": 1,\n  \"roots\": {\n    \"std/layout\": \"1.0.0\"\n  },\n  \"packages\": {\n    \"std/layout\": {\n      \"id\": \"std/layout\",\n      \"version\": \"1.0.0\",\n      \"sha256\": \"2701f6884ea6c712d28c76ec3d340c3b27fca4575846239bd0854933205f4b67\",\n      \"dependencies\": {}\n    }\n  }\n}\n"
+        "project/sub/ubnf.lock.json": "{\n  \"schemaVersion\": 1,\n  \"roots\": {\n    \"std/layout\": \"1.0.0\"\n  },\n  \"packages\": {\n    \"std/layout\": {\n      \"id\": \"std/layout\",\n      \"version\": \"1.0.0\",\n      \"sha256\": \"2701f6884ea6c712d28c76ec3d340c3b27fca4575846239bd0854933205f4b67\",\n      \"dependencies\": {}\n    }\n  }\n}\n",
+        "project/sub/.ubnf-cache/packages/2701f6884ea6c712d28c76ec3d340c3b27fca4575846239bd0854933205f4b67.json": "{\n  \"schemaVersion\": 1,\n  \"id\": \"std/layout\",\n  \"version\": \"1.0.0\",\n  \"entry\": \"layout.ubnf\",\n  \"files\": {\n    \"layout.ubnf\": \"grammar StandardLayout {\\n  @ubnf: v2\\n  token SPACES ::= (' ' | CHAR_RANGE('\\\\t', '\\\\r'))+;\\n  token LINE_COMMENT ::= '//' NEGATION('\\\\r\\\\n')*;\\n  token BLOCK_COMMENT ::= '/*' (NEGATIVE_LOOKAHEAD('*/') ANY)* '*/';\\n  token SPACES_AND_COMMENTS ::= SPACES | LINE_COMMENT | BLOCK_COMMENT;\\n}\\n\"\n  },\n  \"dependencies\": {}\n}\n"
       },
       "unchanged": {
         "project/sub/文法 😀.ubnf": "grammar Demo { @root Start ::= 'x' ; }"

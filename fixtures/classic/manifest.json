@@ -112,6 +112,26 @@
     "zero-repeat/zero-repetition.md": {
       "path": "docs/zero-repetition.md",
       "sha256": "cf0008b24bccfd02de21d81d0b7405af3d15a601d745d6760a6fa36902545e03"
+    },
+    "packages/package-json-acceptance.json": {
+      "path": "spec-corpus/package-json-acceptance.json",
+      "sha256": "a0852c827b84d52087f73e254db60612cb325ef214cc0a49124a06f112d32de1"
+    },
+    "packages/invalid.json": {
+      "path": "unlaxer-dsl/src/test/resources/packages/invalid.json",
+      "sha256": "8b762f92c76f49be3bb62b42310440c2a9b7464485e8cb12d8bb4f8b732328e2"
+    },
+    "packages/document-limits.tsv": {
+      "path": "unlaxer-dsl/src/test/resources/packages/document-limits.tsv",
+      "sha256": "c95b6a90952718317ced80c421b866d6062fd28dda8dc8bac26f50bdcbf17357"
+    },
+    "packages/package-grammar-paths.json": {
+      "path": "spec-corpus/package-grammar-paths.json",
+      "sha256": "f852a4c260f9a18328e53b8774dc70828db59e1e33432ce93dd621b0c843a8e8"
+    },
+    "packages/retry.json": {
+      "path": "unlaxer-dsl/src/test/resources/packages/retry.json",
+      "sha256": "e1c50aefc203040cccb5d5e51d73c6123d90bd6c97f0ab42f857330bfd78e629"
     }
   },
   "packages": {

@@ -21,6 +21,8 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 
 #[path = "support/classic_observations.rs"]
 mod observations;
+#[path = "support/package_json.rs"]
+mod package_json;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -904,6 +906,11 @@ fn builtin_language_packages_run_public_entries() {
                 PathBuf::from("/virtual/ubnf.lock.json"),
                 json!({"schemaVersion": 1, "roots": {id: version}, "packages": {id: {"id": id, "version": version, "sha256": sha, "dependencies": {}}}}).to_string(),
             ),
+            // `deps resolve` は builtin の artifact も cache に書き、読み込みは cache だけを使う（#182）。
+            (
+                PathBuf::from(format!("/virtual/.ubnf-cache/packages/{sha}.json")),
+                String::from_utf8(bytes.clone()).unwrap(),
+            ),
         ]);
         let base = |path: &Path| {
             files
@@ -988,3 +995,429 @@ fn builtin_language_packages_run_public_entries() {
     }
 }
 
+/// 1 件の package 読み込みの観測。成功なら IR、失敗なら最初の診断の code・本文・CP 位置。
+fn observe_package(grammar: &Path) -> Result<GrammarIr, Value> {
+    match pipeline::compile(grammar, &|path| fs::read_to_string(path)) {
+        Ok(compiled) => Ok(compiled.ir),
+        Err(PipelineError::Resolve(errors)) => {
+            let source = fs::read_to_string(&errors[0].path).unwrap_or_default();
+            let span = (errors[0].path == grammar).then(|| cp_span(&source, errors[0].span));
+            Err(json!({"count": errors.len(), "code": errors[0].code, "hint": errors[0].hint, "span": span}))
+        }
+        Err(other) => Err(json!({"other": other.to_string()})),
+    }
+}
+
+/// #182: Classic の read-only package loader（`ubnf_package_json.py` の生成側）と同じ受理と、
+/// 同じ `E-PACKAGE` の本文・`@import` 宣言の位置を返す。
+#[test]
+fn package_loader_matches_classic() {
+    use package_json::J;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let reference = |name: &str| verify_source(&root, commit, name, &manifest["references"][name]);
+    let standard = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../ubnfc-front/packages/std-layout-1.0.0.json"),
+    )
+    .unwrap();
+    let J::Arr(cases) = package_json::parse(&reference("packages/package-json-acceptance.json"))
+    else {
+        panic!("fixture は配列");
+    };
+    assert_eq!(cases.len(), 481, "Classic の fixture 数");
+    let digest = |bytes: &[u8]| ubnfc_front::packages::sha256(bytes);
+    let scratch = Scratch::new().unwrap();
+    let mut mismatches = Vec::new();
+    // 受理した IR ごとに（最初の case、IR、package を使わない同じ文法）。
+    let mut accepted: BTreeMap<String, (Vec<String>, GrammarIr, String)> = BTreeMap::new();
+    let mut checked = 0;
+    for (index, case) in cases.iter().enumerate() {
+        // Classic が生成（読み込み）を比べない case は deps resolve 専用（範囲外）。
+        if case.get("generate") == Some(&J::Bool(false)) {
+            continue;
+        }
+        checked += 1;
+        let id = case.get("id").and_then(J::str).unwrap();
+        let folder = scratch.0.join(format!("package-{index}"));
+        let setup = package_json::setup(&folder, case, &standard, &digest);
+        let text = |name: &str| case.get(name).and_then(J::str);
+        let error = if case.get("rustLoadError").is_some() {
+            text("rustLoadError")
+        } else {
+            text("loadError")
+        };
+        let prefix = text("rustLoadPrefix")
+            .or_else(|| text("loadPrefix"))
+            .unwrap_or_else(|| "E-PACKAGE: ".into());
+        let actual = observe_package(&setup.grammar);
+        match (&error, actual) {
+            (None, Ok(ir)) => {
+                // package の token を同じ文法に直接書いたもの（`layout.T` は edit の本文から）。
+                let token = case
+                    .get("edits")
+                    .and_then(|edits| match edits {
+                        J::Arr(items) => items.iter().find_map(|e| e.get("value").and_then(J::str)),
+                        _ => None,
+                    })
+                    .and_then(|body| {
+                        let start = body.find("token T ::= ")? + "token T ::= ".len();
+                        Some(body[start..start + body[start..].find(';')?].to_owned())
+                    });
+                let baseline = match text("rootReference") {
+                    Some(reference) => {
+                        assert_eq!(reference, "layout.T", "{id}");
+                        setup
+                            .source
+                            .replace(&format!(" {}\r\n", setup.declaration), "")
+                            .replace(
+                                " @root",
+                                &format!(" token T ::= {};\r\n @root", token.expect("token T の本文")),
+                            )
+                            .replace("layout.T", "T")
+                    }
+                    None => setup.source.replace(&format!(" {}\r\n", setup.declaration), ""),
+                };
+                accepted
+                    .entry(to_canonical_json(&ir))
+                    .or_insert_with(|| (Vec::new(), ir, baseline))
+                    .0
+                    .push(id.clone());
+            }
+            (Some(error), Err(actual)) => {
+                let start = setup.source[..setup.source.find("@import").unwrap()].chars().count();
+                let expected = json!({
+                    "count": 1, "code": "E-IMPORT-UNRESOLVED", "hint": format!("{prefix}{error}"),
+                    "span": [start, start + setup.declaration.chars().count()],
+                });
+                if actual != expected {
+                    mismatches.push(format!("{id}: 期待 {expected} / 実際 {actual}"));
+                }
+            }
+            (expected, actual) => mismatches.push(format!(
+                "{id}: 期待 {expected:?} / 実際 {}",
+                actual.map_or_else(|e| e.to_string(), |_| "受理".into())
+            )),
+        }
+        fs::remove_dir_all(&folder).unwrap();
+    }
+    assert_eq!(checked, 413, "生成を比べる case 数");
+    assert!(
+        mismatches.is_empty(),
+        "{} 件の差:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
+    assert_eq!(accepted.values().map(|g| g.0.len()).sum::<usize>(), 157, "受理する case 数");
+    // 受理した IR を、この backend の生成 parser で package を使わない同じ文法と比べる。
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let inputs = ["a", "b", "", "aa", " a", "😀", "😀😀"];
+    let run = |label: &str, ir: &GrammarIr| {
+        let path = scratch.0.join(format!("run-{}", label));
+        fs::create_dir(&path).unwrap();
+        let executable = generate(&to_canonical_json(ir), &path, java.as_deref())
+            .unwrap_or_else(|error| panic!("{label}: 生成: {error}"));
+        let grammar = &ir
+            .grammar_units
+            .iter()
+            .find(|u| u.id == ir.entry.grammar_id)
+            .unwrap()
+            .name;
+        let mut requests = Vec::new();
+        for input in inputs {
+            for (_, flags) in MODES {
+                let mut options = json!({"lexical": false, "scope": true});
+                for (name, value) in flags {
+                    options[name] = json!(value);
+                }
+                requests.push(json!({
+                    "id": requests.len(), "grammar": grammar, "entry": null,
+                    "input": input, "options": options,
+                }));
+            }
+        }
+        let responses = runner::exchange(&executable.program, &executable.args, &requests)
+            .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
+        assert!(
+            responses.len() == requests.len() && responses.values().all(|r| r.get("error").is_none()),
+            "{label}: 応答"
+        );
+        fs::remove_dir_all(&path).unwrap();
+        responses
+    };
+    let mut baselines = BTreeMap::new();
+    for (index, (ids, ir, baseline)) in accepted.values().enumerate() {
+        let actual = run(&format!("package-{index}"), ir);
+        if !baselines.contains_key(baseline) {
+            let compiled = compile(baseline).unwrap_or_else(|e| panic!("{}: baseline: {e}", ids[0]));
+            let observed = run(&format!("baseline-{}", baselines.len()), &compiled);
+            baselines.insert(baseline.clone(), observed);
+        }
+        let expected = &baselines[baseline];
+        let accepted_inputs = expected.values().filter(|r| r["allConsumed"] == true).count();
+        assert!(accepted_inputs > 0, "{}: baseline が何も受理しません: {:?}", ids[0], expected);
+        // 期待名・規則の道筋の `layout.` は import の別名なので、同じ文法では付かない。
+        let actual: BTreeMap<usize, Value> = actual
+            .into_iter()
+            .map(|(id, r)| (id, serde_json::from_str(&r.to_string().replace("\"layout.", "\"")).unwrap()))
+            .collect();
+        assert_eq!(&actual, expected, "{}（同じ IR の {} 件）", ids[0], ids.len());
+    }
+}
+
+/// `unlaxer deps resolve` と同じ lock・cache を書く（fixture の source は builtin の std/layout と
+/// grammar のディレクトリからの local だけ）。
+fn resolve_packages(folder: &Path, standard: &[u8]) {
+    fn visit(
+        folder: &Path,
+        standard: &[u8],
+        name: &str,
+        dependency: &Value,
+        packages: &mut serde_json::Map<String, Value>,
+    ) {
+        let source = dependency["source"].as_str().unwrap();
+        let bytes = match source.strip_prefix("local:") {
+            Some(local) => fs::read(folder.join(local)).unwrap(),
+            None => {
+                assert_eq!(source, "builtin:std/layout@1.0.0");
+                standard.to_vec()
+            }
+        };
+        let artifact: Value = serde_json::from_slice(&bytes).unwrap();
+        let sha = ubnfc_front::packages::sha256(&bytes);
+        fs::write(folder.join(format!(".ubnf-cache/packages/{sha}.json")), &bytes).unwrap();
+        let children = artifact["dependencies"].as_object().unwrap();
+        let references: serde_json::Map<_, _> = children
+            .iter()
+            .map(|(id, dep)| (id.clone(), dep["version"].clone()))
+            .collect();
+        packages.insert(
+            name.into(),
+            json!({"id": name, "version": artifact["version"], "sha256": sha, "dependencies": references}),
+        );
+        for (id, dep) in children {
+            visit(folder, standard, id, dep, packages);
+        }
+    }
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(folder.join("ubnf.json")).unwrap()).unwrap();
+    fs::create_dir_all(folder.join(".ubnf-cache/packages")).unwrap();
+    let mut roots = serde_json::Map::new();
+    let mut packages = serde_json::Map::new();
+    for (name, dependency) in manifest["dependencies"].as_object().unwrap() {
+        roots.insert(name.clone(), dependency["version"].clone());
+        visit(folder, standard, name, dependency, &mut packages);
+    }
+    fs::write(
+        folder.join("ubnf.lock.json"),
+        format!("{}\n", json!({"schemaVersion": 1, "roots": roots, "packages": packages})),
+    )
+    .unwrap();
+}
+
+/// #182: Classic の `PackageResolverConformanceTest` の読み込み側（packages/invalid.json の
+/// load 9 件）・文書の上限（document-limits.tsv）・失敗した推移依存の再試行（retry.json）。
+#[test]
+fn package_loader_rejections_limits_and_retry_match_classic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let reference = |name: &str| verify_source(&root, commit, name, &manifest["references"][name]);
+    let standard = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../ubnfc-front/packages/std-layout-1.0.0.json"),
+    )
+    .unwrap();
+    let scratch = Scratch::new().unwrap();
+    let write_files = |folder: &Path, files: &Value| {
+        fs::create_dir_all(folder).unwrap();
+        for (name, text) in files.as_object().unwrap() {
+            fs::write(folder.join(name), text.as_str().unwrap()).unwrap();
+        }
+    };
+    let fixtures: Vec<Value> =
+        serde_json::from_slice(&reference("packages/invalid.json")).unwrap();
+    let mut loads = 0;
+    let mut mismatches = Vec::new();
+    for (index, fixture) in fixtures.iter().enumerate() {
+        // resolve の 9 件は `unlaxer deps resolve`（D-083 の範囲外）。
+        if fixture["operation"] != "load" {
+            continue;
+        }
+        loads += 1;
+        let name = fixture["name"].as_str().unwrap();
+        let folder = scratch.0.join(format!("invalid-{index}"));
+        write_files(&folder, &fixture["files"]);
+        let mutation = fixture["mutation"].as_str().unwrap_or("none");
+        if mutation != "missing-lock" {
+            resolve_packages(&folder, &standard);
+            let lock_path = folder.join("ubnf.lock.json");
+            let mut lock: Value = serde_json::from_slice(&fs::read(&lock_path).unwrap()).unwrap();
+            let sha = lock["packages"]["std/layout"]["sha256"].as_str().unwrap_or("").to_owned();
+            let cache = folder.join(format!(".ubnf-cache/packages/{sha}.json"));
+            match mutation {
+                "missing-cache" => fs::remove_file(&cache).unwrap(),
+                "hash-mismatch" => fs::write(&cache, "corrupted bytes").unwrap(),
+                "stale-lock" => {
+                    let path = folder.join("ubnf.json");
+                    let mut manifest: Value =
+                        serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                    manifest["dependencies"]["std/layout"]["version"] = json!("2.0.0");
+                    fs::write(path, manifest.to_string()).unwrap();
+                }
+                "lock-cycle" => {
+                    lock["packages"]["std/layout"]["dependencies"]["std/layout"] = json!("1.0.0");
+                    fs::write(&lock_path, lock.to_string()).unwrap();
+                }
+                "invalid-lock-hash" => {
+                    lock["packages"]["std/layout"]["sha256"] = json!("../invalid");
+                    fs::write(&lock_path, lock.to_string()).unwrap();
+                }
+                _ => {}
+            }
+        }
+        let grammar = folder.join("root.ubnf");
+        let source = fs::read_to_string(&grammar).unwrap();
+        let message = fixture["message"].as_str().unwrap();
+        match observe_package(&grammar) {
+            Err(actual)
+                if actual["hint"].as_str().is_some_and(|hint| hint.contains(message))
+                    && actual["code"] == "E-IMPORT-UNRESOLVED"
+                    && actual["span"][0] == json!(source[..source.find("@import").unwrap()].chars().count()) => {}
+            other => mismatches.push(format!(
+                "{name}: 期待 {message} / 実際 {}",
+                other.map_or_else(|e| e.to_string(), |_| "受理".into())
+            )),
+        }
+    }
+    assert_eq!(loads, 9, "読み込み側の fixture 数");
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+
+    // 文書の上限は UTF-8 の byte 数で 8 MiB（manifest・lock）。
+    let limits = String::from_utf8(reference("packages/document-limits.tsv")).unwrap();
+    let mut rows = 0;
+    for row in limits.lines().filter(|r| !r.starts_with('#') && !r.is_empty()) {
+        rows += 1;
+        let fixture: Vec<&str> = row.split('\t').collect();
+        let folder = scratch.0.join(fixture[0]);
+        fs::create_dir(&folder).unwrap();
+        fs::write(
+            folder.join("ubnf.json"),
+            r#"{"schemaVersion":1,"dependencies":{"std/layout":{"version":"1.0.0","source":"builtin:std/layout@1.0.0"}}}"#,
+        )
+        .unwrap();
+        resolve_packages(&folder, &standard);
+        let document = folder.join(if fixture[1] == "manifest" { "ubnf.json" } else { "ubnf.lock.json" });
+        let base = fs::read_to_string(&document).unwrap();
+        let base = base.trim_end();
+        let prefix = format!("{},\"padding\":\"", &base[..base.len() - 1]);
+        let suffix = "\"}";
+        let bytes: usize = fixture[3].parse().unwrap();
+        let fill = bytes - prefix.len() - suffix.len();
+        let source = format!(
+            "{prefix}{}{suffix}",
+            fixture[2].repeat(fill / fixture[2].len()) + &"a".repeat(fill % fixture[2].len())
+        );
+        assert_eq!(source.len(), bytes, "{}", fixture[0]);
+        fs::write(&document, source).unwrap();
+        let grammar = folder.join("root.ubnf");
+        fs::write(
+            &grammar,
+            "grammar G { @import layout from 'pkg:std/layout' @ubnf: v2 @root Start ::= 'a'; }",
+        )
+        .unwrap();
+        let actual = observe_package(&grammar);
+        if fixture[4] == "LIMIT" {
+            let subject = fixture[1];
+            assert_eq!(
+                actual.err().map(|e| e["hint"].clone()),
+                Some(json!(format!("E-PACKAGE: {subject} exceeds 8 MiB"))),
+                "{}",
+                fixture[0]
+            );
+        } else {
+            assert!(actual.is_ok(), "{}: {:?}", fixture[0], actual.err());
+        }
+        fs::remove_dir_all(&folder).unwrap();
+    }
+    assert_eq!(rows, 18, "上限の fixture 数");
+
+    // 推移依存の検証に失敗した親を、検証済みとして再利用しない（cache を直せば読める）。
+    let retry: Value = serde_json::from_slice(&reference("packages/retry.json")).unwrap();
+    let folder = scratch.0.join("retry");
+    write_files(&folder, &retry["files"]);
+    resolve_packages(&folder, &standard);
+    let cached = folder.join(format!(
+        ".ubnf-cache/packages/{}.json",
+        ubnfc_front::packages::sha256(&standard)
+    ));
+    let mut corrupted = standard.clone();
+    corrupted.push(b' ');
+    fs::write(&cached, corrupted).unwrap();
+    let grammar = folder.join("root.ubnf");
+    let message = retry["message"].as_str().unwrap();
+    for _ in 0..2 {
+        let error = observe_package(&grammar).err().expect("壊れた推移依存を読みました");
+        assert!(error["hint"].as_str().unwrap().contains(message), "{error}");
+    }
+    fs::write(&cached, &standard).unwrap();
+    assert!(observe_package(&grammar).is_ok(), "直した cache を読めません");
+}
+
+/// #182: manifest・lock は symlink をたどらない字句的な grammar の位置で読む
+/// （Classic の `package-grammar-paths.json` 14 件）。
+#[cfg(unix)]
+#[test]
+fn package_base_is_the_lexical_grammar_directory() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let name = "packages/package-grammar-paths.json";
+    let cases: Vec<Value> = serde_json::from_slice(&verify_source(
+        &root,
+        manifest["commit"].as_str().unwrap(),
+        name,
+        &manifest["references"][name],
+    ))
+    .unwrap();
+    assert_eq!(cases.len(), 14);
+    let standard = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../ubnfc-front/packages/std-layout-1.0.0.json"),
+    )
+    .unwrap();
+    let scratch = Scratch::new().unwrap();
+    let work = scratch.0.join("work");
+    fs::create_dir_all(work.join("a")).unwrap();
+    fs::create_dir_all(scratch.0.join("physical/deep")).unwrap();
+    std::os::unix::fs::symlink("../../physical/deep", work.join("a/link")).unwrap();
+    let source = "grammar Main { @import layout from 'pkg:std/layout' @ubnf: v2 @whitespace: layout.SPACES @root @mapping(Value) Start ::= 'a'; }\n";
+    fs::write(work.join("g.ubnf"), source).unwrap();
+    // 物理パスで親をたどると、この別の文法（package も無い）を読んでしまう。
+    fs::write(scratch.0.join("g.ubnf"), "grammar Physical { @root Start ::= 'p'; }").unwrap();
+    fs::write(
+        work.join("ubnf.json"),
+        r#"{"schemaVersion":1,"dependencies":{"std/layout":{"version":"1.0.0","source":"builtin:std/layout@1.0.0"}}}"#,
+    )
+    .unwrap();
+    resolve_packages(&work, &standard);
+    fs::create_dir(work.join("alias")).unwrap();
+    std::os::unix::fs::symlink("../g.ubnf", work.join("alias/g.ubnf")).unwrap();
+    std::os::unix::fs::symlink("../ubnf.json", work.join("alias/ubnf.json")).unwrap();
+    resolve_packages(&work.join("alias"), &standard);
+    for case in &cases {
+        if case["id"] == "symlink-file" {
+            // alias/ の lock・cache だけが残る。symlink の先（work/）では読めない。
+            fs::remove_file(work.join("ubnf.lock.json")).unwrap();
+        }
+        let path = work.join(
+            case["grammar"]
+                .as_str()
+                .unwrap()
+                .replace("${WORK}", work.to_str().unwrap()),
+        );
+        let ir = observe_package(&path).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let grammar = ir.grammar_units.iter().find(|u| u.id == ir.entry.grammar_id).unwrap();
+        assert_eq!(grammar.name, "Main", "{case}");
+    }
+}
