@@ -1,9 +1,8 @@
 //! `@nestedCaptures`（Classic #619 / unlaxer-parser `docs/typed-nested-captures.md`）の検査と形。
 //!
 //! Classic の `rust/unlaxer-generator/src/nested_captures.rs`（pin d3ea73e8）を構文木の上に写す。
-//! 検査の順序・深さの数え方・本文は Classic と同じ。ubnfc がまだ扱わない組合せ（`@typeof`、
-//! 同じ mapping の共有）は、Classic が受理するものでも同じ `E-NESTED-SHAPE` の位置付き拒否にする
-//! （後続 issue #174）。
+//! 検査の順序・深さの数え方・本文は Classic と同じ。同じ mapping の共有（形の一致）と
+//! `@typeof` の両端の capture（private capture を含む）も Classic と同じ規則で検査する（#174、D-137）。
 use crate::syntax::ast::{
     Annotation, Atom, BuiltinCall, Element, GlobalSetting, GrammarDecl, Quantifier, RuleBody,
     RuleDecl, TokenValue,
