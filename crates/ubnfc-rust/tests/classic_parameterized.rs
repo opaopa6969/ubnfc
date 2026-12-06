@@ -23,6 +23,8 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 mod observations;
 #[path = "support/package_json.rs"]
 mod package_json;
+#[path = "support/classic_adapters.rs"]
+mod adapters;
 #[path = "support/classic_common_field_consumer.rs"]
 mod common_field_consumer;
 use observations::{Comparison, Differences};

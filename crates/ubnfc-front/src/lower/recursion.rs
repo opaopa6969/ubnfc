@@ -30,6 +30,7 @@ fn nullable_atom(a: &A, nullable: &BTreeSet<SymbolId>, grammar: &ResolvedGrammar
                                 | r::ResolvedTokenValue::Lookahead { .. }
                                 | r::ResolvedTokenValue::NegativeLookahead { .. }
                                 | r::ResolvedTokenValue::Extern { .. }
+                                | r::ResolvedTokenValue::Adapter { .. }
                                 | r::ResolvedTokenValue::Builtin {
                                     kind: r::BuiltinKind::EndOfSource
                                 }

@@ -122,8 +122,36 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
     }
     // import 失敗から生じる未定義参照の二次エラーは返さない。
     if resolver.errors.is_empty() {
+        let mut adapters = Vec::new();
+        let mut adapter_errors = Vec::new();
+        let mut contract_errors = Vec::new();
+        let mut feature_errors = Vec::new();
+        for unit in &resolver.result.units {
+            let (registry, diagnostics) = crate::adapters::AdapterRegistry::from_grammar(&unit.ast);
+            for (errors, diagnostics) in [
+                (&mut adapter_errors, diagnostics),
+                (&mut contract_errors, crate::adapters::token_contract_diagnostics(&unit.ast)),
+                (&mut feature_errors, crate::adapters::feature_diagnostics(&unit.ast)),
+            ] {
+                errors.extend(diagnostics.into_iter().map(|diagnostic| ResolveError {
+                    code: diagnostic.code.into(),
+                    message: diagnostic.subject,
+                    hint: String::new(),
+                    rule: None,
+                    grammar: unit.ast.name.clone(),
+                    path: unit.path.clone(),
+                    span: diagnostic.span,
+                }));
+            }
+            adapters.push(registry);
+        }
+        if !adapter_errors.is_empty() || !contract_errors.is_empty() || !feature_errors.is_empty() {
+            adapter_errors.extend(contract_errors);
+            adapter_errors.extend(feature_errors);
+            return Err(adapter_errors);
+        }
         for pending in pending {
-            resolver.finish(pending);
+            resolver.finish(pending, &adapters);
         }
         // D-127 / D-128: COMMIT / LABEL / CATCH の静的検査は rule 参照の不動点なので、全 rule の解決後に行う。
         let mut found = Vec::new();
@@ -506,7 +534,7 @@ impl Resolver<'_> {
         id
     }
 
-    fn finish(&mut self, pending: PendingGrammar) {
+    fn finish(&mut self, pending: PendingGrammar, adapters: &[crate::adapters::AdapterRegistry]) {
         for (unit, prefix, rule) in &pending.rules {
             self.register(
                 &pending,
@@ -567,20 +595,28 @@ impl Resolver<'_> {
         for (unit, prefix, token) in pending.tokens {
             let name = qualify(&prefix, &token.name);
             let id = self.result.lookup(pending.id, &name).unwrap();
-            if let TokenValue::Adapter { id: adapter, .. } = &token.value {
-                let path = self.result.units[unit.0].path.clone();
-                self.error(
-                    &pending.name,
-                    None,
-                    &path,
-                    token.span,
-                    "E-TOKEN-ADAPTER-UNSUPPORTED",
-                    format!("token {name}: Classic の版付き token adapter ADAPTER('{adapter}', ...) は ubnfc では使えません"),
-                    "ubnfc の host 実装は `token X = extern 'id'`（scanner registry、D-041）で宣言してください。Classic の adapter registry とは別物なので読み替えません。",
-                );
-            }
-            let (mut value, unresolved) =
-                tokens::classify(&token.value, crate::escape::declares_v2(&grammar.settings));
+            let (mut value, unresolved) = if let TokenValue::Adapter { id, version, .. } = &token.value {
+                let binding = adapters[unit.0].resolve(id, *version)
+                    .expect("adapter references were validated");
+                if let crate::ir::TokenAdapter::Custom { context_accessors, .. } = binding {
+                    if context_accessors.iter().any(|name| name == "bindings") {
+                        let path = self.result.units[unit.0].path.clone();
+                        self.error(
+                            &grammar.name, None, &path, token.span,
+                            "E-TOKEN-ADAPTER-UNSUPPORTED",
+                            format!("token {name}: adapter context 'bindings' is unsupported"),
+                            "Support for immutable bindings is tracked in #164.",
+                        );
+                    }
+                }
+                (ResolvedTokenValue::Adapter {
+                    id: id.clone(),
+                    version: *version as u32,
+                    binding: binding.clone(),
+                }, false)
+            } else {
+                tokens::classify(&token.value, crate::escape::declares_v2(&grammar.settings))
+            };
             if matches!(value, ResolvedTokenValue::Declarative { .. }) {
                 let declared_v2 =
                     crate::escape::declares_v2(&self.result.units[unit.0].ast.settings);

@@ -105,6 +105,14 @@ public final class JavaEmitter {
         result.put(prefix + "internal/LexicalExpression.java", resource("/templates/internal/LexicalExpression.java").replace("generated.", pkg + "."));
         for (String name : List.of("Input", "Cursor", "MemoTable", "ScopeStore", "Diagnostics", "Severity"))
             result.put(prefix + "rt/" + name + ".java", resource("/runtime/ubnfc/rt/" + name + ".java").replace("package ubnfc.rt;", "package " + pkg + ".rt;"));
+        if (ir.requiredFeatures().contains("tokenAdapters")) {
+            result.put(prefix + "api/TokenAdapter.java", resource("/templates/api/TokenAdapter.java").replace("generated.", pkg + "."));
+            String path = prefix + "internal/Session.java";
+            String session = result.get(path);
+            String adapters = resource("/templates/internal/TokenAdapterMethods.java").replace("generated.", pkg + ".");
+            int close = session.lastIndexOf('}');
+            result.put(path, session.substring(0, close) + adapters + session.substring(close));
+        }
         if (emitDriver) result.put(prefix + "driver/Driver.java", driverSource());
         return java.util.Collections.unmodifiableMap(result);
     }
@@ -667,6 +675,7 @@ public final class JavaEmitter {
     }
     private String token(TokenSpec spec, String label) {
         return switch (spec.kind()) {
+            case "adapter" -> adapterToken(spec.binding(), label);
             case "declarative" -> pkg + ".internal.LexicalExpression.parse(s,f,"
                 + constant(pkg + ".internal.LexicalExpression", lexicalProgram(spec.expression())) + "," + label(label) + ")";
             case "builtin" -> "s.builtin(f," + q(spec.which()) + "," + constant("int[]", ints(spec.codePoints())) + "," + label(label) + ")";
@@ -681,6 +690,19 @@ public final class JavaEmitter {
             // UBNF の綴り `ANY` は表示名ではないので、診断 plan が出す label を使う。
             case "any" -> "s.any(f," + q(label) + ")"; case "eof" -> "s.eof(f)"; case "empty" -> "s.empty(f)";
             default -> throw new IllegalArgumentException(spec.kind());
+        };
+    }
+    private String adapterToken(AdapterBinding binding, String label) {
+        if (binding.kind().equals("custom")) {
+            return "s.customAdapter(f," + binding.javaClass() + "::parse,"
+                + q(binding.failure()) + "," + q(binding.consumes()) + "," + q(label) + ")";
+        }
+        return switch (binding.builtin()) {
+            case "stringLiteral" -> "s.stringAdapter(f," + q(label) + ")";
+            case "codeStart" -> "s.fenceAdapter(f,0," + q(label) + ")";
+            case "codeEnd" -> "s.fenceAdapter(f,1," + q(label) + ")";
+            case "longCodeBlock" -> "s.fenceAdapter(f,2," + q(label) + ")";
+            default -> throw new IllegalArgumentException(binding.builtin());
         };
     }
     private final Map<String, Integer> externIndices = new LinkedHashMap<>();

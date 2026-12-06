@@ -106,6 +106,11 @@ pub struct ResolvedToken {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ResolvedTokenValue {
+    Adapter {
+        id: String,
+        version: u32,
+        binding: crate::ir::TokenAdapter,
+    },
     Declarative {
         expression: crate::declarative::LexicalExpression,
     },

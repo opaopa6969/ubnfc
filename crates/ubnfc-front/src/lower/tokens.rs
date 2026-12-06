@@ -14,7 +14,9 @@ pub(super) fn lower(cx: &mut Context<'_>, grammar: &r::Grammar) {
         let asserted = assertion.as_ref().map(|(name, _)| name.clone());
         let original = Some(cx.text(token.unit)[token.span.start..token.span.end].to_owned());
         let external = matches!(token.value, T::Extern { .. });
-        let safe = !external || asserted.is_some();
+        let custom_adapter = matches!(token.value, T::Adapter { binding: TokenAdapter::Custom { .. }, .. });
+        let asserted = asserted.filter(|_| !custom_adapter);
+        let safe = !custom_adapter && (!external || asserted.is_some());
         let mut annotations = vec![];
         if let Some(alias) = &asserted {
             annotations.push(Annotation {
@@ -24,6 +26,11 @@ pub(super) fn lower(cx: &mut Context<'_>, grammar: &r::Grammar) {
             });
         }
         let spec = match &token.value {
+            T::Adapter { id, version, binding } => TokenSpec::Adapter {
+                id: id.clone(),
+                version: *version,
+                binding: binding.clone(),
+            },
             T::Declarative { expression } => TokenSpec::Declarative {
                 expression: expression.clone(),
             },
@@ -136,6 +143,7 @@ pub(super) fn lower(cx: &mut Context<'_>, grammar: &r::Grammar) {
             a::TokenValue::Builtin { name, .. } => {
                 format!("組込み語彙 {name} の専用スキャナ。受理と診断を組込み契約で再現する。")
             }
+            _ if custom_adapter => "custom token adapter".into(),
             _ if external => "extern token: alias assertion required".into(),
             _ => "known deterministic builtin".into(),
         };
@@ -151,7 +159,7 @@ pub(super) fn lower(cx: &mut Context<'_>, grammar: &r::Grammar) {
                 failure: safe,
                 provenance: if asserted.is_some() {
                     MemoSafetyProvenance::UserAliasAssertion
-                } else if external {
+                } else if external || custom_adapter {
                     MemoSafetyProvenance::None
                 } else {
                     MemoSafetyProvenance::BuiltinProof

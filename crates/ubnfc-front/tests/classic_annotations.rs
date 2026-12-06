@@ -89,15 +89,21 @@ fn unique_longest_choice_lowers_to_the_ir_selection() {
     assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
 }
 
+/// 版付き ADAPTER は #163（D-133）で registry に解決する。context の `bindings` だけは #164 まで
+/// `E-TOKEN-ADAPTER-UNSUPPORTED` で拒否する。
 #[test]
-fn token_adapters_are_rejected_at_their_position() {
+fn token_adapters_resolve_and_only_bindings_are_rejected() {
     let source = "grammar G { token S = ADAPTER('tinyexpression.string', version=1) \
                   @root R ::= S ; }";
+    assert!(diagnostics(source).is_empty(), "{:?}", diagnostics(source));
+    let source = "grammar G { @ubnf: v2 @feature: parseBindingsV1 \
+                  @tokenAdapter: { id: 'a.b' version: '1' java: 'a.B' rust: 'crate::b' context: 'bindings' } \
+                  token S = ADAPTER('a.b', version=1) @root R ::= S ; }";
     assert_eq!(
         diagnostics(source),
         [(
             "E-TOKEN-ADAPTER-UNSUPPORTED".to_owned(),
-            "token S = ADAPTER('tinyexpression.string', version=1)".to_owned()
+            "token S = ADAPTER('a.b', version=1)".to_owned()
         )]
     );
 }

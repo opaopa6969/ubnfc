@@ -140,7 +140,8 @@ final class DiagnosticPlan {
         Expr e = expressions.get(id);
         // D-014: Extern の候補は scanner の表示文字列。Java クラス名や
         // capture wrapper は候補ではなく、scanner の診断に追加してはいけない。
-        if (e.node().kind().equals("tokenRef") && tokens.get(e.node().symbolId()).spec().kind().equals("extern"))
+        // ADAPTER も同じく provider が返す expected を候補にする（#163）。
+        if (e.node().kind().equals("tokenRef") && java.util.Set.of("extern", "adapter").contains(tokens.get(e.node().symbolId()).spec().kind()))
             return List.of();
         var result = new ArrayList<String>();
         if (!bodies.containsKey(id) && !e.node().kind().equals("ruleRef") ) result.addAll(hints(bases.get(id)));
