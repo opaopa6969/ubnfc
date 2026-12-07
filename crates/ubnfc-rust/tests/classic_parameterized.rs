@@ -1743,3 +1743,52 @@ fn package_base_is_the_lexical_grammar_directory() {
         assert_eq!(grammar.name, "Main", "{case}");
     }
 }
+
+#[test]
+fn token_stream_modes_match_classic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../../../fixtures/classic/token-stream/corpus.json")).unwrap();
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    for group in cases {
+        let name = group["name"].as_str().unwrap();
+        // この合成は #178 の goal API と同時に追加する。
+        if name == "literal-capture-context" { continue; }
+        let folder = scratch.0.join(name);
+        fs::create_dir(&folder).unwrap();
+        let source = group["grammar"].as_str().unwrap();
+        fs::write(folder.join("main.ubnf"), source).unwrap();
+        if name == "named-package-layout" {
+            fs::write(folder.join("ubnf.json"), r#"{"schemaVersion":1,"dependencies":{"std/layout":{"version":"1.0.0","source":"builtin:std/layout@1.0.0"}}}"#).unwrap();
+            resolve_packages(&folder, include_bytes!("../../ubnfc-front/packages/std-layout-1.0.0.json"));
+        }
+        let ir = pipeline::compile(folder.join("main.ubnf"), &|p| fs::read_to_string(p)).unwrap_or_else(|e| panic!("{name}: {e}")).ir;
+        let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
+        for mode in ["DIRECT", "TRIVIA_CACHE", "TOKENS_LAZY"] {
+          for (optimization, flags) in MODES {
+            let rows = group["cases"].as_array().unwrap();
+            let requests: Vec<_> = rows.iter().enumerate().map(|(i,row)| {
+                let mut options = json!({"lexingMode":mode,"lexical":true,"scope":false});
+                for (key, value) in flags { options[key] = json!(value); }
+                json!({"id":i,"grammar":"Input","entry":null,"input":row["input"],"options":options,"observations":{}})
+            }).collect();
+            let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+            for (row, (_, response)) in rows.iter().zip(responses) {
+                let expected = if mode == "TOKENS_LAZY" && row["tokens"].is_object() { &row["tokens"] } else {row};
+                assert_eq!(response["allConsumed"], expected["accepted"], "{name}/{} {mode}: {response}",row["name"]);
+                if expected["accepted"] == true {
+                    assert_eq!(response["ast"], row["ast"], "{name}/{} {mode}",row["name"]);
+                } else if expected["farthest"].is_number() {
+                    assert_eq!(response["diagnostics"][0]["farthestOffset"], expected["farthest"], "{name}/{} {mode}: {response}", row["name"]);
+                }
+                if expected["accepted"] == true && row["captures"].is_array() && ["default", "memo-off"].contains(&optimization) {
+                    let captures: Vec<_> = response["captures"].as_array().unwrap().iter().map(|c| json!({"name":c["name"],"span":c["span"]})).collect();
+                    assert_eq!(json!(captures), row["captures"], "{name}/{} {mode} {optimization}", row["name"]);
+                }
+                for cursor in ["consumed", "matched"] {
+                    if let Some(want) = expected.get(cursor) { assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]); }
+                }
+            }
+        }
+    }
+  }
+}

@@ -479,6 +479,7 @@ pub(crate) struct Raised {
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
+    pub stream_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
     pub raised: Option<Raised>,
     /// unique-longest の選択が同率・空一致で失敗したか（D-129）。最終診断の kind を決める。
     pub unique_failed: bool,
@@ -652,11 +653,15 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
 
     pub fn new(
         text: &'a str,
-        options: ParseOptions,
+        mut options: ParseOptions,
         scanner: &'a mut dyn TokenScanner,
         native_stack_budget: usize,
     ) -> Self {
         let rejected = text.len() > options.limits.input_bytes.min(u32::MAX as usize);
+        if options.lexing_mode == LexingMode::TokensLazy {
+            options.scan = false;
+            options.ll1 = false;
+        }
         let text = if rejected { "" } else { text };
         // D-071: 既定値のときだけ入力長に応じて引き上げる（明示的に設定した値はそのまま使う）。
         let arena_limit = if options.limits.arena_entries == DEFAULT_ARENA_ENTRIES {
@@ -756,6 +761,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         let mut arena = buffers.arena;
         arena.push(PackedEvent::EMPTY);
         Self {
+            stream_cache: Default::default(),
             text,
             input: Input::new(text),
             options,

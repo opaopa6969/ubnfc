@@ -1713,6 +1713,8 @@ pub struct Trivia {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TriviaPolicy {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub token_stream: bool,
     pub effective_delimiter_set: Vec<Delimiter>,
     pub id: String,
     pub precedence: TriviaPolicyPrecedence,

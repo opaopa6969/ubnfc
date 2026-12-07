@@ -40,16 +40,27 @@ fn nullable_fragments_are_not_independent_terminals() {
 fn inventory_retains_source_priority_and_excludes_fragments() {
     use ubnfc_front::ir::{LexingTerminal, RequiredFeature};
     let source = "grammar G { @ubnf: v2 @tokenStream: enabled token FRAGMENT ::= 'a'; token FIRST ::= FRAGMENT; token SECOND ::= 'a'; @root R ::= SECOND 'z' FIRST 'a' 'z'; }";
-    let compiled = ubnfc_front::pipeline::compile("/virtual/main.ubnf", &|_| Ok(source.to_owned())).unwrap();
+    let compiled =
+        ubnfc_front::pipeline::compile("/virtual/main.ubnf", &|_| Ok(source.to_owned())).unwrap();
     let ir = compiled.ir;
     assert!(ir.required_features.contains(&RequiredFeature::TokenStream));
     let inventory = &ir.semantics.lexing[0].inventory;
     assert_eq!(inventory.len(), 4);
-    assert_eq!(inventory[0], LexingTerminal::Literal {value: "z".into()});
-    assert_eq!(inventory[1], LexingTerminal::Literal {value: "a".into()});
+    assert_eq!(inventory[0], LexingTerminal::Literal { value: "z".into() });
+    assert_eq!(inventory[1], LexingTerminal::Literal { value: "a".into() });
     for (terminal, name) in inventory[2..].iter().zip(["FIRST", "SECOND"]) {
-        let LexingTerminal::Token {symbol_id} = terminal else {panic!()};
-        assert_eq!(ir.semantics.symbols.iter().find(|s| s.id == *symbol_id).unwrap().name, name);
+        let LexingTerminal::Token { symbol_id } = terminal else {
+            panic!()
+        };
+        assert_eq!(
+            ir.semantics
+                .symbols
+                .iter()
+                .find(|s| s.id == *symbol_id)
+                .unwrap()
+                .name,
+            name
+        );
     }
     assert!(ubnfc_front::ir::validate_references(&ir).is_empty());
 }

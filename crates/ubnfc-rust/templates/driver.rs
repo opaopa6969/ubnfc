@@ -101,6 +101,12 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
         Some(_) => return Err("invalid bindings"),
     };
     // 位置ごとの字句 cache は既定 off。corpus 全体を cache 有効で回すための脱出口。
+    let lexing_mode = match options.get("lexingMode").map(Json::string).transpose()? {
+        None | Some("DIRECT") => ubnfc_generated::LexingMode::Direct,
+        Some("TRIVIA_CACHE") => ubnfc_generated::LexingMode::TriviaCache,
+        Some("TOKENS_LAZY") => ubnfc_generated::LexingMode::TokensLazy,
+        _ => return Err("invalid lexingMode"),
+    };
     let lexical_cache = std::env::var_os("UBNFC_LEXICAL_CACHE").is_some_and(|v| v != "0");
     let prefix = parse_registered(
         grammar,
@@ -111,6 +117,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             require_eof: false,
             lexical,
             lexical_cache,
+            lexing_mode,
             max_depth,
             scan,
             ll1,
@@ -132,6 +139,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             require_eof: true,
             lexical,
             lexical_cache,
+            lexing_mode,
             max_depth,
             scan,
             ll1,

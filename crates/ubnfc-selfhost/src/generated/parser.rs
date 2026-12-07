@@ -9677,4 +9677,9 @@ if out.position::<MATCH>()==origin {self.trivia_skip.insert(0,MATCH,origin,(u32:
 else if let (Ok(dc),Ok(dm))=(u32::try_from(out.consumed.saturating_sub(origin)),u32::try_from(out.matched.saturating_sub(origin))) {
 if dc!=u32::MAX {self.trivia_skip.insert(0,MATCH,origin,(dc,dm));}}}
 out}
+fn stream_at(&mut self,profile:usize,start:usize)->Option<(usize,usize)> {
+if let Some(hit)=self.stream_cache.get(&(profile,start)){return *hit;}
+let mut best=None;let mut longest=0;match profile {
+_=>{},}self.stream_cache.insert((profile,start),best);best}
+fn stream_terminal<const MATCH:bool>(&mut self,state:State,profile:usize,terminal:usize,label:&'static str)->Step {let start=state.position::<MATCH>();let length=self.stream_at(profile,start).filter(|(id,_)|*id==terminal).map(|(_,end)|end-start);self.primitive::<MATCH>(state,length,label)}
 }

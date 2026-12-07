@@ -99,10 +99,10 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
             "fn trivia_{i}<const MATCH:bool>(&mut self,state:State)->Step {{"
         )
         .unwrap();
-        if g.ir.plan.trivia_cache.enabled {
+        if g.ir.plan.trivia_cache.enabled || !g.ir.semantics.lexing.is_empty() {
             writeln!(s,"let key=Key{{expression:{i},state,matched_mode:MATCH,version:0}};if let Some((hit,display))=self.trivia_cache.get(key) {{self.display_merge(display);return hit;}}").unwrap();
         }
-        s.push_str(if g.ir.plan.trivia_cache.enabled {
+        s.push_str(if g.ir.plan.trivia_cache.enabled || !g.ir.semantics.lexing.is_empty() {
             "self.display_enter(state.consumed.max(state.matched));let mut out=Step::yes(state);loop {let before=out.state.position::<MATCH>();\n"
         } else {
             "self.display_reach(state.consumed.max(state.matched));let mut out=Step::yes(state);loop {let before=out.state.position::<MATCH>();\n"
@@ -160,15 +160,16 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
                 Delimiter::Lexical { label, .. } => writeln!(s,"self.display_fail(out.state.consumed.max(out.state.matched),{label:?});").unwrap(),
                 Delimiter::Characters { .. } => s.push_str("self.display_fail(out.state.consumed.max(out.state.matched),\"' '\");\n"),
                 Delimiter::LineComment { open, .. } => writeln!(s,"self.display_fail(out.state.consumed.max(out.state.matched),{:?});",format!("'{open}'")).unwrap(),
+                Delimiter::BlockComment { .. } if p.token_stream => {},
                 Delimiter::BlockComment { open, close } => writeln!(s,"if self.input.starts_with(start,{open:?}) {{self.display_fail(self.text.len(),{:?});self.display_fail(self.text.len(),\"WildCardStringParser\");}} else {{self.display_fail(out.state.consumed.max(out.state.matched),{:?});self.display_fail(out.state.consumed.max(out.state.matched),{:?});}}",format!("'{close}'"),format!("'{open}'"),format!("'{close}'")).unwrap(),
             }
             s.push_str("}\n");
         }
         s.push_str("if out.state.position::<MATCH>()==before {break;}}\n");
-        if g.ir.plan.trivia_cache.enabled {
+        if g.ir.plan.trivia_cache.enabled || !g.ir.semantics.lexing.is_empty() {
             s.push_str("if self.trivia_cache.len()<self.options.limits.memo_entries {let snapshot=self.display_snapshot();self.trivia_cache.insert(key,(out,snapshot));}else {self.resource_failure.get_or_insert((state.consumed,\"trivia memo budget exceeded\"));}\n");
         }
-        s.push_str(if g.ir.plan.trivia_cache.enabled {
+        s.push_str(if g.ir.plan.trivia_cache.enabled || !g.ir.semantics.lexing.is_empty() {
             "self.display_reach(out.state.consumed.max(out.state.matched));self.display_leave();out}\n"
         } else {
             "self.display_reach(out.state.consumed.max(out.state.matched));out}\n"

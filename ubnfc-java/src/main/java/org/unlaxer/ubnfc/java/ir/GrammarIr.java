@@ -93,7 +93,7 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record LexicalExpression(String op, String text, Integer min, Integer max, List<LexicalExpression> children) {}
     public record Trivia(List<TriviaInsertionPlanItem> insertionPlan, List<TriviaPolicy> policies) {}
     public record TriviaInsertionPlanItem(Boundary boundary, String policyId) {}
-    public record TriviaPolicy(List<Delimiter> effectiveDelimiterSet, String id, String precedence, Settings rawSettings) {}
+    public record TriviaPolicy(Boolean tokenStream, List<Delimiter> effectiveDelimiterSet, String id, String precedence, Settings rawSettings) {}
     public record Typeof(String comparisonKind, String mismatch, String ownCapture, String phase, String referencedCapture, String siteId) {}
     public record ValueType(String kind, String java_, String rust, String typeId, List<ValueType> members, ValueType element) {}
     public record GrammarIrEntry(String grammarId, String ruleId) {}

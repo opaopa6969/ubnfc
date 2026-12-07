@@ -3635,6 +3635,9 @@
         },
         "rawSettings": {
           "$ref": "#/$defs/Settings"
+        },
+        "tokenStream": {
+          "type": "boolean"
         }
       },
       "required": [

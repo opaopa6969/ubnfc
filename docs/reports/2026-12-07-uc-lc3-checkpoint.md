@@ -14,3 +14,13 @@
 - `RUSTUP_TOOLCHAIN=stable cargo test -p ubnfc-front --lib --quiet`: 17 passed。
 - `RUSTUP_TOOLCHAIN=stable cargo test -p ubnfc-front --test token_stream -- --nocapture`: 2 passed。
 - 未完了: IR inventory、DIRECT/TRIVIA_CACHE/LAZY の生成 API と実行、両 backend の差分、通常 CI、D 表。現時点では #176 の完了条件を満たさない。
+
+## #176 生成 parser の検証途中
+
+- semantics.lexing と tokenStream RequiredFeature、trivia policy の profile を追加し、Rust/Java の reader・validator・生成器を更新。
+- DIRECT/TRIVIA_CACHE/TOKENS_LAZY の選択、literal 優先・token 宣言順の最長一致、EOF/EMPTY、単一引用符 literal の AST 投影を追加。
+- 元 corpus の18文法（lexicalContext 合成1文法は #178 の範囲）で、両 backend の受理・AST・失敗 farthest・明示カーソルが一致。
+- Rust は memo-off/plain/ll1/scan を加えた比較と capture CP span も成功。Java の拡張比較は通常 Maven test で続けて確認する。
+- selfhost の生成ソース再生成と固定点2テスト成功。P4 frozen IR から生成ソースを再生成済み。
+- front 全体は ir_schema の省略既定値比較以外成功。新しい省略可能な lexing/tokenStream の canonical 化と新定義列挙を追加し再実行中。
+- 残り: 通常 workspace/Maven test、profile の境界追加確認、D表・報告更新、最新master統合、PR/CI/merge。
