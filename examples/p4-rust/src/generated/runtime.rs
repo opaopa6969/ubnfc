@@ -479,6 +479,7 @@ pub(crate) struct Raised {
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
+    pub stream_frontiers: std::collections::BTreeMap<usize, usize>,
     pub stream_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
     pub raised: Option<Raised>,
     /// unique-longest の選択が同率・空一致で失敗したか（D-129）。最終診断の kind を決める。
@@ -762,6 +763,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         arena.push(PackedEvent::EMPTY);
         Self {
             stream_cache: Default::default(),
+            stream_frontiers: Default::default(),
             text,
             input: Input::new(text),
             options,

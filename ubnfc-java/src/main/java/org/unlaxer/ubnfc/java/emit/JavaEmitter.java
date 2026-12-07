@@ -739,7 +739,9 @@ public final class JavaEmitter {
                 if (!same) continue;
                 String inventory = constant("Session.StreamTerminal[]", "new Session.StreamTerminal[]{" + profile.inventory().stream().map(t ->
                     "new Session.StreamTerminal(" + q(t.value()) + "," + (t.kind().equals("token") ? lexicalProgram(tokens.get(t.symbolId()).spec().expression()) : "null") + ")").collect(Collectors.joining(",")) + "}");
-                return "if(s.options.lexingMode()==ParseOptions.LexingMode.TOKENS_LAZY) return s.profileText(s.streamTerminal(f," + i + "," + inventory + "," + j + "," + label(label) + "));";
+                String call = "s.streamTerminal(f," + i + "," + inventory + "," + delimiters(rules.get(expr.ruleId()).triviaPolicyId()) + "," + j + "," + label(label) + ")";
+                if (terminal.kind().equals("literal")) call = "s.profileText(" + call + ")";
+                return "if(s.options.lexingMode()==ParseOptions.LexingMode.TOKENS_LAZY) return " + call + ";";
             }
         }
         return "";

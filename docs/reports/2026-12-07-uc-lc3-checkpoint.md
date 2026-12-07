@@ -33,3 +33,6 @@
 - 空 literal の #176 差分記録を除去し、D-137 を仮採番。merge直前に最新masterの番号を確認する。
 
 - Java の空 literal 7文法も成功。profile の連接候補を bare terminal から作り、Classic Java の期待候補に整合。nullable whitespace の本文も固定版に一致。通常 Maven test 開始。
+
+- LAZY は先頭から token/trivia/error 境界を順に確定し、途中位置を新たな token 始端としないよう補強。両backendのcacheを解析ごとに保持。Rustの18文法×3字句mode×5設定は再度成功。Java再検証中。
+- 編集前の通常workspace/Maven試験を停止し、最終ソース固定後に再実行する。PR #217 作成済み、CIは待機中。

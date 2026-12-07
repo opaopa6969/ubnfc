@@ -277,20 +277,47 @@ public final class Session {
     private record StreamKey(int profile, int start) {}
     private record StreamHit(int terminal, int end) {}
     private final Map<StreamKey, StreamHit> streamCache = new HashMap<>();
-    public Match streamTerminal(Frame f, int profile, StreamTerminal[] inventory, int expected, Label label) {
-        int start = f.position();
-        var hit = streamCache.computeIfAbsent(new StreamKey(profile, start), key -> {
-            int best = -1, longest = start;
-            for (int i = 0; i < inventory.length; i++) {
-                var terminal = inventory[i];
-                int end = terminal.program() == null
-                    ? (source.startsWith(terminal.literal(), start) ? start + terminal.literal().length() : -1)
-                    : terminal.program().match(source, start);
-                if (end > longest) { best = i; longest = end; }
+    private final Map<Integer, Integer> streamFrontiers = new HashMap<>();
+    private int streamTriviaEnd(int start, Delimiters trivia) {
+        for (var delimiter : trivia.items) {
+            if (delimiter.expression != null) {
+                int end = delimiter.expression.match(source, start);
+                if (end > start) return end;
+            } else if (delimiter.isCharacters) {
+                int ch = cp(start);
+                if (ch >= 0 && delimiter.contains(ch)) return start + Character.charCount(ch);
+            } else if (source.startsWith(delimiter.open, start)) {
+                int body = start + delimiter.open.length();
+                if (delimiter.isLineComment) {
+                    while (cp(body) >= 0 && cp(body) != '\r' && cp(body) != '\n') body += Character.charCount(cp(body));
+                    return body;
+                }
+                int end = source.indexOf(delimiter.close, body);
+                if (end >= 0) return end + delimiter.close.length();
             }
-            return new StreamHit(best, longest);
-        });
-        if (hit.terminal() != expected) return error(f, label);
+        }
+        return start;
+    }
+    public Match streamTerminal(Frame f, int profile, StreamTerminal[] inventory, Delimiters trivia, int expected, Label label) {
+        int start = f.position(), frontier = streamFrontiers.getOrDefault(profile, 0);
+        while (frontier <= start && frontier < source.length()) {
+            int end = streamTriviaEnd(frontier, trivia), best = -1;
+            if (end == frontier) {
+                for (int i = 0; i < inventory.length; i++) {
+                    var terminal = inventory[i];
+                    int next = terminal.program() == null
+                        ? (source.startsWith(terminal.literal(), frontier) ? frontier + terminal.literal().length() : -1)
+                        : terminal.program().match(source, frontier);
+                    if (next > end) { best = i; end = next; }
+                }
+                if (end == frontier) end += Character.charCount(cp(frontier));
+            }
+            streamCache.put(new StreamKey(profile, frontier), new StreamHit(best, end));
+            frontier = end;
+        }
+        streamFrontiers.put(profile, frontier);
+        var hit = streamCache.get(new StreamKey(profile, start));
+        if (hit == null || hit.terminal() != expected) { fail(f, label); f.advance(0); return null; }
         f.advance(hit.end() - start);
         return Match.empty(start, hit.end());
     }
