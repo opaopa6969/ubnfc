@@ -481,12 +481,18 @@ pub(crate) struct Raised {
     pub label: bool,
     pub message: &'static str,
     pub offset: usize,
+    /// 名前 snapshot の失敗（#180）の種類（`unresolved_name` など）。recovery は label と同じく通す。
+    pub name: Option<&'static str>,
+    /// 失敗の範囲の終わり（byte）。名前の失敗は trim 後の名前の範囲、ほかは `offset` と同じ。
+    pub end: usize,
 }
 /// 生成 parser の session。`DIAG` は診断を記録するかの単相化 flag で、`ParseOptions::diagnostics`
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
     pub raised: Option<Raised>,
+    /// 入口で検証した名前 snapshot（#180）。`NAME_REQUIREMENTS` と同じ順で、名前 → TYPE か。
+    pub(crate) name_tables: Vec<std::collections::HashMap<String, bool>>,
     /// unique-longest の選択が同率・空一致で失敗したか（D-129）。最終診断の kind を決める。
     pub unique_failed: bool,
     /// 0 は空の束縛集合。各要素は直前の集合を指すので、分岐を定数時間で切り替えられる。
@@ -773,6 +779,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             memo: buffers.memo,
             scope: ScopeStore::new(),
             raised: None,
+            name_tables: Vec::new(),
             unique_failed: false,
             owned: 0,
             owned_bindings: Vec::new(),
@@ -1916,7 +1923,7 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
     #[inline]
     pub fn raise(&mut self, label: bool, message: &'static str, offset: usize) {
         if self.raised.is_none() {
-            self.raised = Some(Raised { label, message, offset });
+            self.raised = Some(Raised { label, message, offset, name: None, end: offset });
         }
     }
     /// design v1 §3.10。mode / 同期集合 / `consume_sync` / `no_sync` は IR が正本で、
@@ -5455,7 +5462,11 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     if let Some(raised) = raised {
         let offset = self.cp(raised.offset);
         diagnostics.push(Diagnostic {
-            kind: if raised.label { DiagnosticKind::Label } else { DiagnosticKind::Commit },
+            kind: match raised.name {
+                Some(kind) => DiagnosticKind::Name(kind),
+                None if raised.label => DiagnosticKind::Label,
+                None => DiagnosticKind::Commit,
+            },
             offset_cp: offset,
             farthest_cp: offset,
             expected: vec![raised.message],
@@ -5464,7 +5475,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             rule_path: vec![],
             message: Some(raised.message.into()),
             recovery_id: None,
-            length_cp: 0,
+            length_cp: self.cp(raised.end) - offset,
         });
     } else if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
         let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();

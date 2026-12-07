@@ -192,6 +192,7 @@ fn annotation_name(annotation: &Annotation) -> &str {
         Annotation::Skip { .. } => "@skip",
         Annotation::CommonField { .. } => "@commonField",
         Annotation::Enum { .. } => "@enum",
+        Annotation::NamePredicate { .. } => "@namePredicate",
         Annotation::Simple { name, .. } | Annotation::Unsupported { name, .. } => name,
     }
 }
@@ -255,6 +256,16 @@ fn tiers(
             continue;
         }
         ok = false;
+        // #180: Classic は @namePredicate を一般の左再帰と組み合わせない（専用 code）。
+        if matches!(annotation, Annotation::NamePredicate { .. }) {
+            fail(
+                "E-NAME-PREDICATE-LEFT-RECURSION",
+                format!("E-NAME-PREDICATE-LEFT-RECURSION: {}: left recursion", rule.name),
+                "@namePredicate の規則は左再帰にできません。",
+                issues,
+            );
+            continue;
+        }
         fail(
             "E-LEFTREC-ANNOTATION",
             format!(
@@ -553,6 +564,12 @@ fn respan(annotation: &Annotation, span: Span) -> Annotation {
         Skip {},
         CommonField { fields },
         Enum {},
+        NamePredicate {
+            snapshot,
+            version,
+            name,
+            kind
+        },
         Simple { name },
         Unsupported { name },
     )

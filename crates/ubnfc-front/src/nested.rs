@@ -2,7 +2,7 @@
 //!
 //! Classic の `rust/unlaxer-generator/src/nested_captures.rs`（pin d3ea73e8）を構文木の上に写す。
 //! 検査の順序・深さの数え方・本文は Classic と同じ。同じ mapping の共有（形の一致）と
-//! `@typeof` の両端の capture（private capture を含む）も Classic と同じ規則で検査する（#174、D-137）。
+//! `@typeof` の両端の capture（private capture を含む）も Classic と同じ規則で検査する（#174、D-138）。
 use crate::syntax::ast::{
     Annotation, Atom, BuiltinCall, Element, GlobalSetting, GrammarDecl, Quantifier, RuleBody,
     RuleDecl, TokenValue,
