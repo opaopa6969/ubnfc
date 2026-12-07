@@ -178,3 +178,20 @@ manifest の `semanticPredicates` に、Classic の `unlaxer-dsl/src/test/resour
   連接）の候補と成否。`classic.tsv` と残りの行・`virtual-input.tsv` は UBNF から届かない低水準の combinator の表なので比べない。
 
 Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
+
+## 埋め込み文法 `@embedded` / `@embedding`（#183）
+
+manifest の `embeddedGrammars` に、Classic の `docs/fixtures/embedded-grammars/` の 3 文法（FormulaInfo・TinyExpression・Java）、
+`cases.tsv`・`invalid.tsv` と契約文書 `docs/embedded-grammar-declarations.md` を pin する。
+`crates/ubnfc-rust/tests/support/classic_embedded.rs` が比べる。
+
+- `embedded_invalid_grammars_match_classic`: 9 文法を LF と CRLF で `E-EMBEDDING` に拒否し、本文を Classic
+  `rust/unlaxer-generator/src/embedded.rs` の文言と比べる。固定の 3 文法は受理して `embeddedGrammars` を持つ。
+- `tampered_embedding_ir_is_rejected_by_both_backends`: IR の `embedded` の規則・body・version を書き換えると、両 backend の
+  IR 検証が拒否する。
+- `embedded_regions_match_classic`: 3 文法を 1 つの consumer（Rust は module、Java は別 package）にまとめ、`cases.tsv` の 5 行の
+  領域（文法・状態・full・body の CP 範囲、深さ優先）を比べる。Classic の probe と同じく、各領域の本文の仮想 snapshot が原文の
+  切片と一致し COPY の source map で本文へ戻ること、`complete` の位置の照会（2・4・5・36・38・40）、深さと領域数の上限、
+  入口の状態（`RecoverableUnit` の回復は PARTIAL、未知の入口は UNSUPPORTED）を確かめる。CRLF・空の本文・空の入力・補助面文字の
+  本文・子の無い入力は Classic の表に無いので、独立に書いた期待値で比べる。Java の実行では Rust と同じ出力を要求する。
+- `editor.tsv`・`ownership.tsv`（opt-in の editor の部分領域と EOF 修復）と Playground の WASM は #183 の範囲外（strict API だけ）。
