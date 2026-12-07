@@ -15,12 +15,13 @@ pub(super) fn validate(cx: &mut Context<'_>) {
         return;
     }
     let mut add = |code, subject: &str, span| {
-        cx.add(
-            None,
-            code,
-            subject,
-            "Use the supported @tokenStream:enabled profile.",
-        );
+        let (message, hint) = if code == "E-WHITESPACE-GLOBAL-STYLE" {
+            (format!("global @whitespace style must be javaStyle, none, or a non-nullable declarative token: {subject}"),
+             "Use javaStyle, none, or the exact name of a non-nullable declarative token.")
+        } else {
+            (subject.to_owned(), "Use the supported @tokenStream:enabled profile.")
+        };
+        cx.add(None, code, message, hint);
         cx.issues.last_mut().unwrap().span = Some(span);
     };
     for (i, s) in settings.iter().enumerate() {

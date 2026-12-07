@@ -22,6 +22,10 @@ fn classic_token_stream_profile_diagnostics() {
             assert_eq!(issue.message, case["subject"].as_str().unwrap());
             assert!(issue.span.is_some());
         }
+        if code == "E-WHITESPACE-GLOBAL-STYLE" {
+            let issue = issues.iter().find(|i| i.code == code).unwrap();
+            assert_eq!(issue.message, format!("global @whitespace style must be javaStyle, none, or a non-nullable declarative token: {}", case["subject"].as_str().unwrap()));
+        }
         assert!(!issues.iter().any(|i| i.code == "W-ANNOTATION-UNKNOWN"));
     }
 }

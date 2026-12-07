@@ -31,3 +31,5 @@
 - Java の token-stream 本体18文法も最適化5通り・字句mode3通りで成功。front ir_schema の省略既定値検査も成功。
 - 全 workspace テストを実行中。途中で Java ソースを更新したため stale jar による fuzz 2件失敗があり、最終ソースで再実行が必要。
 - 空 literal の #176 差分記録を除去し、D-137 を仮採番。merge直前に最新masterの番号を確認する。
+
+- Java の空 literal 7文法も成功。profile の連接候補を bare terminal から作り、Classic Java の期待候補に整合。nullable whitespace の本文も固定版に一致。通常 Maven test 開始。

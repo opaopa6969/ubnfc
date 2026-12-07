@@ -75,9 +75,9 @@ final class DiagnosticPlan {
         Expr e = expressions.get(id); ExprNode n = e.node();
         Node base;
         base = switch (n.kind()) {
-            case "literal" -> new Node("WordParser", "'" + n.value() + "'");
+            case "literal" -> tokenRules.contains(e.ruleId()) ? new Node("", n.value()) : new Node("WordParser", "'" + n.value() + "'");
             case "ruleRef" -> rules.get(n.symbolId());
-            case "tokenRef" -> token(tokens.get(n.symbolId()));
+            case "tokenRef" -> tokenRules.contains(e.ruleId()) ? new Node("", names.get(n.symbolId())) : token(tokens.get(n.symbolId()));
             case "group" -> {
                 Node helper = new Node(helpers.get(n.child())); helper.children = children(n.child()); yield helper;
             }
@@ -137,10 +137,16 @@ final class DiagnosticPlan {
         if (result.isEmpty() && !node.name.isBlank()) result.add(node.name);
         return List.copyOf(result);
     }
-    List<String> rule(String id) { return tokenRules.contains(id) ? List.of() : hints(rules.get(id)); }
+    private static List<String> streamHints(Node node) {
+        var result = new LinkedHashSet<String>();
+        hints(node, 2, result);
+        result.remove("");
+        return List.copyOf(result);
+    }
+    List<String> rule(String id) { return tokenRules.contains(id) ? streamHints(rules.get(id)) : hints(rules.get(id)); }
     List<String> expression(String id) {
         Expr e = expressions.get(id);
-        if (tokenRules.contains(e.ruleId())) return List.of();
+        if (tokenRules.contains(e.ruleId())) return streamHints(bases.get(id));
         // D-014: Extern の候補は scanner の表示文字列。Java クラス名や
         // capture wrapper は候補ではなく、scanner の診断に追加してはいけない。
         // ADAPTER も同じく provider が返す expected を候補にする（#163）。
