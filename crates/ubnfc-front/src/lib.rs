@@ -25,6 +25,7 @@ pub mod packages;
 pub mod pipeline;
 pub mod resolve;
 pub mod selfhost;
+pub mod semantic_rules;
 pub mod syntax;
 pub mod templates;
 pub mod validate;

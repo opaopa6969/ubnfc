@@ -228,6 +228,18 @@
     "zero-repeat/invalid-bounds.json": {
       "path": "conformance/zero-repeat/invalid-bounds.json",
       "sha256": "8facfe806cf5096c3c717e383ff5c697980752fabf7fa4c45288a1220d6b645b"
+    },
+    "semantic-rules/model.ubnf": {
+      "path": "spec-corpus/semantic-rules/model.ubnf",
+      "sha256": "87a387858c7403c3252e6af4b26a22571b03155c221b0e7ac22186126af26e1a"
+    },
+    "semantic-rules/rules.json": {
+      "path": "spec-corpus/semantic-rules/rules.json",
+      "sha256": "edfdc2bb9b51dd08f9c4adbf1661e8f3783b853d28d6eeb96861065adde74281"
+    },
+    "semantic-rules/schema-cases.json": {
+      "path": "spec-corpus/semantic-rules/schema-cases.json",
+      "sha256": "5177b90c3e0f18a7aaea5b5e009252264e96743a15ceb6b4d990399b4f8d0f3a"
     }
   },
   "partialCoverage": {

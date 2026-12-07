@@ -27,6 +27,16 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         return Ok(0);
     }
     let command = args[0].as_str();
+    if command == "semantic-inventory" {
+        if args.len() != 2 { return Err("使い方: ubnfc semantic-inventory <文法ファイル>".into()); }
+        let source = std::fs::read_to_string(&args[1]).map_err(|e| e.to_string())?;
+        let file = crate::syntax::parse_file(&source).map_err(|e| e.to_string())?;
+        if file.grammars.len() != 1 { return Err("inventory には文法を一つ指定してください".into()); }
+        let inventory = crate::semantic_rules::inventory(&file.grammars[0]).map_err(|e| e.to_string())?;
+        stdout(&(serde_json::to_string_pretty(&inventory).map_err(|e| e.to_string())? + "\n"))?;
+        return Ok(0);
+    }
+
     if !matches!(command, "ir" | "validate" | "gen") {
         return Err(format!("不明なサブコマンド: {command}\n{USAGE}"));
     }

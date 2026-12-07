@@ -755,7 +755,7 @@ fn classic_parity() {
     });
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
         // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
-        if ["typed-nested-captures/", "nested-mapped-leaves/", "nested-mixed-values/", "nested-separated-captures/", "nested-alias-captures/"]
+        if ["semantic-rules/", "typed-nested-captures/", "nested-mapped-leaves/", "nested-mixed-values/", "nested-separated-captures/", "nested-alias-captures/"]
             .iter()
             .any(|family| name.starts_with(family))
         {
