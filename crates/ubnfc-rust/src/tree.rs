@@ -290,7 +290,7 @@ fn projection(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
                         Repr::Node => format!("Box::new(self.project(source, f[{offset}]))"),
                         Repr::OptNode => format!("{{ let v = f[{offset}]; (v != NONE).then(|| Box::new(self.project(source, v))) }}"),
                         Repr::NodeList => format!("self.list_at(f[{offset}], f[{next}]).iter().map(|&v| self.project(source, v)).collect()"),
-                        Repr::Nested => nested_projection(&f.value_type, &format!("f[{offset}]"), 0),
+                        Repr::Nested => nested_projection(types, &f.value_type, &format!("f[{offset}]"), 0),
                     };
                     writeln!(s, "{}: {value},", ident(&f.name)).unwrap();
                     offset += repr.slots();
@@ -365,7 +365,7 @@ fn canonical(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
                         Repr::Node => format!("value(tree.slot(id, {offset}))"),
                         Repr::OptNode => format!("{{ let v = tree.slot(id, {offset}); (v != NONE).then(|| value(v)) }}"),
                         Repr::NodeList => format!("tree.items(id, {offset}).iter().map(|&v| value(v)).collect::<Vec<_>>()"),
-                        Repr::Nested => nested_canonical(&f.value_type, &format!("tree.slot(id, {offset})"), 0),
+                        Repr::Nested => nested_canonical(types, &f.value_type, &format!("tree.slot(id, {offset})"), 0),
                     };
                     // json! は `{` で始まる値を object と読むので括弧で包む。
                     writeln!(s, "{:?}:({v}),", f.name).unwrap();
@@ -396,36 +396,59 @@ fn canonical(s: &mut String, types: &[AstType], kinds: &[(usize, u16)]) {
     s.push_str("_ => unreachable!(\"unknown AST node kind\"), } }\n}\n");
 }
 
+/// #173: nested の葉が enum の型なら、その型。
+fn nested_enum<'a>(types: &'a [AstType], t: &ValueType) -> Option<&'a AstType> {
+    let ValueType::Node { type_id } = t else {
+        return None;
+    };
+    types.iter().find(|ty| ty.id() == type_id && matches!(ty, AstType::Enum { .. }))
+}
+
 /// #172: nested cell `cell`（u32 の式）を所有の型付き値へ写す式。
-fn nested_projection(t: &ValueType, cell: &str, depth: usize) -> String {
+fn nested_projection(types: &[AstType], t: &ValueType, cell: &str, depth: usize) -> String {
     let v = format!("c{depth}");
     match t {
         ValueType::Optional { element } => format!(
             "self.nested_some({cell}).map(|{v}| {})",
-            nested_projection(element, &v, depth + 1)
+            nested_projection(types, element, &v, depth + 1)
         ),
         ValueType::List { element } => format!(
             "self.nested_items({cell}).iter().map(|&{v}| {}).collect::<Vec<_>>()",
-            nested_projection(element, &v, depth + 1)
+            nested_projection(types, element, &v, depth + 1)
         ),
         ValueType::Number { .. } => format!("self.nested_integer({cell})"),
+        // #173: mapped node は節点の写し、enum は節点の enum の値。
+        ValueType::Node { .. } => match nested_enum(types, t) {
+            Some(ty) => format!(
+                "match self.project(source, self.nested_node({cell})) {{ super::Ast::{}(v) => v, _ => unreachable!(\"nested enum leaf\") }}",
+                type_ident(ty)
+            ),
+            None => format!("Box::new(self.project(source, self.nested_node({cell})))"),
+        },
+        ValueType::Mixed { .. } => format!(
+            "match self.nested_leaf({cell}) {{ LEAF_NODE => super::NestedValue::Node(Box::new(self.project(source, self.nested_node({cell})))), LEAF_INTEGER => super::NestedValue::Integer(self.nested_integer({cell})), _ => super::NestedValue::Text(self.nested_text(source, {cell}).to_owned()) }}"
+        ),
         _ => format!("self.nested_text(source, {cell}).to_owned()"),
     }
 }
 
 /// #172: nested cell を木から直接 canonical JSON の値にする式（所有 `Ast` と同じ値）。
-fn nested_canonical(t: &ValueType, cell: &str, depth: usize) -> String {
+fn nested_canonical(types: &[AstType], t: &ValueType, cell: &str, depth: usize) -> String {
     let v = format!("c{depth}");
     match t {
         ValueType::Optional { element } => format!(
             "match tree.nested_some({cell}) {{ Some({v}) => {}, None => serde_json::Value::Null }}",
-            nested_canonical(element, &v, depth + 1)
+            nested_canonical(types, element, &v, depth + 1)
         ),
         ValueType::List { element } => format!(
             "serde_json::Value::Array(tree.nested_items({cell}).iter().map(|&{v}| {}).collect())",
-            nested_canonical(element, &v, depth + 1)
+            nested_canonical(types, element, &v, depth + 1)
         ),
         ValueType::Number { .. } => format!("serde_json::Value::from(tree.nested_integer({cell}))"),
+        ValueType::Node { .. } => format!("value(tree.nested_node({cell}))"),
+        ValueType::Mixed { .. } => format!(
+            "match tree.nested_leaf({cell}) {{ LEAF_NODE => value(tree.nested_node({cell})), LEAF_INTEGER => serde_json::Value::from(tree.nested_integer({cell})), _ => serde_json::Value::String(tree.nested_text(&tree.source, {cell}).to_owned()) }}"
+        ),
         _ => format!("serde_json::Value::String(tree.nested_text(&tree.source, {cell}).to_owned())"),
     }
 }

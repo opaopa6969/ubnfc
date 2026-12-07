@@ -279,13 +279,6 @@
         "prefix": [true, 10, 10]
       }
     },
-    "parameterized-rules/nested-captures-through-instances": {
-      "status": "unsupported",
-      "reason": "#173 helper 越しの nested capture",
-      "observed": {
-        "front": {"diagnostics": [{"code": "E-NESTED-SHAPE", "message": "rule Root: nested capture through helper Glyph is not supported yet in ubnfc (#173)", "span": [61, 158]}], "stage": "resolve"}
-      }
-    },
     "recovery/LongestSyncToken/longest-at-same-position": {
       "status": "unresolved",
       "reason": "#158 回復同期の受理・範囲",

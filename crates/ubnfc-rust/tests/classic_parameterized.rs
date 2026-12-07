@@ -165,7 +165,7 @@ fn compile_with(source: &str, modules: &Value, strict: bool) -> Result<pipeline:
                 .map(|e| issue("E-ANALYSIS", &e.to_string(), None))
                 .collect(),
         ),
-        Err(error) => panic!("比較用文法の読み込み・IR 内部エラー: {error}"),
+        Err(error) => panic!("比較用文法の読み込み・IR 内部エラー: {error}\n{source}"),
     };
     Err(json!({"stage": stage, "diagnostics": diagnostics}))
 }
@@ -757,7 +757,10 @@ fn classic_parity() {
     });
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
         // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
-        if name.starts_with("typed-nested-captures/") {
+        if ["typed-nested-captures/", "nested-mapped-leaves/", "nested-mixed-values/", "nested-separated-captures/", "nested-alias-captures/"]
+            .iter()
+            .any(|family| name.starts_with(family))
+        {
             continue;
         }
         let source_groups: Vec<Value> = serde_json::from_slice(&bytes).unwrap();
@@ -881,7 +884,7 @@ fn classic_parity() {
         .flat_map(|(_, ids)| ids)
         .filter(|id| !differences.contains_key(*id))
         .count();
-    assert_eq!(parameterized_matches, 24, "引数付き規則の共通入力");
+    assert_eq!(parameterized_matches, 26, "引数付き規則の共通入力");
     let matching = cases
         .iter()
         .map(|(id, inputs)| {
@@ -921,8 +924,9 @@ fn typed_nested_captures_match_classic() {
         other => panic!("配列ではありません: {other}"),
     };
     let corpus = nested::Corpus {
+        family: "typed-nested-captures",
         cases: array(read("cases.json")),
-        failures: read("failures.json"),
+        failures: Some(read("failures.json")),
         invalid: array(read("invalid.json")),
         depth: array(read("depth-boundaries.json")),
     };
@@ -983,6 +987,153 @@ fn typed_nested_captures_match_classic() {
             );
         }
     }
+}
+
+/// #173 の既知の差（見出し → 理由）。新しい差はこの表に足さず、実装で直す。
+const NESTED_LEAVES_DEFERRED: &[(&str, &str)] = &[
+    // D-132: enum の canonical JSON の値は variant（原文の literal）。Classic は Java の定数名。
+    ("nested-alias-captures/AliasEnumListOptional/7", "D-132 enum の JSON の値は variant"),
+    ("nested-mapped-leaves/EnumListOptional/7", "D-132 enum の JSON の値は variant"),
+    ("nested-mapped-leaves/ScopedEnumListOptional/7", "D-132 enum の JSON の値は variant"),
+    // D-074: mapped node の数値 token の field は原文の文字列（flat の field は変えない）。
+    ("nested-mapped-leaves/NumericNode/seven", "D-074 数値 token の直接 capture は原文の文字列"),
+    ("nested-mapped-leaves/failures/0", "D-074 数値 token の直接 capture は原文の文字列"),
+    ("nested-mapped-leaves/failures/1", "D-074 数値 token の直接 capture は原文の文字列"),
+    ("nested-mapped-leaves/failures/2", "D-074 数値 token の直接 capture は原文の文字列"),
+    ("nested-alias-captures/failures/decimal", "D-074 数値 token の直接 capture は原文の文字列"),
+    ("nested-alias-captures/failures/negative-overflow", "D-074 数値 token の直接 capture は原文の文字列"),
+    ("nested-alias-captures/failures/overflow", "D-074 数値 token の直接 capture は原文の文字列"),
+    // D-136: container の無い scalar の node / enum / mixed は flat と同じ field（境界の木を出さない）。
+    ("nested-alias-captures/AliasScalar/one", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-mapped-leaves/ScalarNode/scalar", "D-136 scalar の nested capture は flat と同じ field"),
+    ("rust:nested-mapped-leaves/ScalarEnum", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-mapped-leaves/ScalarEnum/scalar", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
+    ("nested-mixed-values/same-enum-choice/5b73796e635d", "D-136 scalar の nested capture は flat と同じ field"),
+    ("rust:nested-mixed-values/same-enum-choice/rustType", "D-136 scalar の nested capture は flat と同じ field"),
+    ("rust:nested-mixed-values/same-node-choice/rustType", "D-136 scalar の nested capture は flat と同じ field"),
+    ("java:nested-mixed-values/same-enum-choice/javaType", "D-136 scalar の nested capture は flat と同じ field"),
+    ("java:nested-mixed-values/same-node-choice/javaType", "D-136 scalar の nested capture は flat と同じ field"),
+    // D-136: dotted な mapping 名（`Node.A`）の canonical の type は宣言名（flat と同じ）。
+    ("nested-mapped-leaves/NestedDottedFamily/[a😀]", "D-136 dotted な mapping 名の type は宣言名"),
+    // D-136: Classic の nested の text 上限（2 MiB で mapping 失敗）は持たない。
+    ("nested-mixed-values/text-budget/repeat", "D-136 Classic の nested の text 上限は持たない"),
+    // 後続 issue。
+    ("nested-alias-captures/AliasTypeof", "#174 nested の @typeof"),
+    ("nested-mixed-values/shared", "#174 shared nested mapping"),
+    ("nested-separated-captures/SeparatedShared", "#174 shared nested mapping"),
+];
+
+/// 固定 Classic の `nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・
+/// `nested-alias-captures`（#173: node / enum / mixed の葉、区切り付き反復、alias）との照合。
+/// 既知の差は `NESTED_LEAVES_DEFERRED` の見出しと一致しなければならない（増えても減っても失敗）。
+/// `rust:` / `java:` で始まる見出しはその backend だけの差（生成した型の綴り）。
+#[test]
+fn nested_leaves_match_classic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let read = |name: &str| -> Value {
+        let source = &manifest["files"][name];
+        assert!(source.is_object(), "{name}: manifest にありません");
+        serde_json::from_slice(&verify_source(&root, commit, name, source)).unwrap()
+    };
+    let array = |value: Value| match value {
+        Value::Array(items) => items,
+        other => panic!("配列ではありません: {other}"),
+    };
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    // custom ADAPTER の文法（生成された区切り）には Classic と同じ provider を足す（#163・#164）。
+    let build = |serialized: &str, folder: &Path| {
+        let ir = ubnfc_front::ir::from_json(serialized).unwrap();
+        let custom = ir.semantics.tokens.iter().any(|t| {
+            matches!(
+                &t.spec,
+                ubnfc_front::ir::TokenSpec::Adapter {
+                    binding: ubnfc_front::ir::TokenAdapter::Custom { .. },
+                    ..
+                }
+            )
+        });
+        if custom {
+            Ok(adapters::generate_with_providers(&ir, folder, java.as_deref(), adapters::GENERATED_BB))
+        } else {
+            generate(serialized, folder, java.as_deref())
+        }
+    };
+    let hooks = nested::Hooks {
+        compile: &compile,
+        generate: &build,
+        serialize: &|ir| to_canonical_json(ir),
+        java: java.is_some(),
+    };
+    let corpora = [
+        nested::Corpus {
+            family: "nested-mapped-leaves",
+            cases: array(read("nested-mapped-leaves/cases.json")),
+            failures: Some(read("nested-mapped-leaves/failures.json")),
+            invalid: array(read("nested-mapped-leaves/invalid.json")),
+            depth: Vec::new(),
+        },
+        nested::Corpus {
+            family: "nested-separated-captures",
+            cases: array(read("nested-separated-captures/cases.json"))
+                .into_iter()
+                .chain(array(read("nested-separated-captures/mapped.json")))
+                .collect(),
+            failures: None,
+            invalid: Vec::new(),
+            depth: Vec::new(),
+        },
+        nested::Corpus {
+            family: "nested-alias-captures",
+            cases: array(read("nested-alias-captures/cases.json")),
+            failures: Some(read("nested-alias-captures/failures.json")),
+            invalid: array(read("nested-alias-captures/invalid.json")),
+            depth: array(read("nested-alias-captures/depth-boundaries.json")),
+        },
+        nested::Corpus {
+            family: "nested-mixed-values",
+            cases: Vec::new(),
+            failures: None,
+            invalid: array(read("nested-mixed-values/invalid.json")),
+            depth: Vec::new(),
+        },
+    ];
+    let mut differences = observations::Differences::new();
+    for (i, corpus) in corpora.iter().enumerate() {
+        let folder = scratch.0.join(format!("corpus-{i}"));
+        fs::create_dir(&folder).unwrap();
+        differences.extend(nested::observe(&folder, corpus, &hooks));
+    }
+    let folder = scratch.0.join("mixed");
+    fs::create_dir(&folder).unwrap();
+    differences.extend(nested::observe_mixed(
+        &folder,
+        &array(read("nested-mixed-values/cases.json")),
+        &hooks,
+    ));
+    let backend = if java.is_some() { "java:" } else { "rust:" };
+    let expected: BTreeMap<&str, &str> = NESTED_LEAVES_DEFERRED
+        .iter()
+        .filter_map(|&(label, reason)| match label.split_once(':') {
+            Some((prefix, rest)) if ["rust", "java"].contains(&prefix) => {
+                (label.starts_with(backend)).then_some((rest, reason))
+            }
+            _ => Some((label, reason)),
+        })
+        .collect();
+    let unexpected: BTreeMap<_, _> = differences
+        .iter()
+        .filter(|(label, _)| !expected.contains_key(label.as_str()))
+        .collect();
+    let resolved: Vec<_> = expected.keys().filter(|label| !differences.contains_key(**label)).collect();
+    assert!(
+        unexpected.is_empty() && resolved.is_empty(),
+        "新しい差: {}\n表にあるが差の無い見出し: {resolved:?}",
+        serde_json::to_string_pretty(&unexpected).unwrap()
+    );
 }
 
 /// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を

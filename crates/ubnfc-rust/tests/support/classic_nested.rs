@@ -13,8 +13,10 @@ use std::path::Path;
 use super::observations::{Comparison, Differences};
 
 pub struct Corpus {
+    /// 差の見出しの接頭辞（Classic の spec-corpus の名前）。
+    pub family: &'static str,
     pub cases: Vec<Value>,
-    pub failures: Value,
+    pub failures: Option<Value>,
     pub invalid: Vec<Value>,
     pub depth: Vec<Value>,
 }
@@ -78,14 +80,14 @@ fn integer_leaf(ir: &ubnfc_front::ir::GrammarIr) -> bool {
     })
 }
 
-fn request(id: usize, grammar: &str, input: &str, flags: &[(&str, bool)]) -> Value {
+fn request(id: usize, grammar: &str, input: &str, flags: &[(&str, bool)], names: &Value) -> Value {
     let mut options = json!({"lexical": true, "scope": false});
     for (name, value) in flags {
         options[*name] = json!(value);
     }
     json!({
         "id": id, "grammar": grammar, "entry": null, "input": input, "options": options,
-        "observations": {"captureNames": ["value"]},
+        "observations": {"captureNames": names},
     })
 }
 
@@ -126,8 +128,6 @@ fn run(
 /// コンパイルした record を `javap` で読み、`java.util.` / `java.lang.` を外して比べる。
 fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
     let key = if java { "javaFieldTypes" } else { "rustFieldTypes" };
-    let expected = &group[key]["Root"]["value"];
-    let expected_text = expected.as_str().unwrap();
     let mut texts = Vec::new();
     let mut stack = vec![folder.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -139,7 +139,7 @@ fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
                     stack.push(path);
                 }
             } else if !java && name.ends_with(".rs") {
-                texts.push(fs::read_to_string(&path).unwrap());
+                texts.push(rust_type_names(&fs::read_to_string(&path).unwrap()));
             } else if java && name.ends_with("AST$Root.class") {
                 let output = std::process::Command::new("javap")
                     .arg("-p")
@@ -147,23 +147,98 @@ fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
                     .output()
                     .expect("javap");
                 assert!(output.status.success(), "javap: {path:?}");
-                texts.push(
-                    String::from_utf8(output.stdout)
-                        .unwrap()
-                        .replace("java.util.", "")
-                        .replace("java.lang.", ""),
-                );
+                texts.push(java_type_names(&String::from_utf8(output.stdout).unwrap()));
             }
         }
     }
-    let pattern = if java {
-        format!("{expected_text} value;")
-    } else {
-        format!("value: {expected_text}")
-    };
-    if !texts.iter().any(|text| text.contains(&pattern)) {
-        cmp.check(key, expected, &json!("生成物に見つかりません"));
+    // Root の nested の field（capture 名の順）。Rust は生成した源、Java は record の field。
+    for (field, expected) in group[key]["Root"].as_object().unwrap() {
+        let normalized = if java { java_type_names(expected.as_str().unwrap()) } else { expected.as_str().unwrap().to_owned() };
+        let expected_text = normalized.as_str();
+        let ident = field;
+        let pattern = if java {
+            format!("{expected_text} {ident};")
+        } else {
+            format!("{ident}: {expected_text},")
+        };
+        if !texts.iter().any(|text| text.contains(&pattern)) {
+            cmp.check(format!("{key}/{field}"), expected, &json!("生成物に見つかりません"));
+        }
     }
+}
+
+/// 生成 Rust の型の識別子（`g_<文法>AST_2e_Mode` のような ubnfc の綴り）を、型の単純名に戻す。
+fn rust_type_names(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("g_") {
+        let boundary = at == 0 || !rest[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        let end = rest[at..].find(|c: char| !(c.is_alphanumeric() || c == '_')).map_or(rest.len(), |n| at + n);
+        let word = &rest[at..end];
+        out.push_str(&rest[..at]);
+        match word.rfind("_2e_") {
+            Some(dot) if boundary => out.push_str(&word[dot + 4..]),
+            _ => out.push_str(word),
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Java の型の綴りを単純名にする（パッケージ・`XxxAST.` / `XxxAST$` の外側の型を外す）。javap の
+/// 出力と Classic の表（`NestedMixedAST.Leaf` と `Leaf` が混在）の両方に使う。
+fn java_type_names(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut word = String::new();
+    let flush = |word: &mut String, out: &mut String| {
+        let segments: Vec<&str> = word.split(['.', '$']).collect();
+        let mut kept: Vec<&str> = segments
+            .iter()
+            .copied()
+            .skip_while(|s| s.starts_with(|c: char| c.is_ascii_lowercase()) && segments.len() > 1)
+            .collect();
+        while kept.len() > 1 && kept[0].ends_with("AST") {
+            kept.remove(0);
+        }
+        out.push_str(&kept.join("."));
+        word.clear();
+    };
+    for c in text.chars() {
+        if c.is_alphanumeric() || matches!(c, '_' | '.' | '$') {
+            word.push(c);
+        } else {
+            flush(&mut word, &mut out);
+            out.push(c);
+        }
+    }
+    flush(&mut word, &mut out);
+    out
+}
+
+/// 全 nested capture の value 境界（前順）の範囲と原文。Classic の `leaves`。
+fn leaves(response: &Value) -> Value {
+    fn walk(value: &Value, out: &mut Vec<Value>) {
+        if value["kind"] == "value" {
+            out.push(json!({"span": value["span"], "text": value["text"]}));
+        }
+        for child in value["children"].as_array().unwrap() {
+            walk(child, out);
+        }
+    }
+    let mut out = Vec::new();
+    for root in response["captureBoundaries"].as_array().into_iter().flatten() {
+        walk(root, &mut out);
+    }
+    Value::Array(out)
+}
+
+/// 葉が text か i32 だけか（`structure` を境界の木から読める）。
+fn plain_leaves(ir: &ubnfc_front::ir::GrammarIr) -> bool {
+    use ubnfc_front::ir::ValueType;
+    ir.semantics.captures.iter().all(|c| {
+        !c.value_type.is_nested() || matches!(c.value_type.leaf(), ValueType::Text {} | ValueType::Number { .. })
+    })
 }
 
 pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
@@ -171,7 +246,7 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
     // 受理例。
     for (index, group) in corpus.cases.iter().enumerate() {
         let name = group["name"].as_str().unwrap();
-        let label = format!("typed-nested-captures/{name}");
+        let label = format!("{}/{name}", corpus.family);
         let source = group["grammar"].as_str().unwrap();
         let ir = match (hooks.compile)(source) {
             Ok(ir) => ir,
@@ -221,6 +296,7 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                     &grammar,
                     row["input"].as_str().unwrap(),
                     flags,
+                    group.get("captureNames").unwrap_or(&json!(["value"])),
                 ));
             }
         }
@@ -232,10 +308,24 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
             cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
             cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
             cmp.check("ast", &row["ast"], &baseline["ast"]);
-            cmp.check("captures", &row["captures"], &baseline["captures"]);
+            // Classic の captures は根の規則の capture（captureNames）だけ。
+            let names = group.get("captureNames").cloned().unwrap_or(json!(["value"]));
+            let captures: Vec<Value> = baseline["captures"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|c| names.as_array().unwrap().contains(&c["name"]))
+                .cloned()
+                .collect();
+            cmp.check("captures", &row["captures"], &json!(captures));
             let tree = boundary_tree(baseline);
-            cmp.check("boundary", &row["boundary"], &tree);
-            if tree.get("kind").is_some() {
+            if row.get("leaves").is_some() {
+                // #173 の形式: 値の境界は leaves（全 capture の value 境界）で比べる。
+                cmp.check("leaves", &row["leaves"], &leaves(baseline));
+            } else {
+                cmp.check("boundary", &row["boundary"], &tree);
+            }
+            if tree.get("kind").is_some() && plain_leaves(&ir) {
                 cmp.check(
                     "structure",
                     &row["structure"],
@@ -255,9 +345,8 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
         }
     }
     // 失敗例（整数の葉の範囲外・小数と、構文の失敗）。
-    {
-        let group = &corpus.failures;
-        let label = "typed-nested-captures/failures";
+    if let Some(group) = &corpus.failures {
+        let label = &format!("{}/failures", corpus.family);
         let source = group["grammar"].as_str().unwrap();
         let ir = (hooks.compile)(source).unwrap_or_else(|e| panic!("{label}: {e}"));
         let folder = scratch.join("failures");
@@ -271,18 +360,20 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
         let mut requests = Vec::new();
         for input in &inputs {
             for flags in MODES {
-                requests.push(request(requests.len(), grammar, input, flags));
+                requests.push(request(requests.len(), grammar, input, flags, &json!(["value"])));
             }
         }
         let responses = run(&executable, &requests, label);
         let mut cmp = Comparison::default();
         let valid = &responses[&0];
         cmp.check("valid/mappingError", &Value::Null, &valid["mappingError"]);
-        cmp.check(
-            "valid/structure",
-            &group["validStructure"],
-            &json!(structure(&boundary_tree(valid), true)),
-        );
+        if plain_leaves(&ir) {
+            cmp.check(
+                "valid/structure",
+                &group["validStructure"],
+                &json!(structure(&boundary_tree(valid), true)),
+            );
+        }
         if !cmp.0.is_empty() {
             differences.insert(format!("{label}/valid"), cmp.0);
         }
@@ -294,11 +385,15 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                 // 構文は受理し、葉の範囲で mapping が失敗する（AST・境界の木は出さない）。
                 cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
                 cmp.check("ast", &Value::Null, &baseline["ast"]);
-                cmp.check(
-                    "mappingFailure/span",
-                    &row["errorSpan"],
-                    &baseline["mappingFailure"]["span"],
-                );
+                if row.get("errorSpan").is_some() {
+                    cmp.check(
+                        "mappingFailure/span",
+                        &row["errorSpan"],
+                        &baseline["mappingFailure"]["span"],
+                    );
+                } else {
+                    cmp.check("mappingFailure", &json!(true), &json!(baseline["mappingFailure"].is_object()));
+                }
                 cmp.check(
                     "captureBoundaries",
                     &Value::Null,
@@ -325,7 +420,10 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
     let rejections = corpus
         .invalid
         .iter()
-        .map(|row| (format!("invalid/{}", row["id"].as_str().unwrap()), row, false))
+        .map(|row| {
+            let id = row.get("id").or_else(|| row.get("name")).and_then(Value::as_str).unwrap();
+            (format!("invalid/{id}"), row, false)
+        })
         .chain(corpus.depth.iter().map(|row| {
             (
                 format!("depth/{}", row["depth"]),
@@ -334,7 +432,7 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
             )
         }));
     for (id, row, accepted) in rejections {
-        let label = format!("typed-nested-captures/{id}");
+        let label = format!("{}/{id}", corpus.family);
         let source = row["grammar"].as_str().unwrap();
         let actual = match (hooks.compile)(source) {
             Ok(_) => json!({"stage": "generated"}),
@@ -348,7 +446,8 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                 "span": [row["startCP"], row["endCP"]],
             });
             if let Some(detail) = row["detail"].as_str() {
-                diagnostic["message"] = json!(format!("rule Root: {detail}"));
+                let rule = row.get("rule").and_then(Value::as_str).unwrap_or("Root");
+                diagnostic["message"] = json!(format!("rule {rule}: {detail}"));
             }
             json!({"stage": "resolve", "diagnostics": [diagnostic]})
         };
@@ -357,8 +456,10 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                 "stage": actual["stage"],
                 "diagnostics": diagnostics.iter().map(|d| {
                     let mut kept = json!({"code": d["code"], "span": d["span"]});
-                    if expected["diagnostics"][0].get("message").is_some() {
-                        kept["message"] = d["message"].clone();
+                    // Classic の detail は本文の先頭（`multi-element container` など）。
+                    if let Some(prefix) = expected["diagnostics"][0]["message"].as_str() {
+                        let message = d["message"].as_str().unwrap_or_default();
+                        kept["message"] = if message.starts_with(prefix) { json!(prefix) } else { d["message"].clone() };
                     }
                     kept
                 }).collect::<Vec<_>>(),
@@ -373,6 +474,145 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                     json!({"classic": expected, "ubnfc": observed}),
                 )]),
             );
+        }
+    }
+    differences
+}
+
+/// `nested-mixed-values` の値の組（Classic の README の独立表現）。境界の木と canonical AST を
+/// 並べて読む。text は原文、i32 は数、enum は IR の enum の variant（canonical の綴りと原文の
+/// literal が一致するもの）、node は型と `text` field と節点の範囲。
+fn mixed_tuple(ir: &ubnfc_front::ir::GrammarIr, boundary: Option<&Value>, value: &Value) -> Value {
+    use ubnfc_front::ir::AstType;
+    let leaf = |span: &Value, text: Option<&str>| -> Value {
+        if let Some(fields) = value.get("fields") {
+            return json!(["node", value["type"], fields["text"], value["span"][0], value["span"][1]]);
+        }
+        if let Some(number) = value.as_i64() {
+            return json!(["integer", number, span[0], span[1]]);
+        }
+        let string = value.as_str().unwrap_or_default();
+        let text = text.unwrap_or(string);
+        for ty in &ir.semantics.ast_types {
+            if let AstType::Enum { name, variants, .. } = ty {
+                if variants.iter().any(|v| v.variant == string && v.literal == text) {
+                    return json!(["enum", name, text, span[0], span[1]]);
+                }
+            }
+        }
+        json!(["text", string, span[0], span[1]])
+    };
+    let Some(boundary) = boundary else {
+        // scalar（container の無い値）は flat と同じ field。範囲は node の範囲。
+        return leaf(&value["span"], None);
+    };
+    let children = boundary["children"].as_array().unwrap();
+    match boundary["kind"].as_str().unwrap() {
+        "optional" => match children.first() {
+            None => json!(["none"]),
+            Some(child) => json!(["some", mixed_tuple(ir, Some(child), value)]),
+        },
+        "list" => json!([
+            "list",
+            children
+                .iter()
+                .enumerate()
+                .map(|(i, child)| mixed_tuple(ir, Some(child), &value[i]))
+                .collect::<Vec<_>>()
+        ]),
+        _ => leaf(&boundary["span"], boundary["text"].as_str()),
+    }
+}
+
+/// `nested-mixed-values` の受理例・失敗例。値の組と根の範囲を比べ、失敗は段階（構文 / mapping）を比べる。
+pub fn observe_mixed(scratch: &Path, groups: &[Value], hooks: &Hooks) -> Differences {
+    let mut differences = Differences::new();
+    for (index, group) in groups.iter().enumerate() {
+        let name = group["name"].as_str().unwrap();
+        let label = format!("nested-mixed-values/{name}");
+        let source = group["grammar"].as_str().unwrap();
+        let generated = (hooks.compile)(source).and_then(|ir| {
+            let folder = scratch.join(format!("mixed-{index}"));
+            fs::create_dir(&folder).unwrap();
+            (hooks.generate)(&(hooks.serialize)(&ir), &folder).map(|e| (ir, e, folder))
+        });
+        let (ir, executable, folder) = match generated {
+            Ok(generated) => generated,
+            Err(actual) => {
+                differences.insert(
+                    label,
+                    BTreeMap::from([(
+                        "front".into(),
+                        json!({"classic": {"stage": "generated"}, "ubnfc": actual}),
+                    )]),
+                );
+                continue;
+            }
+        };
+        let mut cmp = Comparison::default();
+        let key = if hooks.java { "javaType" } else { "rustType" };
+        let typed = json!({
+            "rustFieldTypes": {"Root": {"values": group["rustType"]}},
+            "javaFieldTypes": {"Root": {"values": group["javaType"].as_str().unwrap()
+                .replace("java.util.", "").replace("java.lang.", "")}},
+        });
+        // 共有の写像（`shared` / `common-field`）の型の名前は Root でないので、型は Root だけ比べる。
+        if source.contains("@mapping(Root,params=[values]) Root ::=") {
+            field_type(&folder, hooks.java, &typed, &mut cmp);
+        }
+        if !cmp.0.is_empty() {
+            differences.insert(format!("{label}/{key}"), cmp.0);
+        }
+        let grammar = source.split_whitespace().nth(1).unwrap().to_owned();
+        let rows = group["cases"].as_array().unwrap();
+        let input_of = |row: &Value| -> String {
+            match row.get("repeat").and_then(Value::as_u64) {
+                Some(n) => format!("[{}]", "x".repeat(n as usize)),
+                None => row["input"].as_str().unwrap().to_owned(),
+            }
+        };
+        let mut requests = Vec::new();
+        for row in rows {
+            for flags in MODES {
+                requests.push(request(requests.len(), &grammar, &input_of(row), flags, &json!(["values"])));
+            }
+        }
+        let responses = run(&executable, &requests, &label);
+        for (r, row) in rows.iter().enumerate() {
+            let id = row.get("input").and_then(Value::as_str).map_or_else(|| "repeat".to_owned(), |i| {
+                i.bytes().map(|b| format!("{b:02x}")).collect::<String>()
+            });
+            let mut cmp = Comparison::default();
+            let baseline = &responses[&(r * MODES.len())];
+            let expected = &row["expected"];
+            match expected.get("stage").and_then(Value::as_str) {
+                Some("parse") => {
+                    cmp.check("allConsumed", &json!(false), &baseline["allConsumed"]);
+                }
+                Some("map") => {
+                    cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
+                    cmp.check("ast", &Value::Null, &baseline["ast"]);
+                    cmp.check("mappingFailure", &json!(true), &json!(baseline["mappingFailure"].is_object()));
+                }
+                _ => {
+                    cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
+                    cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
+                    let ast = &baseline["ast"];
+                    cmp.check("rootSpan", &expected["rootSpan"], &ast["span"]);
+                    let boundary = baseline["captureBoundaries"].as_array().and_then(|b| b.first());
+                    let value = &ast["fields"]["values"];
+                    cmp.check("value", &expected["value"], &mixed_tuple(&ir, boundary, value));
+                }
+            }
+            for mode in 1..MODES.len() {
+                let other = &responses[&(r * MODES.len() + mode)];
+                for field in ["allConsumed", "ast", "captureBoundaries", "mappingError"] {
+                    cmp.check(format!("mode{mode}/{field}"), &baseline[field], &other[field]);
+                }
+            }
+            if !cmp.0.is_empty() {
+                differences.insert(format!("{label}/{id}"), cmp.0);
+            }
         }
     }
     differences
