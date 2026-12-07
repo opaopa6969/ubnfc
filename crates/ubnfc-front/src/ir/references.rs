@@ -1160,6 +1160,12 @@ impl<'a> Validator<'a> {
             SemanticPredicates,
             s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
         );
+        require(
+            EmbeddedGrammars,
+            ir.grammar_units
+                .iter()
+                .any(|u| u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))),
+        );
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
