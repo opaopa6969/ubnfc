@@ -43,7 +43,12 @@ public class AstEvent {
      * {@code @nestedCaptures} の capture boundary（#172）。種類は {@code VALUE} / {@code OPTIONAL} / {@code LIST}
      * （Rust の cell と同じ番号）、範囲は UTF-16 の添字。実解析で境界の式が成功したときに作る。
      */
-    public record Nest(int kind, int start, int end, List<Nest> children) {
+    /**
+     * nested capture の境界の木（#172）。value の境界は、葉が node なら境界の中の節点（{@code nodes}）、
+     * mixed なら成功した選択の候補の葉の種類（{@code leaf}、印が無ければ -1）を持つ（#173）。
+     */
+    public record Nest(int kind, int start, int end, List<Nest> children, int leaf, List<AstEvent> nodes) {
         public static final int VALUE = 0, OPTIONAL = 1, LIST = 2;
+        public Nest(int kind, int start, int end, List<Nest> children) { this(kind, start, end, children, -1, List.of()); }
     }
 }

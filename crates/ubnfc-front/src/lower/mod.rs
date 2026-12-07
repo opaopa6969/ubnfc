@@ -106,6 +106,8 @@ pub fn lower(
     }
     let mut grammar = grammar.clone();
     let warnings = normalize::normalize(&mut grammar);
+    // #173: nested capture の経路上の透過 alias を、検査（`crate::nested`）と同じ規則で展開する。
+    captures::expand_nested_aliases(&mut grammar);
     let source_table = source::Sources::new(&grammar, sources)?;
     // D-040: リテラルの語境界は文法ごとの設定。`@ubnf` 版で既定が決まる。
     let literal_boundary: Vec<crate::boundary::Mode> = grammar

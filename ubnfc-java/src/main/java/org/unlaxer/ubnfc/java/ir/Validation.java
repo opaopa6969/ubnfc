@@ -219,8 +219,11 @@ public final class Validation {
                         String value = NestedBoundaries.leaf(field.valueType()).kind(), conversion = mapping.conversion();
                         if (NestedBoundaries.nested(field.valueType()))
                             require(NestedBoundaries.wellFormed(field.valueType(), field.cardinality()), "Invalid nested field value: " + recipe.id() + "." + field.name());
+                        var leafType = NestedBoundaries.leaf(field.valueType());
+                        // #173: nested の mixed の葉は、葉の候補の種類を境界の印で決める（conversion は問わない）。
                         boolean compatible = conversion.equals(value) || conversion.equals("node") && value.equals("mixed")
-                            && field.valueType().members().stream().allMatch(m -> m.kind().equals("null") || m.kind().equals("node"));
+                            && leafType.members().stream().allMatch(m -> m.kind().equals("null") || m.kind().equals("node"))
+                            || NestedBoundaries.nested(field.valueType()) && value.equals("mixed");
                         require(compatible, "Recipe conversion mismatch: " + recipe.id() + "." + field.name());
                     }
                 }
@@ -234,7 +237,9 @@ public final class Validation {
         for (var field : s.commonFields()) {
             reference(types, field.interfaceTypeId());
             valueType(field.field().valueType(), types);
-            if (NestedBoundaries.nested(field.field().valueType())) unsupported("nestedValueType:commonField");
+            // #173: nested の共通 field は、各 record の nested field と同じ値の型（Rust と同じく受ける）。
+            if (NestedBoundaries.nested(field.field().valueType()))
+                require(NestedBoundaries.wellFormed(field.field().valueType(), field.field().cardinality()), "Invalid nested common field: " + field.field().name());
             var variants = concreteVariants(types, field.interfaceTypeId());
             require(variants.equals(field.variantTypeIds()), "Expected the commonField family's concrete variants in declaration order");
             for (String variant : variants) {
