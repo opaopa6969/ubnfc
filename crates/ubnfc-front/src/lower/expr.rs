@@ -67,6 +67,15 @@ struct Builder<'a, 'b> {
     completion: usize,
 }
 impl Builder<'_, '_> {
+    fn token_stream(&self) -> bool {
+        self.cx
+            .out
+            .semantics
+            .trivia
+            .policies
+            .iter()
+            .any(|p| p.id == self.policy && p.token_stream)
+    }
     fn reserve(&mut self, span: a::Span, role: &str) -> usize {
         let source = self.cx.span(self.rule.unit, span);
         let id = ExprId(format!(
@@ -91,6 +100,7 @@ impl Builder<'_, '_> {
     fn finish(&mut self, i: usize, node: ExprNode) -> ExprId {
         let id = self.id(i);
         let label = match &node {
+            ExprNode::Literal { value, .. } if self.token_stream() => Some(value.clone()),
             ExprNode::Literal { value, .. } => Some(format!("'{value}'")),
             ExprNode::Error { message } => Some(message.clone()),
             ExprNode::Replay { name } => Some(format!("SAME_AS({name})")),
@@ -290,6 +300,9 @@ impl Builder<'_, '_> {
         };
         let i = self.reserve(atom.span(), &lowered_role);
         let node = match atom {
+            A::Literal { value, .. } if value.is_empty() && self.token_stream() => {
+                ExprNode::Empty {}
+            }
             A::Literal { value, .. } => ExprNode::Literal {
                 word_boundary: crate::boundary::applies_to(
                     value,
@@ -499,14 +512,22 @@ pub(super) fn execution(node: &ExprNode) -> Execution {
         transaction: ExecutionTransaction::Once,
     };
     match node {
+        ExprNode::Empty {} => e.transaction = ExecutionTransaction::None,
         ExprNode::Seq { .. } => e.entry_flag = ExecutionEntryFlag::SetFalse,
-        ExprNode::Choice { .. } | ExprNode::Catch { .. } => e.transaction = ExecutionTransaction::PerAlternative,
+        ExprNode::Choice { .. } | ExprNode::Catch { .. } => {
+            e.transaction = ExecutionTransaction::PerAlternative
+        }
         ExprNode::Optional { .. } | ExprNode::Repeat { .. } | ExprNode::Eof {} => {
             e.transaction = ExecutionTransaction::Occurs
         }
-        ExprNode::RuleRef { .. } | ExprNode::TokenRef { .. } | ExprNode::Group { .. }
-        | ExprNode::OwnedCapture { .. } | ExprNode::Replay { .. } | ExprNode::CaptureScope { .. }
-        | ExprNode::Commit { .. } | ExprNode::Label { .. } => {
+        ExprNode::RuleRef { .. }
+        | ExprNode::TokenRef { .. }
+        | ExprNode::Group { .. }
+        | ExprNode::OwnedCapture { .. }
+        | ExprNode::Replay { .. }
+        | ExprNode::CaptureScope { .. }
+        | ExprNode::Commit { .. }
+        | ExprNode::Label { .. } => {
             e.transaction = ExecutionTransaction::Delegate;
             e.failure_cursor = ExecutionFailureCursor::Delegate;
         }

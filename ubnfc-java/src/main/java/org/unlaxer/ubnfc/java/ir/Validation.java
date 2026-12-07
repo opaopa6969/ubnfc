@@ -159,7 +159,7 @@ public final class Validation {
                 case "error" -> x.transaction().equals("none") ? "none" : "once";
                 case "group" -> x.transaction().equals("delegate") ? "delegate" : "once";
                 case "choice", "catch" -> "perAlternative"; case "repeat", "eof", "optional" -> "occurs";
-                case "ruleRef", "tokenRef", "empty", "ownedCapture", "captureScope", "replay", "commit", "label" -> "delegate"; default -> "none";
+                case "ruleRef", "tokenRef", "ownedCapture", "captureScope", "replay", "commit", "label" -> "delegate"; default -> "none";
             };
             if (!x.transaction().equals(transaction)) unsupported("execution.transaction:" + n.kind() + ":" + x.transaction());
             boolean look = n.kind().equals("lookahead") || n.kind().equals("negativeLookahead");

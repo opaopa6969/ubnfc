@@ -11,13 +11,24 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
     let mut s = String::from("\nuse super::ast::*;\n");
     writeln!(
         s,
+        "const HAS_TOKEN_STREAM:bool={};",
+        !g.ir.semantics.lexing.is_empty()
+    )
+    .unwrap();
+    writeln!(
+        s,
         "const HAS_RECOVERY:bool={};",
         !g.ir.semantics.recovery.is_empty()
     )
     .unwrap();
     // #164: custom ADAPTER が投影・生成 source を返し得る文法は、認識だけの解析でも event を
     // 記録する（AST field の site が値の由来を見るため）。
-    writeln!(s, "const HAS_SOURCES:bool={};", crate::emit::custom_adapters(g.ir)).unwrap();
+    writeln!(
+        s,
+        "const HAS_SOURCES:bool={};",
+        crate::emit::custom_adapters(g.ir)
+    )
+    .unwrap();
     let mut modes = Vec::new();
     for effect in &g.ir.semantics.scope.effects {
         let mode = match effect.mode {

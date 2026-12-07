@@ -24,3 +24,10 @@
 - selfhost の生成ソース再生成と固定点2テスト成功。P4 frozen IR から生成ソースを再生成済み。
 - front 全体は ir_schema の省略既定値比較以外成功。新しい省略可能な lexing/tokenStream の canonical 化と新定義列挙を追加し再実行中。
 - 残り: 通常 workspace/Maven test、profile の境界追加確認、D表・報告更新、最新master統合、PR/CI/merge。
+
+## #176 空 literal と診断整合
+
+- Rust の empty-literal token profile 差分7文法が成功。Java は empty IR transaction 検査の不整合を修正し再検証中。
+- Java の token-stream 本体18文法も最適化5通り・字句mode3通りで成功。front ir_schema の省略既定値検査も成功。
+- 全 workspace テストを実行中。途中で Java ソースを更新したため stale jar による fuzz 2件失敗があり、最終ソースで再実行が必要。
+- 空 literal の #176 差分記録を除去し、D-137 を仮採番。merge直前に最新masterの番号を確認する。

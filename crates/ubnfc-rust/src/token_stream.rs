@@ -27,6 +27,9 @@ pub(crate) fn terminal(g: &Generator<'_>, expr: &Expr) -> Option<(usize, usize)>
     Some((i, j))
 }
 pub(crate) fn generate(g: &Generator<'_>) -> String {
+    if g.ir.semantics.lexing.is_empty() {
+        return String::new();
+    }
     let mut s = String::from("fn stream_at(&mut self,profile:usize,start:usize)->Option<(usize,usize)> {\nif let Some(hit)=self.stream_cache.get(&(profile,start)){return *hit;}\nlet mut best=None;let mut longest=0;match profile {\n");
     for (i, profile) in g.ir.semantics.lexing.iter().enumerate() {
         writeln!(s, "{i}=>{{").unwrap();

@@ -230,15 +230,7 @@
       "sha256": "8facfe806cf5096c3c717e383ff5c697980752fabf7fa4c45288a1220d6b645b"
     }
   },
-  "partialCoverage": {
-    "empty-literal/TokenStream": "#176 token stream の空リテラル",
-    "empty-literal/TokenStreamChoice": "#176 token stream の空リテラル",
-    "empty-literal/TokenStreamCommitRepeat": "#176 token stream の空リテラル",
-    "empty-literal/TokenStreamInvertOptional": "#176 token stream の空リテラル",
-    "empty-literal/TokenStreamInvertRepeat": "#176 token stream の空リテラル",
-    "empty-literal/TokenStreamInvertRoot": "#176 token stream の空リテラル",
-    "empty-literal/TokenStreamInvertSequence": "#176 token stream の空リテラル"
-  },
+  "partialCoverage": {},
   "references": {
     "cut-labeled-failure/cut-and-labeled-failures.md": {
       "path": "docs/cut-and-labeled-failures.md",

@@ -19,6 +19,7 @@ final class DiagnosticPlan {
         Node(String name, String... terminal) { this.name = name; this.terminal = List.of(terminal); }
         Node with(Node... nodes) { children = List.of(nodes); return this; }
     }
+    private final java.util.Set<String> tokenRules = new java.util.HashSet<>();
     private final Map<String, Expr> expressions;
     private final Map<String, Token> tokens;
     private final Map<String, String> names = new HashMap<>();
@@ -29,6 +30,7 @@ final class DiagnosticPlan {
     private final Map<String, String> displays = new HashMap<>();
     private final Map<String, String> bodies = new HashMap<>();
     DiagnosticPlan(GrammarIr ir) {
+        ir.semantics().symbols().stream().filter(s -> ir.semantics().lexing().stream().anyMatch(p -> p.grammarId().equals(s.grammarId()))).forEach(s -> tokenRules.add(s.id()));
         expressions = Validation.index(ir.semantics().expressions(), Expr::id);
         tokens = Validation.index(ir.semantics().tokens(), Token::symbolId);
         ir.semantics().diagnostics().expectedDisplay().forEach(d -> displays.put(d.exprId(), d.java_()));
@@ -135,9 +137,10 @@ final class DiagnosticPlan {
         if (result.isEmpty() && !node.name.isBlank()) result.add(node.name);
         return List.copyOf(result);
     }
-    List<String> rule(String id) { return hints(rules.get(id)); }
+    List<String> rule(String id) { return tokenRules.contains(id) ? List.of() : hints(rules.get(id)); }
     List<String> expression(String id) {
         Expr e = expressions.get(id);
+        if (tokenRules.contains(e.ruleId())) return List.of();
         // D-014: Extern の候補は scanner の表示文字列。Java クラス名や
         // capture wrapper は候補ではなく、scanner の診断に追加してはいけない。
         // ADAPTER も同じく provider が返す expected を候補にする（#163）。
@@ -150,6 +153,7 @@ final class DiagnosticPlan {
     }
     String tokenLabel(String id) {
         Expr e = expressions.get(id);
+        if (tokenRules.contains(e.ruleId()) && e.node().kind().equals("tokenRef")) return names.get(e.node().symbolId());
         if (e.node().kind().equals("tokenRef") && tokens.get(e.node().symbolId()).spec().kind().equals("extern"))
             return names.get(e.node().symbolId());
         return hints(bases.get(id)).getFirst();
