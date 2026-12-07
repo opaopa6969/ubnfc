@@ -150,7 +150,10 @@ public final class Session {
         final Delimiter[] items; final Label[] prefixGroups;
         /** どの区切りも始まり得ない先頭文字を 1 回の bit 試験で弾くための ASCII 表（非 ASCII が入る集合では使わない）。 */
         final long startLow, startHigh; final boolean startAscii;
-        public Delimiters(Delimiter... items) {
+        final boolean tokenStream;
+        public Delimiters(Delimiter... items) { this(false, items); }
+        public Delimiters(boolean tokenStream, Delimiter... items) {
+            this.tokenStream = tokenStream;
             this.items = items; prefixGroups = new Label[items.length];
             long low = 0, high = 0; boolean ascii = true;
             for (Delimiter item : items) {
@@ -270,6 +273,54 @@ public final class Session {
     public record Effect(String when, String action, String site, String name, String mode) {}
     // memo payload は 1 parse あたり数百件になるので record を作らず 4 本の並列配列に置く。
     public final String source;
+    public record StreamTerminal(String literal, LexicalExpression program) {}
+    private record StreamKey(int profile, int start) {}
+    private record StreamHit(int terminal, int end) {}
+    private final Map<StreamKey, StreamHit> streamCache = new HashMap<>();
+    private final Map<Integer, Integer> streamFrontiers = new HashMap<>();
+    private int streamTriviaEnd(int start, Delimiters trivia) {
+        for (var delimiter : trivia.items) {
+            if (delimiter.expression != null) {
+                int end = delimiter.expression.match(source, start);
+                if (end > start) return end;
+            } else if (delimiter.isCharacters) {
+                int ch = cp(start);
+                if (ch >= 0 && delimiter.contains(ch)) return start + Character.charCount(ch);
+            } else if (source.startsWith(delimiter.open, start)) {
+                int body = start + delimiter.open.length();
+                if (delimiter.isLineComment) {
+                    while (cp(body) >= 0 && cp(body) != '\r' && cp(body) != '\n') body += Character.charCount(cp(body));
+                    return body;
+                }
+                int end = source.indexOf(delimiter.close, body);
+                if (end >= 0) return end + delimiter.close.length();
+            }
+        }
+        return start;
+    }
+    public Match streamTerminal(Frame f, int profile, StreamTerminal[] inventory, Delimiters trivia, int expected, Label label) {
+        int start = f.position(), frontier = streamFrontiers.getOrDefault(profile, 0);
+        while (frontier <= start && frontier < source.length()) {
+            int end = streamTriviaEnd(frontier, trivia), best = -1;
+            if (end == frontier) {
+                for (int i = 0; i < inventory.length; i++) {
+                    var terminal = inventory[i];
+                    int next = terminal.program() == null
+                        ? (source.startsWith(terminal.literal(), frontier) ? frontier + terminal.literal().length() : -1)
+                        : terminal.program().match(source, frontier);
+                    if (next > end) { best = i; end = next; }
+                }
+                if (end == frontier) end += Character.charCount(cp(frontier));
+            }
+            streamCache.put(new StreamKey(profile, frontier), new StreamHit(best, end));
+            frontier = end;
+        }
+        streamFrontiers.put(profile, frontier);
+        var hit = streamCache.get(new StreamKey(profile, start));
+        if (hit == null || hit.terminal() != expected) { fail(f, label); f.advance(0); return null; }
+        f.advance(hit.end() - start);
+        return Match.empty(start, hit.end());
+    }
     public final Input input;
     public final ParseOptions options;
     public final ScopeStore scope = new ScopeStore();
@@ -366,6 +417,7 @@ public final class Session {
         this.plain = plainMatch && plainRecognition && !this.tree;
         this.ll1 = options.ll1() && !this.tree && !this.diag;
         this.scan = scanning && !this.diag && !this.occ && !options.lexical();
+        if (options.lexingMode() == ParseOptions.LexingMode.TOKENS_LAZY) { this.scan = false; this.ll1 = false; }
         this.source = source.toString(); this.input = new Input(this.source); this.options = options; this.ruleNames = ruleNames.clone();
         this.valuePositions = options.buildAst() && options.valueSpans() ? new ValuePositions(this) : null;
         this.chars = input.chars();
@@ -1638,6 +1690,16 @@ public final class Session {
         fail(f, label);
         return null;
     }
+    public Match profileLiteral(Frame f, String word, boolean sensitive, boolean boundary, Label label) {
+        return profileText(literal(f, word, sensitive, boundary, label));
+    }
+    public Match profileText(Match match) {
+        if (match == null) return null;
+        int start = match.start(), end = match.end();
+        if (end - start < 2 || source.charAt(start) != 39 || source.charAt(end - 1) != 39) return match;
+        return new Match(match.nodes(),match.local(),match.captures(),match.traces(),start,end,
+            match.mappingFailure(),match.recoveries(),match.items(),source.substring(start+1,end-1),match.values());
+    }
     public Match literal(Frame f, String word, boolean sensitive, String label) { return literal(f, word, sensitive, false, Label.of(label)); }
     public Match literal(Frame f, String word, boolean sensitive, Label label) { return literal(f, word, sensitive, false, label); }
     public Match literal(Frame f, String word, boolean sensitive, boolean boundary, String label) { return literal(f, word, sensitive, boundary, Label.of(label)); }
@@ -1786,6 +1848,9 @@ public final class Session {
      * unterminated block comment keeps the individual registration path. A bare @comment delimiter
      * (CPPComment) registers its own label again, which is a set no-op.
      */
+    private record TriviaKey(Delimiter delimiter, int start) {}
+    private record TriviaHit(int next, int terminatorEnd) {}
+    private final Map<TriviaKey, TriviaHit> streamTrivia = new HashMap<>();
     private void trivia(Frame f, Delimiters set) {
         Delimiter[] delimiters = set.items;
         boolean again = true;
@@ -1797,7 +1862,12 @@ public final class Session {
             if (!set.canStart(p < input.length() ? input.codePointAt(p) : -1)) { fail(at, set.fullGroup()); return; }
             for (var delimiter : delimiters) {
                 int next = p, terminatorEnd = -1;
-                if (delimiter.expression != null) {
+                boolean cache = options.lexingMode() != ParseOptions.LexingMode.DIRECT;
+                var key = new TriviaKey(delimiter, p);
+                var cached = cache ? streamTrivia.get(key) : null;
+                if (cached != null) {
+                    next = cached.next(); terminatorEnd = cached.terminatorEnd();
+                } else if (delimiter.expression != null) {
                     int end = delimiter.expression.match(source, p);
                     if (end > p) next = end;
                     else if (end == p) {
@@ -1819,11 +1889,12 @@ public final class Session {
                             // The candidate names the declared close string (D-018 comment-trivia).
                             if (failed > 0) fail(at, set.prefixGroups[failed - 1]);
                             failed = -1;
-                            fail(input.length(), delimiter.closeLabel); fail(input.length(), L_WILDCARD_STRING);
+                            if (!set.tokenStream) { fail(input.length(), delimiter.closeLabel); fail(input.length(), L_WILDCARD_STRING); }
                         } else next = end + delimiter.close.length();
                     }
                 }
                 if (next > p) {
+                    if (cache && cached == null) streamTrivia.put(key, new TriviaHit(next, terminatorEnd));
                     if (failed > 0) fail(at, set.prefixGroups[failed - 1]);
                     f.advance(next - p);
                     // CPPComment's MatchOnly(LineTerminator) commits M, leaving C before the newline.

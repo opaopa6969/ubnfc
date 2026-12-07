@@ -483,6 +483,9 @@ pub(crate) struct Raised {
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
+    pub token_stream_profile: bool,
+    pub stream_frontiers: std::collections::BTreeMap<usize, usize>,
+    pub stream_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
     pub raised: Option<Raised>,
     /// 入口で検証した名前 snapshot（#180）。`NAME_REQUIREMENTS` と同じ順で、名前 → TYPE か。
     pub(crate) name_tables: Vec<std::collections::HashMap<String, bool>>,
@@ -659,11 +662,15 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
 
     pub fn new(
         text: &'a str,
-        options: ParseOptions,
+        mut options: ParseOptions,
         scanner: &'a mut dyn TokenScanner,
         native_stack_budget: usize,
     ) -> Self {
         let rejected = text.len() > options.limits.input_bytes.min(u32::MAX as usize);
+        if options.lexing_mode == LexingMode::TokensLazy {
+            options.scan = false;
+            options.ll1 = false;
+        }
         let text = if rejected { "" } else { text };
         // D-071: 既定値のときだけ入力長に応じて引き上げる（明示的に設定した値はそのまま使う）。
         let arena_limit = if options.limits.arena_entries == DEFAULT_ARENA_ENTRIES {
@@ -763,6 +770,9 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         let mut arena = buffers.arena;
         arena.push(PackedEvent::EMPTY);
         Self {
+            stream_cache: Default::default(),
+            stream_frontiers: Default::default(),
+            token_stream_profile: false,
             text,
             input: Input::new(text),
             options,
@@ -5503,7 +5513,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         .cloned()
         .collect();
     if trailing {
-        let (farthest_cp, farthest_expected, deepest_rule, rule_path) =
+        let (mut farthest_cp, mut farthest_expected, deepest_rule, rule_path) =
             diagnostics
                 .pop()
                 .map_or((self.cp(display_pos), display_expected, None, vec![]), |d| {
@@ -5514,6 +5524,12 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
                         d.rule_path,
                     )
                 });
+        if self.token_stream_profile && farthest_cp <= consumed_cp {
+            farthest_cp = consumed_cp;
+            farthest_expected.push("end of input");
+            farthest_expected.sort_unstable();
+            farthest_expected.dedup();
+        }
         diagnostics.push(Diagnostic {
             kind: DiagnosticKind::TrailingInput,
             offset_cp: consumed_cp,

@@ -53,6 +53,7 @@ fn style(value: &str) -> SettingsWhitespace {
     }
 }
 pub(super) fn policy(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::ResolvedRule) -> String {
+    let token_stream = grammar.settings.iter().any(|s| matches!(s, a::GlobalSetting::String {key, ..} | a::GlobalSetting::Block {key, ..} if key == "tokenStream"));
     let profiles = crate::packages::whitespace_profiles(cx.grammar, grammar);
     let profile_style = |s: &str| {
         if profiles.contains(s) {
@@ -162,7 +163,7 @@ pub(super) fn policy(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::Resol
         .trivia
         .policies
         .iter()
-        .find(|p| p.raw_settings == raw && p.effective_delimiter_set == delimiters)
+        .find(|p| p.token_stream == token_stream && p.raw_settings == raw && p.effective_delimiter_set == delimiters)
     {
         return p.id.clone();
     }
@@ -184,6 +185,7 @@ pub(super) fn policy(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::Resol
         base.into()
     };
     cx.out.semantics.trivia.policies.push(TriviaPolicy {
+        token_stream,
         id: id.clone(),
         raw_settings: raw,
         effective_delimiter_set: delimiters,

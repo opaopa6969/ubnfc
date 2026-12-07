@@ -12,6 +12,7 @@ mod recursion;
 mod schema;
 mod source;
 mod tokens;
+mod lexing;
 mod trivia;
 
 use std::collections::BTreeMap;
@@ -104,6 +105,7 @@ pub fn lower(
     if !issues.is_empty() {
         return Err(issues);
     }
+    let source_grammar = grammar;
     let mut grammar = grammar.clone();
     let warnings = normalize::normalize(&mut grammar);
     // #173: nested capture の経路上の透過 alias を、検査（`crate::nested`）と同じ規則で展開する。
@@ -140,6 +142,7 @@ pub fn lower(
         literal_boundary,
     };
     cx.metadata();
+    lexing::lower(&mut cx, source_grammar);
     schema::prepare(&mut cx);
     recursion::check(&mut cx);
     for grammar in &grammar.grammars {
@@ -411,6 +414,7 @@ fn skipped(rule: &r::ResolvedRule) -> bool {
 }
 fn empty_semantics() -> Semantics {
     Semantics {
+        lexing: vec![],
         ast_types: vec![],
         captures: vec![],
         catalogs: vec![],

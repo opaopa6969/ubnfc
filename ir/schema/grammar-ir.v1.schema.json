@@ -510,7 +510,10 @@
         },
         "repeatZeroMax": {
           "description": "Normal zero-maximum repetition succeeds empty without executing the child or terminator. The old spelling is accepted as a legacy alias.",
-          "enum": ["emptySuccessWithoutChildOrTerminator", "attemptChildBeforeCheckingMax"]
+          "enum": [
+            "emptySuccessWithoutChildOrTerminator",
+            "attemptChildBeforeCheckingMax"
+          ]
         },
         "spanUnit": {
           "const": "codePoint"
@@ -641,11 +644,21 @@
         {
           "additionalProperties": false,
           "properties": {
-            "kind": {"const": "lexical"},
-            "expression": {"$ref": "#/$defs/LexicalExpression"},
-            "label": {"type": "string"}
+            "kind": {
+              "const": "lexical"
+            },
+            "expression": {
+              "$ref": "#/$defs/LexicalExpression"
+            },
+            "label": {
+              "type": "string"
+            }
           },
-          "required": ["kind", "expression", "label"],
+          "required": [
+            "kind",
+            "expression",
+            "label"
+          ],
           "type": "object"
         },
         {
@@ -2833,6 +2846,12 @@
             "$ref": "#/$defs/Typeof"
           },
           "type": "array"
+        },
+        "lexing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LexingProfile"
+          }
         }
       },
       "required": [
@@ -3060,13 +3079,53 @@
     "LexicalExpression": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "text", "min", "max", "children"],
+      "required": [
+        "op",
+        "text",
+        "min",
+        "max",
+        "children"
+      ],
       "properties": {
-        "op": {"enum": ["LITERAL", "ANY", "EOF", "BOF", "BOL", "EOL", "RANGE", "EXCEPT", "SEQUENCE", "CHOICE", "REPEAT", "LOOK", "NOT", "CAPTURE", "BACKREF", "SCOPE"]},
-        "text": {"type": "string"},
-        "min": {"type": "integer", "minimum": 0, "maximum": 2147483647},
-        "max": {"type": "integer", "minimum": -1, "maximum": 2147483647},
-        "children": {"type": "array", "items": {"$ref": "#/$defs/LexicalExpression"}}
+        "op": {
+          "enum": [
+            "LITERAL",
+            "ANY",
+            "EOF",
+            "BOF",
+            "BOL",
+            "EOL",
+            "RANGE",
+            "EXCEPT",
+            "SEQUENCE",
+            "CHOICE",
+            "REPEAT",
+            "LOOK",
+            "NOT",
+            "CAPTURE",
+            "BACKREF",
+            "SCOPE"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "max": {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 2147483647
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LexicalExpression"
+          }
+        }
       }
     },
     "TokenSpec": {
@@ -3074,37 +3133,105 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "id", "version", "binding"],
+          "required": [
+            "kind",
+            "id",
+            "version",
+            "binding"
+          ],
           "properties": {
-            "kind": {"const": "adapter"},
-            "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"},
-            "version": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+            "kind": {
+              "const": "adapter"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
             "binding": {
               "oneOf": [
                 {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["kind", "builtin"],
+                  "required": [
+                    "kind",
+                    "builtin"
+                  ],
                   "properties": {
-                    "kind": {"const": "builtin"},
-                    "builtin": {"enum": ["stringLiteral", "codeStart", "codeEnd", "longCodeBlock"]}
+                    "kind": {
+                      "const": "builtin"
+                    },
+                    "builtin": {
+                      "enum": [
+                        "stringLiteral",
+                        "codeStart",
+                        "codeEnd",
+                        "longCodeBlock"
+                      ]
+                    }
                   }
                 },
                 {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["kind", "javaClass", "rustFunction", "accepts", "failure", "consumes", "contextAccessors"],
+                  "required": [
+                    "kind",
+                    "javaClass",
+                    "rustFunction",
+                    "accepts",
+                    "failure",
+                    "consumes",
+                    "contextAccessors"
+                  ],
                   "properties": {
-                    "kind": {"const": "custom"},
-                    "javaClass": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)+$"},
-                    "rustFunction": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+$"},
-                    "accepts": {"type": ["string", "null"]},
-                    "failure": {"enum": [null, "no-consume", "may-consume"]},
-                    "consumes": {"enum": [null, "always", "maybe", "never"]},
+                    "kind": {
+                      "const": "custom"
+                    },
+                    "javaClass": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)+$"
+                    },
+                    "rustFunction": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+$"
+                    },
+                    "accepts": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "failure": {
+                      "enum": [
+                        null,
+                        "no-consume",
+                        "may-consume"
+                      ]
+                    },
+                    "consumes": {
+                      "enum": [
+                        null,
+                        "always",
+                        "maybe",
+                        "never"
+                      ]
+                    },
                     "contextAccessors": {
                       "type": "array",
                       "uniqueItems": true,
-                      "items": {"enum": ["source", "remaining", "position", "matchedPosition", "bindings"]}
+                      "items": {
+                        "enum": [
+                          "source",
+                          "remaining",
+                          "position",
+                          "matchedPosition",
+                          "bindings"
+                        ]
+                      }
                     }
                   }
                 }
@@ -3115,10 +3242,17 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "expression"],
+          "required": [
+            "kind",
+            "expression"
+          ],
           "properties": {
-            "kind": {"const": "declarative"},
-            "expression": {"$ref": "#/$defs/LexicalExpression"}
+            "kind": {
+              "const": "declarative"
+            },
+            "expression": {
+              "$ref": "#/$defs/LexicalExpression"
+            }
           }
         },
         {
@@ -3501,6 +3635,9 @@
         },
         "rawSettings": {
           "$ref": "#/$defs/Settings"
+        },
+        "tokenStream": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -3565,14 +3702,20 @@
           "properties": {
             "java": {
               "description": "Numeric capture lexemes preserve source text. int32Exact is retained for explicitly typed legacy IR.",
-              "enum": ["lexeme", "int32Exact"]
+              "enum": [
+                "lexeme",
+                "int32Exact"
+              ]
             },
             "kind": {
               "const": "number"
             },
             "rust": {
               "description": "lexeme keeps the source text (D-074). int32 is the signed 32-bit leaf of an @nestedCaptures value (#172) and is paired with java int32Exact.",
-              "enum": ["lexeme", "int32"]
+              "enum": [
+                "lexeme",
+                "int32"
+              ]
             }
           },
           "required": [
@@ -3952,6 +4095,62 @@
         "operation"
       ],
       "type": "object"
+    },
+    "LexingProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grammarId",
+        "inventory"
+      ],
+      "properties": {
+        "grammarId": {
+          "type": "string"
+        },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LexingTerminal"
+          }
+        }
+      }
+    },
+    "LexingTerminal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "literal"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "symbolId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "token"
+            },
+            "symbolId": {
+              "type": "string"
+            }
+          }
+        }
+      ]
     }
   },
   "$id": "urn:ubnfc:grammar-ir:v1:draft1",
@@ -4039,7 +4238,8 @@
           "structuredOccurrences",
           "ownedCaptures",
           "raisedFailures",
-          "nestedCaptures"
+          "nestedCaptures",
+          "tokenStream"
         ]
       },
       "type": "array",
