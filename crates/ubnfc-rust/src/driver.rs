@@ -107,6 +107,16 @@ pub(crate) fn generate(ir: &GrammarIr) -> String {
         }
     }
     s.push_str("}}}\n");
+    // #173: nested の enum の葉（型そのもの）と mixed の葉（`NestedValue`）の JSON。
+    for ty in &ir.semantics.ast_types {
+        if let AstType::Enum { .. } = ty {
+            let n = type_ident(ty);
+            writeln!(s, "impl ToJson for {n} {{ fn to_json(&self)->Json {{ Ast::{n}(self.clone()).to_json() }} }}").unwrap();
+        }
+    }
+    if crate::ast::has_nested_mixed(ir) {
+        s.push_str("impl ToJson for NestedValue { fn to_json(&self)->Json { match self { Self::Text(v)=>v.to_json(), Self::Integer(v)=>v.to_json(), Self::Node(v)=>v.to_json() } } }\n");
+    }
     legacy_driver_texts(ir, &mut s);
     s.push_str("fn operator_ast(ast:&Ast)->bool {\n");
     let mut types = std::collections::BTreeSet::new();

@@ -625,21 +625,29 @@ impl<'a> Validator<'a> {
             // #172: nested の値は葉が text か int32（Java int32Exact と組）で、container は
             // capture の式から辿れる optional / 反復と対応する。外側は cardinality と一致する。
             if capture.value_type.is_nested() {
-                let leaf_ok = match capture.value_type.leaf() {
-                    ValueType::Text {} => true,
-                    ValueType::Number { java, rust } => {
-                        *java == ValueTypeNumberJava::Int32Exact
-                            && *rust == ValueTypeNumberRust::Int32
+                fn leaf_ok(value: &ValueType) -> bool {
+                    match value {
+                        ValueType::Text {} | ValueType::Node { .. } => true,
+                        ValueType::Number { java, rust } => {
+                            *java == ValueTypeNumberJava::Int32Exact
+                                && *rust == ValueTypeNumberRust::Int32
+                        }
+                        // mixed の和（#173）の候補は葉の型だけ。
+                        ValueType::Mixed { members } => {
+                            !members.is_empty()
+                                && members.iter().all(|m| !matches!(m, ValueType::Mixed { .. }) && leaf_ok(m))
+                        }
+                        _ => false,
                     }
-                    _ => false,
-                };
+                }
+                let leaf_ok = leaf_ok(capture.value_type.leaf());
                 let outer = match capture.value_type {
                     ValueType::Optional { .. } => Cardinality::Optional,
                     ValueType::List { .. } => Cardinality::List,
                     _ => Cardinality::Scalar,
                 };
                 if !leaf_ok || outer != capture.cardinality {
-                    self.error(&format!("{p}/valueType"), "nested の葉は text か int32、外側の container は cardinality と一致する");
+                    self.error(&format!("{p}/valueType"), "nested の葉は text・int32・node・mixed、外側の container は cardinality と一致する");
                 } else if let Err(message) = super::nested::boundaries(s, capture) {
                     self.error(&format!("{p}/valueType"), &message);
                 }

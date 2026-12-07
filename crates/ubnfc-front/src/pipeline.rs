@@ -557,7 +557,8 @@ fn finalize_separated_captures(lowered: &mut lower::SemanticsIr) -> Result<(), P
             .iter()
             .find(|e| e.id == capture.expr_id)
             .ok_or_else(|| internal("/semantics/captures", "capture の式がありません"))?;
-        if !expr.id.as_str().ends_with("/separated/lower/separated/0") {
+        // #173: nested の capture は区切り付き反復全体で 1 出現（値は list の境界の木）なので付け替えない。
+        if !expr.id.as_str().ends_with("/separated/lower/separated/0") || capture.value_type.is_nested() {
             continue;
         }
         let ExprNode::Seq { items } = &expr.node else {

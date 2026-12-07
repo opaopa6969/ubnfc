@@ -296,6 +296,38 @@ public final class {name} {{
     (format!("{}.java", class.replace('.', "/")), source)
 }
 
+/// 入力を消費せず `bb` を生成する provider（Classic の `OwnedGeneratedTokenParser` と同じ）。
+/// `nested-separated-captures` の生成された区切り（#173）に使う。
+fn generated_rust(function: &str) -> String {
+    format!(
+        r#"
+pub fn {function}(_context: api::TokenAdapterContext<'_>) -> api::TokenAdapterResult {{
+    api::TokenAdapterResult::Generated {{ text: "bb".to_owned() }}
+}}
+"#
+    )
+}
+
+fn generated_java(class: &str) -> (String, String) {
+    let (package, name) = class.rsplit_once('.').unwrap();
+    let source = format!(
+        r#"package {package};
+
+import target.api.TokenAdapter;
+
+public final class {name} {{
+    private {name}() {{}}
+    public static TokenAdapter.Result parse(TokenAdapter.Context context) {{
+        return new TokenAdapter.Generated("bb");
+    }}
+}}
+"#
+    );
+    (format!("{}.java", class.replace('.', "/")), source)
+}
+
+pub(crate) const GENERATED_BB: Providers = Providers { rust: generated_rust, java: generated_java };
+
 /// custom adapter の provider の作り方（Rust の関数名・Java の class 名 → source）。
 #[derive(Clone, Copy)]
 pub(crate) struct Providers {
@@ -309,7 +341,7 @@ pub(crate) struct Providers {
 pub(crate) const SMILE_X: Providers = Providers { rust: rust_provider, java: java_provider, host_rust: "", host_java: &[] };
 
 /// custom adapter の provider を足して consumer を生成・compile する。
-fn generate_with_providers(
+pub(crate) fn generate_with_providers(
     ir: &GrammarIr,
     folder: &Path,
     java: Option<&Path>,

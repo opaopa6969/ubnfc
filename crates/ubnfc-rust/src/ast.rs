@@ -22,35 +22,65 @@ pub(crate) fn nullable(t: &ValueType) -> bool {
 pub(crate) fn text_type(t: &ValueType) -> bool {
     matches!(t, ValueType::Text {} | ValueType::Number { .. }) && !t.is_nested()
 }
+/// #173: nested の葉が enum の型なら、その型。
+pub(crate) fn nested_enum<'a>(ir: &'a GrammarIr, t: &ValueType) -> Option<&'a AstType> {
+    let ValueType::Node { type_id } = t else {
+        return None;
+    };
+    ir.semantics
+        .ast_types
+        .iter()
+        .find(|ty| ty.id() == type_id && matches!(ty, AstType::Enum { .. }))
+}
 /// #172: `@nestedCaptures` の値の Rust 型（`Option<Vec<String>>` など。整数葉は i32）。
-pub(crate) fn nested_type(t: &ValueType) -> String {
+/// #173: enum の葉はその型、mapped node の葉は `Box<Ast>`、mixed の葉は `NestedValue`。
+pub(crate) fn nested_type(t: &ValueType, ir: &GrammarIr) -> String {
     match t {
-        ValueType::Optional { element } => format!("Option<{}>", nested_type(element)),
-        ValueType::List { element } => format!("Vec<{}>", nested_type(element)),
+        ValueType::Optional { element } => format!("Option<{}>", nested_type(element, ir)),
+        ValueType::List { element } => format!("Vec<{}>", nested_type(element, ir)),
         ValueType::Number { .. } => "i32".into(),
+        ValueType::Node { .. } => match nested_enum(ir, t) {
+            Some(ty) => type_ident(ty),
+            None => "Box<Ast>".into(),
+        },
+        ValueType::Mixed { .. } => "NestedValue".into(),
         _ => "String".into(),
     }
 }
 /// nested の値 `expr`（型 `nested_type(t)` の参照）を canonical JSON の値にする式。
-/// optional は中身（無ければ null）、list は配列、text は文字列、i32 は数。
-pub(crate) fn nested_json(t: &ValueType, expr: &str, depth: usize) -> String {
+/// optional は中身（無ければ null）、list は配列、text は文字列、i32 は数、node は AST の値。
+pub(crate) fn nested_json(t: &ValueType, expr: &str, depth: usize, ir: &GrammarIr) -> String {
     let v = format!("n{depth}");
     match t {
         ValueType::Optional { element } => format!(
             "match {expr} {{ Some({v}) => {}, None => serde_json::Value::Null }}",
-            nested_json(element, &v, depth + 1)
+            nested_json(element, &v, depth + 1, ir)
         ),
         ValueType::List { element } => format!(
             "serde_json::Value::Array({expr}.iter().map(|{v}| {}).collect())",
-            nested_json(element, &v, depth + 1)
+            nested_json(element, &v, depth + 1, ir)
         ),
         ValueType::Number { .. } => format!("serde_json::Value::from(*{expr})"),
+        ValueType::Node { .. } => match nested_enum(ir, t) {
+            Some(ty) => format!("Ast::{}({expr}.clone()).canonical_value()", type_ident(ty)),
+            None => format!("{expr}.canonical_value()"),
+        },
+        ValueType::Mixed { .. } => format!("{expr}.canonical_value()"),
         _ => format!("serde_json::Value::String({expr}.clone())"),
     }
 }
-pub(crate) fn field_type(f: &AstField) -> String {
+/// #173: nested の葉に mixed を持つ field があるか（`NestedValue` を生成する）。
+pub(crate) fn has_nested_mixed(ir: &GrammarIr) -> bool {
+    ir.semantics.ast_types.iter().any(|ty| match ty {
+        AstType::Record { fields, .. } => fields
+            .iter()
+            .any(|f| f.value_type.is_nested() && matches!(f.value_type.leaf(), ValueType::Mixed { .. })),
+        _ => false,
+    })
+}
+pub(crate) fn field_type(f: &AstField, ir: &GrammarIr) -> String {
     if f.value_type.is_nested() {
-        return nested_type(&f.value_type);
+        return nested_type(&f.value_type, ir);
     }
     let base = if text_type(&f.value_type) {
         "String"
@@ -80,13 +110,17 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, crate::EmitError> {
         }
     }
     s.push_str("}\n");
+    if has_nested_mixed(ir) {
+        // #173: mixed の nested の葉（text・i32・mapped node / enum の和）。
+        s.push_str("/// `@nestedCaptures` の mixed の葉（#173）。\n#[derive(Clone,Debug,PartialEq)] pub enum NestedValue { Text(String), Integer(i32), Node(Box<Ast>) }\nimpl NestedValue {\n/// canonical JSON の値（所有 `Ast` の field と同じ）。\n#[cfg(feature=\"json\")] pub fn canonical_value(&self)->serde_json::Value { match self { Self::Text(v)=>serde_json::Value::String(v.clone()), Self::Integer(v)=>serde_json::Value::from(*v), Self::Node(v)=>v.canonical_value() } }\n}\n");
+    }
     for ty in &ir.semantics.ast_types {
         let n = type_ident(ty);
         match ty {
             AstType::Record { fields, .. } => {
                 writeln!(s,"#[derive(Clone,Debug,PartialEq)] pub struct {n} {{ pub span:Span, pub node_id:usize,").unwrap();
                 for f in fields {
-                    writeln!(s, "pub {}: {},", ident(&f.name), field_type(f)).unwrap();
+                    writeln!(s, "pub {}: {},", ident(&f.name), field_type(f, ir)).unwrap();
                 }
                 s.push_str("}\n");
             }
@@ -160,7 +194,7 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, crate::EmitError> {
             s,
             "pub fn common_{i}_{}(&self)->Option<&{}> {{ match self {{",
             ident(&field.name),
-            field_type(field)
+            field_type(field, ir)
         )
         .unwrap();
         for id in &common.variant_type_ids {
@@ -189,7 +223,7 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, crate::EmitError> {
                 for f in canonical_fields {
                     let field = format!("node.{}", ident(&f.name));
                     let v = if f.value_type.is_nested() {
-                        format!("({{ let n = &{field}; {} }})", nested_json(&f.value_type, "n", 0))
+                        format!("({{ let n = &{field}; {} }})", nested_json(&f.value_type, "n", 0, ir))
                     } else if text_type(&f.value_type) {
                         field
                     } else {
