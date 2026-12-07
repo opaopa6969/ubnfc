@@ -45,6 +45,7 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
     for expr in &ir.semantics.expressions {
         let expected = match expr.node {
             ExprNode::Seq { .. } | ExprNode::Error { .. } => ExecutionTransaction::Once,
+            ExprNode::Empty {} if expr.execution.transaction == ExecutionTransaction::Delegate => ExecutionTransaction::Delegate,
             ExprNode::Choice { .. } | ExprNode::Catch { .. } => ExecutionTransaction::PerAlternative,
             ExprNode::Repeat { .. } | ExprNode::Optional { .. } => ExecutionTransaction::Occurs,
             ExprNode::Separated { .. } => ExecutionTransaction::Once,

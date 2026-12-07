@@ -124,6 +124,25 @@ public final class Validation {
         var tokens = index(s.tokens(), Token::symbolId); var captures = index(s.captures(), Capture::siteId);
         var types = index(s.astTypes(), AstType::id); var policies = index(s.trivia().policies(), TriviaPolicy::id);
         var recipes = index(s.recipes(), Recipe::id); var analyses = index(ir.analysis().expressions(), ExprAnalysis::exprId);
+        var profiles = new HashSet<String>();
+        for (var profile : s.lexing()) {
+            require(ir.requiredFeatures().contains("tokenStream"), "Missing tokenStream feature");
+            require(profiles.add(profile.grammarId()), "Duplicate lexical profile");
+            require(ir.grammarUnits().stream().anyMatch(g -> g.id().equals(profile.grammarId())), "Unknown lexical grammar");
+            var inventory = new HashSet<String>();
+            for (var terminal : profile.inventory()) {
+                if (terminal.kind().equals("literal")) {
+                    require(terminal.value() != null && !terminal.value().isEmpty(), "Empty lexical literal");
+                    require(inventory.add("literal:" + terminal.value()), "Duplicate lexical terminal");
+                } else {
+                    require(terminal.kind().equals("token"), "Unknown lexical terminal");
+                    reference(tokens, terminal.symbolId());
+                    var token = tokens.get(terminal.symbolId());
+                    require(token.spec().kind().equals("declarative") && !LexicalPrograms.nullable(token.spec().expression()), "Invalid lexical terminal");
+                    require(inventory.add("token:" + terminal.symbolId()), "Duplicate lexical terminal");
+                }
+            }
+        }
         index(s.symbols(), Symbol::id); index(s.recipes(), Recipe::ruleId);
         reference(rules, ir.entry().ruleId());
         require(ir.grammarUnits().stream().anyMatch(g -> g.id().equals(ir.entry().grammarId())), "Missing entry grammar");
@@ -172,9 +191,10 @@ public final class Validation {
             String transaction = switch (n.kind()) {
                 case "seq", "lookahead", "negativeLookahead", "separated" -> "once";
                 case "error" -> x.transaction().equals("none") ? "none" : "once";
+                case "empty" -> x.transaction().equals("none") ? "none" : "delegate";
                 case "group" -> x.transaction().equals("delegate") ? "delegate" : "once";
                 case "choice", "catch" -> "perAlternative"; case "repeat", "eof", "optional" -> "occurs";
-                case "ruleRef", "tokenRef", "empty", "ownedCapture", "captureScope", "replay", "commit", "label" -> "delegate"; default -> "none";
+                case "ruleRef", "tokenRef", "ownedCapture", "captureScope", "replay", "commit", "label" -> "delegate"; default -> "none";
             };
             if (!x.transaction().equals(transaction)) unsupported("execution.transaction:" + n.kind() + ":" + x.transaction());
             boolean look = n.kind().equals("lookahead") || n.kind().equals("negativeLookahead");

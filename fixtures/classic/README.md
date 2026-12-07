@@ -142,6 +142,16 @@ source を拾うと論理開始で `original input source` の構文失敗にな
 `OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を返す）。CAPTURE / SAME_AS を伴う残りの行は #166。
 Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
 
+## token stream profile
+
+#176 は `token-stream/corpus.json` の18文法を DIRECT・TRIVIA_CACHE・TOKENS_LAZY で比較する。
+`literal-capture-context` は #178 の lexicalContext 合成の範囲。設定は各解析に渡し、通常入口の既定は DIRECT。
+`tokens` の行がある入力は token mode 専用の期待値を使う。受理、AST 全 field/span、capture の CP span、
+表が持つ consumed/matched/farthest を、通常・memo 無効・scan/LL(1) 切替で比較する。
+`invalid.json` の12件は front の拒否 code と token-stream 診断本文・位置を確認する。
+`empty-literal/corpus.json` の TokenStream 系統は公開診断の候補列も比較する。
+EAGER と lexemes の復元は #177 で加える。
+
 ## 版付き名前 snapshot と `@namePredicate`（#180）
 
 manifest の `namePredicates` に、Classic の `unlaxer-dsl/src/test/resources/name-predicate/{invalid,corpus}.json`、
