@@ -74,7 +74,9 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record Scope(List<ScopeEffect> effects, String rollback, Integer trimMaxCodePoint, List<String> versionChanges) {}
     public record ScopeEffect(List<ScopeEffectEventsItem> events, String mode, String ruleId) {}
     public record ScopeEffectEventsItem(String action, String captureSiteId, String name, String when) {}
-    public record Semantics(List<AstType> astTypes, List<Capture> captures, List<Catalog> catalogs, List<CommonField> commonFields, Contracts contracts, Diagnostics diagnostics, List<Expr> expressions, List<Rewrite> normalizations, List<Recipe> recipes, List<Recovery> recovery, List<Rule> rules, Scope scope, List<Symbol> symbols, List<Token> tokens, Trivia trivia, List<Typeof> typeofConstraints) {}
+    public record LexingTerminal(String kind, String value, String symbolId) {}
+    public record LexingProfile(String grammarId, List<LexingTerminal> inventory) {}
+    public record Semantics(List<LexingProfile> lexing, List<AstType> astTypes, List<Capture> captures, List<Catalog> catalogs, List<CommonField> commonFields, Contracts contracts, Diagnostics diagnostics, List<Expr> expressions, List<Rewrite> normalizations, List<Recipe> recipes, List<Recovery> recovery, List<Rule> rules, Scope scope, List<Symbol> symbols, List<Token> tokens, Trivia trivia, List<Typeof> typeofConstraints) {}
     public record Settings(SettingsComment comment, String interleave, String whitespace) {}
     public record SettingsComment(String blockClose, String blockOpen, String line) {}
     public record Source(Integer codePointLength, String id, String path, String sha256) {}

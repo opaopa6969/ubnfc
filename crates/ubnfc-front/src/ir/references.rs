@@ -255,6 +255,29 @@ impl<'a> Validator<'a> {
 
     fn semantics(&mut self) {
         let s = &self.ir.semantics;
+        let mut profiles = BTreeSet::new();
+        for (i, profile) in s.lexing.iter().enumerate() {
+            let p = format!("/semantics/lexing/{i}");
+            self.check("grammar", &profile.grammar_id, &p);
+            if !profiles.insert(&profile.grammar_id) { self.error(&p, "duplicate lexical profile"); }
+            let mut inventory = BTreeSet::new();
+            for terminal in &profile.inventory {
+                let key = match terminal {
+                    LexingTerminal::Literal {value} => {
+                        if value.is_empty() { self.error(&p, "empty lexical literal"); }
+                        format!("literal:{value}")
+                    }
+                    LexingTerminal::Token {symbol_id} => {
+                        self.check("token", symbol_id, &p);
+                        if !s.tokens.iter().any(|t| t.symbol_id == *symbol_id && matches!(&t.spec, TokenSpec::Declarative {expression} if !expression.nullable())) {
+                            self.error(&p, "lexical terminal must be a non-nullable declarative token");
+                        }
+                        format!("token:{symbol_id}")
+                    }
+                };
+                if !inventory.insert(key) { self.error(&p, "duplicate lexical terminal"); }
+            }
+        }
         for (i, symbol) in s.symbols.iter().enumerate() {
             let p = format!("/semantics/symbols/{i}");
             self.check("grammar", &symbol.grammar_id, &format!("{p}/grammarId"));
@@ -1124,6 +1147,7 @@ impl<'a> Validator<'a> {
                     .any(|d| matches!(d, Delimiter::Lexical { .. }))
             }),
         );
+        require(TokenStream, !s.lexing.is_empty());
         require(TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. })));
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));

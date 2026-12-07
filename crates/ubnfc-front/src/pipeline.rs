@@ -623,6 +623,7 @@ fn required_features(s: &Semantics, plan: &Plan, imports: &[ImportEdge]) -> Vec<
         StructuredOccurrences,
     ];
     for (feature, used) in [
+        (TokenStream, !s.lexing.is_empty()),
         (TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. }))),
         (
             DeclarativeTokens,

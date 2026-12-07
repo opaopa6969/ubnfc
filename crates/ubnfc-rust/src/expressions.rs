@@ -365,6 +365,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             .unwrap();
         }
         ExprNode::TokenRef { symbol_id } => {
+            if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
+                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+            }
             writeln!(
                 s,
                 "out=self.token_{}::<{child_mode}>(out.state,{label:?},{:?});",
@@ -372,18 +375,23 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 g.display.token_label(expr.id.as_str())
             )
             .unwrap();
+            if crate::token_stream::terminal(g, expr).is_some() { s.push_str("}\n"); }
         }
         ExprNode::Literal {
             value,
             case_sensitive,
             word_boundary,
         } => {
+            if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
+                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+            }
             writeln!(
                 s,
                 "out=self.literal::<{mode}>(out.state,{value:?},{case_sensitive},{},{word_boundary},{label:?});",
                 g.lexicon.id(value, *case_sensitive)
             )
             .unwrap();
+            if crate::token_stream::terminal(g, expr).is_some() { s.push_str("}\n"); }
         }
         ExprNode::Any {} => {
             writeln!(s, "out=self.any::<{mode}>(out.state,{label:?});").unwrap();

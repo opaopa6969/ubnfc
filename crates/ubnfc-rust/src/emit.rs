@@ -707,6 +707,7 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
         p.push_str(&crate::predict::guard_function(&g, i, mode));
     }
     p.push_str(&crate::tokens::generate(&g)?);
+    p.push_str(&crate::token_stream::generate(&g));
     p.push_str("}\n");
     files.insert("parser.rs".into(), p);
     for source in files.values_mut() {

@@ -216,7 +216,7 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
     Ok(s)
 }
 
-fn lexical_program(e: &ubnfc_front::declarative::LexicalExpression) -> String {
+pub(crate) fn lexical_program(e: &ubnfc_front::declarative::LexicalExpression) -> String {
     format!("lexical_program::LexicalExpression {{op:lexical_program::Op::{:?},text:{:?},min:{},max:{},children:&[{}]}}",
         e.op,e.text,e.min,e.max,e.children.iter().map(lexical_program).collect::<Vec<_>>().join(","))
 }
