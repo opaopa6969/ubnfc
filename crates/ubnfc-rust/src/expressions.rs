@@ -100,7 +100,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         expr.node,
         ExprNode::Optional { .. } | ExprNode::Repeat { .. }
     ) {
-        let guard = noninput_guard(g, expr);
+        // #166: nested capture（#172）の値の境界は、葉ごとに原文でない source を拒む。Classic は
+        // 葉の値を capture するときに失敗するので、外の省略・反復は「無い」側へ進める。
+        let guard = noninput_guard(g, expr)
+            || (g.nested.get(&i) == Some(&0) && crate::emit::custom_adapters(g.ir));
         if guard {
             let restore = if memoized { "self.restore(mark);" } else if owned { "self.owned=owned;" } else { "" };
             writeln!(s, "if let Some(at)=self.noninput_source(out.events) {{{restore}self.display_fail(at,\"original input source\");out=self.fail(state,at,\"original input source\");}} else {{").unwrap();
@@ -332,7 +335,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             }
         }
         ExprNode::OwnedCapture { name, child } => {
-            writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state);}}", g.call(child, child_mode, "out.state")).unwrap();
+            writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state,out.events);}}", g.call(child, child_mode, "out.state")).unwrap();
         }
         ExprNode::CaptureScope { child } => {
             writeln!(s, "let owned=self.owned;out={};self.owned=owned;", g.call(child, child_mode, "out.state")).unwrap();
@@ -741,10 +744,12 @@ fn predict_literals(g: &Generator<'_>, order: &[ExprId], mode: bool, exclusive: 
 /// #164: custom ADAPTER のある文法で、AST field の site を持つ式か。
 /// Classic は field の値に入力由来の source を要求し、投影・生成 source なら capture の時点で失敗する。
 pub(crate) fn noninput_guard(g: &Generator<'_>, expr: &Expr) -> bool {
-    expr.capture_site_ids
-        .iter()
-        .any(|site| !g.ir.semantics.captures[g.sites[site.as_str()]].skip)
-        && crate::emit::custom_adapters(g.ir)
+    // nested の capture（#172）は区切りを値に入れないので、capture 全体ではなく値の葉ごとに検査する
+    // （`expressions.rs` の値の境界、Java の `Session.capture` / `nest` と同じ）。
+    expr.capture_site_ids.iter().any(|site| {
+        let capture = &g.ir.semantics.captures[g.sites[site.as_str()]];
+        !capture.skip && !capture.value_type.is_nested()
+    }) && crate::emit::custom_adapters(g.ir)
 }
 
 pub(crate) fn capture_events(g: &Generator<'_>, expr: &Expr, state: &str, out: &str) -> String {

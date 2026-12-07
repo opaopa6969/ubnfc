@@ -867,20 +867,23 @@ fn parse_bindings_runtime_matches_classic() {
     assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
 }
 
-/// owned capture を使わずに AST field が投影・生成 source を拾う 6 文法（owned-capture/cases.json の
-/// `*-without-owned`）。Classic は field の値に入力由来の source を要求し、論理開始で構文失敗にする。
-/// CAPTURE / SAME_AS を伴う残りの行は #166 で扱う。
+/// owned-capture/cases.json のうち投影・生成 source を返す ADAPTER の 24 文法（#164 の `*-without-owned` 6 文法と
+/// #166 の残り）。provider は Classic の `OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を返す。
+/// - owned capture（CAPTURE）は子の結果の source（生成・投影の text）を束縛し、SAME_AS はその text を入力で照合する。
+/// - AST field は値に入力由来の source を要求し、投影・生成 source を拾うと論理開始で `original input source` の構文失敗。
+/// - `@nestedCaptures` の 6 文法は ubnfc に無い注釈（D-085 の `E-ANNOTATION-UNSUPPORTED`）なので front の拒否を確かめる。
+/// 束縛の由来（INPUT / PROJECTED / GENERATED と anchor）は ubnfc の公開 API に無いので、受理・両カーソル・AST・失敗位置で見る。
 #[test]
-fn noninput_field_sources_match_classic() {
+fn owned_capture_sources_match_classic() {
     let fixtures = Fixtures::load();
     let corpus = fixtures.json("owned-capture/cases.json");
     let groups: Vec<&Value> = corpus
         .as_array()
         .unwrap()
         .iter()
-        .filter(|g| g["name"].as_str().unwrap().ends_with("-without-owned"))
+        .filter(|g| g["grammar"].as_str().unwrap().contains("ADAPTER('owned."))
         .collect();
-    assert_eq!(groups.len(), 6);
+    assert_eq!(groups.len(), 24);
     let (backend, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
     let mut failures = Vec::new();
@@ -890,8 +893,16 @@ fn noninput_field_sources_match_classic() {
         let ir = compile(source).unwrap_or_else(|e| panic!("{name}: {e}\n{source}"));
         let grammar = &ir.grammar_units[0].name;
         let cases = group["cases"].as_array().unwrap();
+        // Classic の AST は prefix 解析の結果。入力の一部だけを受理する行（nested の省略が「無い」側へ
+        // 進む行）は、受理した prefix だけを入力にした全入力解析の AST と比べる。
+        let prefix_of = |case: &Value| -> Option<String> {
+            let input = case["input"].as_str().unwrap();
+            let consumed = case["consumed"].as_u64().unwrap() as usize;
+            (case["success"] == json!(true) && consumed < input.chars().count())
+                .then(|| input.chars().take(consumed).collect())
+        };
         let mut requests = Vec::new();
-        for case in cases {
+        for input in cases.iter().map(|c| c["input"].clone()).chain(cases.iter().filter_map(|c| prefix_of(c).map(Value::from))) {
             for (_, flags) in MODES {
                 let mut options = json!({"lexical": false, "scope": true});
                 for (flag, value) in flags {
@@ -899,7 +910,7 @@ fn noninput_field_sources_match_classic() {
                 }
                 requests.push(json!({
                     "id": requests.len(), "grammar": grammar, "entry": null,
-                    "input": case["input"], "options": options,
+                    "input": input, "options": options,
                 }));
             }
         }
@@ -908,27 +919,43 @@ fn noninput_field_sources_match_classic() {
         let (responses, mismatched) =
             exchange_both(&path, java.as_deref(), &ir, Providers { rust: noninput_rust, java: noninput_java }, name, &requests);
         failures.extend(mismatched);
+        let mut prefixes = cases.len();
         for (n, case) in cases.iter().enumerate() {
+            let prefix = prefix_of(case).map(|_| {
+                prefixes += 1;
+                prefixes - 1
+            });
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
                 let response = &responses[&((n * MODES.len() + mode))];
                 assert!(response.get("error").is_none(), "{name}: {response}");
-                let diagnostic = &response["diagnostics"][0];
                 let mut cmp = Comparison::default();
                 cmp.check(
                     "prefix",
                     &json!([case["success"], case["consumed"], case["matched"]]),
                     &json!([response["accepted"], response["consumed"], response["matched"]]),
                 );
-                cmp.check("ast", &Value::Null, &response["ast"]);
-                cmp.check(
-                    "failure",
-                    &json!(["syntax", case["failureOffset"], true]),
-                    &json!([
-                        diagnostic["kind"],
-                        diagnostic["offset"],
-                        diagnostic["expected"].as_array().is_some_and(|e| e.iter().any(|e| e == "original input source"))
-                    ]),
-                );
+                // AST は全入力解析の結果。prefix だけを受理する行は、全入力解析が AST を持たないことと、
+                // prefix を入力にした解析の AST を比べる。
+                let ast = case.get("ast").unwrap_or(&Value::Null);
+                if let Some(p) = prefix {
+                    cmp.check("ast", &Value::Null, &response["ast"]);
+                    cmp.check("prefixAst", ast, &responses[&(p * MODES.len() + mode)]["ast"]);
+                } else {
+                    cmp.check("ast", ast, &response["ast"]);
+                }
+                cmp.check("mappingError", &Value::Null, &response["mappingError"]);
+                if let Some(offset) = case.get("failureOffset") {
+                    let diagnostic = &response["diagnostics"][0];
+                    cmp.check(
+                        "failure",
+                        &json!(["syntax", offset, true]),
+                        &json!([
+                            diagnostic["kind"],
+                            diagnostic["offset"],
+                            diagnostic["expected"].as_array().is_some_and(|e| e.iter().any(|e| e == "original input source"))
+                        ]),
+                    );
+                }
                 if !cmp.0.is_empty() {
                     failures.push(format!("{name} {mode_name}: {}", serde_json::to_string(&cmp.0).unwrap()));
                 }
