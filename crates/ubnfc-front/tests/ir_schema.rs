@@ -188,6 +188,12 @@ fn check<T: DeserializeOwned + Serialize + Debug>(name: &str, schema: &Value, de
         if name == "Contracts" && canonical["repeatZeroMax"] == "attemptChildBeforeCheckingMax" {
             canonical["repeatZeroMax"] = json!("emptySuccessWithoutChildOrTerminator");
         }
+        if name == "Semantics" && canonical.get("lexing") == Some(&json!([])) {
+            canonical.as_object_mut().unwrap().remove("lexing");
+        }
+        if name == "TriviaPolicy" && canonical.get("tokenStream") == Some(&json!(false)) {
+            canonical.as_object_mut().unwrap().remove("tokenStream");
+        }
         assert_eq!(
             serde_json::to_value(&parsed).unwrap(),
             canonical,
@@ -266,6 +272,8 @@ fn every_definition_and_inline_enum_round_trips_and_rejects_invalid_structure() 
         Scope,
         ScopeEffect,
         Semantics,
+        LexingProfile,
+        LexingTerminal,
         Settings,
         Source,
         Span,

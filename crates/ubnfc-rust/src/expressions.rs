@@ -376,6 +376,12 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             .unwrap();
         }
         ExprNode::TokenRef { symbol_id } => {
+            if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
+                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+            }
+            if crate::token_stream::enabled(g, expr) && matches!(g.ir.semantics.tokens[g.tokens[symbol_id.as_str()]].spec, TokenSpec::Empty {}) {
+                s.push_str("out=Step::yes(out.state);\n");
+            } else {
             writeln!(
                 s,
                 "out=self.token_{}::<{child_mode}>(out.state,{label:?},{:?});",
@@ -383,22 +389,36 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 g.display.token_label(expr.id.as_str())
             )
             .unwrap();
+            }
+            if crate::token_stream::terminal(g, expr).is_some() { s.push_str("}\n"); }
         }
         ExprNode::Literal {
             value,
             case_sensitive,
             word_boundary,
         } => {
+            if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
+                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+            }
+            if value.is_empty() && crate::token_stream::enabled(g, expr) {
+                writeln!(s, "out=self.primitive::<{mode}>(out.state,Some(0),{label:?});").unwrap();
+            } else {
             writeln!(
                 s,
                 "out=self.literal::<{mode}>(out.state,{value:?},{case_sensitive},{},{word_boundary},{label:?});",
                 g.lexicon.id(value, *case_sensitive)
             )
             .unwrap();
+            }
+            if crate::token_stream::terminal(g, expr).is_some() { s.push_str("}\n"); }
+            if crate::token_stream::enabled(g, expr) && value.len() >= 2 && value.starts_with('\'') && value.ends_with('\'') {
+                s.push_str("if out.ok {let mut event=self.ev(out.events);if let Event::Token {span,text_span,content_span,..}=&mut event {*text_span=Some(*span);*content_span=Some([span[0]+1,span[1]-1]);self.set_ev(out.events,event);}}\n");
+            }
         }
         ExprNode::Any {} => {
             writeln!(s, "out=self.any::<{mode}>(out.state,{label:?});").unwrap();
         }
+        ExprNode::Empty {} if crate::token_stream::enabled(g, expr) => s.push_str("out=Step::yes(out.state);\n"),
         ExprNode::Empty {} => s.push_str("out=self.empty(out.state);\n"),
         ExprNode::Eof {} => {
             writeln!(s, "out=self.eof::<{mode}>(out.state,{label:?});").unwrap();

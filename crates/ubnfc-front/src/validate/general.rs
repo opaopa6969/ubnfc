@@ -402,6 +402,7 @@ pub(super) const KNOWN_SETTINGS: &[&str] = &[
     "tokenContract",
     "embedding",
     "embedded",
+    "tokenStream",
 ];
 
 fn key(setting: &GlobalSetting) -> &str {

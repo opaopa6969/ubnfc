@@ -133,8 +133,9 @@ public final class Driver {
             throw new IllegalArgumentException("invalid bindings");
         }
         /*__PREDICATE_SETUP__*/
-        var prefixOptions = new ParseOptions(false, false, lexical, memo, scanners, maxDepth).withBindings(bindings);
-        var fullOptions = new ParseOptions(true, true, lexical, memo, scanners, maxDepth).withBindings(bindings);
+        var lexingMode = ParseOptions.LexingMode.valueOf((String) options.getOrDefault("lexingMode", "DIRECT"));
+        var prefixOptions = new ParseOptions(false, false, lexical, memo, scanners, maxDepth).withBindings(bindings).withLexingMode(lexingMode);
+        var fullOptions = new ParseOptions(true, true, lexical, memo, scanners, maxDepth).withBindings(bindings).withLexingMode(lexingMode);
         if (scanAb || ll1Ab) {
             prefixOptions = prefixOptions.withObservations(false, false).withLl1(ll1);
             fullOptions = fullOptions.withObservations(false, false);
