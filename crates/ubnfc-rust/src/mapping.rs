@@ -11,12 +11,6 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
     let mut s = String::from("\nuse super::ast::*;\n");
     writeln!(
         s,
-        "const HAS_TOKEN_STREAM:bool={};",
-        !g.ir.semantics.lexing.is_empty()
-    )
-    .unwrap();
-    writeln!(
-        s,
         "const HAS_RECOVERY:bool={};",
         !g.ir.semantics.recovery.is_empty()
     )

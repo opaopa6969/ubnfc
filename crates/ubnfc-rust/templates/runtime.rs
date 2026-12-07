@@ -479,6 +479,7 @@ pub(crate) struct Raised {
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
+    pub token_stream_profile: bool,
     pub stream_frontiers: std::collections::BTreeMap<usize, usize>,
     pub stream_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
     pub raised: Option<Raised>,
@@ -764,6 +765,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         Self {
             stream_cache: Default::default(),
             stream_frontiers: Default::default(),
+            token_stream_profile: false,
             text,
             input: Input::new(text),
             options,

@@ -411,7 +411,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
                         d.rule_path,
                     )
                 });
-        if HAS_TOKEN_STREAM && farthest_cp <= consumed_cp {
+        if self.token_stream_profile && farthest_cp <= consumed_cp {
             farthest_cp = consumed_cp;
             farthest_expected.push("end of input");
             farthest_expected.sort_unstable();

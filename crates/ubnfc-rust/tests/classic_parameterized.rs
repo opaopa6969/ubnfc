@@ -2094,3 +2094,23 @@ fn token_stream_invalid_profiles_match_classic() {
         );
     }
 }
+
+#[test]
+fn token_stream_import_does_not_change_plain_entry_diagnostics() {
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let mut baseline = None;
+    for (name, setting) in [("plain", ""), ("profile", "@tokenStream: enabled")] {
+        let folder = scratch.0.join(name);
+        fs::create_dir(&folder).unwrap();
+        fs::write(folder.join("main.ubnf"), "grammar Input { @import lib from 'lib.ubnf' @ubnf: v2 @root @mapping(Value) Root ::= 'a'; }").unwrap();
+        fs::write(folder.join("lib.ubnf"), format!("grammar Library {{ @ubnf: v2 {setting} Value ::= 'x'; }}")).unwrap();
+        let ir = pipeline::compile(folder.join("main.ubnf"), &|p| fs::read_to_string(p)).unwrap().ir;
+        let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
+        let requests = [json!({"id":0,"grammar":"Input","entry":null,"input":"ab","options":{"lexical":true,"scope":false},"observations":{}})];
+        let result = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+        let diagnostics = result[&0]["diagnostics"].clone();
+        if let Some(expected) = &baseline { assert_eq!(expected, &diagnostics); }
+        else { baseline = Some(diagnostics); }
+    }
+}

@@ -609,6 +609,10 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
                 .iter()
                 .find(|r| r.rule_id == rule.symbol_id);
             writeln!(p,"fn r{i}_{}(&mut self,state:State)->Step {{ if let Some(limit)=self.enter_rule(state) {{return limit;}}self.statistics.rule_evaluations+=1;let mark=self.mark();",suffix(mode)).unwrap();
+            if !ir.semantics.lexing.is_empty() {
+                let profile = crate::token_stream::enabled(&g, &ir.semantics.expressions[g.expr[rule.body.as_str()]]);
+                writeln!(p,"if self.depth==1 {{self.token_stream_profile={profile};}}").unwrap();
+            }
             if recovery.is_some() {
                 // D-027: 回復診断の公開候補は「この規則の解析」に属するものだけなので、
                 // 本体を表示診断の frame で囲む（Java `Session.recover` の enterExpression /
