@@ -31,7 +31,7 @@ public final class SemanticRulesLoader {
     }
     /** ubnfc semantic-inventory が最適化前の構文木から出力する inventory を読む。 */
     public static Inventory inventory(String json) {
-        var root=object(parse(json),"inventory",Set.of("grammar","nodes"));
+        var root=object(parseInventory(json),"inventory",Set.of("grammar","nodes"));
         if(!(root.get("nodes") instanceof Map<?,?> nodes))throw error("SCHEMA_TYPE","inventory.nodes");
         Map<String,Shape> shapes=new TreeMap<>();
         for(var entry:nodes.entrySet()) {
@@ -51,6 +51,11 @@ public final class SemanticRulesLoader {
     private static Map<String,Object> object(Object value,String path,Set<String> allowed){
         if(!(value instanceof Map<?,?> map))throw error("SCHEMA_TYPE",path);
         var result=new TreeMap<String,Object>();for(var entry:map.entrySet()){if(!allowed.contains(entry.getKey()))throw error("UNKNOWN_PROPERTY",path);result.put((String)entry.getKey(),entry.getValue());}return result;
+    }
+    private static Object parseInventory(String json){
+        // Program の UTF-8 text budget 1 MiB が JSON escape と整形で増える分を許す。
+        if(json.getBytes(StandardCharsets.UTF_8).length>8*1048576)throw error("LIMIT","inventory");
+        try{return SemanticJson.readInventory(json);}catch(SchemaException e){throw e;}catch(IllegalArgumentException e){throw error("INVALID_JSON","");}
     }
     private static Object parse(String json){
         if(json.getBytes(StandardCharsets.UTF_8).length>1048576)throw error("LIMIT","");

@@ -151,3 +151,7 @@ CRLF・補助面文字・正常宣言・不完全な宣言を実行する。memo
 `ubnfc semantic-inventory <文法ファイル>` は最適化前の構文木から文法名と規則別の capture / mapping field 集合を
 JSON に出力する。Java は `SemanticRulesLoader.inventory(json)`、Rust は `semantic_rules::inventory(grammar)` で受け、
 同じ rules.json を各 loader に渡す。inventory は文法本文 hash ではなく、mapping クラス名は含まない。
+
+Java の inventory 受け渡し JSON は、最大 4096 node / 16384 slot の正常な program を狭めないよう、
+規則 JSON とは別の入力上限を使う（8 MiB、32768 値）。規則 JSON の 1 MiB / 16384 値と、
+Program の text budget / node / slot 上限は維持する。両言語の通常テストで最大 inventory を照合する。

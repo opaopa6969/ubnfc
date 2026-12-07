@@ -108,3 +108,23 @@ fn inventory_depth_matches_classic_ast_wrappers() {
         assert_eq!(actual, case["expected"], "{}", case["id"]);
     }
 }
+
+#[test]
+fn inventory_preserves_the_program_node_and_slot_limits() {
+    let mut source = String::from("grammar Inventory {\n");
+    for i in 0..4096 {
+        source.push_str(&format!("R{i} ::= 'a' @a 'b' @b 'c' @c 'd' @d;\n"));
+    }
+    source.push_str("}\n");
+    let grammar = syntax::parse_file(&source).unwrap().grammars.remove(0);
+    let p=semantic_rules::load(r#"{"schemaVersion":1,"grammar":"Inventory","profile":"portableNominal/1","rules":[],"unknownLiterals":[]}"#,&grammar).unwrap();
+    assert_eq!(p.inventory().nodes.len(), 4096);
+    assert_eq!(
+        p.inventory()
+            .nodes
+            .values()
+            .map(|shape| shape.captures.len())
+            .sum::<usize>(),
+        16384
+    );
+}

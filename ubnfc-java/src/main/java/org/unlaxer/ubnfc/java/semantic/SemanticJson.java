@@ -11,9 +11,17 @@ final class SemanticJson {
     private final String source;
     private int at;
     private int count;
-    private SemanticJson(String source) { this.source = source; }
+    private final int maxValues;
+    private SemanticJson(String source, int maxValues) { this.source = source; this.maxValues = maxValues; }
     public static Object read(String source) {
-        var parser = new SemanticJson(source);
+        return read(source, 16384);
+    }
+    static Object readInventory(String source) {
+        // 4096 node の object/配列と 16384 slot を含む正常 inventory が通る上限。
+        return read(source, 32768);
+    }
+    private static Object read(String source, int maxValues) {
+        var parser = new SemanticJson(source, maxValues);
         Object value = parser.value(0);
         parser.space();
         if (parser.at != source.length()) throw parser.error("trailing input");
@@ -30,7 +38,7 @@ final class SemanticJson {
         throw new IllegalArgumentException("Expected JSON array");
     }
     private Object value(int depth) {
-        if (depth > 64 || ++count > 16384) throw new SemanticRules.SchemaException("LIMIT", "");
+        if (depth > 64 || ++count > maxValues) throw new SemanticRules.SchemaException("LIMIT", "");
         space();
         if (at == source.length()) throw error("missing value");
         char ch = source.charAt(at);

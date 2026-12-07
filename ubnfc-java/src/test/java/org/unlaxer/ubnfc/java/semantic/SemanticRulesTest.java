@@ -43,4 +43,14 @@ class SemanticRulesTest {
         }
         assertThrows(UnsupportedOperationException.class,()->program.inventory().nodes().clear());
     }
+
+    @Test void inventoryTransferPreservesTheProgramNodeAndSlotLimits() throws Exception {
+        StringBuilder source=new StringBuilder("grammar Inventory {\n");
+        for(int i=0;i<4096;i++)source.append("R").append(i).append(" ::= 'a' @a 'b' @b 'c' @c 'd' @d;\n");
+        source.append("}\n");
+        var inventory=inventory(source.toString());
+        var program=SemanticRulesLoader.load("{\"schemaVersion\":1,\"grammar\":\"Inventory\",\"profile\":\"portableNominal/1\",\"rules\":[],\"unknownLiterals\":[]}",inventory);
+        assertEquals(4096,program.inventory().nodes().size());
+        assertEquals(16384,program.inventory().nodes().values().stream().mapToInt(shape->shape.captures().size()).sum());
+    }
 }
