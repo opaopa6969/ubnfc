@@ -39,6 +39,8 @@ public final class JavaEmitter {
     private final Prediction prediction;
     private final Factoring factoring;
     private final boolean customAdapters;
+    /** #180: {@code @namePredicate} を持つ文法か。 */
+    private final boolean namePredicates;
     /** D-080: {@code plan.scans} の根ごとの走査関数（D-072 の Java 版）。 */
     private final Scanning scanning;
     private final Ll1 ll1;
@@ -97,6 +99,7 @@ public final class JavaEmitter {
         prediction = new Prediction(ir, expressions, rules, tokens, ruleIds, diagnosticPlan, this::labelText);
         customAdapters = ir.semantics().tokens().stream().anyMatch(token -> token.spec().binding() != null
             && "custom".equals(token.spec().binding().kind()));
+        namePredicates = ir.requiredFeatures().contains("namePredicates");
         factoring = new Factoring(ir, expressions, rules, captures, semanticShapes, diagnosticPlan, this::labelText, id -> scopeSites().contains(id));
         scanning = new Scanning(ir, expressions, rules, tokens, recipes, exprIds, this::constant, swar);
         var memo = new LinkedHashMap<String, MemoEntry>();
@@ -510,12 +513,27 @@ public final class JavaEmitter {
         String effects = scope.stream().flatMap(e -> e.events().stream().map(v -> "new Effect(" + q(v.when()) + "," + q(v.action()) + "," + q(v.captureSiteId()) + "," + q(v.name()) + "," + q(e.mode()) + ")")).collect(Collectors.joining(","));
         String fields = recipe == null ? "" : recipe.fields().stream().map(f -> "new Field(" + q(f.field()) + "," + strings(f.siteIds()) + "," + q(f.conversion()) + "," + q(f.cardinality()) + ")").collect(Collectors.joining(","));
         out.append("    private static Match ").append(ruleMethod(rule.symbolId())).append("(Session s, Frame f) {\n        return s.rule(f, ").append(ruleIds.get(rule.symbolId())).append(", ").append(exprIds.size() + ruleIds.get(rule.symbolId())).append(", ").append(success).append(", ").append(failure)
-            .append(", ").append(call(rule.body())).append(", ").append(q(recipe == null ? null : recipe.id())).append(", ").append(q(recipe == null || recipe.leafFallback() == null ? null : recipe.leafFallback().typeId())).append(", ").append(q(recipe == null ? null : recipe.kind()))
+            .append(", ").append(namedBody(rule)).append(", ").append(q(recipe == null ? null : recipe.id())).append(", ").append(q(recipe == null || recipe.leafFallback() == null ? null : recipe.leafFallback().typeId())).append(", ").append(q(recipe == null ? null : recipe.kind()))
             .append(", ").append(constant("Fields", fields.isEmpty() ? "Fields.NONE" : "new Fields(" + fields + ")")).append(", ").append(constant("Effect[]", "new Effect[]{" + effects + "}")).append(", ").append(rule.skip()).append(", ")
             .append(kLabels(ir.semantics().recovery().stream().filter(r -> r.ruleId().equals(rule.symbolId())).flatMap(r -> r.resolvedSyncPatterns().stream()).distinct().map(hint -> "'" + hint + "'").toList())).append(", ").append(rightAssociativeSpan(rule)).append(", ").append(kLabels(diagnosticPlan.rule(rule.symbolId()))).append(");\n    }\n");
         Recovery recovery = entryRecovery(rule.symbolId());
         if (recovery != null) out.append("    private static Match ").append(ruleMethod(rule.symbolId())).append("$entry(Session s, Frame f) {\n        ")
             .append(recoveryCall(recovery, parser + "::" + ruleMethod(rule.symbolId()))).append("\n    }\n");
+    }
+    /** #180: 名前述語の規則は、本体の成功後に capture の名前を引く（Rust emit.rs の name_predicate と同じ）。 */
+    private String namedBody(Rule rule) {
+        var annotation = namePredicate(rule);
+        if (annotation == null) return call(rule.body());
+        var arguments = annotation.arguments();
+        String id = (String) arguments.get("snapshot"), version = (String) arguments.get("version"), name = (String) arguments.get("name"),
+            kind = (String) arguments.get("kind");
+        int requirement = 0;
+        for (String[] r : nameRequirements()) { if (r[0].equals(id)) break; requirement++; }
+        var sites = ir.semantics().captures().stream()
+            .filter(c -> c.ruleId().equals(rule.symbolId()) && c.name().equals(name) && !c.skip()).map(Capture::siteId).toList();
+        int code = kind.equals("type") ? 0 : kind.equals("value") ? 1 : 2;
+        return "((Call) (s0, f0) -> s0.namePredicate(f0, " + call(rule.body()) + ", " + kStrings(sites) + ", " + requirement + ", " + code + ", "
+            + q(kind + " name in snapshot " + id + "@" + version) + "))";
     }
     // `@rightAssoc` の span 補正は「rule 固有の trivia 方針がある」ときだけ掛ける。
     // 規則に同居する trivia 注釈が無い（＝ grammar 既定の trivia しかない）場合、旧実装の
@@ -557,7 +575,40 @@ public final class JavaEmitter {
      * 1 つも無ければ存在しない（{@link #scopeSites} が空なら {@code capture} の包みは
      * {@code bypassCapture} で飛ぶ）。@mapping の field を読むのは AST 経路だけである。
      */
-    private boolean plainRecognition() { return ir.semantics().scope().effects().isEmpty(); }
+    private boolean plainRecognition() { return ir.semantics().scope().effects().isEmpty() && !namePredicates; }
+    private Set<String> nameSiteIds;
+    /**
+     * #180: {@code @namePredicate} が本体の成功後に読む capture site。認識専用経路でも局所出現を残すので、
+     * scope 効果の site と同じく包みを飛ばさない（Rust は event から読む）。
+     */
+    private Set<String> nameSites() {
+        if (nameSiteIds == null) {
+            var sites = new java.util.HashSet<String>();
+            for (Rule rule : rules.values()) {
+                String name = namePredicate(rule) == null ? null : (String) namePredicate(rule).arguments().get("name");
+                if (name == null) continue;
+                ir.semantics().captures().stream()
+                    .filter(c -> c.ruleId().equals(rule.symbolId()) && c.name().equals(name) && !c.skip())
+                    .forEach(c -> sites.add(c.siteId()));
+            }
+            nameSiteIds = sites;
+        }
+        return nameSiteIds;
+    }
+    private static GrammarIr.Annotation namePredicate(Rule rule) {
+        return rule.annotations().stream().filter(a -> a.name().equals("namePredicate")).findFirst().orElse(null);
+    }
+    /** #180: 文法の名前 snapshot の requirement（{id, version}、規則の宣言順の初出順）。 */
+    private List<String[]> nameRequirements() {
+        var out = new ArrayList<String[]>();
+        for (Rule rule : rules.values()) {
+            var annotation = namePredicate(rule);
+            if (annotation == null) continue;
+            String id = (String) annotation.arguments().get("snapshot"), version = (String) annotation.arguments().get("version");
+            if (out.stream().noneMatch(r -> r[0].equals(id))) out.add(new String[]{id, version});
+        }
+        return out;
+    }
     private boolean safe(String id, Set<String> visited) {
         if (!visited.add(id)) return true;
         Expr expr = expressions.get(id);
@@ -604,7 +655,7 @@ public final class JavaEmitter {
         var sites = expr.captureSiteIds().stream().map(captures::get).toList();
         return kStrings(expr.captureSiteIds()) + ", " + kStrings(sites.stream().map(Capture::name).toList()) + ", " + kStrings(sites.stream().map(Capture::spanRule).toList())
             + ", " + constant("boolean[]", "new boolean[]{" + sites.stream().map(c -> c.skip().toString()).collect(Collectors.joining(",")) + "}")
-            + ", " + constant("boolean[]", "new boolean[]{" + sites.stream().map(c -> Boolean.toString(scopeSites().contains(c.siteId()))).collect(Collectors.joining(",")) + "}")
+            + ", " + constant("boolean[]", "new boolean[]{" + sites.stream().map(c -> Boolean.toString(scopeSites().contains(c.siteId()) || nameSites().contains(c.siteId()))).collect(Collectors.joining(",")) + "}")
             + ", " + q(expr.ruleId()) + ", " + q(expr.id())
             + ", " + Set.of("repeat", "optional", "separated").contains(expr.node().kind())
             + ", " + Set.of("literal", "tokenRef", "any", "eof", "empty", "replay").contains(expr.node().kind())
@@ -622,7 +673,8 @@ public final class JavaEmitter {
     /** 認識専用経路（{@code Session.bypassCapture}）で capture の包みが恒等になる式か（D-059）。 */
     private boolean bypassable(Expr expr) {
         if (noninputGuard(expr)) return false;
-        return expr.captureSiteIds().stream().map(captures::get).noneMatch(c -> scopeSites().contains(c.siteId()) && !c.skip());
+        return expr.captureSiteIds().stream().map(captures::get)
+            .noneMatch(c -> (scopeSites().contains(c.siteId()) || nameSites().contains(c.siteId())) && !c.skip());
     }
     /**
      * D-068: 公開出現表を要求しない AST 経路（{@code Session.bypassWrap}）で、capture の包みが
@@ -654,6 +706,7 @@ public final class JavaEmitter {
     private Set<String> readSites() {
         if (readSiteIds == null) {
             var read = new java.util.HashSet<>(scopeSites());
+            read.addAll(nameSites());
             for (Recipe recipe : recipes.values()) for (var field : recipe.fields()) read.addAll(field.siteIds());
             var byName = ir.semantics().scope().effects().stream().filter(e -> "sameRuleText".equals(e.mode()))
                 .flatMap(e -> e.events().stream()).map(GrammarIr.ScopeEffectEventsItem::name)
@@ -709,7 +762,12 @@ public final class JavaEmitter {
         return ir.semantics().recovery().stream().filter(r -> r.ruleId().equals(ruleId)).findFirst().orElse(null);
     }
     private String entryCall(String ruleId) {
-        return parser + "::" + (entryRecovery(ruleId) == null ? ruleMethod(ruleId) : ruleMethod(ruleId) + "$entry");
+        String call = parser + "::" + (entryRecovery(ruleId) == null ? ruleMethod(ruleId) : ruleMethod(ruleId) + "$entry");
+        if (!namePredicates) return call;
+        // #180: 入口で文法の全 requirement を検証してから本体を解析する（Classic の root name scope）。
+        String requirements = constant("String[][]", "new String[][]{" + nameRequirements().stream()
+            .map(r -> "{" + q(r[0]) + "," + q(r[1]) + "}").collect(Collectors.joining(",")) + "}");
+        return "((Call) (s0, f0) -> s0.nameEntry(f0, " + call + ", " + requirements + "))";
     }
     // design v1 §3.10: mode / 同期集合 / 同期文字列を消費するか / 未検出時の動作は
     // すべて IR が正本。ここで mode を推定し直すと backend ごとに受理が変わる。
@@ -838,7 +896,8 @@ public final class JavaEmitter {
         String groups = "null";
         // #164: custom ADAPTER の文法は、field が投影・生成 source を拾ったかを capture で調べる。
         // 共有要素を付け替える因数分解の経路にはその検査が無いので使わない（最適化のみ。Rust と同じ）。
-        if (!predict && !longest && !customAdapters && prediction.ordered(expr)) {
+        // #180: 名前述語の文法も、名前の照会が読む capture site を付け替えないように使わない。
+        if (!predict && !longest && !customAdapters && !namePredicates && prediction.ordered(expr)) {
             var keys = expr.node().alternatives().stream().map(id -> guardKey(prediction.guard(id))).toList();
             var factored = factoring.plan(expr.node().alternatives(), keys);
             if (!factored.isEmpty()) groups = constant("Group[]", "new Group[]{" + factored.stream()

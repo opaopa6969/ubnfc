@@ -266,8 +266,17 @@ pub enum Annotation {
         name: String,
         span: Span,
     },
+    /// `@namePredicate(snapshot='id', version='v', name='capture', kind='type')`（#180）。
+    /// 引数はこの順序の single-quoted 値。意味の検査は lower 後（`names::validate`）。
+    NamePredicate {
+        snapshot: String,
+        version: String,
+        name: String,
+        kind: String,
+        span: Span,
+    },
     /// Classic にあって ubnfc に無い、受理・AST を変える規則注釈（`@lexicalContext(...)`、
-    /// `@predicate(...)`、`@namePredicate(...)`、`@nestedCaptures`）。
+    /// `@predicate(...)`、`@nestedCaptures`）。
     /// 黙って意味を変えないよう、resolve が位置付きで拒否する（`E-ANNOTATION-UNSUPPORTED`）。
     Unsupported {
         name: String,
@@ -468,6 +477,6 @@ impl_span!(TokenValue: Declarative, Until, Negation, Lookahead, NegativeLookahea
     CaseInsensitive, Regex, Any, Eof, Empty, ClassRef, Builtin, Extern, Adapter);
 impl_span!(Annotation: Root, Mapping, Eval, Whitespace, Interleave, Backref, ScopeTree,
     Declares, Catalog, LeftAssoc, RightAssoc, LongestChoice, PredictiveChoice, UniqueLongestChoice,
-    Precedence, Doc, Recovery, Skip, CommonField, Enum, Simple, Unsupported);
+    Precedence, Doc, Recovery, Skip, CommonField, Enum, NamePredicate, Simple, Unsupported);
 impl_span!(Quantifier: Plus, Question, Star, Bounded);
 impl_span!(Atom: Group, Optional, Repeat, Error, Literal, Ref, Instantiate, Builtin);

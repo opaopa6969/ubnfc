@@ -514,8 +514,102 @@ public final class Session {
      * COMMIT / LABEL が通常失敗から変えた失敗（D-127）。失敗が伝播する間だけ載り、捕捉した構造
      * （recovery・CATCH）が消す。offset は raise した演算子の開始位置。
      */
-    private record Raised(boolean label, String message, int offset) {}
+    private record Raised(boolean label, String message, int offset, String name, int end) {}
     private Raised raised;
+    // ---- 版付き名前 snapshot（#180、Classic names.rs pin d3ea73e8。Rust templates/names.rs と同じ） ----
+    /** 文法の requirement（{id, version}、初出順）と、入口で検証した snapshot（名前 → TYPE か）。 */
+    private String[][] nameRequirements = new String[0][];
+    private List<Map<String, Boolean>> nameTables = List.of();
+    private static boolean validSnapshotName(String name) {
+        if (name.isEmpty() || name.codePointCount(0, name.length()) > 256) return false;
+        for (int i = 0; i < name.length(); ) {
+            int c = name.codePointAt(i); i += Character.charCount(c);
+            if (c <= 0x20 || (c >= 0x7f && c <= 0x9f) || (c >= 0xd800 && c <= 0xdfff)) return false;
+        }
+        return true;
+    }
+    private static boolean validSnapshotVersion(String version) {
+        if (version.isEmpty() || version.length() > 128) return false;
+        for (int i = 0; i < version.length(); i++) { char c = version.charAt(i); if (c < 33 || c > 126) return false; }
+        return true;
+    }
+    private void nameReject(String kind, String message, int start, int end) {
+        if (raised == null) raised = new Raised(true, message, start, kind, end);
+    }
+    /**
+     * 入口（Classic の root name scope）。parse bindings の {@code ubnf.name.<id>.version}（ちょうど 1 つ）・
+     * {@code .type}・{@code .value} から全 requirement を宣言順に検証し、失敗なら本体を解析せずに失敗する。
+     */
+    public Match nameEntry(Frame f, Call entry, String[][] requirements) {
+        nameRequirements = requirements;
+        var tables = new ArrayList<Map<String, Boolean>>(requirements.length);
+        String kind = null, message = null; int total = 0;
+        for (String[] requirement : requirements) {
+            String id = requirement[0], version = requirement[1], prefix = "ubnf.name." + id + ".";
+            List<String> versions = options.bindingValues(prefix + "version"), types = options.bindingValues(prefix + "type"),
+                values = options.bindingValues(prefix + "value");
+            if (versions.isEmpty() && types.isEmpty() && values.isEmpty()) {
+                if (kind == null) { kind = "name_snapshot_missing"; message = "name snapshot " + id + "@" + version; }
+                tables.add(Map.of()); continue;
+            }
+            var table = new HashMap<String, Boolean>();
+            boolean valid = versions.size() == 1 && types.size() + values.size() <= 4096 && validSnapshotVersion(versions.get(0));
+            for (int pass = 0; valid && pass < 2; pass++)
+                for (String name : pass == 0 ? types : values)
+                    if (!validSnapshotName(name) || table.put(name, pass == 0) != null) { valid = false; break; }
+            if (!valid) {
+                if (kind == null) { kind = "name_snapshot_invalid"; message = "valid immutable name snapshot " + id; }
+                tables.add(Map.of()); continue;
+            }
+            if (tables.size() >= 64 || total + table.size() > 4096) {
+                if (kind == null) { kind = "name_snapshot_limit"; message = "at most 64 snapshots and 4096 names"; }
+                break;
+            }
+            total += table.size();
+            if (!versions.get(0).equals(version) && kind == null) { kind = "name_snapshot_version"; message = "name snapshot " + id + "@" + version; }
+            tables.add(table);
+        }
+        nameTables = tables;
+        if (kind == null) return entry.parse(this, f);
+        int at = f.position();
+        // raised failure の診断は result() が作る（Rust と同じく最遠失敗には載せない）。
+        nameReject(kind, message, at, at);
+        return null;
+    }
+    /**
+     * 規則本体の成功後に capture の名前を引く。UNKNOWN・capture の不備は raised failure（入口の失敗）、
+     * 既知の別種は現在位置の通常失敗（{@code label}）。{@code kind} は 0 type・1 value・2 resolved。
+     */
+    public Match namePredicate(Frame f, Call body, String[] sites, int requirement, int kind, String label) {
+        int c = f.c, m = f.m, start = f.position(); Mark mark = mark();
+        Match result = body.parse(this, f);
+        if (result == null) return null;
+        Occurrence found = null; int count = 0;
+        for (Occurrence occurrence : result.local())
+            for (String site : sites) if (site.equals(occurrence.site())) { found = occurrence; count++; }
+        if (count != 1) {
+            nameReject("name_capture", "single nonempty name capture", start, start);
+        } else {
+            int a = found.value().start(), b = found.value().end();
+            while (a < b && source.charAt(a) <= ' ') a++;
+            while (b > a && source.charAt(b - 1) <= ' ') b--;
+            if (a == b) nameReject("name_capture", "single nonempty name capture", a, a);
+            else {
+                Boolean type = nameTables.get(requirement).get(source.substring(a, b));
+                String[] r = nameRequirements[requirement];
+                if (type == null) nameReject("unresolved_name", "resolved name in snapshot " + r[0] + "@" + r[1], a, b);
+                else if (kind == 2 || (kind == 0) == type) return result;
+                else {
+                    int at = f.matched ? f.m : f.c;
+                    restore(mark); f.c = c; f.m = m;
+                    fail(at, label);
+                    return null;
+                }
+            }
+        }
+        restore(mark); f.c = c; f.m = m;
+        return null;
+    }
     private record OwnedBinding(String name, int start, int end, OwnedBinding previous) {}
     private record Mark(int checkpoint, int effects, OwnedBinding owned) {}
     private OwnedBinding owned;
@@ -1444,7 +1538,7 @@ public final class Session {
     private Match raise(Frame f, Call child, boolean label, String message) {
         int start = f.position();
         Match result = child.parse(this, f);
-        if (result == null && raised == null) raised = new Raised(label, message, start);
+        if (result == null && raised == null) raised = new Raised(label, message, start, null, start);
         return result;
     }
     /**
@@ -1781,7 +1875,12 @@ public final class Session {
                 if (effect.action().equals("source")) continue;
                 collected.add(new ParseResult.ScopeEvent(collected.size(), effect.action(), effect.mode(), effect.name(), effect.offsetCp(), effect.lengthCp())); }
         }
-        var diagnostic = failure != null
+        var diagnostic = failure != null && failure.name() != null
+            // #180: 名前の失敗は trim 後の名前の CP 範囲（Classic の nameSpan）を length に持つ。
+            ? new Diagnostic(failure.name(), input.cpIndex(failure.offset()), input.cpIndex(failure.offset()),
+                List.of(failure.message()), null, List.of(), List.of(failure.message()), "ERROR",
+                input.cpLength(failure.offset(), failure.end()), "parser")
+            : failure != null
             ? new Diagnostic(failure.label() ? "label" : "commit", input.cpIndex(failure.offset()), input.cpIndex(failure.offset()),
                 List.of(failure.message()), null, List.of(), List.of(failure.message()))
             : new Diagnostic(kind, offset < 0 ? -1 : input.cpIndex(offset), diagnostics.farthest() < 0 ? kind.equals("trailing_input") ? input.cpIndex(Math.max(diagnostics.reached(), Math.max(f.c, f.m))) : -1 : input.cpIndex(diagnostics.farthest()),

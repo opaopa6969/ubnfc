@@ -17,7 +17,13 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
     .unwrap();
     // #164: custom ADAPTER が投影・生成 source を返し得る文法は、認識だけの解析でも event を
     // 記録する（AST field の site が値の由来を見るため）。
-    writeln!(s, "const HAS_SOURCES:bool={};", crate::emit::custom_adapters(g.ir)).unwrap();
+    // 名前述語（#180）も本体の capture を event から読むので、認識だけの解析でも event を記録する。
+    writeln!(
+        s,
+        "const HAS_SOURCES:bool={};",
+        crate::emit::custom_adapters(g.ir) || crate::emit::name_predicates(g.ir)
+    )
+    .unwrap();
     let mut modes = Vec::new();
     for effect in &g.ir.semantics.scope.effects {
         let mode = match effect.mode {

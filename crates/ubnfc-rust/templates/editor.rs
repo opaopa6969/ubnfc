@@ -100,6 +100,7 @@ impl Editor<'_> {
                 DiagnosticKind::Label => "label",
                 DiagnosticKind::Ambiguity => "ambiguity",
                 DiagnosticKind::EmptyChoice => "empty_choice",
+                DiagnosticKind::Name(kind) => kind,
                 DiagnosticKind::Recovery => "recovery",
             };
             let message = d.message.clone().unwrap_or_else(|| {
