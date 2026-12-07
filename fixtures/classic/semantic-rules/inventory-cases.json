@@ -1,0 +1,206 @@
+[
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((('x' @value))))))))))))))); }",
+    "id": "group-15"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((('x' @value)))))))))))))))); }",
+    "id": "group-16"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((((((((('x' @value))))))))))))))))))))); }",
+    "id": "group-21"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((((((((('x' @value)))))))))))))))))))))); }",
+    "id": "group-22"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((((((((((((((((((('x' @value))))))))))))))))))))))))))))))); }",
+    "id": "group-31"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((((((((((((((((((('x' @value)))))))))))))))))))))))))))))))); }",
+    "id": "group-32"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((('x' @value)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?; }",
+    "id": "optional-15"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((('x' @value)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?; }",
+    "id": "optional-16"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((((((((('x' @value)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?; }",
+    "id": "optional-21"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((((((((('x' @value)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?; }",
+    "id": "optional-22"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((((((((((((((((((('x' @value)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?; }",
+    "id": "optional-31"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((((((((((((((((((('x' @value)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?; }",
+    "id": "optional-32"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((('x' @value)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+; }",
+    "id": "plus-15"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((('x' @value)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+; }",
+    "id": "plus-16"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((((((((('x' @value)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+; }",
+    "id": "plus-21"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((((((((('x' @value)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+; }",
+    "id": "plus-22"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= ((((((((((((((((((((((((((((((('x' @value)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+; }",
+    "id": "plus-31"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= (((((((((((((((((((((((((((((((('x' @value)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+; }",
+    "id": "plus-32"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH('x' @value, 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L); }",
+    "id": "catch-15"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH('x' @value, 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L); }",
+    "id": "catch-16"
+  },
+  {
+    "expected": {
+      "captures": [
+        "value"
+      ]
+    },
+    "grammar": "grammar Depth { Root ::= CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH('x' @value, 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L); }",
+    "id": "catch-21"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH('x' @value, 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L); }",
+    "id": "catch-22"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH('x' @value, 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L); }",
+    "id": "catch-31"
+  },
+  {
+    "expected": {
+      "code": "LIMIT",
+      "path": "inventory"
+    },
+    "grammar": "grammar Depth { Root ::= CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH(CATCH('x' @value, 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L), 'y', L); }",
+    "id": "catch-32"
+  }
+]

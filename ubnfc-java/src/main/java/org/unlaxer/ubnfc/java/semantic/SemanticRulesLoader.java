@@ -1,6 +1,5 @@
 package org.unlaxer.ubnfc.java.semantic;
 
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.unlaxer.ubnfc.java.semantic.SemanticRules.*;
@@ -10,7 +9,7 @@ public final class SemanticRulesLoader {
     private SemanticRulesLoader() {}
     public static Program load(String json, Inventory inventory) {
         Map<String,Object> root=object(parse(json),"",Set.of("schemaVersion","grammar","profile","unknownLiterals","rules"));
-        if (!(root.get("schemaVersion") instanceof BigDecimal version) || !version.toString().equals("1")) throw error("SCHEMA_VERSION","schemaVersion");
+        if (!(root.get("schemaVersion") instanceof SemanticJson.NumberToken version) || !version.text().equals("1")) throw error("SCHEMA_VERSION","schemaVersion");
         List<Rule> rules=new ArrayList<>(); int index=0;
         for(Object element:array(root,"rules","rules")) {
             String path="rules["+index+++"]";

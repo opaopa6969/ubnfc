@@ -54,3 +54,57 @@ fn inventory_and_valid_program() {
         assert!(program.unknown_literals().contains("?"));
     }
 }
+
+#[test]
+fn schema_version_requires_integer_lexeme() {
+    let grammar = syntax::parse_file(MODEL).unwrap().grammars.remove(0);
+    for number in ["1.0", "1e0", "1E+0"] {
+        let source = RULES.replace(
+            "\"schemaVersion\": 1",
+            &format!("\"schemaVersion\": {number}"),
+        );
+        assert_eq!(
+            semantic_rules::load(&source, &grammar).unwrap_err().code,
+            "SCHEMA_VERSION"
+        );
+    }
+}
+
+#[test]
+fn full_program_matches_pinned_classic_loader() {
+    use serde_json::json;
+    let grammar = syntax::parse_file(MODEL).unwrap().grammars.remove(0);
+    let p = semantic_rules::load(RULES, &grammar).unwrap();
+    let rules:Vec<Value>=p.rules().iter().map(|r|{
+        let selectors:serde_json::Map<String,Value>=r.selectors.iter().map(|(k,v)|(k.clone(),json!({"source":format!("{:?}",v.source).to_uppercase(),"name":v.name}))).collect();
+        json!({"id":r.id,"node":r.node,"emit":format!("{:?}",r.emit).to_uppercase(),"dependsOn":r.depends_on,"selectors":selectors,"owner":r.owner,"visibility":r.visibility})
+    }).collect();
+    let actual =
+        json!({"inventory":p.inventory(),"rules":rules,"unknownLiterals":p.unknown_literals()});
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../fixtures/classic/semantic-rules/program.json"
+    ))
+    .unwrap();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn inventory_depth_matches_classic_ast_wrappers() {
+    use serde_json::json;
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/classic/semantic-rules/inventory-cases.json"
+    ))
+    .unwrap();
+    assert_eq!(cases.len(), 24);
+    for case in cases {
+        let grammar = syntax::parse_file(case["grammar"].as_str().unwrap())
+            .unwrap()
+            .grammars
+            .remove(0);
+        let actual = match semantic_rules::inventory(&grammar) {
+            Ok(inventory) => json!({"captures":inventory.nodes["Root"].captures}),
+            Err(error) => json!({"code":error.code,"path":error.path}),
+        };
+        assert_eq!(actual, case["expected"], "{}", case["id"]);
+    }
+}

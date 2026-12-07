@@ -25,8 +25,22 @@ class SemanticRulesTest {
         var cases=Json.array(Json.read(Files.readString(FIXTURES.resolve("schema-cases.json"))));assertEquals(38,cases.size());
         for(Object row:cases){var c=Json.object(row);var error=assertThrows(SemanticRules.SchemaException.class,()->SemanticRulesLoader.load((String)c.get("json"),inventories.get(c.get("grammarChange"))),c.get("id").toString());assertEquals(c.get("code"),error.code(),c.get("id").toString());assertEquals(c.get("path"),error.path(),c.get("id").toString());}
         var program=SemanticRulesLoader.load(Files.readString(FIXTURES.resolve("rules.json")),inventories.get(""));assertEquals(9,program.rules().size());assertEquals(Set.of("?"),program.unknownLiterals());
+        var expected=Json.object(Json.read(Files.readString(FIXTURES.resolve("program.json"))));
+        assertEquals(SemanticRulesLoader.inventory(Json.write(expected.get("inventory"))),program.inventory());
+        List<Object> actualRules=new ArrayList<>();
+        for(var rule:program.rules()) {
+            Map<String,Object> selectors=new TreeMap<>();
+            rule.selectors().forEach((key,selector)->selectors.put(key,Map.of("source",selector.source().name(),"name",selector.name())));
+            actualRules.add(Map.of("id",rule.id(),"node",rule.node(),"emit",rule.emit().name(),"dependsOn",rule.dependsOn(),"selectors",selectors,"owner",rule.owner(),"visibility",rule.visibility()));
+        }
+        assertEquals(expected.get("rules"),actualRules);
+        assertEquals(expected.get("unknownLiterals"),new ArrayList<>(program.unknownLiterals()));
         assertEquals(inventories.get(""),inventory(model.replace("\n","\r\n")));
         assertEquals(Set.of("fields","kind","name","parents"),program.inventory().nodes().get("TypeDecl").captures());
+        for(String number:List.of("1.0","1e0","1E+0")) {
+            var error=assertThrows(SemanticRules.SchemaException.class,()->SemanticRulesLoader.load(Files.readString(FIXTURES.resolve("rules.json")).replace("\"schemaVersion\": 1", "\"schemaVersion\": "+number),inventories.get("")));
+            assertEquals("SCHEMA_VERSION",error.code());
+        }
         assertThrows(UnsupportedOperationException.class,()->program.inventory().nodes().clear());
     }
 }

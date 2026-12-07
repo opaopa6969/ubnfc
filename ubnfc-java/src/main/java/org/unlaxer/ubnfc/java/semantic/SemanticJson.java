@@ -1,6 +1,5 @@
 package org.unlaxer.ubnfc.java.semantic;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,6 +7,7 @@ import java.util.Map;
 
 /** Strict JSON, without external dependencies. Duplicate keys and trailing input are errors. */
 final class SemanticJson {
+    record NumberToken(String text) {}
     private final String source;
     private int at;
     private int count;
@@ -75,7 +75,7 @@ final class SemanticJson {
             if (!digit()) throw error("missing exponent");
             while (digit()) at++;
         }
-        try { var number = new BigDecimal(source.substring(start, at)); if (!Double.isFinite(number.doubleValue())) throw error("number overflow"); return number; }
+        try { String number = source.substring(start, at); if (!Double.isFinite(Double.parseDouble(number))) throw error("number overflow"); return new NumberToken(number); }
         catch (NumberFormatException e) { throw error("invalid number"); }
     }
     private String string() {

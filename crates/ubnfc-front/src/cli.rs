@@ -346,10 +346,11 @@ fn diagnostic_issues(
     }
 }
 
-const USAGE: &str = "usage: ubnfc <ir|validate|gen> [options]\n\n\
+const USAGE: &str = "usage: ubnfc <ir|validate|gen|semantic-inventory> [options]\n\n\
   ubnfc ir --grammar X.ubnf [--out FILE|-] [--strict] [--extern-first-chars FILE]\n\
   ubnfc validate --grammar X.ubnf [--strict] [--format text|json]\n\
   ubnfc gen --grammar X.ubnf --target java|rust --out DIR [--extern-first-chars FILE]\n\
+  ubnfc semantic-inventory X.ubnf\n\
   ubnfc --version | --help\n\n\
 ir の既定出力は標準出力。--strict は WARNING を exit 5 にします。\n\
 validate は syntax / resolve / validate の診断を出力します。\n\

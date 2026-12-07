@@ -4,7 +4,9 @@ use serde_json::{Map, Number, Value};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 mod program;
-use crate::syntax::ast::{Annotation, Atom, BuiltinCall, GrammarDecl, RuleBody};
+use crate::syntax::ast::{
+    Annotation, Atom, BuiltinCall, GrammarDecl, Quantifier, RuleBody, Sequence,
+};
 pub use program::*;
 
 pub fn load(json: &str, grammar: &GrammarDecl) -> Result<Program, SchemaError> {
@@ -177,24 +179,45 @@ fn body(
         } else {
             depth
         };
-        for element in &sequence.elements {
-            if let Some(capture) = &element.capture {
-                captures.insert(capture.clone());
-            }
-            let extra = usize::from(element.quantifier.is_some())
-                + usize::from(element.postfix_quantifier.is_some())
-                + usize::from(element.separator.is_some());
-            for offset in 0..extra {
-                budget(count, inner + 1 + offset)?;
-            }
-            atomic(&element.atom, captures, count, inner + 1 + extra)?;
-            if let Some(separator) = &element.separator {
-                atomic(separator, captures, count, inner + 2)?;
-            }
+        sequence_inventory(sequence, captures, count, inner)?;
+    }
+    Ok(())
+}
+fn sequence_inventory(
+    sequence: &Sequence,
+    captures: &mut BTreeSet<String>,
+    count: &mut usize,
+    depth: usize,
+) -> Result<(), SchemaError> {
+    for element in &sequence.elements {
+        if let Some(capture) = &element.capture {
+            captures.insert(capture.clone());
+        }
+        // Classic の ?/* は Optional/Repeat の下に単一 Sequence の body を持つ。
+        let wrappers = element
+            .quantifier
+            .iter()
+            .chain(element.postfix_quantifier.iter())
+            .map(|q| {
+                if matches!(q, Quantifier::Question { .. } | Quantifier::Star { .. }) {
+                    2
+                } else {
+                    1
+                }
+            })
+            .sum::<usize>()
+            + usize::from(element.separator.is_some());
+        for offset in 0..wrappers {
+            budget(count, depth + 1 + offset)?;
+        }
+        atomic(&element.atom, captures, count, depth + 1 + wrappers)?;
+        if let Some(separator) = &element.separator {
+            atomic(separator, captures, count, depth + 2)?;
         }
     }
     Ok(())
 }
+
 fn atomic(
     value: &Atom,
     captures: &mut BTreeSet<String>,
@@ -216,8 +239,16 @@ fn atomic(
                 alternative,
                 ..
             } => {
-                body(first, captures, count, depth + 1)?;
-                body(alternative, captures, count, depth + 1)?;
+                // Classic の CATCH は両 operand の候補を一つの ChoiceBody に結合する。
+                budget(count, depth + 1)?;
+                for sequence in first
+                    .alternatives()
+                    .iter()
+                    .chain(alternative.alternatives())
+                {
+                    budget(count, depth + 2)?;
+                    sequence_inventory(sequence, captures, count, depth + 2)?;
+                }
             }
             _ => {}
         },

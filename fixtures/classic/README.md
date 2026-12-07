@@ -137,3 +137,17 @@ fixture に無い CRLF は ubnfc の補足 1 例（Classic の実行結果では
 source を拾うと論理開始で `original input source` の構文失敗になることを比べる（provider は Classic の
 `OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を返す）。CAPTURE / SAME_AS を伴う残りの行は #166。
 Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
+
+## 意味規則 loader
+
+#185 は `semantic-rules/model.ubnf`・`rules.json`・`schema-cases.json` を原本のまま固定する。
+Rust front と Java の通常テストで 38 件の拒否 code/path（検証順を含む）と正常 program の全 field を比較する。
+正常 program と inventory 深さ境界 24 件は `scripts/semantic-rules-oracle.py` が固定 Classic の実 loader から採取する。
+`python3 scripts/semantic-rules-oracle.py "$UNLAXER_PARSER_DIR" [--inventory-cases]` で再採取できる（`BANTO_WORK` と共通の `CARGO_TARGET_DIR` を指定）。
+`semantic_rules_inventory_grammar_runs` は同じ文法から両 backend の consumer を生成し、空入力・
+CRLF・補助面文字・正常宣言・不完全な宣言を実行する。memo / scan / LL(1) の切替で受理・AST・診断が不変であることも確認する。
+この段階では意味実行・意味モデル・query の一致を主張しない（#186〜#188）。
+
+`ubnfc semantic-inventory <文法ファイル>` は最適化前の構文木から文法名と規則別の capture / mapping field 集合を
+JSON に出力する。Java は `SemanticRulesLoader.inventory(json)`、Rust は `semantic_rules::inventory(grammar)` で受け、
+同じ rules.json を各 loader に渡す。inventory は文法本文 hash ではなく、mapping クラス名は含まない。
