@@ -484,6 +484,8 @@ pub(crate) struct Raised {
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
     pub token_stream_profile: bool,
+    pub stream_profile: Option<usize>,
+    pub stream_lexemes: std::collections::BTreeMap<usize, Vec<RawLexeme>>,
     pub stream_frontiers: std::collections::BTreeMap<usize, usize>,
     pub stream_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
     pub raised: Option<Raised>,
@@ -667,7 +669,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         native_stack_budget: usize,
     ) -> Self {
         let rejected = text.len() > options.limits.input_bytes.min(u32::MAX as usize);
-        if options.lexing_mode == LexingMode::TokensLazy {
+        if options.lexing_mode.is_tokens() {
             options.scan = false;
             options.ll1 = false;
         }
@@ -773,6 +775,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             stream_cache: Default::default(),
             stream_frontiers: Default::default(),
             token_stream_profile: false,
+            stream_profile: None,
+            stream_lexemes: Default::default(),
             text,
             input: Input::new(text),
             options,
@@ -5215,7 +5219,9 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         _ => None,
     };
     let capture_boundaries = if mapped { self.capture_boundaries() } else { Vec::new() };
+    let lexing = if self.options.collect_lexemes { self.stream_profile.map(|profile| LexingSession::new(self.text, self.options.preserve_trivia, profile, self.stream_lexemes.remove(&profile).unwrap_or_default(), Self::stream_next)) } else { None };
     let result = ParseResult {
+        lexing,
         capture_boundaries,
         value_spans,
         ok,

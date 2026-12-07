@@ -41,3 +41,11 @@
 - token profile を持つライブラリの同梱が通常入口の診断を変えない回帰テストは両backend成功。
 
 - CI run 47783215815 は wasm32成功、nativeはClassicParityTestの20分timeoutのみで失敗。手元の同じ比較は1,052秒で成功しており、初回build分を含む40分へ調整。空literal7文法の単独重複テストを削除したが、通常classic_parityで同じobserve比較を継続する。timeout時にも子のログを返す。
+
+## 22:10 JST — #176 merge、#177 実装
+
+- #176 は PR #217、merge SHA `13e5c793525afea2e15d5c9a3a800d2da62ab9cb`。native/wasm32 CI 成功と issue closed を確認し、指定 target を削除した。
+- 最新 master から作り直した `banto/uc-lc3` で #177 を実装。EAGER、任意の lossless lexemes/text/source 公開、trivia 公開切替を両 backend に追加した。
+- 標準 package の名前付き空白は token stream の rawSettings に名前を保持する。実行 policy と既存通常文法の正規化は維持する。
+- Rust の18文法×4モード×trivia公開有無×6設定の比較、Java 公開 API（原文・CP span・孤立 surrogate）、IR schema、selfhost 固定点が成功。Java の拡張 fixture 比較と通常 Cargo/Maven 全体は実行中。
+- D-140 は暫定番号。merge 直前に最新 master と衝突を確認する。残りは #177 → #178 → #190 → #191 → #189。

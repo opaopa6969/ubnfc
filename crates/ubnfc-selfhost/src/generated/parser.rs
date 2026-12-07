@@ -9677,4 +9677,8 @@ if out.position::<MATCH>()==origin {self.trivia_skip.insert(0,MATCH,origin,(u32:
 else if let (Ok(dc),Ok(dm))=(u32::try_from(out.consumed.saturating_sub(origin)),u32::try_from(out.matched.saturating_sub(origin))) {
 if dc!=u32::MAX {self.trivia_skip.insert(0,MATCH,origin,(dc,dm));}}}
 out}
+pub(crate) fn stream_next(text:&str,profile:usize,start:usize)->Option<RawLexeme> {if start>=text.len() {return None;}let _=profile;let mut best=None;let mut longest=0;match profile {
+_=>{},}let _=longest;best.or_else(||Some(RawLexeme{kind:"error",name:"",start,end:start+text[start..].chars().next().unwrap().len_utf8(),terminal:None}))}
+fn stream_at(&mut self,profile:usize,start:usize)->Option<(usize,usize)> {let mut frontier=*self.stream_frontiers.get(&profile).unwrap_or(&0);while frontier<=start {let Some(part)=Self::stream_next(self.text,profile,frontier) else {break;};let hit=part.terminal.map(|id|(id,part.end));self.stream_cache.insert((profile,frontier),hit);frontier=part.end;self.stream_lexemes.entry(profile).or_default().push(part);}self.stream_frontiers.insert(profile,frontier);self.stream_cache.get(&(profile,start)).copied().flatten()}
+fn stream_terminal<const MATCH:bool>(&mut self,state:State,profile:usize,terminal:usize,label:&'static str)->Step {let start=state.position::<MATCH>();let length=self.stream_at(profile,start).filter(|(id,_)|*id==terminal).map(|(_,end)|end-start);self.primitive::<MATCH>(state,length,label)}
 }

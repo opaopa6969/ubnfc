@@ -5,12 +5,17 @@ pub use super::rt::scope::{Decl, Diagnostic as ScopeDiagnostic, Reference, Sever
 pub type Span = [usize; 2];
 /// 解析ごとの字句入力方式。既定入口は直接解析。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum LexingMode { #[default] Direct, TriviaCache, TokensLazy }
+pub enum LexingMode { #[default] Direct, TriviaCache, TokensLazy, TokensEager }
+impl LexingMode { pub fn is_tokens(self) -> bool { matches!(self, Self::TokensLazy | Self::TokensEager) } }
 #[derive(Clone, Copy, Debug)]
 pub struct ParseOptions {
     /// Build the owned typed AST (`ParseResult::ast`, `node_spans`).
     pub build_ast: bool,
     pub lexing_mode: LexingMode,
+    /// 原文と字句一覧を公開する。既定の入口では保持しない。
+    pub collect_lexemes: bool,
+    /// 公開する字句一覧に trivia を含める。解析そのものには影響しない。
+    pub preserve_trivia: bool,
     pub require_eof: bool,
     pub lexical: bool,
     /// Maximum active rule calls; native stack budget may stop earlier.
@@ -142,6 +147,8 @@ impl Default for ParseOptions {
         Self {
             build_ast: true,
             lexing_mode: LexingMode::Direct,
+            collect_lexemes: false,
+            preserve_trivia: true,
             require_eof: true,
             lexical: false,
             max_depth: 10_000,
@@ -253,6 +260,8 @@ pub struct Statistics {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct ParseResult {
+    /// 要求されたときだけ保持する、不変の原文と遅延字句一覧。
+    pub lexing: Option<LexingSession>,
     pub ok: bool,
     pub consumed_cp: usize,
     pub matched_cp: usize,
@@ -389,4 +398,46 @@ pub struct Recovery {
     pub span: Span,
     pub sync_span: Option<Span>,
     pub capture_occurrence_ids: Vec<usize>,
+}
+
+/// 原文上の字句。span は Unicode code point の半開区間。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lexeme { pub kind: &'static str, pub name: &'static str, pub span: Span }
+#[doc(hidden)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RawLexeme { pub kind: &'static str, pub name: &'static str, pub start: usize, pub end: usize, pub terminal: Option<usize> }
+/// ParseResult と同じく原文を所有する。lexemes() は未解析の末尾も遅延走査する。
+#[derive(Clone, Debug)]
+pub struct LexingSession {
+    source: String, preserve_trivia: bool, profile: usize,
+    seed: Vec<RawLexeme>, scanner: fn(&str, usize, usize) -> Option<RawLexeme>,
+    parts: std::sync::OnceLock<Vec<Lexeme>>,
+}
+impl PartialEq for LexingSession {
+    fn eq(&self, other: &Self) -> bool { self.source == other.source && self.preserve_trivia == other.preserve_trivia && self.lexemes() == other.lexemes() }
+}
+impl LexingSession {
+    pub(crate) fn new(source: &str, preserve_trivia: bool, profile: usize, seed: Vec<RawLexeme>, scanner: fn(&str,usize,usize)->Option<RawLexeme>) -> Self {
+        Self { source: source.to_owned(), preserve_trivia, profile, seed, scanner, parts: Default::default() }
+    }
+    pub fn source(&self) -> &str { &self.source }
+    pub fn lexemes(&self) -> &[Lexeme] {
+        self.parts.get_or_init(|| {
+            let mut raw = self.seed.clone();
+            let mut position = raw.last().map_or(0, |p| p.end);
+            while let Some(part) = (self.scanner)(&self.source, self.profile, position) { position = part.end; raw.push(part); }
+            let mut cp = 0; let mut parts = Vec::new();
+            for part in raw {
+                let end = cp + self.source[part.start..part.end].chars().count();
+                if self.preserve_trivia || matches!(part.kind, "token" | "error") { parts.push(Lexeme { kind: part.kind, name: part.name, span: [cp,end] }); }
+                cp = end;
+            }
+            parts
+        })
+    }
+    pub fn text(&self, part: &Lexeme) -> &str {
+        let start = self.source.char_indices().map(|(i,_)| i).chain(std::iter::once(self.source.len())).nth(part.span[0]).expect("lexeme start");
+        let end = self.source.char_indices().map(|(i,_)| i).chain(std::iter::once(self.source.len())).nth(part.span[1]).expect("lexeme end");
+        &self.source[start..end]
+    }
 }
