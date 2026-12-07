@@ -724,10 +724,12 @@ fn predict_literals(g: &Generator<'_>, order: &[ExprId], mode: bool, exclusive: 
 /// #164: custom ADAPTER のある文法で、AST field の site を持つ式か。
 /// Classic は field の値に入力由来の source を要求し、投影・生成 source なら capture の時点で失敗する。
 pub(crate) fn noninput_guard(g: &Generator<'_>, expr: &Expr) -> bool {
-    expr.capture_site_ids
-        .iter()
-        .any(|site| !g.ir.semantics.captures[g.sites[site.as_str()]].skip)
-        && crate::emit::custom_adapters(g.ir)
+    // nested の capture（#172）は区切りを値に入れないので、capture 全体ではなく値の葉ごとに検査する
+    // （`expressions.rs` の値の境界、Java の `Session.capture` / `nest` と同じ）。
+    expr.capture_site_ids.iter().any(|site| {
+        let capture = &g.ir.semantics.captures[g.sites[site.as_str()]];
+        !capture.skip && !capture.value_type.is_nested()
+    }) && crate::emit::custom_adapters(g.ir)
 }
 
 pub(crate) fn capture_events(g: &Generator<'_>, expr: &Expr, state: &str, out: &str) -> String {
