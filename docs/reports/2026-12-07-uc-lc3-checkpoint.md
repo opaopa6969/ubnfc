@@ -36,3 +36,6 @@
 
 - LAZY は先頭から token/trivia/error 境界を順に確定し、途中位置を新たな token 始端としないよう補強。両backendのcacheを解析ごとに保持。Rustの18文法×3字句mode×5設定は再度成功。Java再検証中。
 - 編集前の通常workspace/Maven試験を停止し、最終ソース固定後に再実行する。PR #217 作成済み、CIは待機中。
+
+- 通常 Maven の11,918試験は ClassicParityTest（1,052秒）を含み、Empty.delegate の既存手書きIR拒否3件以外が成功。none/delegateを両backendで受理する互換修正を追加し、FeatureTest成功、ReviewRegressionTestを再確認中。
+- token profile を持つライブラリの同梱が通常入口の診断を変えない回帰テストは両backend成功。

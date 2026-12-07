@@ -157,6 +157,7 @@ public final class Validation {
             String transaction = switch (n.kind()) {
                 case "seq", "lookahead", "negativeLookahead", "separated" -> "once";
                 case "error" -> x.transaction().equals("none") ? "none" : "once";
+                case "empty" -> x.transaction().equals("none") ? "none" : "delegate";
                 case "group" -> x.transaction().equals("delegate") ? "delegate" : "once";
                 case "choice", "catch" -> "perAlternative"; case "repeat", "eof", "optional" -> "occurs";
                 case "ruleRef", "tokenRef", "ownedCapture", "captureScope", "replay", "commit", "label" -> "delegate"; default -> "none";
