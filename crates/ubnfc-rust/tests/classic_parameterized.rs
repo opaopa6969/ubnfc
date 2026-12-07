@@ -1236,8 +1236,6 @@ fn nested_shared_and_typeof_match_classic() {
     );
 }
 
-/// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を
-
 /// 固定 Classic の `nested-auto-eval`（#175）: 既存の auto の evaluator と nested の capture の合成を、
 /// 両 backend の生成 consumer の typed evaluator で照合する。manual callback は nested の値全体を受ける。
 /// 値・callback の順・選んだ AST の CP 範囲・失敗の範囲を、memo off/on × 診断の各構成と、別の入力の
@@ -1283,6 +1281,8 @@ fn nested_auto_eval_matches_classic() {
         serde_json::to_string_pretty(&differences).unwrap()
     );
 }
+
+/// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を
 /// `<name>#manual` の文法として走らせ、注釈の書き換えと同じ結果になることを Classic の値で確かめる。
 fn manual_twin(group: Value) -> Vec<Value> {
     let Some(manual) = group.get("manual").cloned() else {
