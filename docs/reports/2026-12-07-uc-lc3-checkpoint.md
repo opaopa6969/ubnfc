@@ -39,3 +39,5 @@
 
 - 通常 Maven の11,918試験は ClassicParityTest（1,052秒）を含み、Empty.delegate の既存手書きIR拒否3件以外が成功。none/delegateを両backendで受理する互換修正を追加し、FeatureTest成功、ReviewRegressionTestを再確認中。
 - token profile を持つライブラリの同梱が通常入口の診断を変えない回帰テストは両backend成功。
+
+- CI run 47783215815 は wasm32成功、nativeはClassicParityTestの20分timeoutのみで失敗。手元の同じ比較は1,052秒で成功しており、初回build分を含む40分へ調整。空literal7文法の単独重複テストを削除したが、通常classic_parityで同じobserve比較を継続する。timeout時にも子のログを返す。

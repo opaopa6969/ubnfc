@@ -2047,34 +2047,6 @@ fn token_stream_modes_match_classic() {
 }
 
 #[test]
-fn token_stream_empty_literals_match_classic() {
-    let cases: Vec<Value> = serde_json::from_str(include_str!(
-        "../../../fixtures/classic/empty-literal/corpus.json"
-    ))
-    .unwrap();
-    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
-    let scratch = Scratch::new().unwrap();
-    for group in cases
-        .into_iter()
-        .filter(|g| g["name"].as_str().unwrap().starts_with("TokenStream"))
-    {
-        let folder = scratch.0.join(group["name"].as_str().unwrap());
-        fs::create_dir(&folder).unwrap();
-        let diff = observe(
-            &folder,
-            java.as_deref(),
-            "empty-literal/corpus.json",
-            &group,
-        );
-        assert!(
-            diff.is_empty(),
-            "{}",
-            serde_json::to_string_pretty(&diff).unwrap()
-        );
-    }
-}
-
-#[test]
 fn token_stream_invalid_profiles_match_classic() {
     let cases: Vec<Value> = serde_json::from_str(include_str!(
         "../../../fixtures/classic/token-stream/invalid.json"
