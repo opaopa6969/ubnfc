@@ -56,8 +56,11 @@ pub fn scope_schedule(
     Ok(steps)
 }
 
+/// 保証の無い外部の token（Extern と custom ADAPTER）。custom ADAPTER は純粋と推定しない（D-133）ので、
+/// それを評価し得る式の memo は成功・失敗とも作らない（#166 で、owned capture の子の memo 計画を
+/// Java の IR 検証が拒否したことで見つかった）。
 pub(super) fn unsafe_token(t: &Token) -> bool {
-    matches!(t.spec, TokenSpec::Extern { .. })
+    matches!(t.spec, TokenSpec::Extern { .. } | TokenSpec::Adapter { binding: TokenAdapter::Custom { .. }, .. })
         && !(t.memo_safety.success
             && t.memo_safety.failure
             && t.memo_safety.provenance == MemoSafetyProvenance::UserAliasAssertion

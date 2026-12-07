@@ -74,7 +74,9 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record Scope(List<ScopeEffect> effects, String rollback, Integer trimMaxCodePoint, List<String> versionChanges) {}
     public record ScopeEffect(List<ScopeEffectEventsItem> events, String mode, String ruleId) {}
     public record ScopeEffectEventsItem(String action, String captureSiteId, String name, String when) {}
-    public record Semantics(List<AstType> astTypes, List<Capture> captures, List<Catalog> catalogs, List<CommonField> commonFields, Contracts contracts, Diagnostics diagnostics, List<Expr> expressions, List<Rewrite> normalizations, List<Recipe> recipes, List<Recovery> recovery, List<Rule> rules, Scope scope, List<Symbol> symbols, List<Token> tokens, Trivia trivia, List<Typeof> typeofConstraints) {}
+    public record LexingTerminal(String kind, String value, String symbolId) {}
+    public record LexingProfile(String grammarId, List<LexingTerminal> inventory) {}
+    public record Semantics(List<LexingProfile> lexing, List<AstType> astTypes, List<Capture> captures, List<Catalog> catalogs, List<CommonField> commonFields, Contracts contracts, Diagnostics diagnostics, List<Expr> expressions, List<Rewrite> normalizations, List<Recipe> recipes, List<Recovery> recovery, List<Rule> rules, Scope scope, List<Symbol> symbols, List<Token> tokens, Trivia trivia, List<Typeof> typeofConstraints) {}
     public record Settings(SettingsComment comment, String interleave, String whitespace) {}
     public record SettingsComment(String blockClose, String blockOpen, String line) {}
     public record Source(Integer codePointLength, String id, String path, String sha256) {}
@@ -91,7 +93,7 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record LexicalExpression(String op, String text, Integer min, Integer max, List<LexicalExpression> children) {}
     public record Trivia(List<TriviaInsertionPlanItem> insertionPlan, List<TriviaPolicy> policies) {}
     public record TriviaInsertionPlanItem(Boundary boundary, String policyId) {}
-    public record TriviaPolicy(List<Delimiter> effectiveDelimiterSet, String id, String precedence, Settings rawSettings) {}
+    public record TriviaPolicy(Boolean tokenStream, List<Delimiter> effectiveDelimiterSet, String id, String precedence, Settings rawSettings) {}
     public record Typeof(String comparisonKind, String mismatch, String ownCapture, String phase, String referencedCapture, String siteId) {}
     public record ValueType(String kind, String java_, String rust, String typeId, List<ValueType> members, ValueType element) {}
     public record GrammarIrEntry(String grammarId, String ruleId) {}

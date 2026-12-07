@@ -3,10 +3,14 @@ use super::ast::Ast;
 pub use super::rt::cursor::State;
 pub use super::rt::scope::{Decl, Diagnostic as ScopeDiagnostic, Reference, Severity};
 pub type Span = [usize; 2];
+/// 解析ごとの字句入力方式。既定入口は直接解析。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LexingMode { #[default] Direct, TriviaCache, TokensLazy }
 #[derive(Clone, Copy, Debug)]
 pub struct ParseOptions {
     /// Build the owned typed AST (`ParseResult::ast`, `node_spans`).
     pub build_ast: bool,
+    pub lexing_mode: LexingMode,
     pub require_eof: bool,
     pub lexical: bool,
     /// Maximum active rule calls; native stack budget may stop earlier.
@@ -137,6 +141,7 @@ impl Default for ParseOptions {
     fn default() -> Self {
         Self {
             build_ast: true,
+            lexing_mode: LexingMode::Direct,
             require_eof: true,
             lexical: false,
             max_depth: 10_000,
