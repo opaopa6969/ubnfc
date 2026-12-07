@@ -19,6 +19,8 @@ pub enum JsonValue {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum RequiredFeature {
+    #[serde(rename = "tokenStream")]
+    TokenStream,
     #[serde(rename = "lexicalTrivia")]
     LexicalTrivia,
     #[serde(rename = "declarativeTokens")]
@@ -1463,7 +1465,24 @@ pub struct ScopeEffect {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LexingProfile {
+    pub grammar_id: String,
+    /// literal 初出順、続いて構文から参照された token の宣言順。
+    pub inventory: Vec<LexingTerminal>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum LexingTerminal {
+    Literal { value: String },
+    Token { #[serde(rename = "symbolId")] symbol_id: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Semantics {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lexing: Vec<LexingProfile>,
     pub ast_types: Vec<AstType>,
     pub captures: Vec<Capture>,
     pub catalogs: Vec<Catalog>,
@@ -1697,6 +1716,8 @@ pub struct Trivia {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TriviaPolicy {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub token_stream: bool,
     pub effective_delimiter_set: Vec<Delimiter>,
     pub id: String,
     pub precedence: TriviaPolicyPrecedence,

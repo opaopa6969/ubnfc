@@ -357,6 +357,7 @@ public final class JavaEmitter {
     private String parserSource() {
         String defaultEntry = ir.semantics().symbols().stream().filter(s -> s.id().equals(ir.entry().ruleId())).findFirst().orElseThrow().name();
         var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + pkg + ".api.*;\nimport " + pkg + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + pkg + ".internal.Ll1Machine;" : "") + "\nimport " + pkg + ".internal.Session;\nimport " + pkg + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
+        if (!ir.semantics().lexing().isEmpty()) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode)); }\n");
         out.append("    public static ParseResult<").append(ast).append("> parse(CharSequence source) { return parse(source, ParseOptions.DEFAULT); }\n")
             .append("    public static ParseResult<").append(ast).append("> parse(CharSequence source, ParseOptions options) {\n")
             .append("        return parseEntry(").append(q(grammar)).append(", ").append(q(defaultEntry)).append(", source, options);\n    }\n")
@@ -742,16 +743,16 @@ public final class JavaEmitter {
             case "repeat" -> "return s.repeat(f, " + call(n.child()) + ", " + n.min() + ", " + (n.max() == null ? "Integer.MAX_VALUE" : n.max()) + ", " + (n.terminator() == null ? "null" : call(n.terminator())) + ", " + boundary + ");";
             case "separated" -> "return s.separated(f, " + call(n.element()) + ", " + call(n.separator()) + ", " + n.min() + ", " + boundary + ");";
             case "choice" -> choice(expr);
-            case "literal" -> "return s.literal(f, " + q(n.value()) + ", " + n.caseSensitive() + ", " + Boolean.TRUE.equals(n.wordBoundary()) + ", " + label(label) + ");";
+            case "literal" -> streamEnabled(expr) && n.value().isEmpty() ? "return Match.empty(f.position(),f.position());" : streamGuard(expr, label) + (streamEnabled(expr) ? "return s.profileLiteral(f, " : "return s.literal(f, ") + q(n.value()) + ", " + n.caseSensitive() + ", " + Boolean.TRUE.equals(n.wordBoundary()) + ", " + label(label) + ");";
             case "ruleRef" -> {
                 String call = parser + "::" + ruleMethod(n.symbolId());
                 var recovery = ir.semantics().recovery().stream().filter(r -> r.applicationSites().contains(expr.id())).findFirst().orElse(null);
                 yield recovery == null ? "return " + ruleMethod(n.symbolId()) + "(s, f);" : recoveryCall(recovery, call);
             }
-            case "tokenRef" -> "return " + token(tokens.get(n.symbolId()).spec(), diagnosticPlan.tokenLabel(expr.id())) + ";";
+            case "tokenRef" -> streamEnabled(expr) && tokens.get(n.symbolId()).spec().kind().equals("empty") ? "return Match.empty(f.position(),f.position());" : streamGuard(expr, diagnosticPlan.tokenLabel(expr.id())) + "return " + token(tokens.get(n.symbolId()).spec(), diagnosticPlan.tokenLabel(expr.id())) + ";";
             case "lookahead", "negativeLookahead" -> "return s.look(f, " + call(n.child()) + ", " + n.kind().equals("negativeLookahead") + ", " + label(label) + ");";
             case "any" -> "return s.any(f, " + label(label) + ");";
-            case "eof" -> "return s.eof(f);"; case "empty" -> "return s.empty(f);";
+            case "eof" -> "return s.eof(f);"; case "empty" -> streamEnabled(expr) ? "return Match.empty(f.position(),f.position());" : "return s.empty(f);";
             case "error" -> "return s.error(" + (expr.execution().transaction().equals("once") ? "f.copy(true)" : "f") + ", " + label(n.message()) + ");";
             default -> throw new IllegalArgumentException(n.kind());
         };
@@ -779,6 +780,29 @@ public final class JavaEmitter {
         return "return s.recover(f, " + call + ", " + q(recovery.ruleId()) + ", " + q(recovery.mode()) + ", "
             + strings(patterns) + ", " + consume + ", " + q(recovery.noSyncAction())
             + ", " + q(recovery.astProjection()) + ", " + q(recovery.recipeId()) + ");";
+    }
+    private boolean streamEnabled(Expr expr) {
+        return ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId()))
+            .anyMatch(s -> ir.semantics().lexing().stream().anyMatch(p -> p.grammarId().equals(s.grammarId())));
+    }
+    private String streamGuard(Expr expr, String label) {
+        var symbol = ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId())).findFirst().orElseThrow();
+        for (int i = 0; i < ir.semantics().lexing().size(); i++) {
+            var profile = ir.semantics().lexing().get(i);
+            if (!profile.grammarId().equals(symbol.grammarId())) continue;
+            for (int j = 0; j < profile.inventory().size(); j++) {
+                var terminal = profile.inventory().get(j);
+                boolean same = terminal.kind().equals("literal") && expr.node().kind().equals("literal") && terminal.value().equals(expr.node().value())
+                    || terminal.kind().equals("token") && expr.node().kind().equals("tokenRef") && terminal.symbolId().equals(expr.node().symbolId());
+                if (!same) continue;
+                String inventory = constant("Session.StreamTerminal[]", "new Session.StreamTerminal[]{" + profile.inventory().stream().map(t ->
+                    "new Session.StreamTerminal(" + q(t.value()) + "," + (t.kind().equals("token") ? lexicalProgram(tokens.get(t.symbolId()).spec().expression()) : "null") + ")").collect(Collectors.joining(",")) + "}");
+                String call = "s.streamTerminal(f," + i + "," + inventory + "," + delimiters(rules.get(expr.ruleId()).triviaPolicyId()) + "," + j + "," + label(label) + ")";
+                if (terminal.kind().equals("literal")) call = "s.profileText(" + call + ")";
+                return "if(s.options.lexingMode()==ParseOptions.LexingMode.TOKENS_LAZY) return " + call + ";";
+            }
+        }
+        return "";
     }
     private boolean nullable(String id) {
         return ir.analysis().expressions().stream().filter(a -> a.exprId().equals(id)).findFirst().orElseThrow().nullable();
@@ -983,7 +1007,7 @@ public final class JavaEmitter {
     }
     private String delimiters(String policyId) {
         TriviaPolicy policy = Validation.index(ir.semantics().trivia().policies(), TriviaPolicy::id).get(policyId);
-        return constant("Delimiters", "new Delimiters(" + policy.effectiveDelimiterSet().stream()
+        return constant("Delimiters", "new Delimiters(" + Boolean.TRUE.equals(policy.tokenStream()) + (policy.effectiveDelimiterSet().isEmpty() ? "" : ",") + policy.effectiveDelimiterSet().stream()
             .map(d -> "new Delimiter(" + q(d.kind()) + "," + q(d.open()) + "," + q(d.close()) + "," + ints(d.codePoints()) + "," + (d.expression() == null ? "null" : lexicalProgram(d.expression())) + "," + q(d.label()) + ")").collect(Collectors.joining(",")) + ")");
     }
     private void emitBuild(StringBuilder out) {

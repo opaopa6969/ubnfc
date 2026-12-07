@@ -404,7 +404,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         .cloned()
         .collect();
     if trailing {
-        let (farthest_cp, farthest_expected, deepest_rule, rule_path) =
+        let (mut farthest_cp, mut farthest_expected, deepest_rule, rule_path) =
             diagnostics
                 .pop()
                 .map_or((self.cp(display_pos), display_expected, None, vec![]), |d| {
@@ -415,6 +415,12 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
                         d.rule_path,
                     )
                 });
+        if self.token_stream_profile && farthest_cp <= consumed_cp {
+            farthest_cp = consumed_cp;
+            farthest_expected.push("end of input");
+            farthest_expected.sort_unstable();
+            farthest_expected.dedup();
+        }
         diagnostics.push(Diagnostic {
             kind: DiagnosticKind::TrailingInput,
             offset_cp: consumed_cp,

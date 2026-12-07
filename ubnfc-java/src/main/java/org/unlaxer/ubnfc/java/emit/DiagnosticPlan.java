@@ -19,6 +19,7 @@ final class DiagnosticPlan {
         Node(String name, String... terminal) { this.name = name; this.terminal = List.of(terminal); }
         Node with(Node... nodes) { children = List.of(nodes); return this; }
     }
+    private final java.util.Set<String> tokenRules = new java.util.HashSet<>();
     private final Map<String, Expr> expressions;
     private final Map<String, Token> tokens;
     private final Map<String, String> names = new HashMap<>();
@@ -29,6 +30,7 @@ final class DiagnosticPlan {
     private final Map<String, String> displays = new HashMap<>();
     private final Map<String, String> bodies = new HashMap<>();
     DiagnosticPlan(GrammarIr ir) {
+        ir.semantics().symbols().stream().filter(s -> ir.semantics().lexing().stream().anyMatch(p -> p.grammarId().equals(s.grammarId()))).forEach(s -> tokenRules.add(s.id()));
         expressions = Validation.index(ir.semantics().expressions(), Expr::id);
         tokens = Validation.index(ir.semantics().tokens(), Token::symbolId);
         ir.semantics().diagnostics().expectedDisplay().forEach(d -> displays.put(d.exprId(), d.java_()));
@@ -73,9 +75,9 @@ final class DiagnosticPlan {
         Expr e = expressions.get(id); ExprNode n = e.node();
         Node base;
         base = switch (n.kind()) {
-            case "literal" -> new Node("WordParser", "'" + n.value() + "'");
+            case "literal" -> tokenRules.contains(e.ruleId()) ? new Node("", n.value()) : new Node("WordParser", "'" + n.value() + "'");
             case "ruleRef" -> rules.get(n.symbolId());
-            case "tokenRef" -> token(tokens.get(n.symbolId()));
+            case "tokenRef" -> tokenRules.contains(e.ruleId()) ? new Node("", names.get(n.symbolId())) : token(tokens.get(n.symbolId()));
             case "group" -> {
                 Node helper = new Node(helpers.get(n.child())); helper.children = children(n.child()); yield helper;
             }
@@ -135,9 +137,16 @@ final class DiagnosticPlan {
         if (result.isEmpty() && !node.name.isBlank()) result.add(node.name);
         return List.copyOf(result);
     }
-    List<String> rule(String id) { return hints(rules.get(id)); }
+    private static List<String> streamHints(Node node) {
+        var result = new LinkedHashSet<String>();
+        hints(node, 2, result);
+        result.remove("");
+        return List.copyOf(result);
+    }
+    List<String> rule(String id) { return tokenRules.contains(id) ? streamHints(rules.get(id)) : hints(rules.get(id)); }
     List<String> expression(String id) {
         Expr e = expressions.get(id);
+        if (tokenRules.contains(e.ruleId())) return streamHints(bases.get(id));
         // D-014: Extern の候補は scanner の表示文字列。Java クラス名や
         // capture wrapper は候補ではなく、scanner の診断に追加してはいけない。
         // ADAPTER も同じく provider が返す expected を候補にする（#163）。
@@ -150,6 +159,7 @@ final class DiagnosticPlan {
     }
     String tokenLabel(String id) {
         Expr e = expressions.get(id);
+        if (tokenRules.contains(e.ruleId()) && e.node().kind().equals("tokenRef")) return names.get(e.node().symbolId());
         if (e.node().kind().equals("tokenRef") && tokens.get(e.node().symbolId()).spec().kind().equals("extern"))
             return names.get(e.node().symbolId());
         return hints(bases.get(id)).getFirst();

@@ -95,3 +95,5 @@ pub fn emit(ir: &GrammarIr, options: &EmitOptions) -> Result<GeneratedCrate, Emi
     validate::validate(ir)?;
     emit::generate(ir, options)
 }
+
+mod token_stream;
