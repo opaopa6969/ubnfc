@@ -203,7 +203,14 @@ fn candidates(response: &Value) -> Value {
 }
 
 /// 要求を作って生成 consumer に送り、Java の実行では Rust consumer とも比べる。
-fn run_group(scratch: &Path, java: Option<&Path>, label: &str, ir: &GrammarIr, inputs: &[(Value, Value)]) -> (BTreeMap<usize, Value>, Vec<String>) {
+fn run_group(
+    scratch: &Path,
+    java: Option<&Path>,
+    label: &str,
+    ir: &GrammarIr,
+    entry: Option<&str>,
+    inputs: &[(Value, Value)],
+) -> (BTreeMap<usize, Value>, Vec<String>) {
     let grammar = &ir.grammar_units[0].name;
     let mut requests = Vec::new();
     for (input, predicates) in inputs {
@@ -212,7 +219,7 @@ fn run_group(scratch: &Path, java: Option<&Path>, label: &str, ir: &GrammarIr, i
             for (flag, value) in flags {
                 options[flag] = json!(value);
             }
-            requests.push(json!({"id": requests.len(), "grammar": grammar, "entry": null, "input": input, "options": options}));
+            requests.push(json!({"id": requests.len(), "grammar": grammar, "entry": entry, "input": input, "options": options}));
         }
     }
     let path = scratch.join(label);
@@ -237,7 +244,7 @@ fn semantic_predicate_corpus_matches_classic() {
         let ir = compile(group["grammar"].as_str().unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
         let cases = group["cases"].as_array().unwrap();
         let inputs: Vec<(Value, Value)> = cases.iter().map(|c| (c["input"].clone(), c["bindings"].clone())).collect();
-        let (responses, mismatched) = run_group(&scratch.0, java.as_deref(), &format!("corpus-{index}"), &ir, &inputs);
+        let (responses, mismatched) = run_group(&scratch.0, java.as_deref(), &format!("corpus-{index}"), &ir, None, &inputs);
         failures.extend(mismatched);
         for (n, case) in cases.iter().enumerate() {
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
@@ -308,7 +315,10 @@ fn semantic_predicate_full_input_ubnf_rows_match_classic() {
         let ir = compile(&source).unwrap_or_else(|e| panic!("{e}\n{source}"));
         // 候補 "c" の行は oneOf:c で受理、補集合（const:false 相当の oneOf:z）で拒否。空の候補はその逆。
         let inputs = [(json!("😀\r\nc"), json!({"p": "oneOf:c"})), (json!("😀\r\nc"), json!({"p": "oneOf:"}))];
-        let (responses, mismatched) = run_group(&scratch.0, java.as_deref(), &format!("full-{index}"), &ir, &inputs);
+        // root に mapping の無い文法の AST の表し方は言語別の既存差（`exchange_both`）。この表は候補と成否を
+        // 比べるので、入口を明示して AST を共有契約から外す。
+        let (responses, mismatched) =
+            run_group(&scratch.0, java.as_deref(), &format!("full-{index}"), &ir, Some("Start"), &inputs);
         failures.extend(mismatched);
         let (text, start) = row[1].split_once('@').unwrap();
         let text = if text == "~" { "" } else { text };
