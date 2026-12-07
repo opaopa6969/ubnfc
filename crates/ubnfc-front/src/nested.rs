@@ -1,9 +1,8 @@
 //! `@nestedCaptures`（Classic #619 / unlaxer-parser `docs/typed-nested-captures.md`）の検査と形。
 //!
 //! Classic の `rust/unlaxer-generator/src/nested_captures.rs`（pin d3ea73e8）を構文木の上に写す。
-//! 検査の順序・深さの数え方・本文は Classic と同じ。ubnfc がまだ扱わない組合せ（`@typeof`、
-//! 同じ mapping の共有）は、Classic が受理するものでも同じ `E-NESTED-SHAPE` の位置付き拒否にする
-//! （後続 issue #174）。
+//! 検査の順序・深さの数え方・本文は Classic と同じ。同じ mapping の共有（形の一致）と
+//! `@typeof` の両端の capture（private capture を含む）も Classic と同じ規則で検査する（#174、D-137）。
 use crate::syntax::ast::{
     Annotation, Atom, BuiltinCall, Element, GlobalSetting, GrammarDecl, Quantifier, RuleBody,
     RuleDecl, TokenValue,
@@ -183,12 +182,24 @@ fn mapping(rule: &RuleDecl) -> Option<(&String, &Vec<String>)> {
     })
 }
 
-fn has_typeof(body: &RuleBody) -> bool {
-    body.alternatives().iter().flat_map(|s| &s.elements).any(|e| {
-        e.typeof_constraint.is_some()
-            || bodies(&e.atom).is_some_and(has_typeof)
-            || matches!(&e.atom, Atom::Optional { body, .. } | Atom::Repeat { body, .. } if has_typeof(body))
-    })
+/// 規則本体の `@typeof(reference) ... @own` の組（原文の順。capture の無いものは own が空）。
+pub fn typeof_usages(body: &RuleBody) -> Vec<(String, String)> {
+    fn walk(body: &RuleBody, out: &mut Vec<(String, String)>) {
+        for element in body.alternatives().iter().flat_map(|s| &s.elements) {
+            if let Some(reference) = &element.typeof_constraint {
+                out.push((element.capture.clone().unwrap_or_default(), reference.clone()));
+            }
+            if let Some(inner) = bodies(&element.atom) {
+                walk(inner, out);
+            }
+            if let Atom::Optional { body, .. } | Atom::Repeat { body, .. } = &element.atom {
+                walk(body, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(body, &mut out);
+    out
 }
 
 /// Classic `validate` と同じ順で、`@nestedCaptures` を持つ規則を検査する。最初の 1 件を返す。
@@ -222,21 +233,107 @@ pub fn validate(grammar: &GrammarDecl) -> Option<(usize, Rejection)> {
             if other_class != class {
                 continue;
             }
-            let detail = if !enabled(candidate) || other_params != params {
-                format!(
-                    "shared nested mapping requires identical opt-in and parameters: {}",
-                    candidate.name
-                )
-            } else {
-                format!(
-                    "shared nested mapping with {} is not supported yet in ubnfc (#174)",
-                    candidate.name
-                )
+            if !enabled(candidate) || other_params != params {
+                return Some((
+                    index,
+                    error(
+                        rule,
+                        format!(
+                            "shared nested mapping requires identical opt-in and parameters: {}",
+                            candidate.name
+                        ),
+                    ),
+                ));
+            }
+            // #174: 共有する寄与規則は、各 field の値の形（container の全階層と葉）と
+            // node の葉の公称型（Java の mapped 型名）が一致する（Classic と同じ順・本文）。
+            let own_sites = match sites(rule) {
+                Ok(v) => v,
+                Err(rejection) => return Some((index, rejection)),
             };
-            return Some((index, error(rule, detail)));
+            let other_sites = match sites(candidate) {
+                Ok(v) => v,
+                Err(rejection) => return Some((index, rejection)),
+            };
+            for name in params {
+                let own = own_sites[name];
+                let Some(other) = other_sites.get(name) else {
+                    return Some((index, error(rule, "shared nested mapping is missing a capture")));
+                };
+                let shape = |element: &Element| {
+                    element_shape(grammar, element, 0).map(nominal_free).map_err(|e| error(rule, e))
+                };
+                let (left, right) = match (shape(own), shape(other)) {
+                    (Ok(left), Ok(right)) => (left, right),
+                    (Err(rejection), _) | (_, Err(rejection)) => return Some((index, rejection)),
+                };
+                if left != right || nominal_leaf(grammar, own) != nominal_leaf(grammar, other) {
+                    return Some((
+                        index,
+                        error(
+                            rule,
+                            format!(
+                                "shared nested mapping requires identical shape for {name} on {}",
+                                candidate.name
+                            ),
+                        ),
+                    ));
+                }
+            }
         }
     }
     None
+}
+
+/// 共有の比較で使う形。node の葉の規則名を外す（Classic の `Kind::Node` は名前を持たず、
+/// 公称型は `nominal_leaf` で別に比べる）。
+fn nominal_free(kind: Kind) -> Kind {
+    match kind {
+        Kind::Node(_) => Kind::Node(String::new()),
+        Kind::Nested { leaf, containers } => Kind::Nested {
+            leaf: Box::new(nominal_free(*leaf)),
+            containers,
+        },
+        other => other,
+    }
+}
+
+/// node の葉の公称型（参照先の規則の mapping 名）。Rust は全 node を `Box<Ast>` で表すが、
+/// 共有は Java の公称型で比べる（Classic `nominal_leaf`）。
+pub fn nominal_leaf(grammar: &GrammarDecl, element: &Element) -> Option<String> {
+    nominal_atom(grammar, &element.atom)
+}
+
+fn nominal_atom(grammar: &GrammarDecl, atom: &Atom) -> Option<String> {
+    if let Some(element) = inlined_alias(grammar, atom) {
+        return nominal_leaf(grammar, element);
+    }
+    let single = |body: &RuleBody| match body.alternatives() {
+        [sequence] => match sequence.elements.as_slice() {
+            [element] => nominal_leaf(grammar, element),
+            _ => None,
+        },
+        _ => None,
+    };
+    match atom {
+        Atom::Ref { name, namespace: None, .. } => grammar
+            .rules
+            .iter()
+            .find(|r| &r.name == name)
+            .and_then(|r| mapping(r).map(|(class, _)| class.clone())),
+        Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => {
+            single(body)
+        }
+        Atom::Builtin { call, .. } => match call {
+            BuiltinCall::Capture { body, .. }
+            | BuiltinCall::CaptureScope { body }
+            | BuiltinCall::Commit { body, .. }
+            | BuiltinCall::Label { body, .. }
+            | BuiltinCall::Catch { body, .. } => single(body),
+            BuiltinCall::SameAs { .. } => None,
+        },
+        _ => None,
+    }
 }
 
 fn validate_rule(grammar: &GrammarDecl, rule: &RuleDecl) -> Result<(), Rejection> {
@@ -286,17 +383,20 @@ fn validate_rule(grammar: &GrammarDecl, rule: &RuleDecl) -> Result<(), Rejection
         ));
     }
     let values = sites(rule)?;
-    if has_typeof(&rule.body) {
-        return Err(error(
-            rule,
-            "@typeof on a nested capture owner is not supported yet in ubnfc (#174)",
-        ));
+    // #174: `@typeof` の両端の capture は、mapping params に無くても比較専用の private capture
+    // として所有する（Classic と同じ）。未知の参照・capture の無い `@typeof` は、validate の
+    // `E-TYPEOF-UNKNOWN-CAPTURE` / `E-TYPEOF-MISSING-CAPTURE` に任せる。
+    let usages = typeof_usages(&rule.body);
+    if usages.iter().any(|(own, reference)| own.is_empty() || !values.contains_key(reference)) {
+        return Ok(());
     }
-    if values.len() != params.len() || !params.iter().all(|p| values.contains_key(p)) {
+    let typeof_names: Vec<&String> = usages.iter().flat_map(|(own, reference)| [own, reference]).collect();
+    let names: std::collections::BTreeSet<&String> = params.iter().chain(typeof_names.iter().copied()).collect();
+    if values.len() != names.len() || !names.iter().all(|p| values.contains_key(*p)) {
         return Err(error(rule, "mapping must name each unique outer capture"));
     }
     let mut ordered: Vec<&String> = Vec::new();
-    for name in params {
+    for name in params.iter().chain(typeof_names.iter().copied()) {
         if !ordered.contains(&name) {
             ordered.push(name);
         }

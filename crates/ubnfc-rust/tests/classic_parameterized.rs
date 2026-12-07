@@ -29,6 +29,8 @@ mod adapters;
 mod common_field_consumer;
 #[path = "support/classic_nested.rs"]
 mod nested;
+#[path = "support/classic_nested_eval.rs"]
+mod nested_eval;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -1015,10 +1017,6 @@ const NESTED_LEAVES_DEFERRED: &[(&str, &str)] = &[
     ("nested-mapped-leaves/NestedDottedFamily/[a😀]", "D-136 dotted な mapping 名の type は宣言名"),
     // D-136: Classic の nested の text 上限（2 MiB で mapping 失敗）は持たない。
     ("nested-mixed-values/text-budget/repeat", "D-136 Classic の nested の text 上限は持たない"),
-    // 後続 issue。
-    ("nested-alias-captures/AliasTypeof", "#174 nested の @typeof"),
-    ("nested-mixed-values/shared", "#174 shared nested mapping"),
-    ("nested-separated-captures/SeparatedShared", "#174 shared nested mapping"),
 ];
 
 /// 固定 Classic の `nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・
@@ -1134,7 +1132,154 @@ fn nested_leaves_match_classic() {
     );
 }
 
+/// #174 の shared mapping・family・`@typeof` の照合で残る差（見出し → 理由）。`rust:` / `java:` の
+/// 接頭辞はその backend だけの差。表と実際の差が一致しなければ失敗する（増えても減っても）。
+const NESTED_SHARED_DEFERRED: &[(&str, &str)] = &[
+    // D-132: enum の JSON の値は variant（原文の literal。Classic は定数名 `U1F600_`）。
+    ("nested-shared-fields/SharedEnumListOptional/a7", "D-132 enum の JSON の値は variant"),
+    ("nested-shared-fields/SharedEnumListOptional/b7", "D-132 enum の JSON の値は variant"),
+    ("nested-shared-fields/family/FamilyNestedEnum/615b6f6ef09f98805d", "D-132 enum の JSON の値は variant"),
+    ("nested-shared-fields/family/FamilyNestedEnum/625bf09f98805d", "D-132 enum の JSON の値は variant"),
+    // D-074: mapped node の数値 token の field は原文の文字列（i32 の範囲外・小数も mapping 失敗にしない）。
+    ("nested-shared-fields/SharedNumericNode/aseven", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/SharedNumericNode/bseven", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/failures/0", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/failures/1", "D-074 mapped node の数値 field は原文の文字列"),
+    ("nested-shared-fields/failures/2", "D-074 mapped node の数値 field は原文の文字列"),
+    // D-136: scalar の node / enum / mixed は flat と同じ field（数値は原文の文字列、enum は variant）。
+    // mixed の値の canonical JSON は中身の値（enum は variant、Classic は種類と範囲の object）。
+    // dotted な mapping 名の canonical の `type` は宣言名（Classic は `Family__A`）。
+    ("nested-typeof/mixed-scalar/313d32", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-typeof/mixed-scalar/73796e633d6175746f", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
+    ("nested-typeof/mixed-underlying-enum/73796e633d6175746f", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
+    ("nested-typeof/mixed-underlying-i32/313d32", "D-136 scalar の nested capture は flat と同じ field"),
+    ("nested-typeof/mixed-lists-contents-not-compared/317478743d73796e63", "D-136 mixed の値の canonical JSON は中身の値"),
+    ("nested-typeof/nested-mapped-sum/613d61", "D-136 dotted な mapping 名の type は宣言名"),
+    // D-137: family の共通 field の型の不一致は flat と同じ lower の拒否（`E-LOWER-COMMON-FIELD`）。
+    // Classic の P-COMMONFIELD は portability 検査（ubnfc は持たない）の code。
+    ("nested-shared-fields/family-invalid/nested-enum", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
+    ("nested-shared-fields/family-invalid/nested-node", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
+    ("nested-shared-fields/family-invalid/nested-order", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
+];
+
+/// 固定 Classic の `nested-shared-fields`（共有する mapping・family の共通 field）と
+/// `nested-typeof`（nested の `@typeof`）を両 backend の生成 consumer で照合する（#174）。
+#[test]
+fn nested_shared_and_typeof_match_classic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let read = |name: &str| -> Value {
+        let source = &manifest["files"][name];
+        assert!(source.is_object(), "{name}: manifest にありません");
+        serde_json::from_slice(&verify_source(&root, commit, name, source)).unwrap()
+    };
+    let array = |value: Value| match value {
+        Value::Array(items) => items,
+        other => panic!("配列ではありません: {other}"),
+    };
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let build = |serialized: &str, folder: &Path| generate(serialized, folder, java.as_deref());
+    let hooks = nested::Hooks {
+        compile: &compile,
+        generate: &build,
+        serialize: &|ir| to_canonical_json(ir),
+        java: java.is_some(),
+    };
+    let corpus = nested::Corpus {
+        family: "nested-shared-fields",
+        cases: array(read("nested-shared-fields/cases.json")),
+        failures: Some(read("nested-shared-fields/failures.json")),
+        invalid: array(read("nested-shared-fields/invalid.json")),
+        depth: Vec::new(),
+    };
+    let mut differences = observations::Differences::new();
+    let folder = scratch.0.join("shared");
+    fs::create_dir(&folder).unwrap();
+    differences.extend(nested::observe(&folder, &corpus, &hooks));
+    differences.extend(nested::observe_family(
+        &scratch.0,
+        &array(read("nested-shared-fields/family-generated.json")),
+        &array(read("nested-shared-fields/family-invalid.json")),
+        &hooks,
+    ));
+    differences.extend(nested::observe_typeof(
+        &scratch.0,
+        &array(read("nested-typeof/generated-cases.json")),
+        &array(read("nested-typeof/invalid-cases.json")),
+        &hooks,
+    ));
+    let backend = if java.is_some() { "java:" } else { "rust:" };
+    let expected: BTreeMap<&str, &str> = NESTED_SHARED_DEFERRED
+        .iter()
+        .filter_map(|&(label, reason)| match label.split_once(':') {
+            Some((prefix, rest)) if ["rust", "java"].contains(&prefix) => {
+                (label.starts_with(backend)).then_some((rest, reason))
+            }
+            _ => Some((label, reason)),
+        })
+        .collect();
+    let unexpected: BTreeMap<_, _> = differences
+        .iter()
+        .filter(|(label, _)| !expected.contains_key(label.as_str()))
+        .collect();
+    let resolved: Vec<_> = expected.keys().filter(|label| !differences.contains_key(**label)).collect();
+    assert!(
+        unexpected.is_empty() && resolved.is_empty(),
+        "新しい差: {}\n表にあるが差の無い見出し: {resolved:?}",
+        serde_json::to_string_pretty(&unexpected).unwrap()
+    );
+}
+
 /// `@autoCommit`（#170）の `manual` は、注釈の代わりに COMMIT を手で書いた同じ言語。同じ入力を
+
+/// 固定 Classic の `nested-auto-eval`（#175）: 既存の auto の evaluator と nested の capture の合成を、
+/// 両 backend の生成 consumer の typed evaluator で照合する。manual callback は nested の値全体を受ける。
+/// 値・callback の順・選んだ AST の CP 範囲・失敗の範囲を、memo off/on × 診断の各構成と、別の入力の
+/// 解析の後の保持した AST の再評価で比べる。全文の拒否は evaluator を呼ばずに位置を比べる。
+#[test]
+fn nested_auto_eval_matches_classic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    let read = |name: &str| -> Vec<u8> {
+        let source = &manifest["files"][name];
+        assert!(source.is_object(), "{name}: manifest にありません");
+        verify_source(&root, commit, name, source)
+    };
+    // README と Classic の probe も原本と同じことを確かめる（期待値の出所と callback の契約）。
+    for name in ["README.md", "LiteralLeaf-probe.rs", "LiteralLeaf-probe.java.txt",
+        "PassthroughLeaf-probe.rs", "PassthroughLeaf-probe.java.txt"] {
+        read(&format!("nested-auto-eval/{name}"));
+    }
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let mut differences = Vec::new();
+    for name in ["LiteralLeaf", "PassthroughLeaf"] {
+        let source = String::from_utf8(read(&format!("nested-auto-eval/{name}.ubnf"))).unwrap();
+        let cases: Value = serde_json::from_slice(&read(&format!("nested-auto-eval/{name}-cases.json"))).unwrap();
+        let ir = compile(&source).unwrap_or_else(|e| panic!("{name}: front: {e}"));
+        let folder = scratch.0.join(name);
+        fs::create_dir(&folder).unwrap();
+        let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref())
+            .unwrap_or_else(|e| panic!("{name}: 生成: {e}"));
+        differences.extend(nested_eval::compare(
+            &folder,
+            java.is_some(),
+            &executable,
+            name,
+            cases.as_array().unwrap(),
+        ));
+    }
+    assert!(
+        differences.is_empty(),
+        "nested-auto-eval の差: {}",
+        serde_json::to_string_pretty(&differences).unwrap()
+    );
+}
 /// `<name>#manual` の文法として走らせ、注釈の書き換えと同じ結果になることを Classic の値で確かめる。
 fn manual_twin(group: Value) -> Vec<Value> {
     let Some(manual) = group.get("manual").cloned() else {

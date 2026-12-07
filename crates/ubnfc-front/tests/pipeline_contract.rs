@@ -239,7 +239,7 @@ fn typeof_and_default_eval_keep_mapping_contract_metadata() {
     assert_eq!((&*own.name, &*referenced.name), ("k", "a"));
     assert_eq!(constraint.site_id, format!("{}/typeof/0", own.expr_id));
     assert_eq!(constraint.phase, TypeofPhase);
-    assert_eq!(constraint.comparison_kind, TypeofComparisonKind);
+    assert_eq!(constraint.comparison_kind, TypeofComparisonKind::RuntimeClassEquality);
     assert_eq!(constraint.mismatch, TypeofMismatch);
 
     let ir = fixture(
