@@ -1,6 +1,6 @@
 //! 固定 Classic corpus を、通常の Rust テストと Maven から同じ手順で検査する。
 
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs, io,
@@ -10,8 +10,8 @@ use std::{
 };
 use ubnfc_front::{
     ir::{
-        AstType, Cardinality, Conversion, GrammarIr, ValueType, ValueTypeNumberJava,
-        ValueTypeNumberRust, to_canonical_json,
+        to_canonical_json, AstType, Cardinality, Conversion, GrammarIr, ValueType,
+        ValueTypeNumberJava, ValueTypeNumberRust,
     },
     lower::LowerError,
     pipeline::{self, PipelineError},
@@ -19,10 +19,6 @@ use ubnfc_front::{
 };
 use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 
-#[path = "support/classic_observations.rs"]
-mod observations;
-#[path = "support/package_json.rs"]
-mod package_json;
 #[path = "support/classic_adapters.rs"]
 mod adapters;
 #[path = "support/classic_names.rs"]
@@ -33,6 +29,10 @@ mod predicates;
 mod common_field_consumer;
 #[path = "support/classic_nested.rs"]
 mod nested;
+#[path = "support/classic_observations.rs"]
+mod observations;
+#[path = "support/package_json.rs"]
+mod package_json;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -131,14 +131,26 @@ fn compile_with(source: &str, modules: &Value, strict: bool) -> Result<pipeline:
             "validate",
             issues
                 .iter()
-                .map(|e| issue(&e.code, &e.message, e.span.map(|span| cp_span(source, span))))
+                .map(|e| {
+                    issue(
+                        &e.code,
+                        &e.message,
+                        e.span.map(|span| cp_span(source, span)),
+                    )
+                })
                 .collect(),
         ),
         Err(PipelineError::Strict(issues)) => (
             "strict",
             issues
                 .iter()
-                .map(|e| issue(&e.code, &e.message, e.span.map(|span| cp_span(source, span))))
+                .map(|e| {
+                    issue(
+                        &e.code,
+                        &e.message,
+                        e.span.map(|span| cp_span(source, span)),
+                    )
+                })
                 .collect(),
         ),
         Err(PipelineError::Lower(errors)) => (
@@ -299,10 +311,12 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
     }
     // #193 の不正文法の系統だけ。ほかの系統の invalid.json（cut-labeled-failure など）は
     // 期待する段階・code・位置を fixture に持つので、通常の front 比較で見る。
-    if matches!(family, "zero-repeat" | "codepoint-escapes" | "enums" | "typeof")
-        && (corpus.ends_with("/invalid.json")
-            || corpus.ends_with("/invalid-cases.json")
-            || corpus.ends_with("/invalid-bounds.json"))
+    if matches!(
+        family,
+        "zero-repeat" | "codepoint-escapes" | "enums" | "typeof"
+    ) && (corpus.ends_with("/invalid.json")
+        || corpus.ends_with("/invalid-cases.json")
+        || corpus.ends_with("/invalid-bounds.json"))
     {
         return observe_invalid(family, label, group);
     }
@@ -424,7 +438,9 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         let input = observations::input(row);
         for (_, flags) in MODES {
             let mut options = json!({"lexical": family == "common-fields", "scope": true});
-            if row["resource"] == true { options["maxDepth"] = json!(128); }
+            if row["resource"] == true {
+                options["maxDepth"] = json!(128);
+            }
             for (name, value) in flags {
                 options[name] = json!(value);
             }
@@ -510,11 +526,27 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
 
 /// Simple 注釈の入力。Calc の式と、`with-auto-commit` の `G` の文を含む。
 const SIMPLE_INPUTS: [&str; 12] = [
-    "", "n", "n+n", "n+n+n", "n+", "+n", "x", "ax", "by", "ay", "\u{1F600}", "n\r\n",
+    "",
+    "n",
+    "n+n",
+    "n+n+n",
+    "n+",
+    "+n",
+    "x",
+    "ax",
+    "by",
+    "ay",
+    "\u{1F600}",
+    "n\r\n",
 ];
 
 /// Classic の Simple 注釈（#715）の警告・strict・構文拒否と、注釈を除いた文法との生成物の同値性を比べる。
-fn observe_simple(scratch: &Path, java: Option<&Path>, label: String, group: &Value) -> Differences {
+fn observe_simple(
+    scratch: &Path,
+    java: Option<&Path>,
+    label: String,
+    group: &Value,
+) -> Differences {
     let source = group["grammar"].as_str().unwrap();
     let mut differences = Differences::new();
     let mut cmp = Comparison::default();
@@ -631,7 +663,11 @@ fn observe_invalid(family: &str, label: String, group: &Value) -> Differences {
         _ => panic!("{label}: Classic の code がありません"),
     });
     let mut classic = json!({"stage": "validate", "code": code});
-    if let Some([start, end]) = group.get("span").and_then(Value::as_array).map(Vec::as_slice) {
+    if let Some([start, end]) = group
+        .get("span")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+    {
         classic = json!({
             "stage": "frontend", "code": code, "start": start, "end": end,
             "line": group["line"], "column": group["column"],
@@ -750,18 +786,35 @@ fn classic_parity() {
     }
     // supplements は Classic の corpus に無い入力（CRLF など）を、Classic の文書の契約から
     // 書き起こした ubnfc 側の表。原本の pin とは混ぜず、出典（basis）を必須にする。
-    let supplements = manifest["supplements"].as_object().into_iter().flatten().map(|(name, source)| {
-        assert!(source["basis"].as_str().is_some_and(|basis| !basis.is_empty()), "{name}: 出典がありません");
-        (name, source, fs::read(root.join(name)).unwrap())
-    });
-    let files = manifest["files"].as_object().unwrap().iter().map(|(name, source)| {
-        (name, source, verify_source(&root, commit, name, source))
-    });
+    let supplements = manifest["supplements"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, source)| {
+            assert!(
+                source["basis"]
+                    .as_str()
+                    .is_some_and(|basis| !basis.is_empty()),
+                "{name}: 出典がありません"
+            );
+            (name, source, fs::read(root.join(name)).unwrap())
+        });
+    let files = manifest["files"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(name, source)| (name, source, verify_source(&root, commit, name, source)));
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
         // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
-        if ["typed-nested-captures/", "nested-mapped-leaves/", "nested-mixed-values/", "nested-separated-captures/", "nested-alias-captures/"]
-            .iter()
-            .any(|family| name.starts_with(family))
+        if [
+            "typed-nested-captures/",
+            "nested-mapped-leaves/",
+            "nested-mixed-values/",
+            "nested-separated-captures/",
+            "nested-alias-captures/",
+        ]
+        .iter()
+        .any(|family| name.starts_with(family))
         {
             continue;
         }
@@ -994,35 +1047,104 @@ fn typed_nested_captures_match_classic() {
 /// #173 の既知の差（見出し → 理由）。新しい差はこの表に足さず、実装で直す。
 const NESTED_LEAVES_DEFERRED: &[(&str, &str)] = &[
     // D-132: enum の canonical JSON の値は variant（原文の literal）。Classic は Java の定数名。
-    ("nested-alias-captures/AliasEnumListOptional/7", "D-132 enum の JSON の値は variant"),
-    ("nested-mapped-leaves/EnumListOptional/7", "D-132 enum の JSON の値は variant"),
-    ("nested-mapped-leaves/ScopedEnumListOptional/7", "D-132 enum の JSON の値は variant"),
+    (
+        "nested-alias-captures/AliasEnumListOptional/7",
+        "D-132 enum の JSON の値は variant",
+    ),
+    (
+        "nested-mapped-leaves/EnumListOptional/7",
+        "D-132 enum の JSON の値は variant",
+    ),
+    (
+        "nested-mapped-leaves/ScopedEnumListOptional/7",
+        "D-132 enum の JSON の値は variant",
+    ),
     // D-074: mapped node の数値 token の field は原文の文字列（flat の field は変えない）。
-    ("nested-mapped-leaves/NumericNode/seven", "D-074 数値 token の直接 capture は原文の文字列"),
-    ("nested-mapped-leaves/failures/0", "D-074 数値 token の直接 capture は原文の文字列"),
-    ("nested-mapped-leaves/failures/1", "D-074 数値 token の直接 capture は原文の文字列"),
-    ("nested-mapped-leaves/failures/2", "D-074 数値 token の直接 capture は原文の文字列"),
-    ("nested-alias-captures/failures/decimal", "D-074 数値 token の直接 capture は原文の文字列"),
-    ("nested-alias-captures/failures/negative-overflow", "D-074 数値 token の直接 capture は原文の文字列"),
-    ("nested-alias-captures/failures/overflow", "D-074 数値 token の直接 capture は原文の文字列"),
+    (
+        "nested-mapped-leaves/NumericNode/seven",
+        "D-074 数値 token の直接 capture は原文の文字列",
+    ),
+    (
+        "nested-mapped-leaves/failures/0",
+        "D-074 数値 token の直接 capture は原文の文字列",
+    ),
+    (
+        "nested-mapped-leaves/failures/1",
+        "D-074 数値 token の直接 capture は原文の文字列",
+    ),
+    (
+        "nested-mapped-leaves/failures/2",
+        "D-074 数値 token の直接 capture は原文の文字列",
+    ),
+    (
+        "nested-alias-captures/failures/decimal",
+        "D-074 数値 token の直接 capture は原文の文字列",
+    ),
+    (
+        "nested-alias-captures/failures/negative-overflow",
+        "D-074 数値 token の直接 capture は原文の文字列",
+    ),
+    (
+        "nested-alias-captures/failures/overflow",
+        "D-074 数値 token の直接 capture は原文の文字列",
+    ),
     // D-136: container の無い scalar の node / enum / mixed は flat と同じ field（境界の木を出さない）。
-    ("nested-alias-captures/AliasScalar/one", "D-136 scalar の nested capture は flat と同じ field"),
-    ("nested-mapped-leaves/ScalarNode/scalar", "D-136 scalar の nested capture は flat と同じ field"),
-    ("rust:nested-mapped-leaves/ScalarEnum", "D-136 scalar の nested capture は flat と同じ field"),
-    ("nested-mapped-leaves/ScalarEnum/scalar", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
-    ("nested-mixed-values/same-enum-choice/5b73796e635d", "D-136 scalar の nested capture は flat と同じ field"),
-    ("rust:nested-mixed-values/same-enum-choice/rustType", "D-136 scalar の nested capture は flat と同じ field"),
-    ("rust:nested-mixed-values/same-node-choice/rustType", "D-136 scalar の nested capture は flat と同じ field"),
-    ("java:nested-mixed-values/same-enum-choice/javaType", "D-136 scalar の nested capture は flat と同じ field"),
-    ("java:nested-mixed-values/same-node-choice/javaType", "D-136 scalar の nested capture は flat と同じ field"),
+    (
+        "nested-alias-captures/AliasScalar/one",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "nested-mapped-leaves/ScalarNode/scalar",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "rust:nested-mapped-leaves/ScalarEnum",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "nested-mapped-leaves/ScalarEnum/scalar",
+        "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON",
+    ),
+    (
+        "nested-mixed-values/same-enum-choice/5b73796e635d",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "rust:nested-mixed-values/same-enum-choice/rustType",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "rust:nested-mixed-values/same-node-choice/rustType",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "java:nested-mixed-values/same-enum-choice/javaType",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "java:nested-mixed-values/same-node-choice/javaType",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
     // D-136: dotted な mapping 名（`Node.A`）の canonical の type は宣言名（flat と同じ）。
-    ("nested-mapped-leaves/NestedDottedFamily/[a😀]", "D-136 dotted な mapping 名の type は宣言名"),
+    (
+        "nested-mapped-leaves/NestedDottedFamily/[a😀]",
+        "D-136 dotted な mapping 名の type は宣言名",
+    ),
     // D-136: Classic の nested の text 上限（2 MiB で mapping 失敗）は持たない。
-    ("nested-mixed-values/text-budget/repeat", "D-136 Classic の nested の text 上限は持たない"),
+    (
+        "nested-mixed-values/text-budget/repeat",
+        "D-136 Classic の nested の text 上限は持たない",
+    ),
     // 後続 issue。
-    ("nested-alias-captures/AliasTypeof", "#174 nested の @typeof"),
+    (
+        "nested-alias-captures/AliasTypeof",
+        "#174 nested の @typeof",
+    ),
     ("nested-mixed-values/shared", "#174 shared nested mapping"),
-    ("nested-separated-captures/SeparatedShared", "#174 shared nested mapping"),
+    (
+        "nested-separated-captures/SeparatedShared",
+        "#174 shared nested mapping",
+    ),
 ];
 
 /// 固定 Classic の `nested-mapped-leaves`・`nested-mixed-values`・`nested-separated-captures`・
@@ -1059,7 +1181,12 @@ fn nested_leaves_match_classic() {
             )
         });
         if custom {
-            Ok(adapters::generate_with_providers(&ir, folder, java.as_deref(), adapters::GENERATED_BB))
+            Ok(adapters::generate_with_providers(
+                &ir,
+                folder,
+                java.as_deref(),
+                adapters::GENERATED_BB,
+            ))
         } else {
             generate(serialized, folder, java.as_deref())
         }
@@ -1130,7 +1257,10 @@ fn nested_leaves_match_classic() {
         .iter()
         .filter(|(label, _)| !expected.contains_key(label.as_str()))
         .collect();
-    let resolved: Vec<_> = expected.keys().filter(|label| !differences.contains_key(**label)).collect();
+    let resolved: Vec<_> = expected
+        .keys()
+        .filter(|label| !differences.contains_key(**label))
+        .collect();
     assert!(
         unexpected.is_empty() && resolved.is_empty(),
         "新しい差: {}\n表にあるが差の無い見出し: {resolved:?}",
@@ -1244,15 +1374,18 @@ fn builtin_language_packages_run_public_entries() {
                 .cloned()
                 .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, path.display().to_string()))
         };
-        let entry = ubnfc_front::packages::virtual_path(Path::new("/virtual"), &format!("pkg:{id}"))
-            .unwrap()
-            .unwrap();
+        let entry =
+            ubnfc_front::packages::virtual_path(Path::new("/virtual"), &format!("pkg:{id}"))
+                .unwrap()
+                .unwrap();
         let ir = pipeline::compile(&entry, &base)
             .unwrap_or_else(|error| panic!("{id}: {error}"))
             .ir;
         // lock の SHA-256 が pin と違えば読まない。
         let mut tampered = files.clone();
-        let lock = tampered.get_mut(Path::new("/virtual/ubnf.lock.json")).unwrap();
+        let lock = tampered
+            .get_mut(Path::new("/virtual/ubnf.lock.json"))
+            .unwrap();
         *lock = lock.replace(sha, &"0".repeat(64));
         let tampered_base = |path: &Path| {
             tampered
@@ -1285,10 +1418,17 @@ fn builtin_language_packages_run_public_entries() {
             let hex = row[2].as_bytes();
             let bytes: Vec<u8> = (0..hex.len())
                 .step_by(2)
-                .map(|i| u8::from_str_radix(std::str::from_utf8(&hex[i..i + 2]).unwrap(), 16).unwrap())
+                .map(|i| {
+                    u8::from_str_radix(std::str::from_utf8(&hex[i..i + 2]).unwrap(), 16).unwrap()
+                })
                 .collect();
             let input = String::from_utf8(bytes).unwrap();
-            assert_eq!(input.chars().count().to_string(), row[4], "{id}/{}: CP 長", row[0]);
+            assert_eq!(
+                input.chars().count().to_string(),
+                row[4],
+                "{id}/{}: CP 長",
+                row[0]
+            );
             for (_, flags) in MODES {
                 let mut options = json!({"lexical": false, "scope": true});
                 for (name, value) in flags {
@@ -1306,7 +1446,11 @@ fn builtin_language_packages_run_public_entries() {
             let accepted = row[3] == "true";
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
                 let response = &responses[&(i * MODES.len() + mode)];
-                assert!(response.get("error").is_none(), "{id}/{}: {response}", row[0]);
+                assert!(
+                    response.get("error").is_none(),
+                    "{id}/{}: {response}",
+                    row[0]
+                );
                 assert_eq!(
                     response["allConsumed"],
                     json!(accepted),
@@ -1314,7 +1458,12 @@ fn builtin_language_packages_run_public_entries() {
                     row[0]
                 );
                 if accepted {
-                    assert_eq!(response["consumed"].to_string(), row[4], "{id}/{} {mode_name}", row[0]);
+                    assert_eq!(
+                        response["consumed"].to_string(),
+                        row[4],
+                        "{id}/{} {mode_name}",
+                        row[0]
+                    );
                 }
             }
         }
@@ -1328,7 +1477,9 @@ fn observe_package(grammar: &Path) -> Result<GrammarIr, Value> {
         Err(PipelineError::Resolve(errors)) => {
             let source = fs::read_to_string(&errors[0].path).unwrap_or_default();
             let span = (errors[0].path == grammar).then(|| cp_span(&source, errors[0].span));
-            Err(json!({"count": errors.len(), "code": errors[0].code, "hint": errors[0].hint, "span": span}))
+            Err(
+                json!({"count": errors.len(), "code": errors[0].code, "hint": errors[0].hint, "span": span}),
+            )
         }
         Err(other) => Err(json!({"other": other.to_string()})),
     }
@@ -1399,11 +1550,16 @@ fn package_loader_matches_classic() {
                             .replace(&format!(" {}\r\n", setup.declaration), "")
                             .replace(
                                 " @root",
-                                &format!(" token T ::= {};\r\n @root", token.expect("token T の本文")),
+                                &format!(
+                                    " token T ::= {};\r\n @root",
+                                    token.expect("token T の本文")
+                                ),
                             )
                             .replace("layout.T", "T")
                     }
-                    None => setup.source.replace(&format!(" {}\r\n", setup.declaration), ""),
+                    None => setup
+                        .source
+                        .replace(&format!(" {}\r\n", setup.declaration), ""),
                 };
                 accepted
                     .entry(to_canonical_json(&ir))
@@ -1412,7 +1568,9 @@ fn package_loader_matches_classic() {
                     .push(id.clone());
             }
             (Some(error), Err(actual)) => {
-                let start = setup.source[..setup.source.find("@import").unwrap()].chars().count();
+                let start = setup.source[..setup.source.find("@import").unwrap()]
+                    .chars()
+                    .count();
                 let expected = json!({
                     "count": 1, "code": "E-IMPORT-UNRESOLVED", "hint": format!("{prefix}{error}"),
                     "span": [start, start + setup.declaration.chars().count()],
@@ -1435,7 +1593,11 @@ fn package_loader_matches_classic() {
         mismatches.len(),
         mismatches.join("\n")
     );
-    assert_eq!(accepted.values().map(|g| g.0.len()).sum::<usize>(), 157, "受理する case 数");
+    assert_eq!(
+        accepted.values().map(|g| g.0.len()).sum::<usize>(),
+        157,
+        "受理する case 数"
+    );
     // 受理した IR を、この backend の生成 parser で package を使わない同じ文法と比べる。
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
     let inputs = ["a", "b", "", "aa", " a", "😀", "😀😀"];
@@ -1466,7 +1628,8 @@ fn package_loader_matches_classic() {
         let responses = runner::exchange(&executable.program, &executable.args, &requests)
             .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
         assert!(
-            responses.len() == requests.len() && responses.values().all(|r| r.get("error").is_none()),
+            responses.len() == requests.len()
+                && responses.values().all(|r| r.get("error").is_none()),
             "{label}: 応答"
         );
         fs::remove_dir_all(&path).unwrap();
@@ -1476,19 +1639,39 @@ fn package_loader_matches_classic() {
     for (index, (ids, ir, baseline)) in accepted.values().enumerate() {
         let actual = run(&format!("package-{index}"), ir);
         if !baselines.contains_key(baseline) {
-            let compiled = compile(baseline).unwrap_or_else(|e| panic!("{}: baseline: {e}", ids[0]));
+            let compiled =
+                compile(baseline).unwrap_or_else(|e| panic!("{}: baseline: {e}", ids[0]));
             let observed = run(&format!("baseline-{}", baselines.len()), &compiled);
             baselines.insert(baseline.clone(), observed);
         }
         let expected = &baselines[baseline];
-        let accepted_inputs = expected.values().filter(|r| r["allConsumed"] == true).count();
-        assert!(accepted_inputs > 0, "{}: baseline が何も受理しません: {:?}", ids[0], expected);
+        let accepted_inputs = expected
+            .values()
+            .filter(|r| r["allConsumed"] == true)
+            .count();
+        assert!(
+            accepted_inputs > 0,
+            "{}: baseline が何も受理しません: {:?}",
+            ids[0],
+            expected
+        );
         // 期待名・規則の道筋の `layout.` は import の別名なので、同じ文法では付かない。
         let actual: BTreeMap<usize, Value> = actual
             .into_iter()
-            .map(|(id, r)| (id, serde_json::from_str(&r.to_string().replace("\"layout.", "\"")).unwrap()))
+            .map(|(id, r)| {
+                (
+                    id,
+                    serde_json::from_str(&r.to_string().replace("\"layout.", "\"")).unwrap(),
+                )
+            })
             .collect();
-        assert_eq!(&actual, expected, "{}（同じ IR の {} 件）", ids[0], ids.len());
+        assert_eq!(
+            &actual,
+            expected,
+            "{}（同じ IR の {} 件）",
+            ids[0],
+            ids.len()
+        );
     }
 }
 
@@ -1512,7 +1695,11 @@ fn resolve_packages(folder: &Path, standard: &[u8]) {
         };
         let artifact: Value = serde_json::from_slice(&bytes).unwrap();
         let sha = ubnfc_front::packages::sha256(&bytes);
-        fs::write(folder.join(format!(".ubnf-cache/packages/{sha}.json")), &bytes).unwrap();
+        fs::write(
+            folder.join(format!(".ubnf-cache/packages/{sha}.json")),
+            &bytes,
+        )
+        .unwrap();
         let children = artifact["dependencies"].as_object().unwrap();
         let references: serde_json::Map<_, _> = children
             .iter()
@@ -1537,7 +1724,10 @@ fn resolve_packages(folder: &Path, standard: &[u8]) {
     }
     fs::write(
         folder.join("ubnf.lock.json"),
-        format!("{}\n", json!({"schemaVersion": 1, "roots": roots, "packages": packages})),
+        format!(
+            "{}\n",
+            json!({"schemaVersion": 1, "roots": roots, "packages": packages})
+        ),
     )
     .unwrap();
 }
@@ -1562,8 +1752,7 @@ fn package_loader_rejections_limits_and_retry_match_classic() {
             fs::write(folder.join(name), text.as_str().unwrap()).unwrap();
         }
     };
-    let fixtures: Vec<Value> =
-        serde_json::from_slice(&reference("packages/invalid.json")).unwrap();
+    let fixtures: Vec<Value> = serde_json::from_slice(&reference("packages/invalid.json")).unwrap();
     let mut loads = 0;
     let mut mismatches = Vec::new();
     for (index, fixture) in fixtures.iter().enumerate() {
@@ -1580,7 +1769,10 @@ fn package_loader_rejections_limits_and_retry_match_classic() {
             resolve_packages(&folder, &standard);
             let lock_path = folder.join("ubnf.lock.json");
             let mut lock: Value = serde_json::from_slice(&fs::read(&lock_path).unwrap()).unwrap();
-            let sha = lock["packages"]["std/layout"]["sha256"].as_str().unwrap_or("").to_owned();
+            let sha = lock["packages"]["std/layout"]["sha256"]
+                .as_str()
+                .unwrap_or("")
+                .to_owned();
             let cache = folder.join(format!(".ubnf-cache/packages/{sha}.json"));
             match mutation {
                 "missing-cache" => fs::remove_file(&cache).unwrap(),
@@ -1608,9 +1800,12 @@ fn package_loader_rejections_limits_and_retry_match_classic() {
         let message = fixture["message"].as_str().unwrap();
         match observe_package(&grammar) {
             Err(actual)
-                if actual["hint"].as_str().is_some_and(|hint| hint.contains(message))
+                if actual["hint"]
+                    .as_str()
+                    .is_some_and(|hint| hint.contains(message))
                     && actual["code"] == "E-IMPORT-UNRESOLVED"
-                    && actual["span"][0] == json!(source[..source.find("@import").unwrap()].chars().count()) => {}
+                    && actual["span"][0]
+                        == json!(source[..source.find("@import").unwrap()].chars().count()) => {}
             other => mismatches.push(format!(
                 "{name}: 期待 {message} / 実際 {}",
                 other.map_or_else(|e| e.to_string(), |_| "受理".into())
@@ -1623,7 +1818,10 @@ fn package_loader_rejections_limits_and_retry_match_classic() {
     // 文書の上限は UTF-8 の byte 数で 8 MiB（manifest・lock）。
     let limits = String::from_utf8(reference("packages/document-limits.tsv")).unwrap();
     let mut rows = 0;
-    for row in limits.lines().filter(|r| !r.starts_with('#') && !r.is_empty()) {
+    for row in limits
+        .lines()
+        .filter(|r| !r.starts_with('#') && !r.is_empty())
+    {
         rows += 1;
         let fixture: Vec<&str> = row.split('\t').collect();
         let folder = scratch.0.join(fixture[0]);
@@ -1634,7 +1832,11 @@ fn package_loader_rejections_limits_and_retry_match_classic() {
         )
         .unwrap();
         resolve_packages(&folder, &standard);
-        let document = folder.join(if fixture[1] == "manifest" { "ubnf.json" } else { "ubnf.lock.json" });
+        let document = folder.join(if fixture[1] == "manifest" {
+            "ubnf.json"
+        } else {
+            "ubnf.lock.json"
+        });
         let base = fs::read_to_string(&document).unwrap();
         let base = base.trim_end();
         let prefix = format!("{},\"padding\":\"", &base[..base.len() - 1]);
@@ -1684,11 +1886,16 @@ fn package_loader_rejections_limits_and_retry_match_classic() {
     let grammar = folder.join("root.ubnf");
     let message = retry["message"].as_str().unwrap();
     for _ in 0..2 {
-        let error = observe_package(&grammar).err().expect("壊れた推移依存を読みました");
+        let error = observe_package(&grammar)
+            .err()
+            .expect("壊れた推移依存を読みました");
         assert!(error["hint"].as_str().unwrap().contains(message), "{error}");
     }
     fs::write(&cached, &standard).unwrap();
-    assert!(observe_package(&grammar).is_ok(), "直した cache を読めません");
+    assert!(
+        observe_package(&grammar).is_ok(),
+        "直した cache を読めません"
+    );
 }
 
 /// #182: manifest・lock は symlink をたどらない字句的な grammar の位置で読む
@@ -1720,7 +1927,11 @@ fn package_base_is_the_lexical_grammar_directory() {
     let source = "grammar Main { @import layout from 'pkg:std/layout' @ubnf: v2 @whitespace: layout.SPACES @root @mapping(Value) Start ::= 'a'; }\n";
     fs::write(work.join("g.ubnf"), source).unwrap();
     // 物理パスで親をたどると、この別の文法（package も無い）を読んでしまう。
-    fs::write(scratch.0.join("g.ubnf"), "grammar Physical { @root Start ::= 'p'; }").unwrap();
+    fs::write(
+        scratch.0.join("g.ubnf"),
+        "grammar Physical { @root Start ::= 'p'; }",
+    )
+    .unwrap();
     fs::write(
         work.join("ubnf.json"),
         r#"{"schemaVersion":1,"dependencies":{"std/layout":{"version":"1.0.0","source":"builtin:std/layout@1.0.0"}}}"#,
@@ -1743,7 +1954,139 @@ fn package_base_is_the_lexical_grammar_directory() {
                 .replace("${WORK}", work.to_str().unwrap()),
         );
         let ir = observe_package(&path).unwrap_or_else(|e| panic!("{case}: {e}"));
-        let grammar = ir.grammar_units.iter().find(|u| u.id == ir.entry.grammar_id).unwrap();
+        let grammar = ir
+            .grammar_units
+            .iter()
+            .find(|u| u.id == ir.entry.grammar_id)
+            .unwrap();
         assert_eq!(grammar.name, "Main", "{case}");
+    }
+}
+
+#[test]
+fn token_stream_modes_match_classic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/classic/token-stream/corpus.json"
+    ))
+    .unwrap();
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    for group in cases {
+        let name = group["name"].as_str().unwrap();
+        // この合成は #178 の goal API と同時に追加する。
+        if name == "literal-capture-context" {
+            continue;
+        }
+        let folder = scratch.0.join(name);
+        fs::create_dir(&folder).unwrap();
+        let source = group["grammar"].as_str().unwrap();
+        fs::write(folder.join("main.ubnf"), source).unwrap();
+        if name == "named-package-layout" {
+            fs::write(folder.join("ubnf.json"), r#"{"schemaVersion":1,"dependencies":{"std/layout":{"version":"1.0.0","source":"builtin:std/layout@1.0.0"}}}"#).unwrap();
+            resolve_packages(
+                &folder,
+                include_bytes!("../../ubnfc-front/packages/std-layout-1.0.0.json"),
+            );
+        }
+        let ir = pipeline::compile(folder.join("main.ubnf"), &|p| fs::read_to_string(p))
+            .unwrap_or_else(|e| panic!("{name}: {e}"))
+            .ir;
+        let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
+        for mode in ["DIRECT", "TRIVIA_CACHE", "TOKENS_LAZY"] {
+            for (optimization, flags) in MODES {
+                let rows = group["cases"].as_array().unwrap();
+                let requests: Vec<_> = rows.iter().enumerate().map(|(i,row)| {
+                let mut options = json!({"lexingMode":mode,"lexical":true,"scope":false});
+                for (key, value) in flags { options[key] = json!(value); }
+                json!({"id":i,"grammar":"Input","entry":null,"input":row["input"],"options":options,"observations":{}})
+            }).collect();
+                let responses =
+                    runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+                for (row, (_, response)) in rows.iter().zip(responses) {
+                    let expected = if mode == "TOKENS_LAZY" && row["tokens"].is_object() {
+                        &row["tokens"]
+                    } else {
+                        row
+                    };
+                    assert_eq!(
+                        response["allConsumed"], expected["accepted"],
+                        "{name}/{} {mode}: {response}",
+                        row["name"]
+                    );
+                    if expected["accepted"] == true {
+                        assert_eq!(response["ast"], row["ast"], "{name}/{} {mode}", row["name"]);
+                    } else if expected["farthest"].is_number() {
+                        assert_eq!(
+                            response["diagnostics"][0]["farthestOffset"], expected["farthest"],
+                            "{name}/{} {mode}: {response}",
+                            row["name"]
+                        );
+                    }
+                    if expected["accepted"] == true
+                        && row["captures"].is_array()
+                        && ["default", "memo-off"].contains(&optimization)
+                    {
+                        let captures: Vec<_> = response["captures"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|c| json!({"name":c["name"],"span":c["span"]}))
+                            .collect();
+                        assert_eq!(
+                            json!(captures),
+                            row["captures"],
+                            "{name}/{} {mode} {optimization}",
+                            row["name"]
+                        );
+                    }
+                    for cursor in ["consumed", "matched"] {
+                        if let Some(want) = expected.get(cursor) {
+                            assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn token_stream_invalid_profiles_match_classic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/classic/token-stream/invalid.json"
+    ))
+    .unwrap();
+    for case in cases {
+        let error = compile(case["grammar"].as_str().unwrap())
+            .expect_err("不正 profile は生成前に拒否する");
+        assert!(
+            error["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|d| d["code"] == case["code"]),
+            "{}: {error}",
+            case["name"]
+        );
+    }
+}
+
+#[test]
+fn token_stream_import_does_not_change_plain_entry_diagnostics() {
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let mut baseline = None;
+    for (name, setting) in [("plain", ""), ("profile", "@tokenStream: enabled")] {
+        let folder = scratch.0.join(name);
+        fs::create_dir(&folder).unwrap();
+        fs::write(folder.join("main.ubnf"), "grammar Input { @import lib from 'lib.ubnf' @ubnf: v2 @root @mapping(Value) Root ::= 'a'; }").unwrap();
+        fs::write(folder.join("lib.ubnf"), format!("grammar Library {{ @ubnf: v2 {setting} Value ::= 'x'; }}")).unwrap();
+        let ir = pipeline::compile(folder.join("main.ubnf"), &|p| fs::read_to_string(p)).unwrap().ir;
+        let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
+        let requests = [json!({"id":0,"grammar":"Input","entry":null,"input":"ab","options":{"lexical":true,"scope":false},"observations":{}})];
+        let result = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+        let diagnostics = result[&0]["diagnostics"].clone();
+        if let Some(expected) = &baseline { assert_eq!(expected, &diagnostics); }
+        else { baseline = Some(diagnostics); }
     }
 }

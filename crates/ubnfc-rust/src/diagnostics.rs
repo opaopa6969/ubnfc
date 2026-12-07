@@ -11,6 +11,7 @@ struct Node {
     children: Vec<usize>,
 }
 pub(crate) struct Plan {
+    token_rules: BTreeSet<String>,
     exprs: BTreeMap<String, Value>,
     tokens: BTreeMap<String, Value>,
     names: BTreeMap<String, String>,
@@ -53,6 +54,7 @@ impl Plan {
                 .collect()
         };
         let mut p = Self {
+            token_rules: BTreeSet::new(),
             exprs: index("expressions", "id"),
             tokens: index("tokens", "symbolId"),
             names: s["symbols"]
@@ -84,7 +86,24 @@ impl Plan {
         };
         // IR の Rust literal label は字句そのもの。公開候補は引用符付きの
         // 表示文字列にし、明示的に別名を指定した rust label は保持する。
+        let token_profiles: BTreeSet<_> = ir
+            .semantics
+            .lexing
+            .iter()
+            .map(|p| p.grammar_id.as_str())
+            .collect();
+        let token_rules: BTreeSet<_> = ir
+            .semantics
+            .symbols
+            .iter()
+            .filter(|s| token_profiles.contains(s.grammar_id.as_str()))
+            .map(|s| s.id.as_str())
+            .collect();
+        p.token_rules = token_rules.iter().map(|s| s.to_string()).collect();
         for (id, display) in &mut p.displays {
+            if token_rules.contains(p.exprs[id]["ruleId"].as_str().unwrap_or("")) {
+                continue;
+            }
             let n = &p.exprs[id]["node"];
             if n["kind"] == "literal" && n["value"].as_str() == Some(display.as_str()) {
                 *display = format!("'{display}'");
@@ -250,7 +269,14 @@ impl Plan {
             // COMMIT / LABEL / CATCH は Classic の Commit / Label / CatchLabels と同じく子を持つ包み（D-127 / D-128）。
             "commit" | "label" => {
                 let c = self.node(&string(n, "child"));
-                self.wrap(if n["kind"] == "commit" { "Commit" } else { "Label" }, c)
+                self.wrap(
+                    if n["kind"] == "commit" {
+                        "Commit"
+                    } else {
+                        "Label"
+                    },
+                    c,
+                )
             }
             "catch" => {
                 let kids = vec![
@@ -359,9 +385,18 @@ impl Plan {
         hints
     }
     pub fn rule(&self, id: &str) -> Vec<String> {
+        if self.token_rules.contains(id) {
+            return vec![];
+        }
         self.hints(self.rules[id])
     }
     pub fn expression(&self, id: &str) -> Vec<String> {
+        if self
+            .token_rules
+            .contains(&string(&self.exprs[id], "ruleId"))
+        {
+            return vec![];
+        }
         let e = &self.exprs[id];
         let n = &e["node"];
         // ADAPTER も extern と同じく provider が返す expected を候補にする（#163）。
@@ -385,6 +420,10 @@ impl Plan {
         out
     }
     pub fn token_label(&self, id: &str) -> String {
+        let e = &self.exprs[id];
+        if self.token_rules.contains(&string(e, "ruleId")) && e["node"]["kind"] == "tokenRef" {
+            return self.names[&string(&e["node"], "symbolId")].clone();
+        }
         self.hints(self.bases[id])
             .into_iter()
             .next()
