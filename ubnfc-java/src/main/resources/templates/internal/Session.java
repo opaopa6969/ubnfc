@@ -610,7 +610,8 @@ public final class Session {
         restore(mark); f.c = c; f.m = m;
         return null;
     }
-    private record OwnedBinding(String name, int start, int end, OwnedBinding previous) {}
+    /** {@code text} は子の結果が投影・生成 source のときのその text（#166）。null なら入力 [start, end)。 */
+    private record OwnedBinding(String name, int start, int end, OwnedBinding previous, String text) {}
     private record Mark(int checkpoint, int effects, OwnedBinding owned) {}
     private OwnedBinding owned;
 
@@ -735,14 +736,19 @@ public final class Session {
             else if (recipe != null && !"transparent".equals(recipeKind) && !"text".equals(recipeKind)) {
                 recipeCount++;
                 List<Value>[] lists = !direct || rightAssociative && nested ? collectAll(fields, result.local()) : null;
-                int nodeEnd = f.c;
+                int nodeEnd = f.c, nodeStart = c;
+                if (sourced) {
+                    // #166: 端が投影・生成 source の token なら、record の範囲の端をその論理範囲にする。
+                    int[] extent = sourceExtent(mark.effects(), c, f.c);
+                    nodeStart = extent[0]; nodeEnd = extent[1];
+                }
                 if (rightAssociative && nested) {
                     int max = Integer.MIN_VALUE;
                     for (List<Value> list : lists) for (int k = 0; k < list.size(); k++) max = Math.max(max, list.get(k).end());
                     if (max != Integer.MIN_VALUE) nodeEnd = max;
                 }
-                made = direct ? new AstEvent(recipe, c, nodeEnd, fields, result.local(), fallback)
-                    : new Recipe(recipe, c, nodeEnd, lists, fallback);
+                made = direct ? new AstEvent(recipe, nodeStart, nodeEnd, fields, result.local(), fallback)
+                    : new Recipe(recipe, nodeStart, nodeEnd, lists, fallback);
                 nodes = made.self();
             }
             if (occ) {
@@ -857,15 +863,20 @@ public final class Session {
      * 最長選択の再生を既に持つので、採用された経路に残った source だけが field の検査に見える。
      * scope には作用せず、公開の scope event にも出さない。
      */
-    void sourceToken(String text, int startCp, int endCp, boolean generated) {
+    void sourceToken(String text, int startCp, int endCp, boolean generated, int inputStart, int inputEnd) {
         sourced = true;
-        effect(new TokenScanner.Effect("source", text, startCp, endCp - startCp, generated ? "generated" : "projected"));
+        effect(new TokenScanner.Effect("source", text, startCp, endCp - startCp,
+            (generated ? "generated" : "projected") + ":" + inputStart + ":" + inputEnd));
     }
     /** {@code from} 以降の効果に原文でない source があれば、最初のものの論理開始（UTF-16）。field の site だけが見る。 */
     private int noninputSince(int from, boolean[] skips) {
         boolean field = false;
         for (boolean skip : skips) if (!skip) { field = true; break; }
         if (!field) return -1;
+        return firstSource(from);
+    }
+    /** {@code from} 以降の効果で最初の原文でない source の論理開始（UTF-16）。無ければ -1。 */
+    private int firstSource(int from) {
         for (int i = from, n = effects.size(); i < n; i++) {
             var effect = effects.get(i);
             if (effect.action().equals("source")) return input.utf16Index(effect.offsetCp());
@@ -938,8 +949,14 @@ public final class Session {
      * 局所出現にする。木は実解析の結果だけから作り、mapper は原文を解析し直さない。
      */
     public Match nest(Frame f, int kind, Call body) {
-        int start = f.c;
+        int start = f.c, matched = f.m, effects0 = effects.size();
         Match result = body.parse(this, f);
+        if (result != null && sourced && kind == AstEvent.Nest.VALUE) {
+            // #166: nested の値の葉は原文でない source を拒む（Rust の expressions.rs と同じ）。
+            // 外の省略・反復は「無い」側へ進める。
+            int at = firstSource(effects0);
+            if (at >= 0) { f.c = start; f.m = matched; fail(at, "original input source"); return null; }
+        }
         if (result == null || !tree) return result;
         List<Occurrence> local = result.local();
         ArrayList<AstEvent.Nest> children = null; ArrayList<Occurrence> kept = null;
@@ -1558,14 +1575,48 @@ public final class Session {
         return result;
     }
     public Match ownedCapture(Frame f, String name, Call child) {
-        int start = f.position();
+        int start = f.position(), c0 = f.c, effects0 = effects.size();
         Match result = child.parse(this, f);
         if (result != null) {
             int end = Math.max(start, f.position());
             if (!f.matched && end == start) end = Math.max(start, f.m);
-            owned = new OwnedBinding(name, start, end, owned);
+            owned = new OwnedBinding(name, start, end, owned, sourced ? resultSource(effects0, c0, f.c) : null);
         }
         return result;
+    }
+    /**
+     * #166: 子の結果そのものが原文でない ADAPTER source なら、その text（Classic は子が返す結果の原文を束縛する）。
+     * 子が消費した範囲 [{@code c}, {@code end}) がちょうど 1 つの source token の入力範囲のときだけで、ほかの
+     * 連接は消費した原文になる（Rust の result_source と同じ）。
+     */
+    private String resultSource(int from, int c, int end) {
+        String text = null; int count = 0;
+        for (int i = from, n = effects.size(); i < n; i++) {
+            var effect = effects.get(i);
+            if (!effect.action().equals("source")) continue;
+            if (++count > 1) return null;
+            if (sourceInput(effect, 0) == c && sourceInput(effect, 1) == end) text = effect.name();
+        }
+        return text;
+    }
+    /** source 効果の入力範囲（UTF-16）。{@code mode} は {@code kind:start:end}（公開しない内部の効果）。 */
+    private static int sourceInput(TokenScanner.Effect effect, int which) {
+        String[] parts = effect.mode().split(":");
+        return Integer.parseInt(parts[1 + which]);
+    }
+    /**
+     * #166: record の範囲。部分木の source のうち、入力の開始が rule の開始と同じ最初のものは開始を、入力の終わりが
+     * rule の終わりと同じ最後のものは終わりを、その論理範囲にする（Rust の source_extent と同じ）。
+     */
+    private int[] sourceExtent(int from, int c, int end) {
+        int start = -1, last = -1;
+        for (int i = from, n = effects.size(); i < n; i++) {
+            var effect = effects.get(i);
+            if (!effect.action().equals("source")) continue;
+            if (start < 0 && sourceInput(effect, 0) == c) start = input.utf16Index(effect.offsetCp());
+            if (sourceInput(effect, 1) == end) last = input.utf16Index(effect.offsetCp() + effect.lengthCp());
+        }
+        return new int[]{start < 0 ? c : start, last < 0 ? end : last};
     }
     public Match captureScope(Frame f, Call child) {
         OwnedBinding previous = owned;
@@ -1576,8 +1627,9 @@ public final class Session {
         int at = f.position();
         for (var binding = owned; binding != null; binding = binding.previous()) {
             if (!binding.name().equals(name)) continue;
-            int length = binding.end() - binding.start();
-            if (source.regionMatches(binding.start(), source, at, length)) {
+            String text = binding.text() != null ? binding.text() : source.substring(binding.start(), binding.end());
+            int length = text.length();
+            if (source.startsWith(text, at)) {
                 f.advance(length);
                 return success(at, at + length);
             }
