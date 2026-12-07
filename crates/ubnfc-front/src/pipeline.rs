@@ -172,8 +172,21 @@ fn compile_parsed_with_strict(
     strict: bool,
 ) -> Result<Compiled, PipelineError> {
     let prepared = prepare_parsed(main_path, main, loader)?;
+    // #180: Classic は @namePredicate の構文上の検査を宣言・mapping の検査より先に行う。
+    crate::names::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
     if let Some(issue) = prepared.classic_left_recursion() {
         return Err(PipelineError::Validation(vec![issue]));
+    }
+    // #180: Classic は @namePredicate の検査を宣言・mapping の検査より先に行う。lower できる文法では
+    // ここで最初の誤りを返す（lower できない文法は従来の検査が先に報告する）。
+    if prepared.issues.iter().all(|i| i.severity() != "ERROR")
+        && crate::names::declared(&prepared.grammar)
+    {
+        if let Ok(early) = lower::lower(&prepared.grammar, &prepared.sources) {
+            let name = early.grammar_units.first().map_or("", |u| u.name.as_str()).to_owned();
+            crate::names::validate(&early.semantics, &name)
+                .map_err(|issue| PipelineError::Validation(vec![issue]))?;
+        }
     }
     let mut warnings = prepared.issues.clone();
     warnings.extend(validate::validate(&prepared.grammar));
@@ -187,6 +200,10 @@ fn compile_parsed_with_strict(
         lower::lower(&prepared.grammar, &prepared.sources).map_err(PipelineError::Lower)?;
     finalize_origins(&mut lowered)?;
     finalize_separated_captures(&mut lowered)?;
+    // #180: @namePredicate の生成前検査（Classic と同じく最初の誤りだけを返す）。
+    let grammar_name = lowered.grammar_units.first().map_or("", |u| u.name.as_str()).to_owned();
+    crate::names::validate(&lowered.semantics, &grammar_name)
+        .map_err(|issue| PipelineError::Validation(vec![issue]))?;
     warnings.extend(lowered.warnings.iter().map(|warning| {
         let (LowerError::Warning { code, message, .. } | LowerError::Error { code, message, .. }) =
             warning;
@@ -210,6 +227,8 @@ fn compile_parsed_with_strict(
     if strict && !warnings.is_empty() {
         return Err(PipelineError::Strict(warnings));
     }
+    crate::names::left_recursion(&lowered.semantics, &analysis, &grammar_name)
+        .map_err(|issue| PipelineError::Validation(vec![issue]))?;
     analysis::attach_regex_plans(&mut lowered.semantics, &plan);
     for recovery in &mut lowered.semantics.recovery {
         if matches!(recovery.mode, RecoveryMode::Auto | RecoveryMode::Skip) {
@@ -624,6 +643,10 @@ fn required_features(s: &Semantics, plan: &Plan, imports: &[ImportEdge]) -> Vec<
     ];
     for (feature, used) in [
         (TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. }))),
+        (
+            NamePredicates,
+            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
+        ),
         (
             DeclarativeTokens,
             s.tokens

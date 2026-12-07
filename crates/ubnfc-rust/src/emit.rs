@@ -273,6 +273,36 @@ pub(crate) fn custom_adapters(ir: &GrammarIr) -> bool {
     })
 }
 
+/// `@namePredicate` を持つ文法か（#180）。
+pub(crate) fn name_predicates(ir: &GrammarIr) -> bool {
+    ir.required_features.contains(&RequiredFeature::NamePredicates)
+}
+/// parse bindings の入口（`parse_entry_with_bindings`）を出すか。custom ADAPTER の context（#164）と
+/// 名前 snapshot（#180）が bindings を読む。
+pub(crate) fn bindings_entry(ir: &GrammarIr) -> bool {
+    custom_adapters(ir) || name_predicates(ir)
+}
+/// 文法の名前 snapshot の requirement（id, version）を初出順に。
+pub(crate) fn name_requirements(ir: &GrammarIr) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for rule in &ir.semantics.rules {
+        for p in rule.annotations.iter().filter_map(ubnfc_front::names::NamePredicate::from_annotation) {
+            if !out.iter().any(|(id, _)| *id == p.snapshot) {
+                out.push((p.snapshot, p.version));
+            }
+        }
+    }
+    out
+}
+/// 入口の規則を呼ぶ式。名前 snapshot を要求する文法では、先に入口で requirement を検証する（#180）。
+fn entry_call(ir: &GrammarIr, rule: usize) -> String {
+    if name_predicates(ir) {
+        format!("match parser.name_entry(State::default()) {{Some(step)=>step,None=>parser.r{rule}_c(State::default())}}")
+    } else {
+        format!("parser.r{rule}_c(State::default())")
+    }
+}
+
 const BINDINGS_ENTRY: &str = "/// 解析前に固定した parse bindings を custom ADAPTER の context から読めるようにして解析する（#164）。\n\
 /// bindings は解析中に変わらない。診断付きの再解析・深さの再試行も同じ snapshot を使う。\n\
 pub fn parse_entry_with_bindings(grammar:&str,entry:Option<&str>,text:&str,options:ParseOptions,bindings:&ParseBindings)->Result<ParseResult,&'static str> {\n\
@@ -334,8 +364,9 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         files.insert("adapter_fence.rs".into(), include_str!("../templates/adapter_fence.rs").into());
         api.push_str(include_str!("../templates/token_adapter_api.rs"));
     }
-    if custom_adapters(ir) {
+    if bindings_entry(ir) {
         root.push_str("#[allow(unused_imports)]\npub use parser::parse_entry_with_bindings;\n");
+        api.push_str(include_str!("../templates/binding_scanner.rs"));
     }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), api);
@@ -361,6 +392,21 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
     if adapters {
         runtime.push_str("\nuse super::adapter_fence;\n");
         runtime.push_str(include_str!("../templates/token_adapter.rs"));
+    }
+    if name_predicates(ir) {
+        runtime.push_str(include_str!("../templates/names.rs"));
+        runtime.push_str("pub(crate) const NAME_REQUIREMENTS: &[NameRequirement] = &[\n");
+        for (id, version) in name_requirements(ir) {
+            writeln!(
+                runtime,
+                "NameRequirement {{ id: {id:?}, version: {version:?}, missing: {:?}, invalid: {:?}, unresolved: {:?} }},",
+                format!("name snapshot {id}@{version}"),
+                format!("valid immutable name snapshot {id}"),
+                format!("resolved name in snapshot {id}@{version}"),
+            )
+            .unwrap();
+        }
+        runtime.push_str("];\n");
     }
     runtime.push_str(&crate::ll1::generate(&g));
     runtime.push_str(&crate::lexical::generate(&g));
@@ -478,12 +524,12 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
     // fast mode（診断を記録しない）で解析し、診断が要る結果なら同じ入力を診断モードで解析し直す。
     writeln!(
         p,
-        "// 診断は const DIAG で単相化する（D-036）。要求されていれば診断 session で 1 度だけ走り、\n// そうでなければ fast session で走って、診断が要る結果のときだけ診断 session で解析し直す（D-023）。\nif options.diagnostics {{\nlet mut parser=Session::<true>::new(text,options,scanner,budget);\nlet step=parser.r{entry}_c(State::default());\nlet stack_exhausted=parser.stack_sentinel_tripped();\nreturn (parser.finish(step),stack_exhausted);\n}}\nlet mut parser=Session::<false>::new(text,options,&mut *scanner,budget);\nlet step=parser.r{entry}_c(State::default());\nlet stack_exhausted=parser.stack_sentinel_tripped();\nlet (result,escalate)=parser.finish_checked(step);\nif !escalate {{return (result,stack_exhausted);}}\nlet diag_options=ParseOptions{{diagnostics:true,..options}};\nlet mut parser=Session::<true>::new(text,diag_options,scanner,budget);\nlet step=parser.r{entry}_c(State::default());\nlet stack_exhausted=stack_exhausted || parser.stack_sentinel_tripped();\n(parser.finish(step),stack_exhausted)\n}}",
-        entry = g.rules[ir.entry.rule_id.as_str()]
+        "// 診断は const DIAG で単相化する（D-036）。要求されていれば診断 session で 1 度だけ走り、\n// そうでなければ fast session で走って、診断が要る結果のときだけ診断 session で解析し直す（D-023）。\nif options.diagnostics {{\nlet mut parser=Session::<true>::new(text,options,scanner,budget);\nlet step={entry};\nlet stack_exhausted=parser.stack_sentinel_tripped();\nreturn (parser.finish(step),stack_exhausted);\n}}\nlet mut parser=Session::<false>::new(text,options,&mut *scanner,budget);\nlet step={entry};\nlet stack_exhausted=parser.stack_sentinel_tripped();\nlet (result,escalate)=parser.finish_checked(step);\nif !escalate {{return (result,stack_exhausted);}}\nlet diag_options=ParseOptions{{diagnostics:true,..options}};\nlet mut parser=Session::<true>::new(text,diag_options,scanner,budget);\nlet step={entry};\nlet stack_exhausted=stack_exhausted || parser.stack_sentinel_tripped();\n(parser.finish(step),stack_exhausted)\n}}",
+        entry = entry_call(ir, g.rules[ir.entry.rule_id.as_str()])
     )
     .unwrap();
-    if custom_adapters(ir) {
-        // #164: 解析前に固定した parse bindings を custom ADAPTER の context へ渡す入口。
+    if bindings_entry(ir) {
+        // #164: 解析前に固定した parse bindings を custom ADAPTER の context・名前 snapshot へ渡す入口。
         // driver の scanner_hook が切り出す範囲（parse_entry_with_options から Session impl まで）の外に置く。
         p.push_str(BINDINGS_ENTRY);
     }
@@ -510,8 +556,8 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
         if let Some(root) = root {
             writeln!(
                 p,
-                "({:?},None)=>parser.r{}_c(State::default()),",
-                unit.name, g.rules[root]
+                "({:?},None)=>{},",
+                unit.name, entry_call(ir, g.rules[root])
             )
             .unwrap();
         }
@@ -530,8 +576,8 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
             .expect("rule grammar");
         writeln!(
             p,
-            "({:?},Some({:?}))=>parser.r{i}_c(State::default()),",
-            unit.name, symbol.name
+            "({:?},Some({:?}))=>{},",
+            unit.name, symbol.name, entry_call(ir, i)
         )
         .unwrap();
     }
@@ -620,12 +666,41 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
                 "EventId(0)",
                 "state",
             ));
-            writeln!(
-                p,
-                "let mut out={};\nif out.ok {{",
-                g.call(&rule.body, mode, "state")
-            )
-            .unwrap();
+            writeln!(p, "let mut out={};", g.call(&rule.body, mode, "state")).unwrap();
+            if let Some(predicate) = rule
+                .annotations
+                .iter()
+                .find_map(ubnfc_front::names::NamePredicate::from_annotation)
+            {
+                // #180: 本体の成功後に名前を引く。1 は raised failure（入口の失敗）、2 は既知の別種で
+                // 現在位置の通常失敗（Classic `name_predicate`）。
+                let sites: Vec<usize> = ir
+                    .semantics
+                    .captures
+                    .iter()
+                    .filter(|c| c.rule_id == rule.symbol_id && c.name == predicate.name && !c.skip)
+                    .map(|c| g.sites[c.site_id.as_str()])
+                    .collect();
+                let requirement = name_requirements(ir)
+                    .iter()
+                    .position(|(id, _)| *id == predicate.snapshot)
+                    .expect("name requirement");
+                let kind = match predicate.kind.as_str() {
+                    "type" => 0,
+                    "value" => 1,
+                    _ => 2,
+                };
+                let label = format!(
+                    "{} name in snapshot {}@{}",
+                    predicate.kind, predicate.snapshot, predicate.version
+                );
+                writeln!(
+                    p,
+                    "if out.ok {{match self.name_predicate(out.events,&{sites:?},state.position::<{mode}>(),{requirement},{kind}) {{0=>{{}},1=>{{self.restore(mark);out=self.fail(state,state.position::<{mode}>(),{label:?});}},_=>{{let pos=out.state.position::<{mode}>();self.restore(mark);self.display_fail(pos,{label:?});out=self.fail(state,pos,{label:?});}}}}}}"
+                )
+                .unwrap();
+            }
+            p.push_str("if out.ok {\n");
             for when in [
                 ScopeEffectEventsWhen::SuccessBeforeLeave,
                 ScopeEffectEventsWhen::SuccessAfterLeave,

@@ -487,5 +487,23 @@
       "path": "spec-corpus/parse-bindings/runtime.json",
       "sha256": "e4f4387230e25492bc8b0e7e90b6c91a463f811a74da44ffcfb52ed0ce567115"
     }
+  },
+  "namePredicates": {
+    "name-predicate/corpus.json": {
+      "path": "unlaxer-dsl/src/test/resources/name-predicate/corpus.json",
+      "sha256": "b5ecde50e503dd41da431b03f169b21dfd2f358f4fd724475c35c85f99a23dca"
+    },
+    "name-predicate/invalid.json": {
+      "path": "unlaxer-dsl/src/test/resources/name-predicate/invalid.json",
+      "sha256": "884090dd2fc0fed91feeaa0997c3d63b8e30f7186c500c9285e82d1d1d92ea51"
+    },
+    "name-predicate/runtime.json": {
+      "path": "spec-corpus/name-snapshots/runtime.json",
+      "sha256": "121adabda959d5334eedb72aa07318ded6642b7bb21faba285737f7982a05756"
+    },
+    "name-predicate/versioned-name-snapshots.md": {
+      "path": "docs/versioned-name-snapshots.md",
+      "sha256": "5d3f2fee591b515adf230a017b685a2c7a5904ca8545d55343746be51acdc272"
+    }
   }
 }

@@ -138,6 +138,24 @@ source を拾うと論理開始で `original input source` の構文失敗にな
 `OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を返す）。CAPTURE / SAME_AS を伴う残りの行は #166。
 Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
 
+## 版付き名前 snapshot と `@namePredicate`（#180）
+
+manifest の `namePredicates` に、Classic の `unlaxer-dsl/src/test/resources/name-predicate/{invalid,corpus}.json`、
+`spec-corpus/name-snapshots/runtime.json`（`name-predicate/runtime.json` として置く）、契約文書
+`docs/versioned-name-snapshots.md` を pin する。`crates/ubnfc-rust/tests/support/classic_names.rs` が比べる。
+
+- `name_predicate_invalid_grammars_match_classic`: 12 文法の最初の code を LF と CRLF で比べる。
+- `tampered_name_predicate_ir_is_rejected_by_both_backends`: IR の `namePredicate` の kind・id・version・capture 名を
+  書き換えると、両 backend の IR 検証が拒否する。
+- `name_predicate_corpus_matches_classic`: 4 文法 24 入力を、snapshot を driver の `options.bindings`
+  （`ubnf.name.cxx23.version` / `.type` / `.value`）で渡して各モードで解析し、全入力の受理・prefix・AST の全 field と span・
+  主診断の種類・位置・expected・名前の範囲（`offset` と `length`）を比べる。回復した解析は Classic の diagnose と同じく
+  `recovery` の失敗に畳み、回復の expected は比べない（ubnfc は回復位置の候補を返す既存の差）。
+- `name_snapshot_runtime_matches_classic`: runtime.json の 17 行のうち、UBNF で書けない 2 行（子 entry、同じ候補の
+  複数 capture）を除く 15 行を、同じ言語の文法（名前の字句に前後の空白を含む）で比べる。`recovery` の行は root に構文回復を付ける。
+
+Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
+
 ## 意味規則 loader
 
 #185 は `semantic-rules/model.ubnf`・`rules.json`・`schema-cases.json` を原本のまま固定する。

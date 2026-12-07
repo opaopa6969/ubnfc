@@ -352,7 +352,11 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     if let Some(raised) = raised {
         let offset = self.cp(raised.offset);
         diagnostics.push(Diagnostic {
-            kind: if raised.label { DiagnosticKind::Label } else { DiagnosticKind::Commit },
+            kind: match raised.name {
+                Some(kind) => DiagnosticKind::Name(kind),
+                None if raised.label => DiagnosticKind::Label,
+                None => DiagnosticKind::Commit,
+            },
             offset_cp: offset,
             farthest_cp: offset,
             expected: vec![raised.message],
@@ -361,7 +365,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             rule_path: vec![],
             message: Some(raised.message.into()),
             recovery_id: None,
-            length_cp: 0,
+            length_cp: self.cp(raised.end) - offset,
         });
     } else if let Some((pos, expected, path)) = self.diag.summary(step.diag) {
         let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
