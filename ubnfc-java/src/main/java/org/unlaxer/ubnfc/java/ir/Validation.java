@@ -252,6 +252,7 @@ public final class Validation {
             // #174: nestedOuterType は mapping params に無い private capture も比べる。写像した sum の規則
             // （構築しない recipe）では Rust と同じく検査を生成しない。
             boolean nestedOuter = constraint.comparisonKind().equals("nestedOuterType");
+            require(!nestedOuter || ir.requiredFeatures().contains("nestedCaptures"), "Missing nestedCaptures feature");
             require(nestedOuter || recipe.kind().equals("construct") || recipe.kind().equals("assocLists"), "typeof requires a concrete mapping");
             require(nestedOuter || constraint.comparisonKind().equals("runtimeClassEquality"), "Unknown typeof comparison: " + constraint.comparisonKind());
             for (String name : List.of(own.name(), referenced.name())) {

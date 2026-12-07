@@ -428,7 +428,8 @@ container も比べる。mapping params に無い private capture も比べ、�
 固定 fixture の `nested-shared-fields`・`nested-typeof` を同梱し（manifest に sha256）、`nested_shared_and_typeof_match_classic`
 で受理例の AST・leaves・mapping 失敗の本文と範囲、不正文法の拒否を両生成 consumer で照合する。残る差は見出しと理由を表
 （`NESTED_SHARED_DEFERRED`）に固定した。D-132（enum の JSON の値）、D-074（mapped node の数値 field）、D-136（scalar は flat と
-同じ field、mixed の JSON、dotted な mapping 名の type）、D-137（family の共通型の不一致は `E-LOWER-COMMON-FIELD`）である。
+同じ field、mixed の JSON、dotted な mapping 名の type）である。family の共通 nested field の型が不一致のときは、Classic が portability で
+`P-COMMONFIELD` として報告する lower 診断 `E-COMMONFIELD-MISMATCH` の本文と規則の CP 範囲を照合する。
 `nested_leaves_match_classic` に残っていた #174 の 3 件（`AliasTypeof`・`nested-mixed-values/shared`・`SeparatedShared`）は
 Classic と同じになったので、表から外した。
 
