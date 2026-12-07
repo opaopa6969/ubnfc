@@ -650,20 +650,6 @@
         "prefix": [true, 2, 2]
       }
     },
-    "empty-literal/TokenStreamCommitRepeat/missing-token": {
-      "status": "intentional",
-      "reason": "D-011 / D-112 公開 expected の言語別表示",
-      "observed": {
-        "diagnostic": {"expected": ["SEMI"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'", "SEMIParser"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
-      }
-    },
-    "empty-literal/TokenStreamCommitRepeat/supplementary-after-name": {
-      "status": "intentional",
-      "reason": "D-011 / D-112 公開 expected の言語別表示",
-      "observed": {
-        "diagnostic": {"expected": ["SEMI"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'", "SEMIParser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
-      }
-    },
     "empty-literal/Trivia/leading-trivia-eof": {
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
