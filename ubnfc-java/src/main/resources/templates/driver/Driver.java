@@ -172,7 +172,11 @@ public final class Driver {
         if (!speculative
             && (!diagnostic.kind().equals("none") || result.recoveries().isEmpty() && !diagnostic.expected().isEmpty())
             && (diagnostic.farthestCp() >= 0 || !diagnostic.expected().isEmpty()))
-            diagnostics.add(object("kind", primaryKind,
+            diagnostics.add(primaryKind.equals("unresolved_name") || primaryKind.startsWith("name_")
+                // #180: 名前の失敗は trim 後の名前の CP 範囲（Classic の nameSpan）の長さも返す。
+                ? object("kind", primaryKind, "offset", diagnostic.offset(), "length", diagnostic.length(),
+                    "expected", diagnostic.expected(), "farthestOffset", diagnostic.farthestCp(), "farthestExpected", diagnostic.farthestExpected(), "origin", "Mapper.diagnose")
+                : object("kind", primaryKind,
                 "offset", diagnostic.offset() < 0 ? diagnostic.farthestCp() : diagnostic.offset(),
                 "expected", diagnostic.expected(), "farthestOffset", diagnostic.farthestCp(), "farthestExpected", diagnostic.farthestExpected(), "origin", "Mapper.diagnose"));
         for (var diagnosticEvent : result.scope().diagnostics())

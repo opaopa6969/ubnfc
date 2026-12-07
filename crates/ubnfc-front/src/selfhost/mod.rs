@@ -1112,8 +1112,11 @@ impl<'a> Converter<'a> {
                 span,
             },
             "UniqueLongestChoiceAnnotation" => Annotation::UniqueLongestChoice { span },
-            "NamePredicateAnnotation" => Annotation::Unsupported {
-                name: "namePredicate".into(),
+            "NamePredicateAnnotation" => Annotation::NamePredicate {
+                snapshot: self.string(i, "snapshot")?,
+                version: self.string(i, "version")?,
+                name: self.string(i, "name")?,
+                kind: self.string(i, "kind")?,
                 span,
             },
             "PredicateAnnotation" => Annotation::Unsupported {

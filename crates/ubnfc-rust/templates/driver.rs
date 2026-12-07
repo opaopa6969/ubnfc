@@ -162,6 +162,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             DiagnosticKind::Label => "label",
             DiagnosticKind::Ambiguity => "ambiguity",
             DiagnosticKind::EmptyChoice => "empty_choice",
+            DiagnosticKind::Name(kind) => kind,
             DiagnosticKind::Recovery => "recovery",
             DiagnosticKind::TrailingInput => "trailing_input",
             DiagnosticKind::Mapping => {
@@ -189,6 +190,10 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             ("deepestRule", d.deepest_rule.to_json()),
             ("rulePath", d.rule_path.to_json()),
         ]);
+        if let (DiagnosticKind::Name(_), Json::Object(fields)) = (d.kind, &mut row) {
+            // #180: 名前の失敗は trim 後の名前の CP 範囲（Classic の nameSpan）を持つ。
+            fields.insert("length".into(), d.length_cp.to_json());
+        }
         if let Some(id) = d.recovery_id {
             if let Json::Object(fields) = &mut row {
                 fields.insert("length".into(), d.length_cp.to_json());
