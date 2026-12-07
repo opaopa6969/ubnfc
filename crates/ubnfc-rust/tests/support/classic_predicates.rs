@@ -103,10 +103,11 @@ const HOST: Providers = Providers {
 };
 
 /// ubnfc に無い字句 profile の検査が Classic で先に立つ行（Classic の code → ubnfc の code）。
-/// どちらも生成前に拒否し、述語の拒否より前の段で止まることは同じ。
+/// どちらも生成前に拒否し、述語の拒否より前の段で止まることは同じ。`@lexicalContext` は ubnfc では
+/// D-085 の位置付きの `E-ANNOTATION-UNSUPPORTED` で、Classic の `E-LEXICAL-CONTEXT-*` と同じく最初に立つ。
 const PROFILE_FIRST: [(&str, &str, &str); 6] = [
-    ("invalid-lexical-context-precedes-predicate-refusal", "E-LEXICAL-CONTEXT-TOKEN", "E-PREDICATE-COMBINATION"),
-    ("invalid-lexical-context-before-invalid-name-and-predicate", "E-LEXICAL-CONTEXT-TOKEN", "E-NAME-PREDICATE-CAPTURE"),
+    ("invalid-lexical-context-precedes-predicate-refusal", "E-LEXICAL-CONTEXT-TOKEN", "E-ANNOTATION-UNSUPPORTED"),
+    ("invalid-lexical-context-before-invalid-name-and-predicate", "E-LEXICAL-CONTEXT-TOKEN", "E-ANNOTATION-UNSUPPORTED"),
     ("invalid-token-stream-setting-precedes-predicate-refusal", "E-TOKEN-STREAM-SETTING", "E-PREDICATE-COMBINATION"),
     ("token-stream-version-precedes-predicate-refusal", "E-TOKEN-STREAM-VERSION", "E-PREDICATE-COMBINATION"),
     ("nullable-token-stream-token-precedes-predicate-refusal", "E-TOKEN-STREAM-TOKEN", "E-PREDICATE-COMBINATION"),

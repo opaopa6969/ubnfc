@@ -109,8 +109,14 @@ fn issue(code: &str, subject: &str, grammar: &str, rule: Option<&str>) -> Valida
 
 /// 構文だけで決まる検査（Classic は宣言・mapping・未定義参照の検査より先に行う）。
 pub fn validate_syntax(grammar: &crate::resolve::ResolvedGrammar) -> Result<(), ValidationIssue> {
-    for unit in &grammar.units {
-        let ast = &unit.ast;
+    validate_syntax_decls(grammar.units.iter().map(|unit| &unit.ast))
+}
+
+/// `validate_syntax` を宣言の列に行う（resolve の前にも使う）。
+pub fn validate_syntax_decls<'a>(
+    decls: impl IntoIterator<Item = &'a crate::syntax::ast::GrammarDecl>,
+) -> Result<(), ValidationIssue> {
+    for ast in decls {
         if !enabled(ast) {
             continue;
         }

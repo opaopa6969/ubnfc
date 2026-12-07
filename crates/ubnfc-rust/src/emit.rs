@@ -288,9 +288,9 @@ pub(crate) fn bindings_entry(ir: &GrammarIr) -> bool {
 }
 /// 述語の規則本体の choice が先読み token の候補を選んだとき、その候補の範囲（byte 長）を記録する
 /// （Classic は choice が返した token を候補にする）。choice ごとに、候補（IR の順）の先読みの長さ。
-pub(crate) fn returned_lookaheads(ir: &GrammarIr, choice: &str) -> Option<Vec<Option<usize>>> {
+pub(crate) fn returned_lookaheads(ir: &GrammarIr, choice: &ExprId) -> Option<Vec<Option<usize>>> {
     let rule = ir.semantics.rules.iter().find(|r| {
-        r.body == choice && r.annotations.iter().any(|a| a.name == "predicate")
+        r.body == *choice && r.annotations.iter().any(|a| a.name == "predicate")
     })?;
     let ExprNode::Choice { alternatives, .. } = &ir.semantics.expressions.iter().find(|e| e.id == rule.body)?.node else {
         return None;

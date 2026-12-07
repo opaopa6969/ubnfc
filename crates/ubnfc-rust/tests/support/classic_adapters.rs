@@ -326,7 +326,7 @@ public final class {name} {{
     (format!("{}.java", class.replace('.', "/")), source)
 }
 
-pub(crate) const GENERATED_BB: Providers = Providers { rust: generated_rust, java: generated_java };
+pub(crate) const GENERATED_BB: Providers = Providers { rust: generated_rust, java: generated_java, host_rust: "", host_java: &[] };
 
 /// custom adapter の provider の作り方（Rust の関数名・Java の class 名 → source）。
 #[derive(Clone, Copy)]
