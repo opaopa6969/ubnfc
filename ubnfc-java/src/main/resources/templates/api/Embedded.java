@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * {@code @embedded} / {@code @embedding} の bounded 子文法 provider と言語領域の木（#183）。
@@ -223,12 +224,40 @@ public final class Embedded {
         private final List<String> entries;
         private final List<List<String>> bindings;
         private final BiFunction<String, String, ParseResult<?>> parser;
+        private final BiFunction<String, String, ParseResult<?>> prefix;
 
-        public Provider(String name, List<String> entries, List<List<String>> bindings, BiFunction<String, String, ParseResult<?>> parser) {
+        public Provider(String name, List<String> entries, List<List<String>> bindings, BiFunction<String, String, ParseResult<?>> parser,
+                        BiFunction<String, String, ParseResult<?>> prefix) {
             this.name = name;
             this.entries = List.copyOf(entries);
             this.bindings = List.copyOf(bindings);
             this.parser = parser;
+            this.prefix = prefix;
+        }
+        /**
+         * shared-input 呼出しの callee（#184、{@link Registry} に登録する）。標準の型だけの
+         * {@code [文法名, 公開の入口, (入口, 原文, 開始) → 結果]}。結果は {@code [true, 消費した長さ, 値の長さ（末尾の trivia を除く）, 子の ParseResult]}
+         * か {@code [false, 失敗の種類の名前, 診断の距離]}（長さと距離は開始からの code point 数）。
+         */
+        public List<Object> callee() {
+            Function<List<Object>, List<Object>> call = arguments -> callPrefix((String) arguments.get(0), (String) arguments.get(1), (Integer) arguments.get(2));
+            return List.of(name, entries, call);
+        }
+        private List<Object> callPrefix(String entry, String source, int start) {
+            if (start < 0 || start > source.codePointCount(0, source.length())) return List.of(false, "LIMIT", 0);
+            ParseResult<?> result;
+            try {
+                result = prefix.apply(entry, source.substring(source.offsetByCodePoints(0, start)));
+            } catch (IllegalArgumentException unsupported) {
+                return List.of(false, "UNSUPPORTED", 0);
+            }
+            if (!result.recoveries().isEmpty()) return List.of(false, "RECOVERY", 0);
+            if (!result.ok()) return List.of(false, "SYNTAX", result.diagnostics() == null ? 0 : result.diagnostics().offset());
+            if (result.consumedCp() == 0) return List.of(false, "LIMIT", 0);
+            // 値は最後の token の終わりまで（子が読んだ末尾の trivia は消費に含めるが値には含めない）。
+            int value = -1;
+            for (var o : result.lexical()) if (o.token() != null) value = Math.max(value, o.span().end());
+            return List.of(true, result.consumedCp(), value < 0 ? result.consumedCp() : value, result);
         }
         @Override public String name() { return name; }
         @Override public Parsed parse(String entry, Snapshot snapshot) {
@@ -280,5 +309,83 @@ public final class Embedded {
             children.sort(Comparator.<Child>comparingInt(c -> c.full().start()).thenComparingInt(c -> -c.full().end()));
             return children;
         }
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // #184: shared-input の子文法呼出し（Classic SharedGrammarCalls.Registry、pin d3ea73e8）。
+    //
+    // 呼出し側と同じ原文の現在の code point から、登録した公開の入口を prefix 解析し、消費した範囲を返す。
+    // {@code @embedded} の bounded 本文とは別の API。子の解析は独立した session で行うので、呼出し側の
+    // capture・scope・状態・字句の方針・診断は子へ渡らず、子からも漏れない。子の結果（生成 parser の
+    // ParseResult）の位置は呼出しの開始からの相対で、原文の位置は span の start を足す。Rust の embedded module と同じ契約。
+
+    public static final int SHARED_MAX_REGISTRATIONS = 64;
+    public static final int SHARED_MAX_IDENTITY = 256;
+    public static final int SHARED_MAX_SOURCE = 1_048_576;
+    public static final int SHARED_MAX_DEPTH = 32;
+
+    /** 型付きの失敗の種類。 */
+    public enum FailureKind { UNAVAILABLE, SYNTAX, LIMIT, RECOVERY, UNSUPPORTED }
+
+    /** 呼出しの結果。 */
+    public sealed interface CallResult permits Call, Failure {}
+
+    /** 失敗。{@code offset} は原文の code point（SYNTAX は子の診断の位置、それ以外は呼出しの開始）。 */
+    public record Failure(FailureKind kind, int offset) implements CallResult {}
+
+    /**
+     * 成功した呼出し。{@code span} は消費した原文の範囲（子が読んだ trivia を含む）、{@code valueEnd} は値の終わり
+     * （末尾の trivia を除く）。{@code result} は callee の生成 parser の ParseResult（位置は span の start からの相対）。
+     */
+    public record Call(Language language, Span span, int valueEnd, Object result) implements CallResult {}
+
+    private static final ThreadLocal<int[]> SHARED_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
+    /** 不変の登録表。identity の全体で照合し、近い版を選ばない。 */
+    public static final class Registry {
+        private final List<Map.Entry<Language, List<?>>> registrations;
+
+        /**
+         * 登録を検査して作る。64 を超える登録、空か 256 code point を超える identity の field、文法名の不一致、
+         * 公開されていない入口は {@link EmbeddingException} で拒否する。値は {@link Provider#callee()}。
+         */
+        public Registry(Map<Language, ? extends List<?>> registrations) {
+            if (registrations.size() > SHARED_MAX_REGISTRATIONS) throw new EmbeddingException("too many shared language registrations");
+            var list = new ArrayList<Map.Entry<Language, List<?>>>();
+            for (var registration : registrations.entrySet()) {
+                var language = registration.getKey();
+                var callee = registration.getValue();
+                for (var field : List.of(language.id(), language.packageId(), language.version(), language.grammar(), language.entry()))
+                    if (field.isEmpty() || field.codePointCount(0, field.length()) > SHARED_MAX_IDENTITY)
+                        throw new EmbeddingException("invalid language identity");
+                if (!callee.get(0).equals(language.grammar())) throw new EmbeddingException("grammar identity mismatch");
+                if (!((List<?>) callee.get(1)).contains(language.entry())) throw new EmbeddingException("unknown public entry");
+                list.add(Map.entry(language, List.copyOf(callee)));
+            }
+            this.registrations = List.copyOf(list);
+        }
+
+        /** {@code source} の code point {@code start} から {@code language} の入口を prefix 解析する。 */
+        @SuppressWarnings("unchecked")
+        public CallResult call(String source, int start, Language language) {
+            int length = source.codePointCount(0, source.length());
+            if (length > SHARED_MAX_SOURCE || start < 0 || start > length) return new Failure(FailureKind.LIMIT, start);
+            List<?> callee = null;
+            for (var registration : registrations) if (registration.getKey().equals(language)) callee = registration.getValue();
+            if (callee == null) return new Failure(FailureKind.UNAVAILABLE, start);
+            int[] depth = SHARED_DEPTH.get();
+            if (depth[0] >= SHARED_MAX_DEPTH) return new Failure(FailureKind.LIMIT, start);
+            List<Object> outcome;
+            depth[0]++;
+            try {
+                outcome = ((Function<List<Object>, List<Object>>) callee.get(2)).apply(List.of(language.entry(), source, start));
+            } finally {
+                depth[0]--;
+            }
+            if (Boolean.TRUE.equals(outcome.get(0)))
+                return new Call(language, new Span(start, start + (Integer) outcome.get(1)), start + (Integer) outcome.get(2), outcome.get(3));
+            return new Failure(FailureKind.valueOf((String) outcome.get(1)), start + (Integer) outcome.get(2));
+        }
+        //@@SHARED_ADAPTER@@
     }
 }

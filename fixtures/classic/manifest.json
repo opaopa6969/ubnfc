@@ -531,5 +531,39 @@
       "path": "docs/embedded-grammar-declarations.md",
       "sha256": "88740e299f4a8761ff7cb4cfa6da6863b013e8cf4a13fac21f053f7e79cfd607"
     }
+  },
+  "sharedLanguageCalls": {
+    "shared-language-calls/Parent.ubnf": {
+      "path": "docs/fixtures/shared-language-calls/Parent.ubnf",
+      "sha256": "be3031ae7eb071fbd28a0b98e418fb4f5247b227bf1a7a791fa2de196d484ffd"
+    },
+    "shared-language-calls/ChildA.ubnf": {
+      "path": "docs/fixtures/shared-language-calls/ChildA.ubnf",
+      "sha256": "c3abc7fa8602ffd2c8dc477fc71a23414b84e80565b85b3c861fd7b9a19edf1f"
+    },
+    "shared-language-calls/ChildB.ubnf": {
+      "path": "docs/fixtures/shared-language-calls/ChildB.ubnf",
+      "sha256": "cdf2c069943674f8103938c05ad56694464134251e26cc793d903955914e8a90"
+    },
+    "shared-language-calls/Boundary.ubnf": {
+      "path": "docs/fixtures/shared-language-calls/Boundary.ubnf",
+      "sha256": "2d78f0a1477eb9210e3caed1a157f8df21527ab119a4d3387844b67f271b87c8"
+    },
+    "shared-language-calls/cases.tsv": {
+      "path": "docs/fixtures/shared-language-calls/cases.tsv",
+      "sha256": "6318f1f3e7312a26c2dcf5000d173afeb12192e4967b4c0dc6b5585c1501ad87"
+    },
+    "shared-language-calls/controls.tsv": {
+      "path": "docs/fixtures/shared-language-calls/controls.tsv",
+      "sha256": "b4e4d56dbcde8f57b1c3560cd26b1fd8294bf9d3a9b4d70104cd703fef0516d3"
+    },
+    "shared-language-calls/lexical-sessions.tsv": {
+      "path": "docs/fixtures/shared-language-calls/lexical-sessions.tsv",
+      "sha256": "9228f1b2abdc4b7d399088ecefaa2cab41405dac0948af8879dcad4f90001438"
+    },
+    "shared-language-calls/shared-language-calls.md": {
+      "path": "docs/shared-language-calls.md",
+      "sha256": "703e8bf7720d2a5605451f264d3bfd9dfc970769bae12098c9f38c104b8d773c"
+    }
   }
 }

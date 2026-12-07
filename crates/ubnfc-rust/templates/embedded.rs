@@ -407,6 +407,10 @@ impl EmbeddedGrammar {
     pub fn parse_plain(&self, entry: &str, text: &str) -> Result<(String, Vec<PlainChild>), &'static str> {
         Ok(self.parse(entry, &Snapshot::new("", 0, text))?.plain())
     }
+    /// shared-input 呼出しの callee（#184、[`Registry::new`] に登録する）。
+    pub fn callee(&self) -> PlainCallee {
+        (EMBEDDED_GRAMMAR.to_owned(), EMBEDDED_ENTRIES.iter().map(|e| (*e).to_owned()).collect(), call_prefix)
+    }
 }
 
 /// 確定した解析の規則の出現（前順）から、境界規則の出現ごとに子を作る。境界規則の中には
@@ -447,4 +451,192 @@ fn discover(result: &super::api::ParseResult) -> Result<Vec<Child>, &'static str
     }
     children.sort_by_key(|c| (c.full[0], std::cmp::Reverse(c.full[1])));
     Ok(children)
+}
+
+// ---------------------------------------------------------------------------------------------
+// #184: shared-input の子文法呼出し（Classic `shared_calls::Registry`、pin d3ea73e8）。
+//
+// 呼出し側と同じ原文の現在の code point から、登録した公開の入口を prefix 解析し、消費した範囲を
+// 返す（呼出し側は残りを続けて解析する）。`@embedded` の bounded 本文とは別の API。子の解析は独立した
+// session で行うので、呼出し側の capture・scope・状態・字句の方針・診断は子へ渡らず、子からも漏れない。
+// 子の結果（生成 parser の `ParseResult`）の位置は呼出しの開始からの相対で、原文の位置は `span[0]` を足す。
+
+/// 登録の上限。
+pub const SHARED_MAX_REGISTRATIONS: usize = 64;
+/// identity の各 field の上限（code point）。
+pub const SHARED_MAX_IDENTITY: usize = 256;
+/// 原文の上限（code point）。
+pub const SHARED_MAX_SOURCE: usize = 1_048_576;
+/// 入れ子の呼出しの上限。
+pub const SHARED_MAX_DEPTH: usize = 32;
+
+/// callee の結果: (消費した長さ, 値の長さ（末尾の trivia を除く）, 子の `ParseResult`) か (失敗の種類の名前, 診断の距離)。
+/// 長さと距離は呼出しの開始からの code point 数。
+pub type PlainCall = Result<(usize, usize, Box<dyn std::any::Any>), (&'static str, usize)>;
+/// 別の生成 crate の callee を std の型だけで渡す（文法名・公開の入口・prefix 解析）。
+pub type PlainCallee = (String, Vec<String>, fn(&str, &str, usize) -> PlainCall);
+
+/// 型付きの失敗の種類。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum FailureKind {
+    /// 未登録の identity。
+    Unavailable,
+    /// 子の構文の失敗。
+    Syntax,
+    /// 上限（原文の長さ・入れ子・空の成功）。
+    Limit,
+    /// 子が回復した。
+    Recovery,
+    /// 生成 parser が入口を受け付けない。
+    Unsupported,
+}
+impl FailureKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Unavailable => "UNAVAILABLE",
+            Self::Syntax => "SYNTAX",
+            Self::Limit => "LIMIT",
+            Self::Recovery => "RECOVERY",
+            Self::Unsupported => "UNSUPPORTED",
+        }
+    }
+    fn from_name(name: &str) -> Self {
+        match name {
+            "UNAVAILABLE" => Self::Unavailable,
+            "LIMIT" => Self::Limit,
+            "RECOVERY" => Self::Recovery,
+            "UNSUPPORTED" => Self::Unsupported,
+            _ => Self::Syntax,
+        }
+    }
+}
+
+/// 失敗。`offset` は原文の code point（`SYNTAX` は子の診断の位置、それ以外は呼出しの開始）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Failure {
+    pub kind: FailureKind,
+    pub offset: usize,
+}
+
+/// 成功した呼出し。`span` は消費した原文の範囲（子が読んだ trivia を含む）、`value_end` は値の終わり
+/// （末尾の trivia を除く）。`result` は callee の生成 parser の `ParseResult`（位置は `span[0]` からの相対）。
+pub struct Call {
+    pub language: Language,
+    pub span: Span,
+    pub value_end: usize,
+    pub result: Box<dyn std::any::Any>,
+}
+impl Call {
+    /// 子の `ParseResult` を callee の型で読む。
+    pub fn result<T: 'static>(&self) -> Option<&T> {
+        self.result.downcast_ref()
+    }
+}
+impl std::fmt::Debug for Call {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Call").field("language", &self.language).field("span", &self.span).field("value_end", &self.value_end).finish()
+    }
+}
+
+/// 不変の登録表。identity の全体で照合し、近い版を選ばない。
+pub struct Registry {
+    registrations: Vec<(Language, PlainCallee)>,
+}
+
+thread_local! {
+    static SHARED_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+struct DepthGuard(usize);
+impl Drop for DepthGuard {
+    fn drop(&mut self) {
+        SHARED_DEPTH.with(|depth| depth.set(self.0));
+    }
+}
+
+impl Registry {
+    /// 登録を検査して作る。64 を超える登録、空か 256 code point を超える identity の field、文法名の
+    /// 不一致、公開されていない入口、重複した identity は拒否する。
+    pub fn new(registrations: impl IntoIterator<Item = (Language, PlainCallee)>) -> Result<Self, &'static str> {
+        let mut registrations: Vec<(Language, PlainCallee)> = registrations.into_iter().collect();
+        if registrations.len() > SHARED_MAX_REGISTRATIONS {
+            return Err("too many shared language registrations");
+        }
+        for (language, (grammar, entries, _)) in &registrations {
+            let fields = [&language.id, &language.package_id, &language.version, &language.grammar, &language.entry];
+            if fields.iter().any(|v| v.is_empty() || v.chars().count() > SHARED_MAX_IDENTITY) {
+                return Err("invalid language identity");
+            }
+            if *grammar != language.grammar {
+                return Err("grammar identity mismatch");
+            }
+            if !entries.contains(&language.entry) {
+                return Err("unknown public entry");
+            }
+        }
+        registrations.sort_by(|a, b| a.0.cmp(&b.0));
+        if registrations.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+            return Err("duplicate language identity");
+        }
+        Ok(Self { registrations })
+    }
+
+    /// `source` の code point `start` から `language` の入口を prefix 解析する。失敗しても呼出し側の
+    /// 状態は変わらない（子は独立した session）。
+    pub fn call(&self, source: &str, start: usize, language: &Language) -> Result<Call, Failure> {
+        let fail = |kind, offset| Err(Failure { kind, offset });
+        let length = source.chars().count();
+        if length > SHARED_MAX_SOURCE || start > length {
+            return fail(FailureKind::Limit, start);
+        }
+        let Some((_, (_, _, callee))) = self.registrations.iter().find(|(key, _)| key == language) else {
+            return fail(FailureKind::Unavailable, start);
+        };
+        let depth = SHARED_DEPTH.with(std::cell::Cell::get);
+        if depth >= SHARED_MAX_DEPTH {
+            return fail(FailureKind::Limit, start);
+        }
+        let _guard = DepthGuard(depth);
+        SHARED_DEPTH.with(|value| value.set(depth + 1));
+        match callee(&language.entry, source, start) {
+            Ok((consumed, matched, result)) => Ok(Call {
+                language: language.clone(),
+                span: [start, start + consumed],
+                value_end: start + matched,
+                result,
+            }),
+            Err((kind, distance)) => fail(FailureKind::from_name(kind), start + distance),
+        }
+    }
+}
+
+/// この文法の入口の prefix 解析（[`PlainCallee`] の関数）。
+fn call_prefix(entry: &str, source: &str, start: usize) -> PlainCall {
+    let Some(byte) = source.char_indices().map(|(i, _)| i).chain(std::iter::once(source.len())).nth(start) else {
+        return Err(("LIMIT", 0));
+    };
+    let options = super::api::ParseOptions {
+        build_ast: true,
+        require_eof: false,
+        lexical: true,
+        occurrences: true,
+        value_spans: true,
+        // 失敗の診断を最初の解析で記録する（再解析すると入れ子の呼出しが段ごとに倍になる）。
+        diagnostics: true,
+        ..Default::default()
+    };
+    let Ok(result) = super::parse_entry_with_options(EMBEDDED_GRAMMAR, Some(entry), &source[byte..], options) else {
+        return Err(("UNSUPPORTED", 0));
+    };
+    if !result.recoveries.is_empty() {
+        return Err(("RECOVERY", 0));
+    }
+    if !result.ok {
+        return Err(("SYNTAX", result.diagnostics.first().map_or(0, |d| d.offset_cp)));
+    }
+    if result.consumed_cp == 0 {
+        return Err(("LIMIT", 0));
+    }
+    // 値は最後の token の終わりまで（子が読んだ末尾の trivia は消費に含めるが値には含めない）。
+    let value = result.tokens.iter().map(|t| t.span[1]).max().unwrap_or(result.consumed_cp);
+    Ok((result.consumed_cp, value, Box::new(result)))
 }

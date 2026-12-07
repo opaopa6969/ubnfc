@@ -49,6 +49,14 @@ impl<const DIAG: bool> Session<'_, DIAG> {
                     return self.adapter_token::<MATCH>(state, end, [start, end]);
                 }
             }
+            TokenAdapterResult::Trimmed { length, value }
+                if value <= length
+                    && (consumes != Some("always") || length > 0)
+                    && (consumes != Some("never") || length == 0) => {
+                if let (Some(end), Some(text_end)) = (offset(length), offset(value)) {
+                    return self.adapter_token::<MATCH>(state, end, [start, text_end]);
+                }
+            }
             TokenAdapterResult::Projected { length, text, span: [from, to] }
                 if (consumes != Some("always") || length > 0)
                     && (consumes != Some("never") || length == 0) && from <= to => {

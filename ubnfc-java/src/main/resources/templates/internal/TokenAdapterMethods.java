@@ -23,6 +23,15 @@
             }
             return error(f, "valid ADAPTER result");
         }
+        if (result instanceof generated.api.TokenAdapter.Trimmed trimmed) {
+            int length = trimmed.length(), value = trimmed.value();
+            if (0 <= value && value <= length && length <= total - position
+                && (!"always".equals(consumes) || length > 0) && (!"never".equals(consumes) || length == 0)) {
+                int end = input.utf16Index(position + length);
+                return adapterToken(f, start, end, start, input.utf16Index(position + value));
+            }
+            return error(f, "valid ADAPTER result");
+        }
         if (result instanceof generated.api.TokenAdapter.Generated made) {
             if (made.text() != null && !"always".equals(consumes)) {
                 sourceToken(made.text(), position, position, true, start, start);
