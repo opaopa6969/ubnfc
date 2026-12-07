@@ -299,6 +299,18 @@
     "parse-bindings/parse-composition.md": {
       "path": "docs/parse-composition.md",
       "sha256": "e057ec906b76b0dcf363ccfe5e6ab8fd9fe1cdeab68c46237d70606fd604825c"
+    },
+    "token-stream/invalid.json": {
+      "path": "spec-corpus/token-stream/invalid.json",
+      "sha256": "9af889f1023ef34ac3741ad919ace4a12460b44c38063ff2f820008f230cb289"
+    },
+    "token-stream/corpus.json": {
+      "path": "spec-corpus/token-stream/corpus.json",
+      "sha256": "e22f803c67a6a065f2f962d1b18eb29156299d5ddae87719e03f42659d01f544"
+    },
+    "token-stream/token-stream.md": {
+      "path": "docs/token-stream.md",
+      "sha256": "3a516bf02c30409f078471207a3cf1b77133d46d8f53e946867487edafaf13e3"
     }
   },
   "packages": {

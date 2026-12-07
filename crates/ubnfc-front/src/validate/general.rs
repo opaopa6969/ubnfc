@@ -400,6 +400,7 @@ pub(super) const KNOWN_SETTINGS: &[&str] = &[
     "feature",
     "tokenAdapter",
     "tokenContract",
+    "tokenStream",
 ];
 
 fn key(setting: &GlobalSetting) -> &str {
