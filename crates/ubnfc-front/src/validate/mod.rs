@@ -8,6 +8,7 @@ mod annotations;
 mod general;
 mod mapping;
 mod operators;
+mod token_stream;
 pub(crate) mod simple;
 
 use crate::resolve::{Grammar, ResolvedAtom, ResolvedBody, ResolvedGrammar, ResolvedRule};
@@ -79,6 +80,7 @@ pub fn validate(resolved: &ResolvedGrammar) -> Vec<ValidationIssue> {
         };
         let v2 = general::declares_v2(grammar);
         general::validate(&mut context);
+        token_stream::validate(&mut context);
         mapping::validate_shapes(&mut context);
         let scope = grammar.rules.iter().any(|r| {
             r.annotations

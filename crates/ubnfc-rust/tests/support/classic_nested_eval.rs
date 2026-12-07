@@ -4,7 +4,7 @@
 //! Classic の probe（`*-probe.rs` / `*-probe.java.txt`）と同じ callback 契約を、ubnfc の公開 evaluator
 //! （`Evaluator` / `<Name>Evaluator<T>`）で書く。manual callback は nested の値全体（Rust
 //! `Vec<Option<Box<Ast>>>` / `Vec<Option<String>>`、Java `List<Optional<Leaf>>` / `List<Optional<String>>`）を受ける。
-//! ubnfc の auto の `literal` は値をそのまま返す（Classic の `convertValue` の hook は無い。D-139）ので、
+//! ubnfc の auto の `literal` は値をそのまま返す（Classic の `convertValue` の hook は無い。D-141）ので、
 //! Classic の `convertValue` の観測（`literal@a:b=x` と `!` の失敗）は、auto の結果を受け取った側で同じ
 //! 規則で作る。preferred の選択（Classic の `select(Some("Leaf"))`）は ubnfc の API に無いので、
 //! Classic と同じ節点（literal は最後の present な Leaf、無ければ Root。passthrough は nested の Leaf）を

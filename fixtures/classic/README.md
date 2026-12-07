@@ -62,7 +62,11 @@ hint が `<prefix><error>` と一致し、位置が利用者の文法の `@impor
 ## 一般 owned capture
 
 #165 の対象は `owned-capture/cases.json` のうち manifest の `groups` に並べた入力由来の 21 文法。
-adapter の Projected / Generated 値を使う文法は #166 で加える。Classic の `success` は root の
+adapter の Projected / Generated 値を使う 24 文法は `crates/ubnfc-rust/tests/support/classic_adapters.rs` の
+`owned_capture_sources_match_classic` が、Classic の `OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を
+返す provider を生成物に足して比べる（#164 の field 境界 6 文法 + #166 の 18 文法。`@nestedCaptures` の 6 文法は
+ubnfc に無い注釈なので front の `E-ANNOTATION-UNSUPPORTED` を確かめる）。束縛の由来（INPUT / PROJECTED / GENERATED と
+anchor）は公開 API に無いので、`SAME_AS` の照合・AST・失敗位置として観測する。Classic の `success` は root の
 prefix 成功なので、受理と両カーソルを比べ、全入力の受理と AST は消費が入力長に届いた行だけを比べる
 （ubnfc の driver は AST を全入力解析でだけ返す。D-024）。束縛の text と由来は公開 API に無いので、
 `SAME_AS` の照合結果として観測する。
@@ -137,6 +141,16 @@ fixture に無い CRLF は ubnfc の補足 1 例（Classic の実行結果では
 source を拾うと論理開始で `original input source` の構文失敗になることを比べる（provider は Classic の
 `OwnedProjectedTokenParser` / `OwnedGeneratedTokenParser` と同じ値を返す）。CAPTURE / SAME_AS を伴う残りの行は #166。
 Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
+
+## token stream profile
+
+#176 は `token-stream/corpus.json` の18文法を DIRECT・TRIVIA_CACHE・TOKENS_LAZY で比較する。
+`literal-capture-context` は #178 の lexicalContext 合成の範囲。設定は各解析に渡し、通常入口の既定は DIRECT。
+`tokens` の行がある入力は token mode 専用の期待値を使う。受理、AST 全 field/span、capture の CP span、
+表が持つ consumed/matched/farthest を、通常・memo 無効・scan/LL(1) 切替で比較する。
+`invalid.json` の12件は front の拒否 code と token-stream 診断本文・位置を確認する。
+`empty-literal/corpus.json` の TokenStream 系統は公開診断の候補列も比較する。
+EAGER と lexemes の復元は #177 で加える。
 
 ## 版付き名前 snapshot と `@namePredicate`（#180）
 

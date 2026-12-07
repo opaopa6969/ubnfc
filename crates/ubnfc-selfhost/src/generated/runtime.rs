@@ -490,6 +490,9 @@ pub(crate) struct Raised {
 /// と 1 対 1 に対応する（D-036）。`false` は fast mode で、主診断 DAG と公開 farthest の配管が
 /// 機械語から消える。
 pub(crate) struct Session<'a, const DIAG: bool> {
+    pub token_stream_profile: bool,
+    pub stream_frontiers: std::collections::BTreeMap<usize, usize>,
+    pub stream_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
     pub raised: Option<Raised>,
     /// 入口で検証した名前 snapshot（#180）。`NAME_REQUIREMENTS` と同じ順で、名前 → TYPE か。
     pub(crate) name_tables: Vec<std::collections::HashMap<String, bool>>,
@@ -497,7 +500,8 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     pub unique_failed: bool,
     /// 0 は空の束縛集合。各要素は直前の集合を指すので、分岐を定数時間で切り替えられる。
     pub owned: usize,
-    owned_bindings: Vec<(&'static str, Span, usize)>,
+    /// owned capture の束縛（名前、入力 span、直前の束縛、投影・生成 source の text の番号）。
+    owned_bindings: Vec<(&'static str, Span, usize, Option<u32>)>,
     pub text: &'a str,
     pub input: Input<'a>,
     pub options: ParseOptions,
@@ -665,11 +669,15 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
 
     pub fn new(
         text: &'a str,
-        options: ParseOptions,
+        mut options: ParseOptions,
         scanner: &'a mut dyn TokenScanner,
         native_stack_budget: usize,
     ) -> Self {
         let rejected = text.len() > options.limits.input_bytes.min(u32::MAX as usize);
+        if options.lexing_mode == LexingMode::TokensLazy {
+            options.scan = false;
+            options.ll1 = false;
+        }
         let text = if rejected { "" } else { text };
         // D-071: 既定値のときだけ入力長に応じて引き上げる（明示的に設定した値はそのまま使う）。
         let arena_limit = if options.limits.arena_entries == DEFAULT_ARENA_ENTRIES {
@@ -769,6 +777,9 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         let mut arena = buffers.arena;
         arena.push(PackedEvent::EMPTY);
         Self {
+            stream_cache: Default::default(),
+            stream_frontiers: Default::default(),
+            token_stream_profile: false,
             text,
             input: Input::new(text),
             options,
@@ -934,7 +945,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         self.effects.truncate(mark.effects);
         self.owned = mark.owned;
     }
-    pub fn bind_owned<const MATCH: bool>(&mut self, name: &'static str, start: usize, state: State) {
+    pub fn bind_owned<const MATCH: bool>(&mut self, name: &'static str, start: usize, state: State, events: EventId) {
         if self.owned_bindings.len() >= self.options.limits.effect_entries {
             self.resource_failure.get_or_insert((start, "owned capture budget exceeded"));
             return;
@@ -943,16 +954,22 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         if !MATCH && end == start {
             end = state.matched.max(start);
         }
-        self.owned_bindings.push((name, [start, end], self.owned));
+        // #166: 子の結果が投影・生成 source なら、その text を束縛する（Classic は子が返す結果の原文）。
+        let source = if self.sources.is_empty() { None } else { self.result_source(events) };
+        self.owned_bindings.push((name, [start, end], self.owned, source));
         self.owned = self.owned_bindings.len();
     }
     pub fn replay_owned<const MATCH: bool>(&mut self, state: State, name: &str, label: &'static str) -> Step {
         let start = state.position::<MATCH>();
         let mut binding = self.owned;
         while binding != 0 {
-            let (key, [from, to], previous) = self.owned_bindings[binding - 1];
+            let (key, [from, to], previous, source) = self.owned_bindings[binding - 1];
             if key == name {
-                let length = self.input.starts_with(start, &self.text[from..to]).then_some(to - from);
+                let text = match source {
+                    Some(index) => self.sources[index as usize].as_str(),
+                    None => &self.text[from..to],
+                };
+                let length = self.input.starts_with(start, text).then_some(text.len());
                 return self.primitive::<MATCH>(state, length, label);
             }
             binding = previous;
@@ -2066,6 +2083,51 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
         self.give_stack(stack);
         found
     }
+    /// record の範囲（#166）。部分木の投影・生成 source のうち、入力の開始が rule の開始と同じ最初のものは
+    /// 開始を、入力の終わりが rule の終わりと同じ最後のものは終わりを、その論理範囲にする。
+    pub(crate) fn source_extent(&mut self, span: Span, root: EventId) -> Span {
+        let mut stack = self.take_stack();
+        stack.push((root, false));
+        let (mut start, mut end) = (None, None);
+        while let Some((id, _)) = stack.pop() {
+            match self.ev(id) {
+                Event::Join(a, b) => {
+                    stack.push((b, false));
+                    stack.push((a, false));
+                }
+                Event::Values { child, .. } | Event::Rule { child, .. } | Event::Capture { child, .. } => {
+                    stack.push((child, false))
+                }
+                Event::Source { span: input, logical, .. } => {
+                    if input[0] == span[0] && start.is_none() {
+                        start = Some(logical[0]);
+                    }
+                    if input[1] == span[1] {
+                        end = Some(logical[1]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.give_stack(stack);
+        [start.unwrap_or(span[0]), end.unwrap_or(span[1])]
+    }
+    /// 子の結果そのものが原文でない ADAPTER token（#164）なら、その text の番号（#166）。rule・capture・
+    /// 値の包みと空の連接は透過し、選択は採用した候補の結果を返す。ほかの連接は消費した原文なので None。
+    fn result_source(&self, mut root: EventId) -> Option<u32> {
+        loop {
+            match self.ev(root) {
+                Event::Rule { child, .. } | Event::Capture { child, .. } | Event::Values { child, .. } => root = child,
+                Event::Join(a, b) => match (self.ev(a), self.ev(b)) {
+                    (Event::Empty, _) => root = b,
+                    (_, Event::Empty) => root = a,
+                    _ => return None,
+                },
+                Event::Source { text, .. } => return Some(text),
+                _ => return None,
+            }
+        }
+    }
     /// 部分木に原文でない ADAPTER token（#164）があれば、最初のものの論理開始。
     /// AST field の site はこれを見て、投影・生成 source を値にしない（Classic と同じく構文失敗）。
     pub(crate) fn noninput_source(&mut self, root: EventId) -> Option<usize> {
@@ -2081,9 +2143,10 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
                     stack.push((b, false));
                     stack.push((a, false));
                 }
-                Event::Values { child, .. } | Event::Rule { child, .. } | Event::Capture { child, .. } => {
-                    stack.push((child, false))
-                }
+                Event::Values { child, .. }
+                | Event::Rule { child, .. }
+                | Event::Capture { child, .. }
+                | Event::Nest { child, .. } => stack.push((child, false)),
                 Event::Source { logical, .. } => {
                     found = Some(logical[0]);
                     break;
@@ -5086,7 +5149,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         .cloned()
         .collect();
     if trailing {
-        let (farthest_cp, farthest_expected, deepest_rule, rule_path) =
+        let (mut farthest_cp, mut farthest_expected, deepest_rule, rule_path) =
             diagnostics
                 .pop()
                 .map_or((self.cp(display_pos), display_expected, None, vec![]), |d| {
@@ -5097,6 +5160,12 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
                         d.rule_path,
                     )
                 });
+        if self.token_stream_profile && farthest_cp <= consumed_cp {
+            farthest_cp = consumed_cp;
+            farthest_expected.push("end of input");
+            farthest_expected.sort_unstable();
+            farthest_expected.dedup();
+        }
         diagnostics.push(Diagnostic {
             kind: DiagnosticKind::TrailingInput,
             offset_cp: consumed_cp,
