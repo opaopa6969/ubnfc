@@ -5,12 +5,14 @@ import java.util.function.IntFunction;
 /** 不変の原文と、未解析の末尾も含む遅延字句一覧。位置は code point。 */
 public final class LexingSession {
     public record Lexeme(String kind, String name, Span span) {}
+    /** @hidden 字句 runtime の UTF-16 境界。公開一覧は Lexeme の CP span を使う。 */
     public record Raw(String kind, String name, int start, int end, int terminal) {}
     private final String source;
     private final boolean preserveTrivia;
     private final List<Raw> seed;
     private final IntFunction<Raw> scanner;
     private List<Lexeme> parts;
+    /** @hidden 字句 runtime から作る内部入口。 */
     public LexingSession(String source, boolean preserveTrivia, List<Raw> seed, IntFunction<Raw> scanner) {
         this.source = source; this.preserveTrivia = preserveTrivia; this.seed = List.copyOf(seed); this.scanner = scanner;
     }

@@ -27,9 +27,12 @@ pub(crate) fn terminal(g: &Generator<'_>, expr: &Expr) -> Option<(usize, usize)>
     Some((i, j))
 }
 pub(crate) fn generate(g: &Generator<'_>) -> String {
-    let mut s = String::from("pub(crate) fn stream_next(text:&str,profile:usize,start:usize)->Option<RawLexeme> {if start>=text.len() {return None;}let _=profile;let mut best=None;let mut longest=0;match profile {\n");
+    if g.ir.semantics.lexing.is_empty() {
+        return "pub(crate) fn stream_next(_: &str, _: usize, _: usize) -> Option<RawLexeme> { None }\n".into();
+    }
+    let mut s = String::from("pub(crate) fn stream_next(text:&str,profile:usize,start:usize)->Option<RawLexeme> {if start>=text.len() {return None;}let _=profile;let mut best=None;let mut longest=0;\n");
     for (i, profile) in g.ir.semantics.lexing.iter().enumerate() {
-        writeln!(s, "{i}=>{{").unwrap();
+        writeln!(s, "if profile=={i} {{").unwrap();
         let rule = g.ir.semantics.rules.iter().find(|r| {
             g.ir.semantics
                 .symbols
@@ -96,9 +99,9 @@ pub(crate) fn generate(g: &Generator<'_>) -> String {
             };
             writeln!(s,"if let Some(end)={matcher} {{if end>start && end-start>longest {{longest=end-start;best=Some(RawLexeme{{kind:\"token\",name:{name:?},start,end,terminal:Some({j})}});}}}}").unwrap();
         }
-        s.push_str("},\n");
+        s.push_str("}\n");
     }
-    s.push_str("_=>{},}let _=longest;best.or_else(||Some(RawLexeme{kind:\"error\",name:\"\",start,end:start+text[start..].chars().next().unwrap().len_utf8(),terminal:None}))}\n");
+    s.push_str("let _=longest;best.or_else(||Some(RawLexeme{kind:\"error\",name:\"\",start,end:start+text[start..].chars().next().unwrap().len_utf8(),terminal:None}))}\n");
     s.push_str("fn stream_at(&mut self,profile:usize,start:usize)->Option<(usize,usize)> {let mut frontier=*self.stream_frontiers.get(&profile).unwrap_or(&0);while frontier<=start {let Some(part)=Self::stream_next(self.text,profile,frontier) else {break;};let hit=part.terminal.map(|id|(id,part.end));self.stream_cache.insert((profile,frontier),hit);frontier=part.end;self.stream_lexemes.entry(profile).or_default().push(part);}self.stream_frontiers.insert(profile,frontier);self.stream_cache.get(&(profile,start)).copied().flatten()}\n");
     s.push_str("fn stream_terminal<const MATCH:bool>(&mut self,state:State,profile:usize,terminal:usize,label:&'static str)->Step {let start=state.position::<MATCH>();let length=self.stream_at(profile,start).filter(|(id,_)|*id==terminal).map(|(_,end)|end-start);self.primitive::<MATCH>(state,length,label)}\n");
     s

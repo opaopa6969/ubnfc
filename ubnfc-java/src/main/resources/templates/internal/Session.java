@@ -328,9 +328,9 @@ public final class Session {
         for (int i = 0; i < source.length(); i++) {
             char c = source.charAt(i);
             if (Character.isHighSurrogate(c)) {
-                if (i + 1 >= source.length() || !Character.isLowSurrogate(source.charAt(i + 1))) throw new IllegalArgumentException("E-LEXING-SOURCE");
+                if (i + 1 >= source.length() || !Character.isLowSurrogate(source.charAt(i + 1))) throw new IllegalArgumentException("E-LEXING-SOURCE: unpaired surrogate");
                 i++;
-            } else if (Character.isLowSurrogate(c)) throw new IllegalArgumentException("E-LEXING-SOURCE");
+            } else if (Character.isLowSurrogate(c)) throw new IllegalArgumentException("E-LEXING-SOURCE: unpaired surrogate");
         }
         streamProfile = profile; streamInventory = inventory; streamGlobalTrivia = trivia;
         if (options.lexingMode() == ParseOptions.LexingMode.TOKENS_EAGER) streamThrough(profile, source.length(), inventory, trivia);

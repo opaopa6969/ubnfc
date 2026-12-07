@@ -1990,71 +1990,54 @@ fn token_stream_modes_match_classic() {
             .unwrap_or_else(|e| panic!("{name}: {e}"))
             .ir;
         let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
-        let mut mode_responses = std::collections::BTreeMap::new();
+        let mut scenarios = Vec::new();
+        let mut requests = Vec::new();
+        let rows = group["cases"].as_array().unwrap();
         for mode in ["DIRECT", "TRIVIA_CACHE", "TOKENS_LAZY", "TOKENS_EAGER"] {
             for preserve in [true, false] {
-            for (optimization, flags) in MODES.into_iter().chain([("diagnostics-off", &[("diagnostics", false)][..])]) {
-                let rows = group["cases"].as_array().unwrap();
-                let requests: Vec<_> = rows.iter().enumerate().map(|(i,row)| {
-                let mut options = json!({"lexingMode":mode,"lexical":true,"scope":false,"lexemes":true,"preserveTrivia":preserve});
-                for (key, value) in flags { options[key] = json!(value); }
-                json!({"id":i,"grammar":"Input","entry":null,"input":row["input"],"options":options,"observations":{}})
-            }).collect();
-                let responses =
-                    runner::exchange(&executable.program, &executable.args, &requests).unwrap();
-                for (row, (_, response)) in rows.iter().zip(responses) {
-                    let mut same = response.clone();
-                    same.as_object_mut().unwrap().remove("lexemes");
-                    let key = (mode.starts_with("TOKENS_"), optimization, row["name"].as_str().unwrap().to_owned());
-                    if let Some(first) = mode_responses.get(&key) { assert_eq!(&same, first, "{name}/{} {mode} {optimization} preserve={preserve}: 受理・AST・診断・captureが同じ",row["name"]); }
-                    else { mode_responses.insert(key, same); }
-                    let expected = if mode.starts_with("TOKENS_") && row["tokens"].is_object() {
-                        &row["tokens"]
-                    } else {
-                        row
-                    };
-                    assert_eq!(
-                        response["allConsumed"], expected["accepted"],
-                        "{name}/{} {mode}: {response}",
-                        row["name"]
-                    );
-                    if expected["accepted"] == true {
-                        assert_eq!(response["ast"], row["ast"], "{name}/{} {mode}", row["name"]);
-                    } else if expected["farthest"].is_number() {
-                        assert_eq!(
-                            response["diagnostics"][0]["farthestOffset"], expected["farthest"],
-                            "{name}/{} {mode}: {response}",
-                            row["name"]
-                        );
-                    }
-                    if expected["accepted"] == true
-                        && row["captures"].is_array()
-                        && ["default", "memo-off"].contains(&optimization)
-                    {
-                        let captures: Vec<_> = response["captures"]
-                            .as_array()
-                            .unwrap()
-                            .iter()
-                            .map(|c| json!({"name":c["name"],"span":c["span"]}))
-                            .collect();
-                        assert_eq!(
-                            json!(captures),
-                            row["captures"],
-                            "{name}/{} {mode} {optimization}",
-                            row["name"]
-                        );
-                    }
-                    let lexemes: Vec<_> = row["lexemes"].as_array().unwrap().iter().filter(|part| preserve || matches!(part["kind"].as_str(),Some("token"|"error"))).cloned().collect();
-                    assert_eq!(response["lexemes"], json!(lexemes), "{name}/{} {mode} {optimization} preserve={preserve}",row["name"]);
-                    assert_eq!(response["lexingSource"],row["input"]);
-                    if preserve { let restored:String=response["lexemes"].as_array().unwrap().iter().map(|p|p["text"].as_str().unwrap()).collect(); assert_eq!(restored,row["input"].as_str().unwrap()); }
-                    for cursor in ["consumed", "matched"] {
-                        if let Some(want) = expected.get(cursor) {
-                            assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]);
-                        }
+                for (optimization, flags) in MODES.into_iter().chain([("diagnostics-off", &[("diagnostics", false)][..])]) {
+                    for (row_index, row) in rows.iter().enumerate() {
+                        let mut options = json!({"lexingMode":mode,"lexical":true,"scope":false,"lexemes":true,"preserveTrivia":preserve});
+                        for (key, value) in flags { options[key] = json!(value); }
+                        requests.push(json!({"id":requests.len(),"grammar":"Input","entry":null,"input":row["input"],"options":options,"observations":{}}));
+                        scenarios.push((mode, preserve, optimization, row_index));
                     }
                 }
             }
+        }
+        // 同じ生成 driver に全設定をまとめて送る。設定を跨ぐ session の独立性も比べる。
+        let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+        assert_eq!(responses.len(), requests.len(), "{name}: 全要求への応答が必要");
+        let mut mode_responses = std::collections::BTreeMap::new();
+        for ((mode, preserve, optimization, row_index), (_, response)) in scenarios.into_iter().zip(responses) {
+            let row = &rows[row_index];
+            let mut same = response.clone();
+            same.as_object_mut().unwrap().remove("lexemes");
+            same.as_object_mut().unwrap().remove("id");
+            let key = (mode.starts_with("TOKENS_"), optimization, row_index);
+            if let Some(first) = mode_responses.get(&key) {
+                assert_eq!(&same, first, "{name}/{} {mode} {optimization} preserve={preserve}: 受理・AST・診断・captureが同じ",row["name"]);
+            } else { mode_responses.insert(key, same); }
+            let expected = if mode.starts_with("TOKENS_") && row["tokens"].is_object() { &row["tokens"] } else { row };
+            assert_eq!(response["allConsumed"], expected["accepted"], "{name}/{} {mode}: {response}", row["name"]);
+            if expected["accepted"] == true {
+                assert_eq!(response["ast"], row["ast"], "{name}/{} {mode}", row["name"]);
+            } else if expected["farthest"].is_number() {
+                assert_eq!(response["diagnostics"][0]["farthestOffset"], expected["farthest"], "{name}/{} {mode}: {response}",row["name"]);
+            }
+            if expected["accepted"] == true && row["captures"].is_array() && ["default", "memo-off"].contains(&optimization) {
+                let captures: Vec<_> = response["captures"].as_array().unwrap().iter().map(|c| json!({"name":c["name"],"span":c["span"]})).collect();
+                assert_eq!(json!(captures), row["captures"], "{name}/{} {mode} {optimization}", row["name"]);
+            }
+            let lexemes: Vec<_> = row["lexemes"].as_array().unwrap().iter().filter(|part| preserve || matches!(part["kind"].as_str(),Some("token"|"error"))).cloned().collect();
+            assert_eq!(response["lexemes"], json!(lexemes), "{name}/{} {mode} {optimization} preserve={preserve}",row["name"]);
+            assert_eq!(response["lexingSource"],row["input"]);
+            if preserve {
+                let restored:String=response["lexemes"].as_array().unwrap().iter().map(|p|p["text"].as_str().unwrap()).collect();
+                assert_eq!(restored,row["input"].as_str().unwrap());
+            }
+            for cursor in ["consumed", "matched"] {
+                if let Some(want) = expected.get(cursor) { assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]); }
             }
         }
     }

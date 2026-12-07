@@ -37,7 +37,8 @@ class LexingSessionTest {
                     for (String source : List.of(String.valueOf((char) 0xd800), "😀" + (char) 0xdc00)) {
                         var failure = assertThrows(InvocationTargetException.class, () -> h.parse(source, selected)).getCause();
                         assertInstanceOf(IllegalArgumentException.class, failure);
-                        assertEquals("E-LEXING-SOURCE", failure.getMessage());
+                        // Classic d3ea73e8 の runtime/Lexing.java と同じ本文。
+                        assertEquals("E-LEXING-SOURCE: unpaired surrogate", failure.getMessage());
                     }
                 }
             }

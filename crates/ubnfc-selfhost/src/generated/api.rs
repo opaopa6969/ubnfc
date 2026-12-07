@@ -417,7 +417,9 @@ impl PartialEq for LexingSession {
     fn eq(&self, other: &Self) -> bool { self.source == other.source && self.preserve_trivia == other.preserve_trivia && self.lexemes() == other.lexemes() }
 }
 impl LexingSession {
-    pub(crate) fn new(source: &str, preserve_trivia: bool, profile: usize, seed: Vec<RawLexeme>, scanner: fn(&str,usize,usize)->Option<RawLexeme>) -> Self {
+    // scanner 用 driver は runtime を別 crate に組み込むため、この内部入口も共有する。
+    #[doc(hidden)]
+    pub fn new(source: &str, preserve_trivia: bool, profile: usize, seed: Vec<RawLexeme>, scanner: fn(&str,usize,usize)->Option<RawLexeme>) -> Self {
         Self { source: source.to_owned(), preserve_trivia, profile, seed, scanner, parts: Default::default() }
     }
     pub fn source(&self) -> &str { &self.source }
