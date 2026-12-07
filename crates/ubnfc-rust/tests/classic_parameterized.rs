@@ -754,8 +754,16 @@ fn classic_parity() {
         (name, source, verify_source(&root, commit, name, source))
     });
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
-        // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
-        if ["typed-nested-captures/", "nested-mapped-leaves/", "nested-mixed-values/", "nested-separated-captures/", "nested-alias-captures/"]
+        // nested capture の表は、それぞれの専用テストで照合する。
+        if [
+            "typed-nested-captures/",
+            "nested-mapped-leaves/",
+            "nested-mixed-values/",
+            "nested-separated-captures/",
+            "nested-alias-captures/",
+            "nested-shared-fields/",
+            "nested-typeof/",
+        ]
             .iter()
             .any(|family| name.starts_with(family))
         {
@@ -1153,11 +1161,6 @@ const NESTED_SHARED_DEFERRED: &[(&str, &str)] = &[
     ("nested-typeof/mixed-underlying-i32/313d32", "D-136 scalar の nested capture は flat と同じ field"),
     ("nested-typeof/mixed-lists-contents-not-compared/317478743d73796e63", "D-136 mixed の値の canonical JSON は中身の値"),
     ("nested-typeof/nested-mapped-sum/613d61", "D-136 dotted な mapping 名の type は宣言名"),
-    // D-137: family の共通 field の型の不一致は flat と同じ lower の拒否（`E-LOWER-COMMON-FIELD`）。
-    // Classic の P-COMMONFIELD は portability 検査（ubnfc は持たない）の code。
-    ("nested-shared-fields/family-invalid/nested-enum", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
-    ("nested-shared-fields/family-invalid/nested-node", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
-    ("nested-shared-fields/family-invalid/nested-order", "D-137 family の共通型の不一致は E-LOWER-COMMON-FIELD"),
 ];
 
 /// 固定 Classic の `nested-shared-fields`（共有する mapping・family の共通 field）と

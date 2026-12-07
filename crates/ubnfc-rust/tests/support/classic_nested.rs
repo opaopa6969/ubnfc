@@ -793,12 +793,22 @@ pub fn observe_family(scratch: &Path, groups: &[Value], invalid: &[Value], hooks
         let label = format!("nested-shared-fields/family-invalid/{}", row["name"].as_str().unwrap());
         let actual = match (hooks.compile)(row["grammar"].as_str().unwrap()) {
             Ok(_) => json!("generated"),
-            Err(actual) => json!({"code": actual["diagnostics"][0]["code"], "span": actual["diagnostics"][0]["span"]}),
+            Err(actual) => actual,
         };
-        if actual != row["error"] {
+        // Classic の portability は lower のこの診断を P-COMMONFIELD として記録する。
+        assert_eq!(row["error"]["code"], "P-COMMONFIELD", "{label}");
+        let expected = json!({
+            "stage": "ir",
+            "diagnostics": [{
+                "code": "E-COMMONFIELD-MISMATCH",
+                "message": "Root: incompatible field value on B",
+                "span": row["error"]["span"],
+            }],
+        });
+        if actual != expected {
             differences.insert(
                 label,
-                BTreeMap::from([("front".into(), json!({"classic": row["error"], "ubnfc": actual}))]),
+                BTreeMap::from([("front".into(), json!({"classic": expected, "ubnfc": actual}))]),
             );
         }
     }

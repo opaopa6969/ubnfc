@@ -508,6 +508,29 @@ fn common(cx: &mut Context<'_>, rule: &r::ResolvedRule) {
                 variant_type_ids: variants.iter().map(|ty| ty.id().into()).collect(),
             });
         } else {
+            let incompatible_nested_variant = fields
+                .as_ref()
+                .zip(variants.as_ref())
+                .filter(|(fields, _)| fields.iter().any(|field| field.value_type.is_nested()))
+                .and_then(|(fields, variants)| {
+                    variants
+                        .iter()
+                        .zip(fields)
+                        .find(|(_, field)| **field != fields[0])
+                });
+            if let Some((variant, _)) = incompatible_nested_variant {
+                let variant_id = variant.id();
+                let name_in_grammar = variant_id.split_once('.').map_or(variant_id, |(_, name)| name);
+                cx.errors.push(LowerError::Error {
+                    code: "E-COMMONFIELD-MISMATCH".into(),
+                    message: format!(
+                        "{}: incompatible field {name} on {name_in_grammar}",
+                        rule.name
+                    ),
+                    source: Some(rule.span),
+                });
+                return;
+            }
             cx.errors.push(error(
                 "E-LOWER-COMMON-FIELD",
                 format!("{id}.{name}: variants の field 型/cardinality が不整合"),
