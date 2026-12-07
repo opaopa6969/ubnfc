@@ -218,6 +218,9 @@ pub enum DiagnosticKind {
     Ambiguity,
     /// unique-longest の最長候補が空一致（D-129）。
     EmptyChoice,
+    /// 名前 snapshot の失敗（#180）。値は Classic の種類（`unresolved_name`・`name_capture`・
+    /// `name_snapshot_missing`・`name_snapshot_version`・`name_snapshot_invalid`・`name_snapshot_limit`）。
+    Name(&'static str),
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {

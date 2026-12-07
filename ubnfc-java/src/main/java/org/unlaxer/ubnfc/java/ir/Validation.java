@@ -40,6 +40,25 @@ public final class Validation {
         }
     }
     private static void require(boolean condition, String reason) { if (!condition) throw new IllegalArgumentException(reason); }
+    /** #180: 規則注釈 namePredicate の引数と、TEXT の capture がちょうど 1 つあること（front の names::validate と同じ条件）。 */
+    private static void validateNamePredicate(GrammarIr ir, Rule rule) {
+        var predicates = rule.annotations().stream().filter(a -> a.name().equals("namePredicate")).toList();
+        if (predicates.isEmpty()) return;
+        require(ir.requiredFeatures().contains("namePredicates"), "Missing namePredicates feature");
+        require(predicates.size() == 1, "Duplicate namePredicate: " + rule.symbolId());
+        var arguments = predicates.get(0).arguments();
+        for (String key : List.of("snapshot", "version", "name", "kind"))
+            require(arguments.get(key) instanceof String, "Invalid namePredicate argument " + key + ": " + rule.symbolId());
+        String snapshot = (String) arguments.get("snapshot"), version = (String) arguments.get("version");
+        require(!snapshot.isEmpty() && snapshot.length() <= 128 && Character.isLetter(snapshot.charAt(0)) && snapshot.charAt(0) < 0x80
+            && snapshot.chars().allMatch(c -> c < 0x80 && (Character.isLetterOrDigit(c) || "_./-".indexOf(c) >= 0)), "Invalid namePredicate snapshot: " + rule.symbolId());
+        require(!version.isEmpty() && version.length() <= 128 && version.chars().allMatch(c -> c >= 33 && c <= 126), "Invalid namePredicate version: " + rule.symbolId());
+        require(List.of("type", "value", "resolved").contains(arguments.get("kind")), "Invalid namePredicate kind: " + rule.symbolId());
+        var sites = ir.semantics().captures().stream().filter(c -> c.ruleId().equals(rule.symbolId())
+            && c.name().equals(arguments.get("name")) && !Boolean.TRUE.equals(c.skip())).toList();
+        require(sites.size() == 1 && sites.get(0).cardinality().equals("scalar") && sites.get(0).valueType().kind().equals("text"),
+            "namePredicate requires one text capture: " + rule.symbolId());
+    }
     private static void reference(Map<String, ?> map, String id) { require(id != null && map.containsKey(id), "Unresolved reference: " + id); }
 
     private static List<String> concreteVariants(Map<String, AstType> types, String family) {
@@ -118,6 +137,7 @@ public final class Validation {
         reference(rules, ir.entry().ruleId());
         require(ir.grammarUnits().stream().anyMatch(g -> g.id().equals(ir.entry().grammarId())), "Missing entry grammar");
         for (Rule rule : rules.values()) {
+            validateNamePredicate(ir, rule);
             reference(expressions, rule.body()); reference(policies, rule.triviaPolicyId());
             if (rule.mappingTypeId() != null) reference(types, rule.mappingTypeId());
             if (rule.eval() != null && rule.eval().strategy().equals("auto") && rule.mappingTypeId() != null) {
@@ -338,6 +358,9 @@ public final class Validation {
             if (analysis != null) require(!analysis.memoSafety().success() && !analysis.memoSafety().failure(), "Unsafe owned capture memo: " + id);
         }
         unsafe.addAll(unsafeOwned);
+        // #180: 名前述語の規則本体も名前の失敗を raised failure として運ぶ（Rust raising_dependencies と同じ）。
+        for (Rule rule : rules.values())
+            if (rule.annotations().stream().anyMatch(a -> a.name().equals("namePredicate"))) unsafeRaising.add(rule.body());
         propagateExpressions(unsafeRaising, expressions, rules);
         for (String id : unsafeRaising) {
             var analysis = analyses.get(id);

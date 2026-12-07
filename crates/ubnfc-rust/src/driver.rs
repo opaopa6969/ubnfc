@@ -23,7 +23,7 @@ pub(crate) const BIN: &str = "\n[[bin]]\nname = \"driver\"\npath = \"src/bin/dri
 
 pub(crate) fn generate(ir: &GrammarIr) -> String {
     let mut s = include_str!("../templates/driver.rs").to_owned();
-    if crate::emit::custom_adapters(ir) {
+    if crate::emit::bindings_entry(ir) {
         s = s.replacen(
             "return parse_entry_with_options(grammar, entry, input, options);",
             "return ubnfc_generated::parse_entry_with_bindings(grammar, entry, input, options, bindings);",

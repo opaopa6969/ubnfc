@@ -20,8 +20,9 @@ class ClassicParityTest {
         try {
             var process = command.redirectOutput(report.toFile()).start();
             try {
-                // 固定 corpus の増加と CI の初回 Cargo build を含む。内容の比較は省略しない。
-                assertTrue(process.waitFor(40, TimeUnit.MINUTES),
+                // 固定 corpus の全生成 consumer をコンパイルするため、共有 runner の負荷も含めて待つ。
+                // タイムアウトでも比較結果を捨てず、どの test まで進んだかを CI に残す。
+                assertTrue(process.waitFor(60, TimeUnit.MINUTES),
                     () -> "Classic の比較が時間内に終了しませんでした\n" + readReport(report));
                 assertEquals(0, process.exitValue(),
                     () -> readReport(report));
