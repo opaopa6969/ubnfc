@@ -86,8 +86,8 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | unique-longest | 2〜64 候補、唯一の非空最長だけ採用。同率/空/上限を診断 | #171（D-129）で IR の `uniqueLongest` 選択と両 runtime の同率・空一致の診断に実装。13 文法と拒否 11 件を両生成 consumer で照合。既存 longest の宣言順は不変 | C/docs/explicit-ambiguity-profiles.md、C/unlaxer-dsl/src/test/resources/unique-longest/、U/crates/ubnfc-front/src/ir/types.rs（ChoiceSelection） | U1: 独立 selection と tie/empty 診断。既存 longest を変更しない | M | 全候補の rollback、後続候補の raised failure、memo と診断なし経路 |
 | nested capture の container | `@nestedCaptures` で Optional/List を再帰的に保持。Some(None) と None、空 list を区別 | 棚卸し時は `E-ANNOTATION-UNSUPPORTED`。#172（D-135）で text/i32 の葉と optional/list/group/反復を実装した | C/docs/typed-nested-captures.md、C/docs/nested-capture-boundaries.md、C/spec-corpus/typed-nested-captures/、U/crates/ubnfc-front/src/ir/types.rs（Capture/RecipeField） | N1: capture boundary tree と recursive shape。まず text/i32 と optional/list/group/反復 | M | Rust Option/Vec、Java Optional/List、typed consumer で検証。JSON null だけで比較しない |
 | nested の mapped/enum/mixed/separated/alias | node/enum/text/i32 の葉、tagged sum、separator は item に混入させない | 棚卸し時は同じ注釈拒否。#173（D-136）で mapped node / enum / mixed（`NestedValue`）の葉、区切り付き反復、透過 alias を両 backend に実装した | C/docs/nested-mapped-leaves.md、C/docs/nested-mixed-values.md、C/docs/nested-separated-captures.md、C/spec-corpus/nested-alias-captures/ | N2: N1 の shape に leaf union と nominal 型を追加、alias と separator の境界を保存 | M | 両型生成器・mapper・source span。flat API は維持 |
-| nested shared/commonField/typeof | 共有 shape の完全一致、typeof は外側の意味型を浅く比較。private capture も対象 | 棚卸し時は flat 版だけ実装。#174（D-140）で共有 mapping の形の一致と、外側の意味型を浅く比べる nested の `@typeof`（private capture を含む）を両 backend に実装した | C/docs/nested-shared-fields.md、C/docs/nested-typeof.md、C/spec-corpus/nested-shared-fields/、C/spec-corpus/nested-typeof/、U/crates/ubnfc-front/src/lower/schema.rs | N3: shape の合流検査と比較用 capture を追加 | M | Java の nominal 型と Rust の enum 表現の差を吸収。mapping 失敗は構文再試行にしない |
-| nested evaluator | manual には集約値全体、auto は対応 shape/strategy を検証 | 棚卸し時は flat evaluator のみ。#175（D-141）で manual callback が nested の値全体を受けることと、auto との合成を両 backend の typed evaluator で照合した（生成器は変更なし） | C/spec-corpus/nested-auto-eval/、C/rust/unlaxer-generator/src/evaluation.rs、U/crates/ubnfc-rust/src/evaluator.rs | N4: 対応 strategy の再帰型を生成し、非対応合成を Classic と同じく拒否 | S | 両公開 evaluator の型・引数・結果、auto/manual の境界 |
+| nested shared/commonField/typeof | 共有 shape の完全一致、typeof は外側の意味型を浅く比較。private capture も対象 | 棚卸し時は flat 版だけ実装。#174（D-145）で共有 mapping の形の一致と、外側の意味型を浅く比べる nested の `@typeof`（private capture を含む）を両 backend に実装した | C/docs/nested-shared-fields.md、C/docs/nested-typeof.md、C/spec-corpus/nested-shared-fields/、C/spec-corpus/nested-typeof/、U/crates/ubnfc-front/src/lower/schema.rs | N3: shape の合流検査と比較用 capture を追加 | M | Java の nominal 型と Rust の enum 表現の差を吸収。mapping 失敗は構文再試行にしない |
+| nested evaluator | manual には集約値全体、auto は対応 shape/strategy を検証 | 棚卸し時は flat evaluator のみ。#175（D-146）で manual callback が nested の値全体を受けることと、auto との合成を両 backend の typed evaluator で照合した（生成器は変更なし） | C/spec-corpus/nested-auto-eval/、C/rust/unlaxer-generator/src/evaluation.rs、U/crates/ubnfc-rust/src/evaluator.rs | N4: 対応 strategy の再帰型を生成し、非対応合成を Classic と同じく拒否 | S | 両公開 evaluator の型・引数・結果、auto/manual の境界 |
 | ADAPTER / tokenContract / feature | `(id,version)`、両 host binding、accepts/failure/consumes/context、未知/重複 feature を検査 | 棚卸し時は ADAPTER を拒否し、`feature` は既知キー扱いだけ。#163（D-133）で registry・IR の token 契約・両 runtime の組込み/custom 呼出しと、登録・参照・contract・feature の診断を実装。固定 fixture の診断 103 文法と runtime 26 文法を両生成 consumer で照合。context の `bindings` は #164 | C/docs/token-adapters.md、C/docs/ubnf-format-2.md、C/spec-corpus/token-adapters/、C/spec-corpus/feature-diagnostics/、U/crates/ubnfc-front/src/validate/general.rs | A1: registry と token 契約を明示 IR 化。組込み 4 adapter と独自 adapter を既存 scanner へ明示接続 | M | 登録不在/版不一致、失敗 cursor/進捗契約、診断順を両 backend で一致 |
 | adapter の context・parse bindings | read-only source/remaining/position/matchedPosition/bindings、所有 snapshot、custom が virtual source を返すことも可能 | 棚卸し時は extern scanner API だけで Classic accessor/immutable binding/source 契約ではない。#164（D-134）で不変の bindings snapshot と `bindings` accessor、Projected/Generated の返却 source と field の入力 source 要求を両 runtime に実装。固定 parse-bindings 4 文法 18 例と owned-capture の非入力 field 6 文法を両生成 consumer で照合。owned capture での値は #166 | C/docs/parse-composition.md、C/spec-corpus/parse-bindings/runtime.json、C/docs/portable-token-metadata.md、U/crates/ubnfc-rust/templates/api.rs、U/ubnfc-java/src/main/resources/templates/api/TokenScanner.java | A2: immutable bindings と source result union、登録 API を追加 | M | code point accessor、戻り値・failure・rollback・再診断時の snapshot 同一性 |
 | token stream | `@tokenStream: enabled`、DIRECT/TRIVIA_CACHE/LAZY/EAGER。literal 優先・token 宣言順の最長一致で受理言語も変わる | D-139（#176）: profile 検査と DIRECT/TRIVIA_CACHE/LAZY の原文 inventory を両 backend に実装。EAGER/lexemes は #177 | C/docs/token-stream.md、C/spec-corpus/token-stream/、C/rust/unlaxer-generator/src/token_stream.rs、U/crates/ubnfc-front/src/validate/general.rs | L1: D-139。L2: EAGER と lossless lexemes 公開・lazy 同値 | M + S | raw CP 境界、trivia/error entry、literal capture、EOF/EMPTY、空 literal の別契約。最適化スイッチではない |
@@ -422,7 +422,7 @@ provider を test から足して照合する。helper 越しの nested（`param
 ### N3 の nested の共有 mapping・`@typeof`
 
 [#174](https://github.com/opaopa6969/ubnfc/issues/174) で、同じ mapping を共有する nested の寄与規則の形の一致と、
-nested の `@typeof` を実装した（D-140）。共有は各 field の出現の数・値の形・葉の写像名を Classic と同じ本文で比べる。
+nested の `@typeof` を実装した（D-145）。共有は各 field の出現の数・値の形・葉の写像名を Classic と同じ本文で比べる。
 `@typeof` は IR の `comparisonKind: nestedOuterType` で、外側の意味型（`Optional` / `List`、葉の型）を浅く比べ、空の
 container も比べる。mapping params に無い private capture も比べ、公開 field の後に束縛して境界の木を公開する。
 固定 fixture の `nested-shared-fields`・`nested-typeof` を同梱し（manifest に sha256）、`nested_shared_and_typeof_match_classic`
@@ -435,13 +435,13 @@ Classic と同じになったので、表から外した。
 
 ### N4 の nested capture と evaluator
 
-[#175](https://github.com/opaopa6969/ubnfc/issues/175) で、nested の capture と既存の evaluator の合成を照合した（D-141）。
+[#175](https://github.com/opaopa6969/ubnfc/issues/175) で、nested の capture と既存の evaluator の合成を照合した（D-146）。
 manual callback（`@eval` の無い写像）は nested の field を再帰型のまま受け、nested の所有規則でない規則の auto の種別は
 flat の契約のまま生成する。nested の所有規則への `@eval` は Classic と同じく拒否する（#172 から）。生成器は変えていない。
 固定 fixture の `nested-auto-eval`（README と Classic の probe を含む）を同梱し（manifest に sha256）、
 `nested_auto_eval_matches_classic` で `LiteralLeaf`・`PassthroughLeaf` の値・callback の順・CP 範囲・失敗の範囲を、
 memo off/on × 診断 3 構成と、保持した AST の再評価で両生成 consumer の typed evaluator により比べる。ubnfc の evaluator は
-Classic の `convertValue` の hook と preferred の選択を持たない（D-141 の意図的な差）ので、probe が同じ観測を作る。
+Classic の `convertValue` の hook と preferred の選択を持たない（D-146 の意図的な差）ので、probe が同じ観測を作る。
 
 ## 子 issue と推奨順
 
