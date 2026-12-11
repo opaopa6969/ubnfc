@@ -787,6 +787,72 @@ fn invalid_grammar_controls_run_on_generated_consumers() {
     }
 }
 
+/// D-155: 再帰 helper の深い入力は、`maxDepth` に達したら AST も捕捉の束縛も残さずに失敗し、同じ
+/// consumer の次の解析に影響しない。既定の上限（10,000）は Classic より深いので、Classic の表の
+/// 2,000 段は既定では受理する（`differences.json` の `recursive-helpers/direct-node/4`）。
+#[test]
+fn recursive_helper_depth_limit_is_controlled() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let groups: Vec<Value> = serde_json::from_slice(
+        &fs::read(root.join("recursive-helpers/generated-cases.json")).unwrap(),
+    )
+    .unwrap();
+    let group = groups.iter().find(|g| g["name"] == "direct-node").unwrap();
+    let rows = group["cases"].as_array().unwrap();
+    let deep = rows
+        .iter()
+        .find(|row| row["expected"]["status"] == "limit")
+        .unwrap();
+    let shallow = &rows[1];
+    let ir = compile(group["grammar"].as_str().unwrap()).unwrap();
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let executable = generate(&to_canonical_json(&ir), &scratch.0, java.as_deref()).unwrap();
+    let mut requests = Vec::new();
+    for (_, flags) in MODES {
+        for (row, depth) in [(deep, Some(128)), (shallow, Some(128)), (deep, None)] {
+            let mut options = json!({"lexical": false, "scope": true});
+            if let Some(depth) = depth {
+                options["maxDepth"] = json!(depth);
+            }
+            for (name, value) in flags {
+                options[name] = json!(value);
+            }
+            requests.push(json!({
+                "id": requests.len(), "grammar": "Recursive", "entry": null,
+                "input": row["input"], "options": options,
+            }));
+        }
+    }
+    let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+    for (mode, (name, _)) in MODES.iter().enumerate() {
+        let response = |i: usize| &responses[&(mode * 3 + i)];
+        let mut cmp = Comparison::default();
+        observations::compare(
+            "recursive-helpers",
+            "direct-node",
+            deep,
+            response(0),
+            java.is_some(),
+            &mut cmp,
+        );
+        assert!(cmp.0.is_empty(), "{name}: {}", response(0));
+        for (field, want) in [
+            ("accepted", json!(false)),
+            ("allConsumed", json!(false)),
+            ("consumed", json!(0)),
+            ("ast", Value::Null),
+        ] {
+            assert_eq!(response(0)[field], want, "{name}/{field}");
+        }
+        assert_eq!(
+            response(1)["ast"], shallow["expected"]["value"],
+            "{name}: 上限に達したあとの解析"
+        );
+        assert_eq!(response(2)["allConsumed"], json!(true), "{name}: 既定の上限");
+    }
+}
+
 #[test]
 fn classic_parity() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");

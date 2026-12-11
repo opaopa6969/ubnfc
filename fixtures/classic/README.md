@@ -75,6 +75,14 @@ prefix 成功なので、受理と両カーソルを比べ、全入力の受理�
 書き起こした ubnfc 側の表で、Classic の実行結果ではない。原本の hash 検証の対象外とし、出典を
 `basis` に書く。`owned-capture/ubnfc-supplement.json` は CRLF・補助面文字の再試行・空入力を持つ。
 
+## 再帰する helper
+
+#233（D-155）の対象は `recursive-helpers/generated-cases.json` の 14 文法と、corpus に無い形の
+`recursive-helpers/ubnfc-supplement.json`。補助の表は文法が ubnfc 側で、期待値は pin した Classic の
+Rust 生成器で作った parser と mapper の canonical JSON。構文失敗の位置は両言語の契約でないので持たない。
+既決差は再帰の上限の既定値（`direct-node/4`）・enum の JSON（`enum-node-recursion/0`）・
+数値の直接 capture（`integer-node-list/0`）の 3 件。
+
 ## COMMIT / LABEL
 
 #168 の対象は `cut-labeled-failure/cases.json` の `CATCH` と値渡し引数を使わない 17 文法と、

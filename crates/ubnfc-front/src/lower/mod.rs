@@ -148,6 +148,7 @@ pub fn lower(
         unit_ids: BTreeMap::new(),
         types: BTreeMap::new(),
         fields: BTreeMap::new(),
+        recursive_shapes: std::cell::OnceCell::new(),
         literal_boundary,
     };
     cx.metadata();
@@ -175,6 +176,9 @@ pub fn lower(
     }
     schema::finish(&mut cx);
     annotations::recovery_sites(&mut cx);
+    if let Some(Err(error)) = cx.recursive_shapes.get() {
+        cx.errors.push(error.clone());
+    }
     if cx.errors.is_empty() {
         Ok(cx.out)
     } else {
@@ -192,6 +196,10 @@ struct Context<'a> {
     unit_ids: BTreeMap<r::UnitId, String>,
     types: BTreeMap<r::SymbolId, String>,
     fields: BTreeMap<r::SymbolId, BTreeMap<String, captures::Shape>>,
+    /// 再帰する規則の値の形（D-155）。再帰した参照を capture が通ったときだけ解く。
+    recursive_shapes: std::cell::OnceCell<
+        Result<BTreeMap<r::SymbolId, crate::recursive_shapes::Shape>, LowerError>,
+    >,
     /// GrammarId 順のリテラル語境界モード（D-040）。
     literal_boundary: Vec<crate::boundary::Mode>,
 }

@@ -424,6 +424,9 @@
     }
   },
   "supplements": {
+    "recursive-helpers/ubnfc-supplement.json": {
+      "basis": "Classic docs/recursive-helpers.md の契約のうち corpus に無い形（相互再帰・反復・量指定した capture・複数 site・文字列の混ざる列・共有 mapping）。期待値は Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2 の Rust 生成器が作った parser / mapper の canonical JSON。"
+    },
     "owned-capture/ubnfc-supplement.json": {
       "basis": "Classic docs/general-owned-capture-syntax.md（manifest の references に pin）の契約から ubnfc 側で書き起こした CRLF・補助面文字・空入力の入力。Classic の実行結果ではない"
     },
