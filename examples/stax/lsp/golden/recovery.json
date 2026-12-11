@@ -34,6 +34,7 @@
           "expected": [
             "' '",
             "'!'",
+            "'\"'",
             "'*'",
             "'*/'",
             "'+'",
@@ -81,8 +82,6 @@
             "NumberParser",
             "OneOrMore",
             "PrimParser",
-            "Quoted",
-            "STRINGParser",
             "SignParser",
             "StrLitParser",
             "WordRefParser",
@@ -139,6 +138,7 @@
               "expected": [
                 "' '",
                 "'!'",
+                "'\"'",
                 "'*'",
                 "'*/'",
                 "'+'",
@@ -186,8 +186,6 @@
                 "NumberParser",
                 "OneOrMore",
                 "PrimParser",
-                "Quoted",
-                "STRINGParser",
                 "SignParser",
                 "StrLitParser",
                 "WordRefParser",
@@ -214,6 +212,7 @@
                 "expected": [
                   "' '",
                   "'!'",
+                  "'\"'",
                   "'*'",
                   "'*/'",
                   "'+'",
@@ -261,8 +260,6 @@
                   "NumberParser",
                   "OneOrMore",
                   "PrimParser",
-                  "Quoted",
-                  "STRINGParser",
                   "SignParser",
                   "StrLitParser",
                   "WordRefParser",
@@ -282,7 +279,7 @@
                   }
                 }
               },
-              "message": "回復した領域: 構文エラー: ' ' | '!' | '*' | '*/' | '+' | '-' | '.' | '/' ほか 47 件 を期待しました",
+              "message": "回復した領域: 構文エラー: ' ' | '!' | '\"' | '*' | '*/' | '+' | '-' | '.' ほか 46 件 を期待しました",
               "range": {
                 "end": {
                   "character": 19,
@@ -374,6 +371,7 @@
               "expected": [
                 "' '",
                 "'!'",
+                "'\"'",
                 "'*'",
                 "'*/'",
                 "'+'",
@@ -421,8 +419,6 @@
                 "NumberParser",
                 "OneOrMore",
                 "PrimParser",
-                "Quoted",
-                "STRINGParser",
                 "SignParser",
                 "StrLitParser",
                 "WordRefParser",
@@ -449,6 +445,7 @@
                 "expected": [
                   "' '",
                   "'!'",
+                  "'\"'",
                   "'*'",
                   "'*/'",
                   "'+'",
@@ -496,8 +493,6 @@
                   "NumberParser",
                   "OneOrMore",
                   "PrimParser",
-                  "Quoted",
-                  "STRINGParser",
                   "SignParser",
                   "StrLitParser",
                   "WordRefParser",
@@ -517,7 +512,7 @@
                   }
                 }
               },
-              "message": "回復した領域: 構文エラー: ' ' | '!' | '*' | '*/' | '+' | '-' | '.' | '/' ほか 47 件 を期待しました",
+              "message": "回復した領域: 構文エラー: ' ' | '!' | '\"' | '*' | '*/' | '+' | '-' | '.' ほか 46 件 を期待しました",
               "range": {
                 "end": {
                   "character": 19,
@@ -611,6 +606,7 @@
               "expected": [
                 "' '",
                 "'!'",
+                "'\"'",
                 "'*'",
                 "'*/'",
                 "'+'",
@@ -658,8 +654,6 @@
                 "NumberParser",
                 "OneOrMore",
                 "PrimParser",
-                "Quoted",
-                "STRINGParser",
                 "SignParser",
                 "StrLitParser",
                 "WordRefParser",
@@ -680,6 +674,7 @@
               "expected": [
                 "' '",
                 "'!'",
+                "'\"'",
                 "'*'",
                 "'*/'",
                 "'+'",
@@ -727,8 +722,6 @@
                 "NumberParser",
                 "OneOrMore",
                 "PrimParser",
-                "Quoted",
-                "STRINGParser",
                 "SignParser",
                 "StrLitParser",
                 "WordRefParser",
@@ -755,6 +748,7 @@
                 "expected": [
                   "' '",
                   "'!'",
+                  "'\"'",
                   "'*'",
                   "'*/'",
                   "'+'",
@@ -802,8 +796,6 @@
                   "NumberParser",
                   "OneOrMore",
                   "PrimParser",
-                  "Quoted",
-                  "STRINGParser",
                   "SignParser",
                   "StrLitParser",
                   "WordRefParser",
@@ -823,7 +815,7 @@
                   }
                 }
               },
-              "message": "回復した領域: 構文エラー: ' ' | '!' | '*' | '*/' | '+' | '-' | '.' | '/' ほか 47 件 を期待しました",
+              "message": "回復した領域: 構文エラー: ' ' | '!' | '\"' | '*' | '*/' | '+' | '-' | '.' ほか 46 件 を期待しました",
               "range": {
                 "end": {
                   "character": 46,
@@ -861,6 +853,7 @@
                 "expected": [
                   "' '",
                   "'!'",
+                  "'\"'",
                   "'*'",
                   "'*/'",
                   "'+'",
@@ -908,8 +901,6 @@
                   "NumberParser",
                   "OneOrMore",
                   "PrimParser",
-                  "Quoted",
-                  "STRINGParser",
                   "SignParser",
                   "StrLitParser",
                   "WordRefParser",
@@ -929,7 +920,7 @@
                   }
                 }
               },
-              "message": "回復した領域: 構文エラー: ' ' | '!' | '*' | '*/' | '+' | '-' | '.' | '/' ほか 47 件 を期待しました",
+              "message": "回復した領域: 構文エラー: ' ' | '!' | '\"' | '*' | '*/' | '+' | '-' | '.' ほか 46 件 を期待しました",
               "range": {
                 "end": {
                   "character": 20,
@@ -1011,6 +1002,7 @@
           "expected": [
             "' '",
             "'!'",
+            "'\"'",
             "'*'",
             "'*/'",
             "'+'",
@@ -1058,8 +1050,6 @@
             "NumberParser",
             "OneOrMore",
             "PrimParser",
-            "Quoted",
-            "STRINGParser",
             "SignParser",
             "StrLitParser",
             "WordRefParser",
