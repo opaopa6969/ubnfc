@@ -61,30 +61,19 @@ fn plain_forms_are_simple_annotations_that_are_not_applied() {
 }
 
 #[test]
-fn classic_only_annotations_are_rejected_at_their_position() {
+fn classic_only_annotations_resolve() {
+    // D-085 で位置付きに拒否していた注釈は、#171・#172・#178・#179・#180 ですべて使えるようになった。
+    // `@mapping` の無い規則の `@nestedCaptures` だけが Classic と同じく規則全体の範囲で拒否される。
     let source = "grammar G { @ubnf: v2 token ID ::= 'a'; \
                   @root @lexicalContext(tokens=['ID'], literals=['>']) R ::= ID S T U V ; \
                   @predicate('octet') S ::= 's' ; \
                   @namePredicate(snapshot='cxx23', version='v1', name='name', kind='type') T ::= 't' @name ; \
                   U ::= 'u' | 'uu' ; \
                   @nestedCaptures V ::= 'v' ; }";
-    let mut got = diagnostics(source);
-    got.sort();
-    let mut want: Vec<(String, String)> = [
-        "@lexicalContext(tokens=['ID'], literals=['>'])",
-        // #179 で `@predicate` は受理する（S は位置付きの拒否にならない）。
-    ]
-    .into_iter()
-    .map(|s| ("E-ANNOTATION-UNSUPPORTED".to_owned(), s.to_owned()))
-    .collect();
-    // #172 で `@nestedCaptures` は使えるようになった。`@mapping` の無い規則は Classic と同じく
-    // 規則全体の範囲の E-NESTED-SHAPE で拒否する。
-    want.push((
-        "E-NESTED-SHAPE".to_owned(),
-        "@nestedCaptures V ::= 'v' ;".to_owned(),
-    ));
-    want.sort();
-    assert_eq!(got, want);
+    assert_eq!(
+        diagnostics(source),
+        [("E-NESTED-SHAPE".to_owned(), "@nestedCaptures V ::= 'v' ;".to_owned())]
+    );
 }
 
 /// `@namePredicate` は #180 で IR の規則注釈 `namePredicate` に落とす（requiredFeatures の `namePredicates`）。
