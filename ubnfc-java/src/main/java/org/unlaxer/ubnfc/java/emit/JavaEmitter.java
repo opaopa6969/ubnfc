@@ -349,6 +349,11 @@ public final class JavaEmitter {
     private String evalMethod(AstType type) {
         return "eval" + typeName(type.id()).substring(ast.length() + 1).replace(".", "");
     }
+    /** #230: literal（文字列）と節点のどちらにもなる operand。 */
+    private static boolean literalOperand(AstType type, String field) {
+        return type.fields().stream().anyMatch(f -> f.name().equals(field) && f.valueType().kind().equals("mixed")
+            && f.valueType().members().stream().anyMatch(v -> v.kind().equals("text")));
+    }
     private String evaluatorSource() {
         var out = new StringBuilder("package " + pkg + ";\n\npublic abstract class " + grammar + "Evaluator<T> {\n");
         out.append("    private DebugStrategy debugStrategy = DebugStrategy.NOOP;\n")
@@ -363,7 +368,7 @@ public final class JavaEmitter {
             out.append("        if (node instanceof ").append(typeName(type.id())).append(" n) return ").append(evalMethod(type)).append("(n);\n");
         out.append("        throw new IllegalStateException(\"unhandled node: \" + node);\n    }\n");
         if (types.isEmpty()) out.append("    protected abstract T evalText(").append(ast).append(".Text node);\n");
-        boolean binary = false, variable = false;
+        boolean binary = false, variable = false, literalOperand = false;
         for (AstType type : types.values()) {
             if (root(type)) continue;
             Eval eval = rules.values().stream().filter(r -> type.id().equals(r.mappingTypeId()) && r.eval() != null)
@@ -375,10 +380,12 @@ public final class JavaEmitter {
             else switch (kind) {
                 case "binary_arithmetic" -> {
                     binary = true;
+                    String left = literalOperand(type, "left") ? "evalOperand" : "eval", right = literalOperand(type, "right") ? "evalOperand" : "eval";
+                    literalOperand |= !left.equals("eval") || !right.equals("eval");
                     body = "if (node.left() == null && node.right().isEmpty() && node.op().size() == 1) return evalLeaf(node.op().get(0));\n"
-                        + "        if (node.left() != null && node.op().isEmpty() && node.right().isEmpty()) return eval(node.left());\n"
-                        + "        T current = eval(node.left());\n"
-                        + "        for (int i = 0; i < Math.min(node.op().size(), node.right().size()); i++) current = applyBinary(node.op().get(i), current, eval(node.right().get(i)));\n"
+                        + "        if (node.left() != null && node.op().isEmpty() && node.right().isEmpty()) return " + left + "(node.left());\n"
+                        + "        T current = " + left + "(node.left());\n"
+                        + "        for (int i = 0; i < Math.min(node.op().size(), node.right().size()); i++) current = applyBinary(node.op().get(i), current, " + right + "(node.right().get(i)));\n"
                         + "        return current;";
                 }
                 case "variable_ref" -> {
@@ -398,6 +405,7 @@ public final class JavaEmitter {
             out.append("    protected ").append(signature).append(" {\n        ").append(body).append("\n    }\n");
         }
         if (binary) out.append("    protected abstract T evalLeaf(String literal);\n    protected abstract T applyBinary(String op, T left, T right);\n");
+        if (literalOperand) out.append("    private T evalOperand(Object value) { return value instanceof ").append(ast).append(" node ? eval(node) : evalLeaf((String) value); }\n");
         if (variable) out.append("    protected abstract T resolveVariable(String name);\n");
         return out.append("    public interface DebugStrategy {\n        void onEnter(").append(ast).append(" node);\n        void onExit(").append(ast).append(" node, Object result);\n")
             .append("        DebugStrategy NOOP = new DebugStrategy() {\n            public void onEnter(").append(ast).append(" node) {}\n            public void onExit(").append(ast).append(" node, Object result) {}\n        };\n    }\n")

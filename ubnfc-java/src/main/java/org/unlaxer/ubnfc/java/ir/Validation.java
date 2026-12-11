@@ -492,17 +492,17 @@ public final class Validation {
             String cardinality = eval.kind().equals("binary_arithmetic") && !field.equals("left") ? "list" : "scalar";
             require(value.cardinality().equals(cardinality), "Invalid @eval cardinality: " + type.name() + "." + field);
             if (eval.kind().equals("conditional") || eval.kind().equals("binary_arithmetic") && !field.equals("op"))
-                require(value.valueType().kind().equals("node") || eval.kind().equals("binary_arithmetic") && field.equals("left") && nullableNode(value.valueType()),
+                require(value.valueType().kind().equals("node") || eval.kind().equals("binary_arithmetic") && operand(value.valueType()),
                     "@eval requires node field: " + field);
             if (eval.kind().equals("variable_ref") || eval.kind().equals("binary_arithmetic") && field.equals("op"))
                 require(value.valueType().kind().equals("text"), "@eval requires text field: " + field);
         }
         if (eval.params().containsKey("strip_prefix")) require(eval.params().get("strip_prefix") instanceof String, "@eval strip_prefix must be text");
     }
-    /** 合成 leaf（{@code left == null}）を持ち得る結合演算子の左。 */
-    private static boolean nullableNode(ValueType value) {
-        return value.kind().equals("mixed") && value.members().stream().allMatch(v -> Set.of("null", "node").contains(v.kind()))
-            && value.members().stream().filter(v -> v.kind().equals("node")).count() == 1;
+    /** 結合演算子の operand: 節点のほかに、合成 leaf の左（null）か literal（text）を持ち得る型。 */
+    private static boolean operand(ValueType value) {
+        return value.kind().equals("mixed") && value.members().stream().allMatch(v -> Set.of("null", "node", "text").contains(v.kind()))
+            && value.members().stream().anyMatch(v -> v.kind().equals("node"));
     }
     private static void valueType(ValueType value, Map<String, AstType> types) {
         if (value.kind().equals("node")) reference(types, value.typeId());

@@ -266,8 +266,6 @@ manifest の `preferredSnapshots` に `spec-corpus/preferred-ast/cases.json`（2
   （parse / recovery / map）、次の解析のあとも前の snapshot が変わらないこと。memo・走査の on/off と全 token mode。
 - `preferred-ast/NumericFailure` の `😀2147483648` は、Classic では int への変換で写像に失敗する。ubnfc は D-074 で原文字列に
   するので候補を 1 つ作る。この 1 入力だけ期待値を別に固定している。
-- `associative-projection/MixedRightOperands` の literal の左 operand は、Classic では文字列、ubnfc では leafFallback の節点
-  （#230、#189 の前からの差）。候補の順・型・深さ・CP 範囲は一致する。
 - 上限・規則を入口にした snapshot・CRLF・空と不完全な入力・通常の応答が変わらないこと・書き換えた IR の拒否は、Classic の表に
   無いので同じファイルで見る。
 

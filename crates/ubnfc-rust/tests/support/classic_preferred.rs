@@ -24,9 +24,6 @@ const COMPUTED: [&str; 3] = [
     "associative-projection/DirectMappedOperands",
     "associative-projection/NestedLiteralOperand",
 ];
-/// #230: 写像された規則と混ざる literal の左 operand。Classic は文字列のまま、ubnfc は leafFallback で包む
-/// （`B(a,…)` が `B(L:a,…)`）。#189 の前からの差。
-const LITERAL_LEAF: &str = "associative-projection/MixedRightOperands";
 /// Classic の既定の優先名を指定しない選択と同じになる名前（Java の `isBlank` と、無い名前）。
 const BLANK: [&str; 4] = ["", " ", "\u{2003}", "Missing"];
 const MAPPED_MODES: [(&str, &[(&str, bool)]); 3] = [
@@ -329,11 +326,6 @@ fn compare(corpus: &str, group: &Value, folder: &Path, java: Option<&Path>) -> O
                     v
                 }
             });
-            let value = if row.label == LITERAL_LEAF {
-                value.replace("(a,", "(L:a,")
-            } else {
-                value.to_owned()
-            };
             check("eval", json!(actual), json!(value));
         }
         if candidates.len() != expected.len() {
