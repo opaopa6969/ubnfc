@@ -81,7 +81,11 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record LexingProfile(String grammarId, List<LexingTerminal> inventory, List<LexicalGoal> goals, Boolean scannerless) {
         public boolean tokens() { return !Boolean.TRUE.equals(scannerless); }
     }
-    public record Semantics(List<LexingProfile> lexing, List<AstType> astTypes, List<Capture> captures, List<Catalog> catalogs, List<CommonField> commonFields, Contracts contracts, Diagnostics diagnostics, List<Expr> expressions, List<Rewrite> normalizations, List<Recipe> recipes, List<Recovery> recovery, List<Rule> rules, Scope scope, List<Symbol> symbols, List<Token> tokens, Trivia trivia, List<Typeof> typeofConstraints) {}
+    public record Semantics(List<LexingProfile> lexing, List<AstType> astTypes, List<Capture> captures, List<Catalog> catalogs, List<CommonField> commonFields, Contracts contracts, Diagnostics diagnostics, List<Expr> expressions, List<Rewrite> normalizations, List<Recipe> recipes, List<Recovery> recovery, List<Rule> rules, Scope scope, List<Symbol> symbols, List<Token> tokens, Trivia trivia, List<Typeof> typeofConstraints, SourceProjection sourceProjection) {}
+    /** 写像された候補の snapshot（#189）。呼出し位置の深さと候補の規則。 */
+    public record SourceProjection(List<SourceCallSite> callSites, List<SourceCandidate> candidateRules, String fingerprint) {}
+    public record SourceCallSite(Integer depth, String exprId, Integer soleDepth) {}
+    public record SourceCandidate(String name, String ruleId) {}
     public record Settings(SettingsComment comment, String interleave, String whitespace) {}
     public record SettingsComment(String blockClose, String blockOpen, String line) {}
     public record Source(Integer codePointLength, String id, String path, String sha256) {}

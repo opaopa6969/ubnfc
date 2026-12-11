@@ -27,7 +27,7 @@ const COMPUTED: [&str; 3] = [
 /// Classic の既定の優先名を指定しない選択と同じになる名前（Java の `isBlank` と、無い名前）。
 const BLANK: [&str; 4] = ["", " ", "\u{2003}", "Missing"];
 const MAPPED_MODES: [(&str, &[(&str, bool)]); 3] =
-    [("default", &[]), ("memo-off", &[("memo", false)]), ("diagnostics-off", &[("diagnostics", false)])];
+    [("default", &[]), ("memo-off", &[("memo", false)]), ("fast", &[("scan", true)])];
 
 fn snapshots_ir(source: &str) -> Result<GrammarIr, PipelineError> {
     pipeline::compile_preferred(
