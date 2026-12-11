@@ -933,7 +933,7 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
             }
             writeln!(
                 p,
-                "self.depth-=1;out.diag=self.diag_rule({i},out.diag);out\n}}"
+                "self.depth-=1;if !out.ok {{out.diag=self.diag_frame(state,out.diag);}}out.diag=self.diag_rule({i},out.diag);out\n}}"
             )
             .unwrap();
         }
