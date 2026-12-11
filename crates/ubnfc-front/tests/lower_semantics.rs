@@ -447,6 +447,27 @@ fn structured_annotations_and_recovery_application_sites() {
     assert_eq!(sync.semantics.recovery[0].resolved_sync_patterns, [";"]);
     assert!(sync.semantics.recovery[0].application_sites.is_empty());
 }
+/// D-158: `sync=` は固定 Classic と同じくカンマ区切りの一覧。各片を Java の `trim()` の範囲で削り、
+/// 空片を捨てる。1 つも残らなければ `;`。
+#[test]
+fn recovery_sync_is_a_comma_separated_list() {
+    for (spelled, expected) in [
+        (":,::", &[":", "::"][..]),
+        (" ; , } ,, ", &[";", "}"]),
+        ("", &[";"]),
+        (" , ", &[";"]),
+        ("\u{a0},\u{2003}", &["\u{a0}", "\u{2003}"]),
+    ] {
+        let out = compile(&format!(
+            "grammar G {{ @root @recovery(sync='{spelled}') R ::= 'a'; }}"
+        ))
+        .unwrap();
+        assert_eq!(
+            out.semantics.recovery[0].resolved_sync_patterns, expected,
+            "{spelled:?}"
+        );
+    }
+}
 #[test]
 fn token_specs_and_choice_annotations() {
     let out=compile("grammar G { token N = NumberParser token ID = IdentifierParser token S = SingleQuotedParser token Q = QuotedParser token A = AlphabetParser token X = org.example.NumberParser token U = UNTIL('end') token NEG = NEGATION('x') token L = LOOKAHEAD('x') token NL = NEGATIVE_LOOKAHEAD('x') token C = CHAR_RANGE('a','z') token CI = CI('yes') token RE = REGEX('[a-z]+') token ANY = ANY token EOF = EOF token EMPTY = EMPTY @root @longestChoice R ::= 'a' | 'ab'; @predictiveChoice P ::= 'x' | 'y'; }").unwrap();

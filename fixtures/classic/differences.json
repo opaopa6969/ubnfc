@@ -83,22 +83,6 @@
         "prefix": [true, 10, 10]
       }
     },
-    "recovery/LongestSyncToken/longest-at-same-position": {
-      "status": "unresolved",
-      "reason": "#158 回復同期の受理・範囲",
-      "observed": {
-        "prefix": [false, 0, 0],
-        "recoveries": []
-      }
-    },
-    "recovery/LongestSyncToken/nearest-before-longer": {
-      "status": "unresolved",
-      "reason": "#158 回復同期の受理・範囲",
-      "observed": {
-        "prefix": [false, 0, 0],
-        "recoveries": []
-      }
-    },
     "recursive-helpers/direct-node/4": {
       "status": "unresolved",
       "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
@@ -745,14 +729,6 @@
         "diagnostic": ["syntax", 3]
       }
     },
-    "recovery/EmptySyncDefault/empty-list-default": {
-      "status": "unresolved",
-      "reason": "#158 回復同期の受理・範囲",
-      "observed": {
-        "prefix": [false, 0, 0],
-        "recoveries": []
-      }
-    },
     "recursive-helpers/enum-list/0": {
       "status": "unresolved",
       "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
@@ -1015,13 +991,6 @@
       "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
       "observed": {
         "ast": {"fields": {"value": {"fields": {"text": "😀"}, "span": [0, 1], "type": "Leaf"}}, "span": [0, 4], "type": "Container"}
-      }
-    },
-    "recovery/EmptySyncDefault": {
-      "status": "unsupported",
-      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
-      "observed": {
-        "front": {"diagnostics": [{"message": "Empty recovery sync pattern"}], "stage": "loader"}
       }
     },
     "empty-literal/CaughtLabelRepeat/alternative-supplementary": {

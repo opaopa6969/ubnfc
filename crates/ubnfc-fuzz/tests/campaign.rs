@@ -27,13 +27,7 @@ const ACCEPTANCE: &[&str] = &[
     "diff:/prefixCaptures",
 ];
 
-const KNOWN: &[&str] = &[
-    // A-7: 全入力解析が失敗したのに Rust が prefix 側の capture を返す
-    "diff:/captures/*",
-    // A-6 の残り: 最遠位置に載る候補の差（`@leftAssoc` の静的失敗ヒント計画、Extern token の表示名）。
-    // 蓄積規則そのものは共有契約のまま（D-027）。
-    "diff:/diagnostics/*/farthestExpected/*",
-];
+const KNOWN: &[&str] = &[];
 
 struct Scratch(PathBuf);
 impl Drop for Scratch {

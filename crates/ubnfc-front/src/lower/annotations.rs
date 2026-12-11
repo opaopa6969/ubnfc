@@ -179,7 +179,7 @@ pub(super) fn rule(
                     rule_id: rule_id.clone(),
                     mode,
                     resolved_sync_patterns: if mode == RecoveryMode::Sync {
-                        vec![sync.clone().unwrap_or_else(|| ";".into())]
+                        recovery_sync_tokens(sync.as_deref())
                     } else {
                         vec![]
                     },
@@ -206,6 +206,21 @@ pub(super) fn rule(
         }
     }
     scope(cx, grammar, rule);
+}
+/// `@recovery(sync='…')` の同期文字列（D-158、固定 Classic の `UBNFMapper` と同じ）。`,` で区切り、
+/// 各片を Java の `String.trim()` と同じ範囲で削り、空片を捨てる。1 つも残らなければ既定の `;`。
+pub(crate) fn recovery_sync_tokens(sync: Option<&str>) -> Vec<String> {
+    let tokens: Vec<String> = sync
+        .unwrap_or_default()
+        .split(',')
+        .map(|token| token.trim_matches(|c| c <= '\u{20}').to_owned())
+        .filter(|token| !token.is_empty())
+        .collect();
+    if tokens.is_empty() {
+        vec![";".into()]
+    } else {
+        tokens
+    }
 }
 pub(super) fn operator(cx: &mut Context<'_>, rule: &r::ResolvedRule) -> Option<Operator> {
     let associativity = assoc(rule)?;

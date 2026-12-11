@@ -2065,7 +2065,8 @@ public final class Session {
         String selected = null;
         for (String pattern : patterns) {
             int found = source.indexOf(pattern, start);
-            if (found >= 0 && (syncStart < 0 || found < syncStart)) { syncStart = found; syncLength = pattern.length(); selected = pattern; }
+            // 最も手前の位置で、同位置なら最長（D-158）。
+            if (found >= 0 && (syncStart < 0 || found < syncStart || found == syncStart && pattern.length() > syncLength)) { syncStart = found; syncLength = pattern.length(); selected = pattern; }
         }
         int end;
         if (mode.equals("SKIP")) {
