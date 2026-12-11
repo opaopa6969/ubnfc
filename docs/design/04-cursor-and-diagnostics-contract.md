@@ -51,6 +51,9 @@
 | `trailing_input` | 採用 prefix の消費末尾 | 同左 |
 | 単位 | code point | byte → code point 変換 |
 
+D-157 から、Rust も規則が失敗したときは、その規則を呼んだ時点の `max(consumed, matched)` を候補にする
+（期待候補は足さない。token stream の字句解析では消費位置）。規則でない式の `fail_at` は上の表のまま。
+
 `neg(1e+)` の Java=7 / Rust=5 は単位差ではなく、Java は不完全指数の試行失敗を残し Rust の数値スキャナは記録しない
 （`NumberParser.java:55`、`lib.rs:2244`）。**言語別 oracle として両方守る**。
 

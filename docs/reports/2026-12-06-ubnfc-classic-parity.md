@@ -114,6 +114,7 @@ S は実装・両 backend の試験込み 1〜2 人日、M は 3〜5 人日。
 | literal、CHAR_RANGE/NEGATION の Unicode、EOF/EMPTY、LOOKAHEAD/NEGATIVE_LOOKAHEAD、ERROR | 両方に実装。Classic の通常空 literal は常時失敗、lexical 空 literal は空一致。T0 の実測で ubnfc の Rust 生成 parser だけ通常空 literal が空一致していた差は、#190 で常時失敗に揃えた。token profile の空 literal は L1 の追加対象 | C/docs/empty-literal.md、C/docs/error-elements.md、C/spec-corpus/codepoint-escapes/、U/crates/ubnfc-front/tests/classic_annotations.rs、U/crates/ubnfc-rust/tests/runtime.rs | syntax/CP/空白/blank ERROR/native hint は T0 で比較。低水準 pure PEG assertion を Classic MatchOnly の別名にしない |
 | flat mapping/enum/commonField/typeof/skip、結合演算子、eval/catalog/doc | 両方に実装。flat と nested を区別。数値型には D-074 の意図的差 | C/docs/ubnf-guide.md、C/docs/common-fields.md、C/docs/typeof-constraints.md、U/crates/ubnfc-front/src/lower/、U/crates/ubnfc-rust/src/evaluator.rs | 新しい Classic spec-corpus 全体の証明ではない。T0 は flat の再帰 helper・alias・family・mixed enum も漏らさず分類する |
 | root/rule recovery、scope/declares/backref | 両方に実装。ubnfc は D-018 の回復 AST 投影、D-112/113 の観測契約を持つ | C/docs/error-recovery.md、C/docs/generated-scope-effects.md、C/spec-corpus/capture-equality/、U/docs/design/04-cursor-and-diagnostics-contract.md | 回復の有無と AST policy の相違を分ける。cut との合成は C1/C2、名前 snapshot は P2 |
+| global `@comment` と規則単位の trivia、先読みの後の診断 | T0 では、設定を書かない規則がほかの規則の空白設定を受け継ぐ差（共通 3 件）と、正の先読みの後に失敗した規則の主位置が Rust だけ違う差（24 件）があった。#235（D-157）で両方を Classic に揃え、差の表から外した | C/docs/rule-trivia.md、C/docs/prior-matched-diagnostics.md、C/spec-corpus/global-comment/、U/crates/ubnfc-front/src/lower/trivia.rs、U/crates/ubnfc-rust/templates/runtime.rs | 33 文法を両生成 consumer で照合。規則でない式の Rust の主位置は D-011 のまま |
 | import、lexical module、named trivia | D-103 で一般 token 空白・推移依存まで対応 | C/spec-corpus/lexical-modules/、U/crates/ubnfc-front/tests/packages.rs、U/docs/reports/2026-11-01-new-pin-corpus.md | 古い D-083 の「std/layout だけ」「package 内 import は範囲外」は D-103 によって更新済み |
 | memo/predict/LL1/scan と診断なし解析 | 実装方式・既定値は同じでなくてよいが、対応する意味は不変である必要 | C/docs/classic-memo.md、U/docs/reports/2026-12-05-java-rust-parity.md、U/fixtures/driver-parity/ | 各子 issue で on/off・再診断・rollback を比較。速度目標や新しい memo engine は今回の範囲外 |
 
@@ -250,6 +251,7 @@ common field、family、再帰 helper、capture 照合、skip mapping、trivia�
 D-011 / D-112 の診断表示の対照、D-085 の機能未対応、残る受理・AST・診断差を
 [case ID と実測値](../../fixtures/classic/differences.json) に記録した。
 通常空リテラル、再帰 helper の mapping、trivia 継承、scope rollback、回復同期の差を case ID で追跡する。
+このうち trivia 継承と先読みの後の公開診断の 27 件は、[#235](https://github.com/opaopa6969/ubnfc/issues/235)（D-157）で解消した。
 補助面文字の enum variant と空の回復同期パターンは Java IR reader が拒否するため、失敗段階と本文を記録した。
 観測項目と比較手順は [差分テストの説明](../../fixtures/classic/README.md) を参照。
 
