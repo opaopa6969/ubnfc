@@ -62,13 +62,12 @@ fn plain_forms_are_simple_annotations_that_are_not_applied() {
 
 #[test]
 fn classic_only_annotations_resolve() {
-    // D-085 で位置付きに拒否していた注釈は、#171・#172・#178・#179・#180 ですべて使えるようになった。
+    // D-085 で位置付きに拒否していた注釈は、#171・#172・#178・#179・#180 ですべて使えるようになった
+    // （述語の 2 つはほかの注釈と組み合わせられないので、ここでは見ない）。
     // `@mapping` の無い規則の `@nestedCaptures` だけが Classic と同じく規則全体の範囲で拒否される。
     let source = "grammar G { @ubnf: v2 token ID ::= 'a'; \
-                  @root @lexicalContext(tokens=['ID'], literals=['>']) R ::= ID S T U V ; \
-                  @predicate('octet') S ::= 's' ; \
-                  @namePredicate(snapshot='cxx23', version='v1', name='name', kind='type') T ::= 't' @name ; \
-                  U ::= 'u' | 'uu' ; \
+                  @root @lexicalContext(tokens=['ID'], literals=['>']) R ::= ID U V ; \
+                  @uniqueLongestChoice U ::= 'u' | 'uu' ; \
                   @nestedCaptures V ::= 'v' ; }";
     assert_eq!(
         diagnostics(source),
