@@ -119,7 +119,7 @@ public final class JavaEmitter {
         result.put(prefix + parser + ".java", parserSource());
         result.put(prefix + grammar + "Evaluator.java", evaluatorSource());
         result.put(prefix + grammar + "Result.java", "package " + pkg + ";\nimport " + pkg + ".api.ParseResult;\npublic record " + grammar + "Result(ParseResult<" + ast + "> result) {}\n");
-        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "TokenScanner", "Json", "SourceName", "ValueSpan"))
+        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "LexingSession", "TokenScanner", "Json", "SourceName", "ValueSpan"))
             result.put(prefix + "api/" + name + ".java", resource("/templates/api/" + name + ".java").replace("generated.", pkg + "."));
         for (String name : List.of("AstEvent", "Recipe", "Session", "Ll1Machine", "ValuePositions")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", pkg + "."));
         result.put(prefix + "internal/LexicalExpression.java", resource("/templates/internal/LexicalExpression.java").replace("generated.", pkg + "."));
@@ -364,7 +364,7 @@ public final class JavaEmitter {
         // #179: 述語の文法は registry（名前 → callback、null は無し）を解析の各段へ渡す。
         String pd = semanticPredicates ? ", Map<String, Session.PredicateCallback> predicates" : "", pa = semanticPredicates ? ", predicates" : "";
         var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + pkg + ".api.*;\nimport " + pkg + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + pkg + ".internal.Ll1Machine;" : "") + "\nimport " + pkg + ".internal.Session;\nimport " + pkg + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
-        if (!ir.semantics().lexing().isEmpty()) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode)); }\n");
+        if (!ir.semantics().lexing().isEmpty()) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode).withLexemes(true)); }\n");
         out.append("    public static ParseResult<").append(ast).append("> parse(CharSequence source) { return parse(source, ParseOptions.DEFAULT); }\n")
             .append("    public static ParseResult<").append(ast).append("> parse(CharSequence source, ParseOptions options) {\n")
             .append("        return parseEntry(").append(q(grammar)).append(", ").append(q(defaultEntry)).append(", source, options);\n    }\n")
@@ -426,6 +426,7 @@ public final class JavaEmitter {
             // 走査（reached を更新しない）を切って参照経路と同じ位置を返す。
             .append(scanning.roots.isEmpty() ? "" : "        if (rollback) s.scan = false;\n")
             .append(ll1.enabled() ? "        if (rollback) s.ll1 = false;\n" : "")
+            .append(prepareStream())
             .append("        var f = new Frame(); Match match = s.parse(entryPoint, f);\n")
             .append("        stackFlag[0] = stackFlag[0] || s.stackOverflowTripped;\n")
             .append("        if (rollback) { s.rollback(f); return s.result(f, null, Map.of()); }\n")
@@ -869,6 +870,21 @@ public final class JavaEmitter {
         return ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId()))
             .anyMatch(s -> ir.semantics().lexing().stream().anyMatch(p -> p.grammarId().equals(s.grammarId())));
     }
+    private String streamInventory(int index) {
+        var profile = ir.semantics().lexing().get(index);
+        return constant("Session.StreamTerminal[]", "new Session.StreamTerminal[]{" + profile.inventory().stream().map(t ->
+            "new Session.StreamTerminal(" + q(t.value()) + "," + (t.kind().equals("token") ? lexicalProgram(tokens.get(t.symbolId()).spec().expression()) : "null") + "," + q(t.kind().equals("token") ? ir.semantics().symbols().stream().filter(symbol -> symbol.id().equals(t.symbolId())).findFirst().orElseThrow().name() : t.value()) + ")").collect(Collectors.joining(",")) + "}");
+    }
+    private String prepareStream() {
+        var out = new StringBuilder();
+        for (int i = 0; i < ir.semantics().lexing().size(); i++) {
+            var profile = ir.semantics().lexing().get(i);
+            var grammar = ir.grammarUnits().stream().filter(g -> g.id().equals(profile.grammarId())).findFirst().orElseThrow();
+            var rule = rules.values().stream().filter(r -> ir.semantics().symbols().stream().anyMatch(symbol -> symbol.id().equals(r.symbolId()) && symbol.grammarId().equals(profile.grammarId()))).findFirst();
+            if (rule.isPresent()) out.append("        if (grammar.equals(").append(q(grammar.name())).append(")) s.prepareStream(").append(i).append(",").append(streamInventory(i)).append(",").append(delimiters(rule.get().triviaPolicyId())).append(",").append(grammar.rawSettings().whitespace() != null && !Set.of("javaStyle", "none").contains(grammar.rawSettings().whitespace())).append(");\n");
+        }
+        return out.toString();
+    }
     private String streamGuard(Expr expr, String label) {
         var symbol = ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId())).findFirst().orElseThrow();
         for (int i = 0; i < ir.semantics().lexing().size(); i++) {
@@ -879,11 +895,10 @@ public final class JavaEmitter {
                 boolean same = terminal.kind().equals("literal") && expr.node().kind().equals("literal") && terminal.value().equals(expr.node().value())
                     || terminal.kind().equals("token") && expr.node().kind().equals("tokenRef") && terminal.symbolId().equals(expr.node().symbolId());
                 if (!same) continue;
-                String inventory = constant("Session.StreamTerminal[]", "new Session.StreamTerminal[]{" + profile.inventory().stream().map(t ->
-                    "new Session.StreamTerminal(" + q(t.value()) + "," + (t.kind().equals("token") ? lexicalProgram(tokens.get(t.symbolId()).spec().expression()) : "null") + ")").collect(Collectors.joining(",")) + "}");
+                String inventory = streamInventory(i);
                 String call = "s.streamTerminal(f," + i + "," + inventory + "," + delimiters(rules.get(expr.ruleId()).triviaPolicyId()) + "," + j + "," + label(label) + ")";
                 if (terminal.kind().equals("literal")) call = "s.profileText(" + call + ")";
-                return "if(s.options.lexingMode()==ParseOptions.LexingMode.TOKENS_LAZY) return " + call + ";";
+                return "if(s.options.lexingMode().isTokens()) return " + call + ";";
             }
         }
         return "";

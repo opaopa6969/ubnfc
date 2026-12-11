@@ -377,7 +377,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         }
         ExprNode::TokenRef { symbol_id } => {
             if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
-                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+                writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
             if crate::token_stream::enabled(g, expr) && matches!(g.ir.semantics.tokens[g.tokens[symbol_id.as_str()]].spec, TokenSpec::Empty {}) {
                 s.push_str("out=Step::yes(out.state);\n");
@@ -398,7 +398,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             word_boundary,
         } => {
             if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
-                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+                writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
             if value.is_empty() && crate::token_stream::enabled(g, expr) {
                 writeln!(s, "out=self.primitive::<{mode}>(out.state,Some(0),{label:?});").unwrap();

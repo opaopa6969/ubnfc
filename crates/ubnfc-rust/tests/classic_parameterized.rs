@@ -807,6 +807,7 @@ fn classic_parity() {
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
         // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
         if [
+            "semantic-rules/",
             "typed-nested-captures/",
             "nested-mapped-leaves/",
             "nested-mixed-values/",
@@ -1963,6 +1964,44 @@ fn package_base_is_the_lexical_grammar_directory() {
     }
 }
 
+/// #185: loader が束縛する固定文法を、両 backend の実生成物でも実行する。
+#[test]
+fn semantic_rules_inventory_grammar_runs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value = serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    for name in ["semantic-rules/model.ubnf", "semantic-rules/rules.json", "semantic-rules/schema-cases.json"] {
+        verify_source(&root, commit, name, &manifest["files"][name]);
+    }
+    let source = fs::read_to_string(root.join("semantic-rules/model.ubnf")).unwrap();
+    let grammar = ubnfc_front::syntax::parse_file(&source).unwrap().grammars.remove(0);
+    let program = ubnfc_front::semantic_rules::load(&fs::read_to_string(root.join("semantic-rules/rules.json")).unwrap(), &grammar).unwrap();
+    assert_eq!(program.rules().len(), 9);
+    let ir = compile(&source).unwrap();
+    let scratch = Scratch::new().unwrap();
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let executable = generate(&to_canonical_json(&ir), &scratch.0, java.as_deref()).unwrap();
+    let inputs = ["", "\r\n", "let x:Int;", "/*😀*/\r\nlet x:Int;", "let", "let x:Int; let"];
+    let modes = [json!({}),json!({"memo":false}),json!({"scan":false,"ll1":false}),json!({"scan":false,"ll1":true}),json!({"scan":true})];
+    let mut requests = Vec::new();
+    for flags in &modes {
+        for input in inputs {
+            let mut options=flags.clone();options["lexical"]=json!(true);options["scope"]=json!(false);
+            requests.push(json!({"id":requests.len(),"grammar":"TypedModel","entry":null,"input":input,"options":options}));
+        }
+    }
+    let responses = runner::exchange(&executable.program,&executable.args,&requests).unwrap();
+    for (index, response) in &responses {
+        let input_index=*index as usize % inputs.len();
+        assert!(response.get("error").is_none(), "{response}");
+        assert_eq!(response["allConsumed"],json!(input_index<4),"{response}");
+        if *index as usize >= inputs.len() {
+            let baseline=&responses[&input_index];
+            for key in ["ok","allConsumed","ast","diagnostics"] { assert_eq!(response[key],baseline[key],"mode {index}, {key}"); }
+        }
+    }
+}
+
 #[test]
 fn token_stream_modes_match_classic() {
     let cases: Vec<Value> = serde_json::from_str(include_str!(
@@ -1992,59 +2031,54 @@ fn token_stream_modes_match_classic() {
             .unwrap_or_else(|e| panic!("{name}: {e}"))
             .ir;
         let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
-        for mode in ["DIRECT", "TRIVIA_CACHE", "TOKENS_LAZY"] {
-            for (optimization, flags) in MODES {
-                let rows = group["cases"].as_array().unwrap();
-                let requests: Vec<_> = rows.iter().enumerate().map(|(i,row)| {
-                let mut options = json!({"lexingMode":mode,"lexical":true,"scope":false});
-                for (key, value) in flags { options[key] = json!(value); }
-                json!({"id":i,"grammar":"Input","entry":null,"input":row["input"],"options":options,"observations":{}})
-            }).collect();
-                let responses =
-                    runner::exchange(&executable.program, &executable.args, &requests).unwrap();
-                for (row, (_, response)) in rows.iter().zip(responses) {
-                    let expected = if mode == "TOKENS_LAZY" && row["tokens"].is_object() {
-                        &row["tokens"]
-                    } else {
-                        row
-                    };
-                    assert_eq!(
-                        response["allConsumed"], expected["accepted"],
-                        "{name}/{} {mode}: {response}",
-                        row["name"]
-                    );
-                    if expected["accepted"] == true {
-                        assert_eq!(response["ast"], row["ast"], "{name}/{} {mode}", row["name"]);
-                    } else if expected["farthest"].is_number() {
-                        assert_eq!(
-                            response["diagnostics"][0]["farthestOffset"], expected["farthest"],
-                            "{name}/{} {mode}: {response}",
-                            row["name"]
-                        );
-                    }
-                    if expected["accepted"] == true
-                        && row["captures"].is_array()
-                        && ["default", "memo-off"].contains(&optimization)
-                    {
-                        let captures: Vec<_> = response["captures"]
-                            .as_array()
-                            .unwrap()
-                            .iter()
-                            .map(|c| json!({"name":c["name"],"span":c["span"]}))
-                            .collect();
-                        assert_eq!(
-                            json!(captures),
-                            row["captures"],
-                            "{name}/{} {mode} {optimization}",
-                            row["name"]
-                        );
-                    }
-                    for cursor in ["consumed", "matched"] {
-                        if let Some(want) = expected.get(cursor) {
-                            assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]);
-                        }
+        let mut scenarios = Vec::new();
+        let mut requests = Vec::new();
+        let rows = group["cases"].as_array().unwrap();
+        for mode in ["DIRECT", "TRIVIA_CACHE", "TOKENS_LAZY", "TOKENS_EAGER"] {
+            for preserve in [true, false] {
+                for (optimization, flags) in MODES.into_iter().chain([("diagnostics-off", &[("diagnostics", false)][..])]) {
+                    for (row_index, row) in rows.iter().enumerate() {
+                        let mut options = json!({"lexingMode":mode,"lexical":true,"scope":false,"lexemes":true,"preserveTrivia":preserve});
+                        for (key, value) in flags { options[key] = json!(value); }
+                        requests.push(json!({"id":requests.len(),"grammar":"Input","entry":null,"input":row["input"],"options":options,"observations":{}}));
+                        scenarios.push((mode, preserve, optimization, row_index));
                     }
                 }
+            }
+        }
+        // 同じ生成 driver に全設定をまとめて送る。設定を跨ぐ session の独立性も比べる。
+        let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+        assert_eq!(responses.len(), requests.len(), "{name}: 全要求への応答が必要");
+        let mut mode_responses = std::collections::BTreeMap::new();
+        for ((mode, preserve, optimization, row_index), (_, response)) in scenarios.into_iter().zip(responses) {
+            let row = &rows[row_index];
+            let mut same = response.clone();
+            same.as_object_mut().unwrap().remove("lexemes");
+            same.as_object_mut().unwrap().remove("id");
+            let key = (mode.starts_with("TOKENS_"), optimization, row_index);
+            if let Some(first) = mode_responses.get(&key) {
+                assert_eq!(&same, first, "{name}/{} {mode} {optimization} preserve={preserve}: 受理・AST・診断・captureが同じ",row["name"]);
+            } else { mode_responses.insert(key, same); }
+            let expected = if mode.starts_with("TOKENS_") && row["tokens"].is_object() { &row["tokens"] } else { row };
+            assert_eq!(response["allConsumed"], expected["accepted"], "{name}/{} {mode}: {response}", row["name"]);
+            if expected["accepted"] == true {
+                assert_eq!(response["ast"], row["ast"], "{name}/{} {mode}", row["name"]);
+            } else if expected["farthest"].is_number() {
+                assert_eq!(response["diagnostics"][0]["farthestOffset"], expected["farthest"], "{name}/{} {mode}: {response}",row["name"]);
+            }
+            if expected["accepted"] == true && row["captures"].is_array() && ["default", "memo-off"].contains(&optimization) {
+                let captures: Vec<_> = response["captures"].as_array().unwrap().iter().map(|c| json!({"name":c["name"],"span":c["span"]})).collect();
+                assert_eq!(json!(captures), row["captures"], "{name}/{} {mode} {optimization}", row["name"]);
+            }
+            let lexemes: Vec<_> = row["lexemes"].as_array().unwrap().iter().filter(|part| preserve || matches!(part["kind"].as_str(),Some("token"|"error"))).cloned().collect();
+            assert_eq!(response["lexemes"], json!(lexemes), "{name}/{} {mode} {optimization} preserve={preserve}",row["name"]);
+            assert_eq!(response["lexingSource"],row["input"]);
+            if preserve {
+                let restored:String=response["lexemes"].as_array().unwrap().iter().map(|p|p["text"].as_str().unwrap()).collect();
+                assert_eq!(restored,row["input"].as_str().unwrap());
+            }
+            for cursor in ["consumed", "matched"] {
+                if let Some(want) = expected.get(cursor) { assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]); }
             }
         }
     }

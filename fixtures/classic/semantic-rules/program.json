@@ -1,0 +1,273 @@
+{
+  "inventory": {
+    "grammar": "TypedModel",
+    "nodes": {
+      "Argument": {
+        "captures": [
+          "value"
+        ],
+        "fields": [
+          "value"
+        ]
+      },
+      "Block": {
+        "captures": [
+          "items"
+        ],
+        "fields": [
+          "items"
+        ]
+      },
+      "Call": {
+        "captures": [
+          "arguments",
+          "name"
+        ],
+        "fields": [
+          "arguments",
+          "name"
+        ]
+      },
+      "Document": {
+        "captures": [
+          "items"
+        ],
+        "fields": [
+          "items"
+        ]
+      },
+      "ErrorItem": {
+        "captures": [],
+        "fields": []
+      },
+      "Field": {
+        "captures": [
+          "name",
+          "type"
+        ],
+        "fields": [
+          "name",
+          "type"
+        ]
+      },
+      "FunctionDecl": {
+        "captures": [
+          "name",
+          "parameters",
+          "result"
+        ],
+        "fields": [
+          "name",
+          "parameters",
+          "result"
+        ]
+      },
+      "Hole": {
+        "captures": [],
+        "fields": []
+      },
+      "Integer": {
+        "captures": [],
+        "fields": []
+      },
+      "Item": {
+        "captures": [],
+        "fields": []
+      },
+      "Kind": {
+        "captures": [],
+        "fields": []
+      },
+      "RecoverBroken": {
+        "captures": [],
+        "fields": []
+      },
+      "Reference": {
+        "captures": [
+          "name"
+        ],
+        "fields": [
+          "name"
+        ]
+      },
+      "TypeDecl": {
+        "captures": [
+          "fields",
+          "kind",
+          "name",
+          "parents"
+        ],
+        "fields": [
+          "fields",
+          "kind",
+          "name",
+          "parents"
+        ]
+      },
+      "ValueDecl": {
+        "captures": [
+          "name",
+          "type"
+        ],
+        "fields": [
+          "name",
+          "type"
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "dependsOn": [],
+      "emit": "TYPE",
+      "id": "types",
+      "node": "TypeDecl",
+      "owner": "",
+      "selectors": {
+        "kind": {
+          "name": "kind",
+          "source": "CAPTURE"
+        },
+        "name": {
+          "name": "name",
+          "source": "CAPTURE"
+        },
+        "parents": {
+          "name": "parents",
+          "source": "CAPTURE"
+        }
+      },
+      "visibility": ""
+    },
+    {
+      "dependsOn": [],
+      "emit": "FIELD",
+      "id": "fields",
+      "node": "Field",
+      "owner": "types",
+      "selectors": {
+        "name": {
+          "name": "name",
+          "source": "FIELD"
+        },
+        "type": {
+          "name": "type",
+          "source": "CAPTURE"
+        }
+      },
+      "visibility": ""
+    },
+    {
+      "dependsOn": [],
+      "emit": "SYMBOL",
+      "id": "values",
+      "node": "ValueDecl",
+      "owner": "",
+      "selectors": {
+        "name": {
+          "name": "name",
+          "source": "CAPTURE"
+        },
+        "type": {
+          "name": "type",
+          "source": "CAPTURE"
+        }
+      },
+      "visibility": "after"
+    },
+    {
+      "dependsOn": [],
+      "emit": "SIGNATURE",
+      "id": "functions",
+      "node": "FunctionDecl",
+      "owner": "",
+      "selectors": {
+        "name": {
+          "name": "name",
+          "source": "CAPTURE"
+        },
+        "parameters": {
+          "name": "parameters",
+          "source": "CAPTURE"
+        },
+        "result": {
+          "name": "result",
+          "source": "CAPTURE"
+        }
+      },
+      "visibility": ""
+    },
+    {
+      "dependsOn": [],
+      "emit": "CALL",
+      "id": "calls",
+      "node": "Call",
+      "owner": "",
+      "selectors": {
+        "arguments": {
+          "name": "arguments",
+          "source": "CAPTURE"
+        },
+        "name": {
+          "name": "name",
+          "source": "CAPTURE"
+        }
+      },
+      "visibility": ""
+    },
+    {
+      "dependsOn": [],
+      "emit": "SCOPE",
+      "id": "blocks",
+      "node": "Block",
+      "owner": "",
+      "selectors": {},
+      "visibility": ""
+    },
+    {
+      "dependsOn": [],
+      "emit": "EXPRESSION",
+      "id": "integer",
+      "node": "Integer",
+      "owner": "",
+      "selectors": {
+        "type": {
+          "name": "Int",
+          "source": "LITERAL"
+        }
+      },
+      "visibility": ""
+    },
+    {
+      "dependsOn": [],
+      "emit": "REFERENCE",
+      "id": "references",
+      "node": "Reference",
+      "owner": "",
+      "selectors": {
+        "name": {
+          "name": "name",
+          "source": "CAPTURE"
+        }
+      },
+      "visibility": ""
+    },
+    {
+      "dependsOn": [],
+      "emit": "EXPRESSION",
+      "id": "holes",
+      "node": "Hole",
+      "owner": "",
+      "selectors": {
+        "type": {
+          "name": "?",
+          "source": "LITERAL"
+        }
+      },
+      "visibility": ""
+    }
+  ],
+  "unknownLiterals": [
+    "?"
+  ]
+}
