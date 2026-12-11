@@ -67,6 +67,10 @@ struct Context<'a> {
     pub owned: BTreeSet<&'a ExprId>,
     /// COMMIT / LABEL に依存する式（D-127）。
     pub raising: BTreeSet<&'a ExprId>,
+    /// 字句 goal（#178）の下で評価され得る規則。終端を生の文字で読む走査・LL(1) に入れない。
+    pub goal_rules: BTreeSet<&'a str>,
+    /// caller の字句 goal に依存する式（memo 不可）。
+    pub goal_dependent: BTreeSet<&'a ExprId>,
     pub rule_graph: Vec<Vec<usize>>,
     pub rule_sccs: Vec<Vec<usize>>,
 }
@@ -169,6 +173,8 @@ pub fn analyze_with_choice_issues(
         active: BTreeSet::new(),
         owned: semantics.owned_capture_dependencies(),
         raising: semantics.raising_dependencies(),
+        goal_rules: semantics.lexical_goal_rules(),
+        goal_dependent: semantics.lexical_goal_dependencies(),
         rule_graph: vec![Vec::new(); semantics.rules.len()],
         rule_sccs: Vec::new(),
     };

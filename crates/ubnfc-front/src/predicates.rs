@@ -91,7 +91,8 @@ fn annotation_name(annotation: &A) -> String {
         A::Skip { .. } => "skip",
         A::CommonField { .. } => "commonField",
         A::Enum { .. } => "enum",
-        A::Simple { name, .. } | A::Unsupported { name, .. } => name,
+        A::LexicalContext { .. } => "lexicalContext",
+        A::Simple { name, .. } => name,
     };
     format!("@{name}")
 }
@@ -145,7 +146,7 @@ pub fn validate_syntax_decls<'a>(
         let lexical_context = ast
             .rules
             .iter()
-            .any(|r| r.annotations.iter().any(|a| matches!(a, A::Unsupported { name, .. } if name == "lexicalContext")));
+            .any(|r| r.annotations.iter().any(|a| matches!(a, A::LexicalContext { .. })));
         if setting(ast, &["tokenStream"]) || lexical_context {
             return Err(issue("E-PREDICATE-COMBINATION", "token-stream grammar", name, None));
         }

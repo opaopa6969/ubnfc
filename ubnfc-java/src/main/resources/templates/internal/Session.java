@@ -346,6 +346,41 @@ public final class Session {
         if (hit == null || hit.terminal() != expected) { fail(f, label); f.advance(0); return null; }
         f.advance(hit.end() - start); return Match.empty(start, hit.end());
     }
+    /** 字句 goal の terminal（#178）。id は文法全体の番号、literal か program のどちらか。 */
+    public record GoalTerminal(int id, String literal, LexicalExpression program) {}
+    /** 有効な字句 goal。0 は goal なし。規則の出入りで切り替えて戻す。 */
+    public int lexicalGoal;
+    private final Map<StreamKey, StreamHit> goalCache = new HashMap<>();
+    public Match withLexicalGoal(Frame f, int goal, Call body) {
+        int previous = lexicalGoal;
+        lexicalGoal = goal;
+        try { return body.parse(this, f); }
+        finally { lexicalGoal = previous; }
+    }
+    /** goal の最長完全一致（同じ長さなら先の terminal）が期待する terminal のときだけ成功する。 */
+    public Match goalTerminal(Frame f, int goal, GoalTerminal[][] goals, int expected, boolean token, Label label) {
+        int start = f.position();
+        var key = new StreamKey(goal, start);
+        var hit = goalCache.get(key);
+        if (hit == null) {
+            int best = -1, longest = start;
+            for (var terminal : goals[goal]) {
+                int next = terminal.program() == null ? (source.startsWith(terminal.literal(), start) ? start + terminal.literal().length() : -1) : terminal.program().match(source, start);
+                if (next > longest) { best = terminal.id(); longest = next; }
+            }
+            hit = new StreamHit(best, longest);
+            goalCache.put(key, hit);
+        }
+        int end = hit.terminal() >= 0 && hit.terminal() == expected ? hit.end() : -1;
+        if (token) {
+            if (f.invert) end = end < 0 ? start : -1;
+            if (end < 0) return error(f, label);
+            if (end > start) f.advance(end - start);
+            return Match.empty(start, end);
+        }
+        if (end < 0) { fail(f, label); f.advance(0); return null; }
+        f.advance(end - start); return success(start, end);
+    }
     public final Input input;
     public final ParseOptions options;
     public final ScopeStore scope = new ScopeStore();

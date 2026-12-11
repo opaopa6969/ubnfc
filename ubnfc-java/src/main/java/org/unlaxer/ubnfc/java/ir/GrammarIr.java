@@ -75,7 +75,12 @@ public record GrammarIr(Analysis analysis, String analysisVersion, GrammarIrEntr
     public record ScopeEffect(List<ScopeEffectEventsItem> events, String mode, String ruleId) {}
     public record ScopeEffectEventsItem(String action, String captureSiteId, String name, String when) {}
     public record LexingTerminal(String kind, String value, String symbolId) {}
-    public record LexingProfile(String grammarId, List<LexingTerminal> inventory) {}
+    /** {@code @lexicalContext} の goal（#178）: 規則の間だけ有効な terminal の集合。 */
+    public record LexicalGoal(String ruleId, List<LexingTerminal> terminals) {}
+    /** scannerless は {@code @tokenStream} の無い文法（goal だけを持つ）。 */
+    public record LexingProfile(String grammarId, List<LexingTerminal> inventory, List<LexicalGoal> goals, Boolean scannerless) {
+        public boolean tokens() { return !Boolean.TRUE.equals(scannerless); }
+    }
     public record Semantics(List<LexingProfile> lexing, List<AstType> astTypes, List<Capture> captures, List<Catalog> catalogs, List<CommonField> commonFields, Contracts contracts, Diagnostics diagnostics, List<Expr> expressions, List<Rewrite> normalizations, List<Recipe> recipes, List<Recovery> recovery, List<Rule> rules, Scope scope, List<Symbol> symbols, List<Token> tokens, Trivia trivia, List<Typeof> typeofConstraints) {}
     public record Settings(SettingsComment comment, String interleave, String whitespace) {}
     public record SettingsComment(String blockClose, String blockOpen, String line) {}

@@ -194,7 +194,8 @@ fn annotation_name(annotation: &Annotation) -> &str {
         Annotation::Enum { .. } => "@enum",
         Annotation::NamePredicate { .. } => "@namePredicate",
         Annotation::Predicate { .. } => "@predicate",
-        Annotation::Simple { name, .. } | Annotation::Unsupported { name, .. } => name,
+        Annotation::LexicalContext { .. } => "@lexicalContext",
+        Annotation::Simple { name, .. } => name,
     }
 }
 
@@ -573,7 +574,7 @@ fn respan(annotation: &Annotation, span: Span) -> Annotation {
         },
         Predicate { name },
         Simple { name },
-        Unsupported { name },
+        LexicalContext { tokens, literals },
     )
 }
 

@@ -102,8 +102,8 @@ impl<'a> Walk<'a> {
 
 struct Cx<'a> {
     rules: BTreeMap<SymbolId, &'a ResolvedRule>,
-    /// `''` が幅 0 で成功するか。Classic と同じく `@tokenStream` の文法だけ（#749）。
-    /// `@lexicalContext` は ubnfc が拒否する（D-085）ので条件に入らない。
+    /// `''` が幅 0 で成功するか。Classic と同じく `@tokenStream` か `@lexicalContext` の文法だけ
+    /// （#749、#178）。
     empty_literal_succeeds: bool,
 }
 
@@ -148,7 +148,7 @@ pub(super) fn problems<'a>(resolved: &'a ResolvedGrammar, grammar: &'a Grammar) 
             .collect(),
         empty_literal_succeeds: grammar.settings.iter().any(|s| match s {
             GlobalSetting::String { key, .. } | GlobalSetting::Block { key, .. } => key == "tokenStream",
-        }),
+        }) || crate::lexical_contexts::grammar_enabled(grammar),
     };
     let mut walk = Walk::default();
     for rule in &grammar.rules {

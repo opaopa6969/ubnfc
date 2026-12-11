@@ -83,6 +83,7 @@ public final class JavaEmitter {
         captures = Validation.index(ir.semantics().captures(), Capture::siteId);
         tokens = Validation.index(ir.semantics().tokens(), Token::symbolId);
         recipes = Validation.index(ir.semantics().recipes(), Recipe::ruleId);
+        prepareGoals();
         semanticShapes = new SemanticShape(expressions, rules);
         nestedKinds = org.unlaxer.ubnfc.java.ir.NestedBoundaries.all(expressions, ir.semantics().captures());
         // #173: mixed の葉は、成功した選択の候補を種類つきの印（MARK + 葉の種類）で記録する。
@@ -431,7 +432,7 @@ public final class JavaEmitter {
         // #179: 述語の文法は registry（名前 → callback、null は無し）を解析の各段へ渡す。
         String pd = semanticPredicates ? ", Map<String, Session.PredicateCallback> predicates" : "", pa = semanticPredicates ? ", predicates" : "";
         var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + pkg + ".api.*;\nimport " + pkg + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + pkg + ".internal.Ll1Machine;" : "") + "\nimport " + pkg + ".internal.Session;\nimport " + pkg + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
-        if (!ir.semantics().lexing().isEmpty()) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode).withLexemes(true)); }\n");
+        if (ir.semantics().lexing().stream().anyMatch(GrammarIr.LexingProfile::tokens)) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode).withLexemes(true)); }\n");
         out.append("    public static ParseResult<").append(ast).append("> parse(CharSequence source) { return parse(source, ParseOptions.DEFAULT); }\n")
             .append("    public static ParseResult<").append(ast).append("> parse(CharSequence source, ParseOptions options) {\n")
             .append("        return parseEntry(").append(q(grammar)).append(", ").append(q(defaultEntry)).append(", source, options);\n    }\n")
@@ -644,7 +645,7 @@ public final class JavaEmitter {
         String effects = scope.stream().flatMap(e -> e.events().stream().map(v -> "new Effect(" + q(v.when()) + "," + q(v.action()) + "," + q(v.captureSiteId()) + "," + q(v.name()) + "," + q(e.mode()) + ")")).collect(Collectors.joining(","));
         String fields = recipe == null ? "" : recipe.fields().stream().map(f -> "new Field(" + q(f.field()) + "," + strings(f.siteIds()) + "," + q(f.conversion()) + "," + q(f.cardinality()) + ")").collect(Collectors.joining(","));
         out.append("    private static Match ").append(ruleMethod(rule.symbolId())).append("(Session s, Frame f) {\n        return s.rule(f, ").append(ruleIds.get(rule.symbolId())).append(", ").append(exprIds.size() + ruleIds.get(rule.symbolId())).append(", ").append(success).append(", ").append(failure)
-            .append(", ").append(namedBody(rule)).append(", ").append(q(recipe == null ? null : recipe.id())).append(", ").append(q(recipe == null || recipe.leafFallback() == null ? null : recipe.leafFallback().typeId())).append(", ").append(q(recipe == null ? null : recipe.kind()))
+            .append(", ").append(goalBody(rule, namedBody(rule))).append(", ").append(q(recipe == null ? null : recipe.id())).append(", ").append(q(recipe == null || recipe.leafFallback() == null ? null : recipe.leafFallback().typeId())).append(", ").append(q(recipe == null ? null : recipe.kind()))
             .append(", ").append(constant("Fields", fields.isEmpty() ? "Fields.NONE" : "new Fields(" + fields + ")")).append(", ").append(constant("Effect[]", "new Effect[]{" + effects + "}")).append(", ").append(rule.skip()).append(", ")
             .append(kLabels(ir.semantics().recovery().stream().filter(r -> r.ruleId().equals(rule.symbolId())).flatMap(r -> r.resolvedSyncPatterns().stream()).distinct().map(hint -> "'" + hint + "'").toList())).append(", ").append(rightAssociativeSpan(rule)).append(", ").append(kLabels(diagnosticPlan.rule(rule.symbolId()))).append(");\n    }\n");
         Recovery recovery = entryRecovery(rule.symbolId());
@@ -966,13 +967,65 @@ public final class JavaEmitter {
         var out = new StringBuilder();
         for (int i = 0; i < ir.semantics().lexing().size(); i++) {
             var profile = ir.semantics().lexing().get(i);
+            if (!profile.tokens()) continue;
             var grammar = ir.grammarUnits().stream().filter(g -> g.id().equals(profile.grammarId())).findFirst().orElseThrow();
             var rule = rules.values().stream().filter(r -> ir.semantics().symbols().stream().anyMatch(symbol -> symbol.id().equals(r.symbolId()) && symbol.grammarId().equals(profile.grammarId()))).findFirst();
             if (rule.isPresent()) out.append("        if (grammar.equals(").append(q(grammar.name())).append(")) s.prepareStream(").append(i).append(",").append(streamInventory(i)).append(",").append(delimiters(rule.get().triviaPolicyId())).append(",").append(grammar.rawSettings().whitespace() != null && !Set.of("javaStyle", "none").contains(grammar.rawSettings().whitespace())).append(");\n");
         }
         return out.toString();
     }
+    /**
+     * 字句 goal（#178、D-147）の実行用の番号。goal は 1 から、その後ろに「goal の無い位置で token mode が
+     * 使う基本の集合」（{@code @lexicalContext} のある token stream 文法の inventory）が続く（Rust token_stream.rs と同じ）。
+     */
+    private final Map<String, Integer> goalRules = new java.util.LinkedHashMap<>(), goalBases = new java.util.LinkedHashMap<>();
+    private final List<List<GrammarIr.LexingTerminal>> goalSets = new ArrayList<>();
+    private final List<GrammarIr.LexingTerminal> goalTerminals = new ArrayList<>();
+    private Set<String> goalReach = Set.of();
+    private void prepareGoals() {
+        for (var profile : ir.semantics().lexing()) for (var goal : profile.goals()) {
+            goalSets.add(goal.terminals()); goalRules.put(goal.ruleId(), goalSets.size());
+        }
+        for (var profile : ir.semantics().lexing()) if (profile.tokens() && !profile.goals().isEmpty()) {
+            goalSets.add(profile.inventory()); goalBases.put(profile.grammarId(), goalSets.size());
+        }
+        for (var set : goalSets) for (var terminal : set) if (!goalTerminals.contains(terminal)) goalTerminals.add(terminal);
+        goalReach = Validation.goalReach(rules, expressions, goalRules.keySet()).stream().map(Rule::symbolId).collect(Collectors.toSet());
+    }
+    /** goal の集合の表（添字 0 は goal なし）。 */
+    private String goalTable() {
+        return constant("Session.GoalTerminal[][]", "new Session.GoalTerminal[][]{{}," + goalSets.stream().map(set -> "{" + set.stream().map(t ->
+            "new Session.GoalTerminal(" + goalTerminals.indexOf(t) + "," + (t.kind().equals("token") ? "null," + lexicalProgram(tokens.get(t.symbolId()).spec().expression()) : q(t.value()) + ",null") + ")")
+            .collect(Collectors.joining(",")) + "}").collect(Collectors.joining(",")) + "}");
+    }
+    /** 規則の本体の間だけ goal を切り替える包み。goal が無ければそのまま。 */
+    private String goalBody(Rule rule, String body) {
+        Integer goal = goalRules.get(rule.symbolId());
+        return goal == null ? body : "((Call) (s0, f0) -> s0.withLexicalGoal(f0, " + goal + ", " + body + "))";
+    }
+    /** goal の下で評価され得る literal / 宣言的 token なら、goal から読む文（Rust の goal_site と同じ）。 */
+    private String goalGuard(Expr expr, String label) {
+        if (goalSets.isEmpty()) return "";
+        boolean literal = expr.node().kind().equals("literal");
+        if (literal ? expr.node().value().isEmpty() : !tokens.get(expr.node().symbolId()).spec().kind().equals("declarative")) return "";
+        var symbol = ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId())).findFirst().orElseThrow();
+        boolean reached = goalReach.contains(expr.ruleId());
+        Integer base = goalBases.get(symbol.grammarId());
+        if (!reached && base == null) return "";
+        String basis = base == null ? "0" : "(s.options.lexingMode().isTokens() ? " + base + " : 0)";
+        String goal = !reached ? basis : base == null ? "s.lexicalGoal" : "s.lexicalGoal != 0 ? s.lexicalGoal : " + basis;
+        int id = -1;
+        for (int i = 0; i < goalTerminals.size(); i++) {
+            var t = goalTerminals.get(i);
+            if (literal ? t.kind().equals("literal") && t.value().equals(expr.node().value()) : t.kind().equals("token") && t.symbolId().equals(expr.node().symbolId())) id = i;
+        }
+        String call = "s.goalTerminal(f,goal," + goalTable() + "," + id + "," + !literal + "," + label(label) + ")";
+        if (literal && streamEnabled(expr)) call = "s.profileText(" + call + ")";
+        return "int goal = " + goal + "; if (goal != 0) return " + call + "; ";
+    }
     private String streamGuard(Expr expr, String label) {
+        String goal = goalGuard(expr, label);
+        if (!goal.isEmpty()) return goal;
         var symbol = ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId())).findFirst().orElseThrow();
         for (int i = 0; i < ir.semantics().lexing().size(); i++) {
             var profile = ir.semantics().lexing().get(i);

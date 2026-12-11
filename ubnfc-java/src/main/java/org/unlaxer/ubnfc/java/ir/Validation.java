@@ -124,23 +124,27 @@ public final class Validation {
         var tokens = index(s.tokens(), Token::symbolId); var captures = index(s.captures(), Capture::siteId);
         var types = index(s.astTypes(), AstType::id); var policies = index(s.trivia().policies(), TriviaPolicy::id);
         var recipes = index(s.recipes(), Recipe::id); var analyses = index(ir.analysis().expressions(), ExprAnalysis::exprId);
-        var profiles = new HashSet<String>();
+        var profiles = new HashSet<String>(); var goals = new HashSet<String>(); var goalDependent = new HashSet<String>();
         for (var profile : s.lexing()) {
-            require(ir.requiredFeatures().contains("tokenStream"), "Missing tokenStream feature");
+            require(!profile.tokens() || ir.requiredFeatures().contains("tokenStream"), "Missing tokenStream feature");
             require(profiles.add(profile.grammarId()), "Duplicate lexical profile");
             require(ir.grammarUnits().stream().anyMatch(g -> g.id().equals(profile.grammarId())), "Unknown lexical grammar");
-            var inventory = new HashSet<String>();
-            for (var terminal : profile.inventory()) {
-                if (terminal.kind().equals("literal")) {
-                    require(terminal.value() != null && !terminal.value().isEmpty(), "Empty lexical literal");
-                    require(inventory.add("literal:" + terminal.value()), "Duplicate lexical terminal");
-                } else {
-                    require(terminal.kind().equals("token"), "Unknown lexical terminal");
-                    reference(tokens, terminal.symbolId());
-                    var token = tokens.get(terminal.symbolId());
-                    require(token.spec().kind().equals("declarative") && !LexicalPrograms.nullable(token.spec().expression()), "Invalid lexical terminal");
-                    require(inventory.add("token:" + terminal.symbolId()), "Duplicate lexical terminal");
-                }
+            terminals(profile.inventory(), tokens);
+            if (!profile.goals().isEmpty()) require(ir.requiredFeatures().contains("lexicalContext"), "Missing lexicalContext feature");
+            require(profile.tokens() || !profile.goals().isEmpty() && profile.inventory().isEmpty(), "Scannerless lexical profile must have goals only");
+            for (var goal : profile.goals()) {
+                reference(rules, goal.ruleId());
+                require(goals.add(goal.ruleId()), "Duplicate lexical goal");
+                require(goal.terminals().size() <= 256, "Lexical goal exceeds 256 terminals");
+                terminals(goal.terminals(), tokens);
+            }
+        }
+        for (Rule rule : goalReach(rules, expressions, goals)) {
+            if (goals.contains(rule.symbolId())) continue;
+            for (Expr expr : expressions.values()) if (expr.ruleId().equals(rule.symbolId())) {
+                var analysis = analyses.get(expr.id());
+                if (analysis != null) require(!analysis.memoSafety().success() && !analysis.memoSafety().failure(), "Unsafe lexical goal memo: " + expr.id());
+                goalDependent.add(expr.id());
             }
         }
         index(s.symbols(), Symbol::id); index(s.recipes(), Recipe::ruleId);
@@ -387,6 +391,9 @@ public final class Validation {
             if (analysis != null) require(!analysis.memoSafety().success() && !analysis.memoSafety().failure(), "Unsafe raised failure memo: " + id);
         }
         unsafe.addAll(unsafeRaising);
+        // #178: caller の字句 goal に依存する式は、位置だけを key にする memo に載せられない。
+        for (var memo : ir.plan().memo().entries())
+            if (goalDependent.contains(memo.exprId())) require(!memo.cacheFailure() && !memo.cacheSuccess(), "Unsafe memo: " + memo.exprId());
         propagateExpressions(unsafe, expressions, rules);
         for (var memo : ir.plan().memo().entries()) {
             reference(expressions, memo.exprId());
@@ -398,6 +405,34 @@ public final class Validation {
         // directRewritten is history; inspect current bodies, not retained originals.
         var nullable = nullableExpressions(expressions, rules, tokens);
         for (Rule rule : rules.values()) leftCycle(rule.symbolId(), rule.body(), expressions, rules, nullable, new HashSet<>());
+    }
+    /** 字句 profile の inventory か goal の terminal（重複・空 literal・空一致する token を拒む）。 */
+    private static void terminals(List<LexingTerminal> terminals, Map<String, Token> tokens) {
+        var seen = new HashSet<String>();
+        for (var terminal : terminals) {
+            if (terminal.kind().equals("literal")) {
+                require(terminal.value() != null && !terminal.value().isEmpty(), "Empty lexical literal");
+                require(seen.add("literal:" + terminal.value()), "Duplicate lexical terminal");
+            } else {
+                require(terminal.kind().equals("token"), "Unknown lexical terminal");
+                reference(tokens, terminal.symbolId());
+                var token = tokens.get(terminal.symbolId());
+                require(token.spec().kind().equals("declarative") && !LexicalPrograms.nullable(token.spec().expression()), "Invalid lexical terminal");
+                require(seen.add("token:" + terminal.symbolId()), "Duplicate lexical terminal");
+            }
+        }
+    }
+    /** 字句 goal の下で評価され得る規則（goal を持つ規則と、そこから規則参照で届く規則。#178）。 */
+    public static List<Rule> goalReach(Map<String, Rule> rules, Map<String, Expr> expressions, Set<String> goals) {
+        var reached = new java.util.LinkedHashSet<String>();
+        var pending = new java.util.ArrayDeque<String>(goals);
+        while (!pending.isEmpty()) {
+            String rule = pending.pop();
+            if (!reached.add(rule)) continue;
+            for (Expr expr : expressions.values())
+                if (expr.ruleId().equals(rule) && expr.node().kind().equals("ruleRef")) pending.push(expr.node().symbolId());
+        }
+        return rules.values().stream().filter(rule -> reached.contains(rule.symbolId())).toList();
     }
     private static void propagateExpressions(Set<String> unsafe, Map<String, Expr> expressions, Map<String, Rule> rules) {
         if (unsafe.isEmpty()) return;

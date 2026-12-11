@@ -495,6 +495,10 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     pub stream_lexemes: std::collections::BTreeMap<usize, Vec<RawLexeme>>,
     pub stream_frontiers: std::collections::BTreeMap<usize, usize>,
     pub stream_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
+    /// 有効な字句 goal（`@lexicalContext`、#178）。0 は goal なし。規則の出入りで切り替えて戻す。
+    pub lexical_goal: usize,
+    /// (goal, 位置) ごとに選ばれた (terminal, 終わり)。
+    pub goal_cache: std::collections::BTreeMap<(usize, usize), Option<(usize, usize)>>,
     pub raised: Option<Raised>,
     /// 入口で検証した名前 snapshot（#180）。`NAME_REQUIREMENTS` と同じ順で、名前 → TYPE か。
     pub(crate) name_tables: Vec<std::collections::HashMap<String, bool>>,
@@ -782,6 +786,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         arena.push(PackedEvent::EMPTY);
         Self {
             stream_cache: Default::default(),
+            lexical_goal: 0,
+            goal_cache: Default::default(),
             stream_frontiers: Default::default(),
             token_stream_profile: false,
             stream_profile: None,

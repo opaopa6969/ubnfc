@@ -253,29 +253,55 @@ impl<'a> Validator<'a> {
         }
     }
 
+    /// 字句 profile の inventory か goal の terminal（重複・空 literal・空一致する token を拒む）。
+    fn lexical_terminals(&mut self, terminals: &[LexingTerminal], p: &str) {
+        let mut seen = BTreeSet::new();
+        for terminal in terminals {
+            let key = match terminal {
+                LexingTerminal::Literal { value } => {
+                    if value.is_empty() { self.error(p, "empty lexical literal"); }
+                    format!("literal:{value}")
+                }
+                LexingTerminal::Token { symbol_id } => {
+                    self.check("token", symbol_id, p);
+                    if !self.ir.semantics.tokens.iter().any(|t| t.symbol_id == *symbol_id && matches!(&t.spec, TokenSpec::Declarative { expression } if !expression.nullable())) {
+                        self.error(p, "lexical terminal must be a non-nullable declarative token");
+                    }
+                    format!("token:{symbol_id}")
+                }
+            };
+            if !seen.insert(key) { self.error(p, "duplicate lexical terminal"); }
+        }
+    }
+
     fn semantics(&mut self) {
         let s = &self.ir.semantics;
         let mut profiles = BTreeSet::new();
+        let mut goals = BTreeSet::new();
         for (i, profile) in s.lexing.iter().enumerate() {
             let p = format!("/semantics/lexing/{i}");
             self.check("grammar", &profile.grammar_id, &p);
             if !profiles.insert(&profile.grammar_id) { self.error(&p, "duplicate lexical profile"); }
-            let mut inventory = BTreeSet::new();
-            for terminal in &profile.inventory {
-                let key = match terminal {
-                    LexingTerminal::Literal {value} => {
-                        if value.is_empty() { self.error(&p, "empty lexical literal"); }
-                        format!("literal:{value}")
-                    }
-                    LexingTerminal::Token {symbol_id} => {
-                        self.check("token", symbol_id, &p);
-                        if !s.tokens.iter().any(|t| t.symbol_id == *symbol_id && matches!(&t.spec, TokenSpec::Declarative {expression} if !expression.nullable())) {
-                            self.error(&p, "lexical terminal must be a non-nullable declarative token");
-                        }
-                        format!("token:{symbol_id}")
-                    }
-                };
-                if !inventory.insert(key) { self.error(&p, "duplicate lexical terminal"); }
+            self.lexical_terminals(&profile.inventory, &p);
+            if profile.scannerless && (profile.goals.is_empty() || !profile.inventory.is_empty()) {
+                self.error(&p, "scannerless lexical profile must have goals only");
+            }
+            for (j, goal) in profile.goals.iter().enumerate() {
+                let p = format!("{p}/goals/{j}");
+                self.check("rule", &goal.rule_id, &p);
+                if !goals.insert(&goal.rule_id) {
+                    self.error(&p, "duplicate lexical goal");
+                }
+                if goal.terminals.len() > 256 {
+                    self.error(&p, "lexical goal exceeds 256 terminals");
+                }
+                self.lexical_terminals(&goal.terminals, &p);
+            }
+        }
+        let dependent = s.lexical_goal_dependencies();
+        for (i, e) in self.ir.analysis.expressions.iter().enumerate() {
+            if dependent.contains(&e.expr_id) && (e.memo_safety.success || e.memo_safety.failure) {
+                self.error(&format!("/analysis/expressions/{i}"), "unsafe lexical goal memo");
             }
         }
         for (i, symbol) in s.symbols.iter().enumerate() {
@@ -1174,7 +1200,8 @@ impl<'a> Validator<'a> {
                     .any(|d| matches!(d, Delimiter::Lexical { .. }))
             }),
         );
-        require(TokenStream, !s.lexing.is_empty());
+        require(TokenStream, s.lexing.iter().any(|p| !p.scannerless));
+        require(LexicalContext, s.lexing.iter().any(|p| !p.goals.is_empty()));
         require(TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. })));
         require(
             NamePredicates,
@@ -1344,6 +1371,44 @@ impl Semantics {
             .map(|rule| &rule.body)
             .collect();
         self.seeded(|expr| expr.node.is_raising() || named.contains(&expr.id))
+    }
+    /// 字句 goal の下で評価され得る規則（goal を持つ規則と、そこから規則参照で届く規則。#178）。
+    pub fn lexical_goal_rules(&self) -> BTreeSet<&str> {
+        self.lexical_goal_reach(false)
+    }
+    /// 自分の goal を持たず、caller の goal で結果が変わり得る規則の式。位置だけを key にする
+    /// memo は成功・失敗とも使えない（#178）。
+    pub fn lexical_goal_dependencies(&self) -> BTreeSet<&ExprId> {
+        let rules = self.lexical_goal_reach(true);
+        self.expressions
+            .iter()
+            .filter(|e| rules.contains(e.rule_id.as_str()))
+            .map(|e| &e.id)
+            .collect()
+    }
+    fn lexical_goal_reach(&self, inherited: bool) -> BTreeSet<&str> {
+        let goals: BTreeSet<&str> = self
+            .lexing
+            .iter()
+            .flat_map(|p| &p.goals)
+            .map(|g| g.rule_id.as_str())
+            .collect();
+        let mut reached = BTreeSet::new();
+        let mut pending: Vec<&str> = goals.iter().copied().collect();
+        while let Some(rule) = pending.pop() {
+            if !reached.insert(rule) {
+                continue;
+            }
+            for e in self.expressions.iter().filter(|e| e.rule_id == rule) {
+                if let ExprNode::RuleRef { symbol_id } = &e.node {
+                    pending.push(symbol_id);
+                }
+            }
+        }
+        if inherited {
+            reached.retain(|rule| !goals.contains(rule));
+        }
+        reached
     }
     fn dependencies(&self, seed: fn(&ExprNode) -> bool) -> BTreeSet<&ExprId> {
         self.seeded(|expr| seed(&expr.node))

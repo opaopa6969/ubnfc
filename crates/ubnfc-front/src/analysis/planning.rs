@@ -181,7 +181,9 @@ pub(super) fn memo(cx: &Context<'_>, choices: &[ChoicePlan]) -> MemoResult {
         }
     }
     for (index, expr) in cx.sem.expressions.iter().enumerate() {
-        unsafe_set[index] |= cx.owned.contains(&expr.id) || cx.raising.contains(&expr.id);
+        unsafe_set[index] |= cx.owned.contains(&expr.id)
+            || cx.raising.contains(&expr.id)
+            || cx.goal_dependent.contains(&expr.id);
     }
     let summaries: Vec<Vec<String>> = if effectless(cx) {
         vec![Vec::new(); cx.facts.len()]
@@ -198,6 +200,7 @@ pub(super) fn memo(cx: &Context<'_>, choices: &[ChoicePlan]) -> MemoResult {
             purity: if unsafe_set[i] { MemoSafetyPurity::Unknown } else if summaries[i].is_empty() { MemoSafetyPurity::Pure } else { MemoSafetyPurity::Effectful },
             reason: if cx.owned.contains(&e.id) { "一般 owned capture に依存するため成功・失敗とも memo 不可。" }
                 else if cx.raising.contains(&e.id) { "COMMIT / LABEL の raised failure を運ぶため成功・失敗とも memo 不可。" }
+                else if cx.goal_dependent.contains(&e.id) { "caller の字句 goal に結果が依存するため成功・失敗とも memo 不可。" }
                 else if unsafe_set[i] { "保証のない Extern へ到達するため成功・失敗とも memo 不可。" }
                 else if summaries[i].is_empty() { "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。" }
                 else { "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。" }.into() }
@@ -330,6 +333,8 @@ pub(super) fn memo(cx: &Context<'_>, choices: &[ChoicePlan]) -> MemoResult {
                         MemoEntryReason::OwnedCaptureDependency
                     } else if cx.raising.contains(&e.id) {
                         MemoEntryReason::RaisedFailureDependency
+                    } else if cx.goal_dependent.contains(&e.id) {
+                        MemoEntryReason::LexicalGoalDependency
                     } else {
                         MemoEntryReason::UnsafeExternClosure
                     }

@@ -145,7 +145,7 @@ Java の実行では同じ IR の Rust consumer にも同じ要求を送り、�
 ## token stream profile
 
 #176 は `token-stream/corpus.json` の18文法を DIRECT・TRIVIA_CACHE・TOKENS_LAZY で比較する。
-`literal-capture-context` は #178 の lexicalContext 合成の範囲。設定は各解析に渡し、通常入口の既定は DIRECT。
+`literal-capture-context`（`@lexicalContext` との合成）も #178 から比べる。設定は各解析に渡し、通常入口の既定は DIRECT。
 `tokens` の行がある入力は token mode 専用の期待値を使う。受理、AST 全 field/span、capture の CP span、
 表が持つ consumed/matched/farthest を、通常・memo 無効・scan/LL(1) 切替で比較する。
 `invalid.json` の12件は front の拒否 code と token-stream 診断本文・位置を確認する。
@@ -227,6 +227,20 @@ Boundary）、`cases.tsv`・`controls.tsv`・`lexical-sessions.tsv` と契約文
   `missing-entry`・`depth-32`・`depth-33`・`retained-tree`。登録の上限と identity の検査は Classic の文書の値で補足する。
 - `lexical-sessions.tsv`: 子の消費と呼出し側の続きの位置（評価回数の列は比べない）。
 - 比べない行（保持の会計・遅延診断・否定先読みの診断方針・照会）と理由は D-144。Java の実行では Rust と同じ出力を要求する。
+
+## 文脈付きの字句 goal（#178）
+
+manifest の `contextualLexing` に、Classic の `spec-corpus/contextual-lexing/` の `corpus.json`（8 文法 42 入力）・
+`invalid.json`（8 宣言）・import の 2 文法と契約文書 `docs/contextual-lexing.md` を pin する。
+`crates/ubnfc-rust/tests/support/classic_lexical_contexts.rs` が比べる。
+
+- `lexical_context_corpus_matches_classic`: 受理・AST・capture・消費・最遠の失敗位置・静的 inventory を、全 token mode、
+  trivia の保持、memo・最適化・診断なしの解析の on/off で比べる。`@tokenStream` を外した scannerless の文法でも
+  同じ結果を要求する。
+- `lexical_context_invalid_declarations_match_classic`: code・対象・CP 範囲（LF と CRLF）。
+- `independent_entries_do_not_inherit_lexical_goals`: 規則を entry にした解析は、呼出し元や先の解析の goal を引き継がない。
+- `runtime.json`（runtime の combinator を直接組む 6 行）は UBNF で書けないので比べない（構文の先読みが無く、goal のある
+  文法には子を呼ぶ adapter token を置けない。どちらも Classic と同じ）。
 
 ## 意味規則 loader
 

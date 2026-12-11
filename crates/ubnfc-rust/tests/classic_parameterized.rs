@@ -25,6 +25,8 @@ mod adapters;
 mod names;
 #[path = "support/classic_predicates.rs"]
 mod predicates;
+#[path = "support/classic_lexical_contexts.rs"]
+mod lexical_contexts;
 #[path = "support/classic_embedded.rs"]
 mod embedded;
 #[path = "support/classic_shared_calls.rs"]
@@ -2161,10 +2163,6 @@ fn token_stream_modes_match_classic() {
     let scratch = Scratch::new().unwrap();
     for group in cases {
         let name = group["name"].as_str().unwrap();
-        // この合成は #178 の goal API と同時に追加する。
-        if name == "literal-capture-context" {
-            continue;
-        }
         let folder = scratch.0.join(name);
         fs::create_dir(&folder).unwrap();
         let source = group["grammar"].as_str().unwrap();

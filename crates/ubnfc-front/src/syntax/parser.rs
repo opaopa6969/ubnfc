@@ -913,7 +913,6 @@ impl Parser<'_> {
             return finish!(Simple, name);
         }
         match name.as_str() {
-            // Classic にあって ubnfc に無い意味の注釈。引数は括弧の釣り合いだけを見て読み飛ばす。
             // #179: `@predicate('name')`。
             "predicate" => {
                 self.require("(")?;
@@ -922,8 +921,17 @@ impl Parser<'_> {
                 finish!(Predicate, name)
             }
             "lexicalContext" => {
-                self.skip_balanced()?;
-                finish!(Unsupported, name)
+                self.require("(")?;
+                self.named_argument("tokens")?;
+                let tokens = self.string_list()?;
+                let literals = if self.consume(",") {
+                    self.named_argument("literals")?;
+                    self.string_list()?
+                } else {
+                    Vec::new()
+                };
+                self.require(")")?;
+                finish!(LexicalContext, tokens, literals)
             }
             // Classic と同じく引数の順序を固定する（#180）。
             "namePredicate" => {
@@ -1085,19 +1093,18 @@ impl Parser<'_> {
     }
 
     /// `(` から対応する `)` までを読み飛ばす（入れ子の括弧・角括弧を数える）。
-    fn skip_balanced(&mut self) -> ParseResult<()> {
-        self.require("(")?;
-        let mut depth = 1usize;
-        while depth > 0 {
-            match self.peek(0).kind {
-                Kind::Eof => return Err(self.error(&[")"])),
-                Kind::Punct('(' | '[') => depth += 1,
-                Kind::Punct(')' | ']') => depth -= 1,
-                _ => {}
+    /// `[` 文字列の並び `]`（`@lexicalContext`）。空でもよい。
+    fn string_list(&mut self) -> ParseResult<Vec<String>> {
+        self.require("[")?;
+        let mut values = Vec::new();
+        if !self.is_at(0, "]") {
+            values.push(self.string()?);
+            while self.consume(",") {
+                values.push(self.string()?);
             }
-            self.cursor += 1;
         }
-        Ok(())
+        self.require("]")?;
+        Ok(values)
     }
 
     fn identifier_argument(&mut self, name: &'static str) -> ParseResult<String> {

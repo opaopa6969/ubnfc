@@ -81,6 +81,11 @@ pub fn validate(resolved: &ResolvedGrammar) -> Vec<ValidationIssue> {
         let v2 = general::declares_v2(grammar);
         general::validate(&mut context);
         token_stream::validate(&mut context);
+        if let Some(issue) =
+            crate::lexical_contexts::validate(grammar, resolved.units[grammar.unit.0].ast.span)
+        {
+            context.issues.push(issue);
+        }
         mapping::validate_shapes(&mut context);
         let scope = grammar.rules.iter().any(|r| {
             r.annotations

@@ -504,8 +504,10 @@ fn rule_trivia(grammar: &GrammarDecl) -> bool {
     grammar.rules.iter().flat_map(|r| &r.annotations).any(|a| {
         matches!(
             a,
-            Annotation::Whitespace { .. } | Annotation::Interleave { .. }
-        ) || matches!(a, Annotation::Unsupported { name, .. } if name == "lexicalContext")
+            Annotation::Whitespace { .. }
+                | Annotation::Interleave { .. }
+                | Annotation::LexicalContext { .. }
+        )
     })
 }
 
