@@ -3,6 +3,7 @@ package org.unlaxer.ubnfc.java.semantic;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,9 +12,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import org.unlaxer.ubnfc.java.semantic.SemanticModel.Argument;
+import org.unlaxer.ubnfc.java.semantic.SemanticModel.Call;
 import org.unlaxer.ubnfc.java.semantic.SemanticModel.Field;
 import org.unlaxer.ubnfc.java.semantic.SemanticModel.Scope;
+import org.unlaxer.ubnfc.java.semantic.SemanticModel.Signature;
 import org.unlaxer.ubnfc.java.semantic.SemanticModel.Span;
+import org.unlaxer.ubnfc.java.semantic.SemanticModel.Symbol;
 import org.unlaxer.ubnfc.java.semantic.SemanticModel.Type;
 import org.unlaxer.ubnfc.java.semantic.SemanticModel.TypeKind;
 import org.unlaxer.ubnfc.java.semantic.SemanticRules.Emit;
@@ -24,14 +30,18 @@ import org.unlaxer.ubnfc.java.semantic.SemanticRules.Selector;
 import org.unlaxer.ubnfc.java.semantic.SemanticRules.Shape;
 import org.unlaxer.ubnfc.java.semantic.SemanticRules.Source;
 
+import static org.unlaxer.ubnfc.java.semantic.SemanticModel.UNKNOWN;
+
 /** 検証済みの意味規則を CST に実行し、意味モデルを作る（固定 Classic d3ea73e8 の SemanticRuleEngine から移植、MIT）。 */
 public final class SemanticRuleEngine {
     private SemanticRuleEngine() {}
 
     public record Diagnostic(String code, String uri, long version, Span span, String rule) {}
-    /** model は FAILED のとき空。 */
-    public record Analysis(EditorCst.Status status, Optional<SemanticModel> model, List<Diagnostic> diagnostics) {
-        public Analysis { diagnostics = List.copyOf(diagnostics); }
+    /** 呼出しの実引数の位置（期待型の照会に使う）。 */
+    public record Site(String call, int argument, Span span) {}
+    /** FAILED のとき model と sites は空。 */
+    public record Analysis(EditorCst.Status status, Optional<SemanticModel> model, List<Diagnostic> diagnostics, List<Site> sites) {
+        public Analysis { diagnostics = List.copyOf(diagnostics); sites = List.copyOf(sites); }
     }
 
     private record Binding(Rule rule, EditorCst.Node node, String id) {
@@ -106,26 +116,125 @@ public final class SemanticRuleEngine {
             throw new IllegalArgumentException("invalid semantic snapshot");
         var diagnostics = new ArrayList<Diagnostic>();
         try {
-            SemanticModel model = execute(program, current, uri, version, cst, diagnostics);
-            return new Analysis(cst.status(), Optional.of(model), diagnostics);
+            var sites = new ArrayList<Site>();
+            SemanticModel model = execute(program, current, uri, version, cst, diagnostics, sites);
+            boolean incomplete = diagnostics.stream().anyMatch(diagnostic -> diagnostic.code().startsWith("INFERENCE_"));
+            return new Analysis(incomplete ? EditorCst.Status.PARTIAL : cst.status(), Optional.of(model), diagnostics, sites);
         } catch (Failure failure) {
             diagnostics.add(new Diagnostic(failure.code, uri, version, failure.span, failure.rule));
         } catch (SemanticModel.ModelException failure) {
             diagnostics.add(new Diagnostic(failure.code(), uri, version, new Span(failure.start(), failure.end()), ""));
         }
-        return new Analysis(EditorCst.Status.FAILED, Optional.empty(), diagnostics);
+        return new Analysis(EditorCst.Status.FAILED, Optional.empty(), diagnostics, List.of());
     }
-    private static SemanticModel execute(Program program, Inventory current, String uri, long version, EditorCst cst, List<Diagnostic> diagnostics) {
+    private static SemanticModel execute(Program program, Inventory current, String uri, long version, EditorCst cst,
+                                         List<Diagnostic> diagnostics, List<Site> sites) {
         Span document = new Span(0, length(cst.source()));
         if (!program.inventory().equals(current)) throw new Failure("INVENTORY_MISMATCH", document, "");
-        // 未実装の emit を黙って無視しない（#187 で解除する）。
-        for (Rule rule : program.rules())
-            if (!Set.of(Emit.SCOPE, Emit.TYPE, Emit.FIELD).contains(rule.emit())) throw new Failure("UNSUPPORTED_EMIT", document, rule.id());
         if (cst.status() == EditorCst.Status.FAILED) throw new Failure("PARSE_" + cst.reason().name(), document, "");
         List<Binding> bindings = bindings(program, current, cst, document);
         List<Scope> scopes = scopes(bindings, document);
         List<Type> types = types(bindings, scopes, uri, version, cst, document, diagnostics);
-        return new SemanticModel(uri, version, cst.source(), types, scopes, List.of(), List.of(), List.of());
+        var symbols = new ArrayList<Symbol>();
+        var signatures = new ArrayList<Signature>();
+        Map<String, String> signatureScopes = new HashMap<>();
+        Map<Span, String> expressions = new TreeMap<>(Comparator.comparingInt(Span::start).thenComparingInt(Span::end));
+        Map<Span, String> references = new HashMap<>();
+        for (Binding binding : bindings) if (healthy(cst, binding.node())) {
+            Span span = binding.span();
+            Scope scope = containing(scopes, span);
+            switch (binding.rule().emit()) {
+                case SYMBOL -> symbols.add(new Symbol(binding.id(), one(binding, "name").text(), one(binding, "type").text(), scope.id(), span,
+                    binding.rule().visibility().equals("after") ? span.end() : scope.span().start()));
+                case SIGNATURE -> {
+                    signatures.add(new Signature(binding.id(), one(binding, "name").text(), names(binding, "parameters"), one(binding, "result").text(), span));
+                    signatureScopes.put(binding.id(), scope.id());
+                }
+                case EXPRESSION -> {
+                    if (references.containsKey(span) || expressions.putIfAbsent(span, one(binding, "type").text()) != null)
+                        throw new Failure("AMBIGUOUS_EXPRESSION", span, binding.rule().id());
+                }
+                case REFERENCE -> {
+                    if (expressions.containsKey(span) || references.putIfAbsent(span, one(binding, "name").text()) != null)
+                        throw new Failure("AMBIGUOUS_EXPRESSION", span, binding.rule().id());
+                }
+                default -> {}
+            }
+        }
+        var declared = new SemanticModel(uri, version, cst.source(), types, scopes, symbols, signatures, List.of());
+        expressions.forEach((span, type) -> {
+            if (!type.equals(UNKNOWN) && !declared.types().containsKey(type)) throw new Failure("UNDEFINED_TYPE", span, "");
+        });
+        var calls = new ArrayList<Call>();
+        for (Binding binding : bindings) if (binding.rule().emit() == Emit.CALL) {
+            String rule = binding.rule().id();
+            Value name;
+            try {
+                name = one(binding, "name");
+            } catch (Failure failure) {
+                if (!failure.code.equals("INCOMPLETE_BINDING")) throw failure;
+                diagnostics.add(new Diagnostic(failure.code, uri, version, failure.span, failure.rule));
+                continue;
+            }
+            if (binding.rule().selectors().get("name").source() != Source.LITERAL && damaged(cst, name.span())) {
+                diagnostics.add(new Diagnostic("INCOMPLETE_BINDING", uri, version, name.span(), rule + ".name"));
+                continue;
+            }
+            var arguments = new ArrayList<Argument>();
+            for (Value value : values(binding, "arguments")) {
+                String type = UNKNOWN, text = value.text().trim();
+                if (!value.synthetic() && !damaged(cst, value.span()) && !program.unknownLiterals().contains(text)) {
+                    type = expressions.get(value.span());
+                    if (type == null) {
+                        String reference = references.getOrDefault(value.span(), text);
+                        type = declared.visibleSymbolsAt(value.span().start()).stream().filter(symbol -> symbol.name().equals(reference))
+                            .map(Symbol::type).findFirst().orElse(UNKNOWN);
+                        if (type.equals(UNKNOWN)) diagnostics.add(new Diagnostic("UNRESOLVED_REFERENCE", uri, version, value.span(), rule));
+                    }
+                }
+                sites.add(new Site(binding.id(), arguments.size(), value.span()));
+                arguments.add(new Argument(type, value.span()));
+            }
+            // 最も内側の scope から順に、同じ名前の signature がある最初の scope の候補だけを使う。
+            List<String> candidates = List.of();
+            for (Scope scope = containing(scopes, binding.span()); scope != null && candidates.isEmpty();
+                    scope = scope.parent() == null ? null : declared.scopes().get(scope.parent())) {
+                String id = scope.id();
+                candidates = signatures.stream().filter(s -> s.name().equals(name.text()) && signatureScopes.get(s.id()).equals(id)).map(Signature::id).toList();
+            }
+            if (candidates.isEmpty()) diagnostics.add(new Diagnostic("UNRESOLVED_CALL", uri, version, name.span(), rule));
+            calls.add(new Call(binding.id(), candidates, arguments, binding.span()));
+        }
+        var model = new SemanticModel(uri, version, cst.source(), types, scopes, symbols, signatures, calls);
+        CallInference inference = inference(model);
+        for (Call call : calls) {
+            String code = switch (inference.infer(signatures(model, call), call(model, call)).state()) {
+                case INCOMPATIBLE -> "INCOMPATIBLE_CALL";
+                case AMBIGUOUS -> "AMBIGUOUS_CALL";
+                case LIMIT -> "INFERENCE_LIMIT";
+                case UNSUPPORTED -> "INFERENCE_UNSUPPORTED";
+                case CYCLE -> "INFERENCE_CYCLE";
+                case INVALID -> "INFERENCE_INVALID";
+                case RESOLVED, UNKNOWN -> null;
+            };
+            if (code != null) diagnostics.add(new Diagnostic(code, uri, version, call.span(), call.id()));
+        }
+        return model;
+    }
+    private static TypeSystem.TypeRef ref(String name) { return name.equals(UNKNOWN) ? TypeSystem.TypeRef.unknown() : TypeSystem.TypeRef.named(name); }
+    private static CallInference inference(SemanticModel model) {
+        List<TypeSystem.Definition> definitions = model.types().values().stream().map(type -> new TypeSystem.Definition(type.id(), List.of(), List.of(),
+            type.supertypes().stream().map(SemanticRuleEngine::ref).toList(), Map.of(), false)).toList();
+        var provider = new TypeSystem.DeclaredProvider(TypeSystem.Policy.NOMINAL, definitions, Set.of(TypeSystem.Capability.NAMED));
+        return new CallInference(new TypeSystem(provider, List.of(), 4096), 4096);
+    }
+    private static List<CallInference.Signature> signatures(SemanticModel model, Call call) {
+        return call.signatures().stream().map(model.signatures()::get).map(signature -> new CallInference.Signature(signature.id(), List.of(),
+            signature.parameters().stream().map(SemanticRuleEngine::ref).toList(), ref(signature.result()), false, model.uri(), model.version(), signature.span())).toList();
+    }
+    private static CallInference.Call call(SemanticModel model, Call call) {
+        return new CallInference.Call(model.uri(), model.version(), call.span(),
+            call.arguments().stream().map(argument -> new CallInference.Argument(ref(argument.type()), argument.span())).toList(), TypeSystem.TypeRef.unknown());
     }
     private static List<Binding> bindings(Program program, Inventory current, EditorCst cst, Span document) {
         if (cst.nodes().size() > 16384 || cst.nodes().stream().mapToLong(node -> node.captures().size()).sum() > 65536)
