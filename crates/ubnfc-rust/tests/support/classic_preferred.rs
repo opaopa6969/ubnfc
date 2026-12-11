@@ -24,6 +24,9 @@ const COMPUTED: [&str; 3] = [
     "associative-projection/DirectMappedOperands",
     "associative-projection/NestedLiteralOperand",
 ];
+/// #230: 写像された規則と混ざる literal の左 operand。Classic は文字列のまま、ubnfc は leafFallback で包む
+/// （`B(a,…)` が `B(L:a,…)`）。#189 の前からの差。
+const LITERAL_LEAF: &str = "associative-projection/MixedRightOperands";
 /// Classic の既定の優先名を指定しない選択と同じになる名前（Java の `isBlank` と、無い名前）。
 const BLANK: [&str; 4] = ["", " ", "\u{2003}", "Missing"];
 const MAPPED_MODES: [(&str, &[(&str, bool)]); 3] =
@@ -245,6 +248,7 @@ fn compare(corpus: &str, group: &Value, folder: &Path, java: Option<&Path>) -> O
                 None => evaluation(&row.label, &found["ast"]),
             };
             let actual = actual.map(|v| if row.label.ends_with("/RootEnum") { v.to_uppercase() } else { v });
+            let value = if row.label == LITERAL_LEAF { value.replace("(a,", "(L:a,") } else { value.to_owned() };
             check("eval", json!(actual), json!(value));
         }
         if candidates.len() != expected.len() {
@@ -350,7 +354,7 @@ fn preferred_generation_keeps_ordinary_results() {
         fs::create_dir(&folder).unwrap();
         let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
         let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
-        responses.into_iter().map(|(_, response)| response).collect::<Vec<_>>()
+        responses.into_values().collect::<Vec<_>>()
     });
     assert_eq!(plain.len(), requests.len());
     for ((request, plain), preferred) in requests.iter().zip(plain).zip(preferred) {
