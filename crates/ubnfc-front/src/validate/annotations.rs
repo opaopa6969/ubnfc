@@ -110,6 +110,24 @@ pub(super) fn validate(rule: &ResolvedRule, scope: bool, v2: bool, cx: &mut Cont
                     "Use @recovery(sync), @recovery(sync='...'), @recovery(auto) or @recovery(skip).",
                 );
             }
+            // 固定 Classic の `RecoverySupport.validateSyncTokens` と同じく、正規化後の重複を拒否する。
+            Annotation::Recovery {
+                sync: Some(sync), ..
+            } => {
+                let tokens = crate::lower::annotations::recovery_sync_tokens(Some(sync));
+                if let Some((_, token)) = tokens
+                    .iter()
+                    .enumerate()
+                    .find(|(i, token)| tokens[..*i].contains(token))
+                {
+                    cx.rule(
+                        rule,
+                        "E-ANNOTATION-RECOVERY-SYNC",
+                        format!("rule {name} has duplicate @recovery sync token: {token}"),
+                        "List each sync token once, separated by commas.",
+                    );
+                }
+            }
             // 旧実装は level を Java int で読む。i64 を超える値は lower の
             // E-LOWER-PRECEDENCE-RANGE が拾うが、そこまで行く前に同じ範囲で拒否する。
             Annotation::Precedence { level, .. } if *level > I32_MAX => {

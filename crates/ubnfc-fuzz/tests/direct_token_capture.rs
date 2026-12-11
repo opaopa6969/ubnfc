@@ -121,13 +121,7 @@ fn assert_backends_agree(engine: &mut Engine, grammar: &Grammar, inputs: &[&str]
     let rust = engine.run(&built, Backend::Rust, &inputs);
     let mut accepted = 0usize;
     for (index, input) in inputs.iter().enumerate() {
-        // campaign.rs の KNOWN（A-6: 最遠位置の候補表示、D-027）だけは除く。
-        let found: Vec<_> = differences(&java[index], &rust[index])
-            .into_iter()
-            .filter(|d| {
-                !(d.path.starts_with("/diagnostics/") && d.path.contains("/farthestExpected"))
-            })
-            .collect();
+        let found = differences(&java[index], &rust[index]);
         assert!(
             found.is_empty(),
             "{} {input:?}: {found:#?}\njava={}\nrust={}",

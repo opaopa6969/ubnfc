@@ -1856,7 +1856,7 @@ public final class Session {
         int at = f.position(); if (cp(at) < 0) { fail(f, label); f.advance(0); return null; }
         int length = Character.charCount(cp(at)); f.advance(length); return success(at, at + length);
     }
-    public Match empty(Frame f) { return optional(f, (s, p) -> s.look(p, (ss, pp) -> ss.any(pp, L_ANY), false, L_EMPTY)); }
+    public Match empty(Frame f) { return optional(f, (s, p) -> s.look(p, (ss, pp) -> ss.any(pp, L_WILDCARD_CHAR), false, L_EMPTY)); }
     public Match eof(Frame f) { return occurs(f, (s, p) -> s.any(p, L_WILDCARD_CHAR), 0, 0, null, Trivia.NONE, L_EOS, true); }
     public Match error(Frame f, String message) { fail(Math.max(f.c, f.m), message); return null; }
     public Match error(Frame f, Label message) { fail(Math.max(f.c, f.m), message); return null; }
@@ -1893,7 +1893,7 @@ public final class Session {
         int start = f.position(), p = start;
         if (kind.equals("Quoted") || kind.equals("SingleQuoted")) {
             int quote = kind.equals("Quoted") ? '"' : '\'';
-            if (cp(p) != quote) return error(f, kind);
+            if (cp(p) != quote) return error(f, label);
             p++;
             while (cp(p) >= 0 && cp(p) != quote) {
                 if (cp(p) == '\\') { p++; if (cp(p) < 0) { fail(p, kind); return null; } }
@@ -2067,7 +2067,8 @@ public final class Session {
         String selected = null;
         for (String pattern : patterns) {
             int found = source.indexOf(pattern, start);
-            if (found >= 0 && (syncStart < 0 || found < syncStart)) { syncStart = found; syncLength = pattern.length(); selected = pattern; }
+            // 最も手前の位置で、同位置なら最長（D-158）。
+            if (found >= 0 && (syncStart < 0 || found < syncStart || found == syncStart && pattern.length() > syncLength)) { syncStart = found; syncLength = pattern.length(); selected = pattern; }
         }
         int end;
         if (mode.equals("SKIP")) {
