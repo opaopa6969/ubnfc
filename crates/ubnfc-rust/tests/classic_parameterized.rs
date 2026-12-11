@@ -39,6 +39,8 @@ mod nested;
 mod nested_eval;
 #[path = "support/classic_observations.rs"]
 mod observations;
+#[path = "support/classic_semantic_models.rs"]
+mod semantic_models;
 #[path = "support/package_json.rs"]
 mod package_json;
 use observations::{Comparison, Differences};
@@ -2143,6 +2145,12 @@ fn semantic_rules_inventory_grammar_runs() {
             for key in ["ok","allConsumed","ast","diagnostics"] { assert_eq!(response[key],baseline[key],"mode {index}, {key}"); }
         }
     }
+}
+
+/// #186: 意味規則の入力（editor CST）と意味モデルを、固定 Classic の結果と比べる。
+#[test]
+fn semantic_models_match_classic() {
+    semantic_models::run();
 }
 
 #[test]
