@@ -191,6 +191,12 @@ fn check<T: DeserializeOwned + Serialize + Debug>(name: &str, schema: &Value, de
         if name == "Semantics" && canonical.get("lexing") == Some(&json!([])) {
             canonical.as_object_mut().unwrap().remove("lexing");
         }
+        if name == "LexingProfile" {
+            let profile = canonical.as_object_mut().unwrap();
+            profile.retain(|key, value| {
+                !(key == "goals" && *value == json!([]) || key == "scannerless" && *value == json!(false))
+            });
+        }
         if name == "TriviaPolicy" && canonical.get("tokenStream") == Some(&json!(false)) {
             canonical.as_object_mut().unwrap().remove("tokenStream");
         }
@@ -246,6 +252,7 @@ fn every_definition_and_inline_enum_round_trips_and_rejects_invalid_structure() 
         ImportEdge,
         JsonValue,
         LexicalExpression,
+        LexicalGoal,
         LexicalPlan,
         Ll1Operation,
         Ll1State,

@@ -172,20 +172,10 @@
   },
   "rust": {
     "empty-literal/AutoCommit/empty-after-commit": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "n"}, "span": [0, 2], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 2, 2]
-      }
-    },
-    "empty-literal/CaptureRollback/failed-capture-rolled-back": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "ast": {"fields": {"other": null, "value": "a"}, "span": [0, 1], "type": "Root"}
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
       }
     },
     "empty-literal/CaptureRollback/no-alternative": {
@@ -199,97 +189,42 @@
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1}
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''"], "farthestOffset": 1, "kind": "trailing_input", "offset": 1}
       }
     },
     "empty-literal/CaughtLabelRepeat/alternative-supplementary": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["x"], "farthestExpected": ["'x'", "'y'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+        "diagnostic": {"expected": ["", "y"], "farthestExpected": ["''", "'x'", "'y'", "Repeat", "RootRepeat0Parser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/CaughtLabelRepeat/body-never-reaches-x": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "a"}, "span": [0, 2], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 2, 2]
-      }
-    },
-    "empty-literal/CaughtLabelRepeat/caught-then-alternative": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": "CaughtLabelRepeat::Root", "expected": ["x"], "farthestExpected": ["'x'", "'y'"], "farthestOffset": 1, "kind": "syntax", "offset": 1, "origin": "Mapper.diagnose", "rulePath": ["CaughtLabelRepeat::Root"]},
-        "prefix": [false, 0, 0]
+        "diagnostic": {"expected": ["", "y"], "farthestExpected": ["''", "'x'", "'y'", "Repeat", "RootRepeat0Parser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/CaughtLabelRepeat/eof-after-a": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["x"], "farthestExpected": ["'x'", "'y'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+        "diagnostic": {"expected": ["", "y"], "farthestExpected": ["''", "'x'", "'y'", "Repeat", "RootRepeat0Parser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/Choice/empty-input": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": ""}, "span": [0, 0], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 0, 0]
+        "diagnostic": {"expected": ["", "a", "😀"], "farthestExpected": ["''", "'a'", "'😀'", "RootParser"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
       }
     },
     "empty-literal/Choice/no-alternative": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0},
-        "prefix": [true, 0, 0]
-      }
-    },
-    "empty-literal/Choice/rollback-after-supplementary": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0, "origin": "Mapper.diagnose", "rulePath": []},
-        "prefix": [true, 0, 0]
-      }
-    },
-    "empty-literal/Choice/second-alternative": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0, "origin": "Mapper.diagnose", "rulePath": []},
-        "prefix": [true, 0, 0]
-      }
-    },
-    "empty-literal/Cut/commit-at-eof": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "a"}, "span": [0, 1], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 1, 1]
-      }
-    },
-    "empty-literal/Cut/commit-raises": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": ["", "a", "😀"], "farthestExpected": ["''", "'a'", "'😀'", "RootParser"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
       }
     },
     "empty-literal/Cut/no-alternative": {
@@ -297,24 +232,6 @@
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
         "diagnostic": {"expected": ["a", "b"], "farthestExpected": ["'a'", "'b'", "'c'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
-      }
-    },
-    "empty-literal/Cut/optional-commit-raises": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "b"}, "span": [0, 1], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 1, 1]
-      }
-    },
-    "empty-literal/Cut/optional-commit-supplementary": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["'a'"], "farthestOffset": 0, "kind": "trailing_input", "offset": 1},
-        "prefix": [true, 1, 1]
       }
     },
     "empty-literal/DeclarativeToken/empty-token-before-head": {
@@ -325,21 +242,17 @@
       }
     },
     "empty-literal/DeclarativeToken/negative-lookahead-never": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["LAParser", "NEParser", "OPTParser"], "farthestOffset": 1, "kind": "trailing_input", "offset": 1},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": ["NE", "LA", "OPT", ""], "farthestExpected": ["''", "LAParser", "NEParser", "OPTParser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/DeclarativeToken/rule-literal-fails": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"rest": "", "value": "a"}, "span": [0, 1], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": ["NE", "LA", "OPT", ""], "farthestExpected": ["''", "LAParser", "NEParser", "OPTParser"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/Labeled/body-fails-ordinarily": {
@@ -350,21 +263,10 @@
       }
     },
     "empty-literal/Labeled/caught-alternative-fails": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1},
-        "prefix": [true, 1, 1]
-      }
-    },
-    "empty-literal/Labeled/caught-then-alternative": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": []},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": ["", "b"], "farthestExpected": ["''", "'b'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/Labeled/empty-input": {
@@ -372,16 +274,6 @@
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
         "diagnostic": {"expected": ["a", "c"], "farthestExpected": ["'a'", "'b'", "'c'", "RootParser"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
-      }
-    },
-    "empty-literal/Labeled/uncaught-label": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "c"}, "span": [0, 1], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 1, 1]
       }
     },
     "empty-literal/MatchedCursor/lookahead-fails": {
@@ -402,7 +294,7 @@
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 1}
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''"], "farthestOffset": 2, "kind": "trailing_input", "offset": 1}
       }
     },
     "empty-literal/OptionalRepeat/missing-head": {
@@ -413,113 +305,59 @@
       }
     },
     "empty-literal/OptionalRepeat/missing-tail": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"many": [""], "maybe": "", "more": "", "value": "a"}, "span": [0, 1], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": ["", "x", "y", "b"], "farthestExpected": ["''", "'b'", "'x'", "'y'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/OptionalRepeat/optional-rollback": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''", "'y'"], "farthestOffset": 2, "kind": "trailing_input", "offset": 2},
-        "prefix": [true, 2, 2]
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
       }
     },
     "empty-literal/OptionalRepeat/repeat-rollback": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''", "'y'"], "farthestOffset": 2, "kind": "trailing_input", "offset": 2},
-        "prefix": [true, 2, 2]
-      }
-    },
-    "empty-literal/OptionalRepeat/zero-optional-repeat": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": "OptionalRepeat::Root", "expected": ["end of input"], "farthestExpected": ["''", "'x'", "'y'"], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": ["OptionalRepeat::Root"]},
-        "prefix": [true, 1, 1]
-      }
-    },
-    "empty-literal/Progress/bounded-zero": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": []},
-        "prefix": [true, 1, 1]
-      }
-    },
-    "empty-literal/Progress/fallback-literal": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": []},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
       }
     },
     "empty-literal/Progress/no-tail": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "a"}, "span": [0, 1], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 1, 1]
-      }
-    },
-    "empty-literal/Progress/nullable-repeat-stops": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
-      "observed": {
-        "allConsumed": false,
-        "ast": null,
-        "diagnostic": {"deepestRule": null, "expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1, "origin": "Mapper.diagnose", "rulePath": []},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": ["", "expression", "c", "e", "d"], "farthestExpected": ["''", "'c'", "'d'", "'e'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/Progress/separator-head-fails": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 1, "kind": "trailing_input", "offset": 1},
-        "prefix": [true, 1, 1]
+        "diagnostic": {"expected": ["", "expression", "c", "e", "d"], "farthestExpected": ["''", "'c'", "'d'", "'e'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/Root/ascii": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0},
-        "prefix": [true, 0, 0]
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
       }
     },
     "empty-literal/Root/empty-input": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {}, "span": [0, 0], "type": "Result"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 0, 0]
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
       }
     },
     "empty-literal/Root/supplementary": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 0, "kind": "trailing_input", "offset": 0},
-        "prefix": [true, 0, 0]
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
       }
     },
     "empty-literal/Sequence/empty-input": {
@@ -533,17 +371,14 @@
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["b"], "farthestExpected": ["'b'"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/Sequence/fails-after-supplementary": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "😀"}, "span": [0, 2], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 2, 2]
+        "diagnostic": {"expected": [""], "farthestExpected": ["''"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     },
     "empty-literal/Sequence/missing-head": {
@@ -568,44 +403,38 @@
       }
     },
     "empty-literal/Stack/unconsumed-inside-inner": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "a"}, "span": [0, 2], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 2, 2]
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''"], "farthestOffset": 2, "kind": "trailing_input", "offset": 1}
       }
     },
     "empty-literal/Stack/unconsumed-inside-item": {
-      "status": "unresolved",
-      "reason": "#158 通常文法の空リテラル・選択と診断の実測差",
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "allConsumed": true,
-        "ast": {"fields": {"value": "a"}, "span": [0, 2], "type": "Root"},
-        "diagnostic": {"expected": null, "farthestExpected": null, "farthestOffset": null, "kind": null, "offset": null},
-        "prefix": [true, 2, 2]
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''"], "farthestOffset": 2, "kind": "trailing_input", "offset": 1}
       }
     },
     "empty-literal/Trivia/leading-trivia-eof": {
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["z", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+        "diagnostic": {"expected": ["", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
       }
     },
     "empty-literal/Trivia/newline-supplementary": {
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["z", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
+        "diagnostic": {"expected": ["", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 2, "kind": "syntax", "offset": 2}
       }
     },
     "empty-literal/Trivia/trailing-trivia-eof": {
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
-        "diagnostic": {"expected": ["z", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 3, "kind": "syntax", "offset": 3}
+        "diagnostic": {"expected": ["", "b"], "farthestExpected": ["' '", "''", "'*/'", "'/*'", "'//'", "'b'", "'z'"], "farthestOffset": 3, "kind": "syntax", "offset": 3}
       }
     },
     "empty-literal/WordInvertControl/after-supplementary-eof": {
@@ -971,6 +800,146 @@
         "ast": null,
         "mapping": "failure"
       }
+    },
+    "empty-literal/LexicalContextChoice/trailing-after-zero-width": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalContextChoice/zero-width-alternative-wins": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/after-supplementary-eof": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/after-supplementary-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/after-supplementary-mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/longer": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/prior-matched-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/prior-matched-mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/second-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/sequence": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/short-prefix": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/supplementary": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOutside/longer": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOutside/prior-matched-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOutside/sequence": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertRoot/prior-matched-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/AssociativePrefix/prefix-fails": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": [""], "farthestExpected": ["''", "'a'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/AssociativePrefix/prefix-fails-before-operator": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": [""], "farthestExpected": ["''", "'a'"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/AssociativeTail/operator-tail-fails": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["''"], "farthestOffset": 2, "kind": "trailing_input", "offset": 1}
+      }
     }
   },
   "java": {
@@ -1088,6 +1057,13 @@
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
         "diagnostic": {"expected": ["'a'", "'b'", "'c'", "RootParser"], "farthestExpected": ["'a'", "'b'", "'c'", "RootParser"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalContextChoice/missing-rest": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["=", "x"], "farthestExpected": ["=", "x"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     }
   }

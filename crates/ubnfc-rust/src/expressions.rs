@@ -410,6 +410,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             }
             if value.is_empty() && crate::token_stream::enabled(g, expr) {
                 writeln!(s, "out=self.primitive::<{mode}>(out.state,Some(0),{label:?});").unwrap();
+            } else if value.is_empty() {
+                // 空 literal は常に失敗する（Classic の `WordParser("")`。Java の `Session.literal` も同じ、#190）。
+                writeln!(s, "out=self.primitive::<{mode}>(out.state,None,{label:?});").unwrap();
             } else {
             writeln!(
                 s,

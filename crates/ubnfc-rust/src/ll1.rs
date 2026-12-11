@@ -47,6 +47,11 @@ pub(crate) fn roots(g: &Generator<'_>) -> BTreeMap<usize, usize> {
                 if crate::expressions::memoized(g, expr) {
                     return None;
                 }
+                // 空 literal は常に失敗する（#190）。VM の照合は空一致を成功にするので使わない。
+                if matches!(&state.operation, Ll1Operation::Literal { value, .. } if value.is_empty())
+                {
+                    return None;
+                }
                 pending.extend(targets(&state.operation).into_iter().map(|n| n as usize));
             }
             // 単発の葉を VM に渡しても機構の回数は減らない。
