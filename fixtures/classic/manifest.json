@@ -655,5 +655,27 @@
       "path": "docs/shared-language-calls.md",
       "sha256": "703e8bf7720d2a5605451f264d3bfd9dfc970769bae12098c9f38c104b8d773c"
     }
+  },
+  "contextualLexing": {
+    "contextual-lexing/corpus.json": {
+      "path": "spec-corpus/contextual-lexing/corpus.json",
+      "sha256": "3cc5861a95972310914609158f5041eb395c010fe4950a1577615db1f7ef86af"
+    },
+    "contextual-lexing/invalid.json": {
+      "path": "spec-corpus/contextual-lexing/invalid.json",
+      "sha256": "c29cbb7e72de7d86c2f6b8a2fdf7bd2d9fdff7bcc6a332f9c5e6b0bda239765d"
+    },
+    "contextual-lexing/root-import.ubnf": {
+      "path": "spec-corpus/contextual-lexing/root-import.ubnf",
+      "sha256": "9423f29c5f400d3480eb78e796fbea39c8371b58f0ca3d4d64ffe9ab9720bfa5"
+    },
+    "contextual-lexing/library.ubnf": {
+      "path": "spec-corpus/contextual-lexing/library.ubnf",
+      "sha256": "372335d28e919828889e643f756940f8ff7562ddde13c1e27a9b3f5348099ed5"
+    },
+    "contextual-lexing/contextual-lexing.md": {
+      "path": "docs/contextual-lexing.md",
+      "sha256": "cd330dc3a82a635fd4a28a6592dea0a34db43603f489f9ed87682714c4770aeb"
+    }
   }
 }
