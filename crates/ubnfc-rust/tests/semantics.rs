@@ -38,7 +38,10 @@ fn generated_semantic_contracts() {
         seq(vec![unary("lookahead", literal("ab")), literal("a")]),
     );
     add("negative", unary("negativeLookahead", literal("a")));
-    add("nested", capture("outer", capture("inner", literal(""))));
+    add(
+        "nested",
+        capture("outer", capture("inner", json!({"kind":"empty"}))),
+    );
     add(
         "longest",
         choice(
