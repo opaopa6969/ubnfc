@@ -242,10 +242,11 @@ manifest の `contextualLexing` に、Classic の `spec-corpus/contextual-lexing
 - `runtime.json`（runtime の combinator を直接組む 6 行）は UBNF で書けないので比べない（構文の先読みが無く、goal のある
   文法には子を呼ぶ adapter token を置けない。どちらも Classic と同じ）。
 
-## 結合演算子の区切り（#190）
+## 結合演算子の区切り（#190・#191）
 
 manifest の `associativeDelimiters` に、Classic の `spec-corpus/associative-delimiters/` の `cases.json`（7 文法 27 入力）・
-`invalid-cases.json` と契約文書 `docs/associative-projection.md` を pin する。
+`invalid-cases.json`、`spec-corpus/associative-nullable-delimiters/` の `cases.json`（6 文法 27 入力）・`invalid-cases.json` と
+契約文書 `docs/associative-projection.md` を pin する。
 `crates/ubnfc-rust/tests/support/classic_associative.rs` が比べる。
 
 - 表の `candidates`（写像した節点の型・CP 範囲・評価値）と同じ列を、AST の全 field から組み立てて比べる。候補の深さと

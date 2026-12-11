@@ -305,9 +305,23 @@ fn operator_skeleton(body: &r::ResolvedBody) -> Option<Vec<&r::ResolvedElement>>
     };
     Some(seq.iter().filter(|e| !operator_delimiter(e)).collect())
 }
-/// 捕捉の無い literal。空 literal も区切りとして認める（実行では常に失敗する契約のまま）。
+/// 捕捉の無い literal か、literal だけの列を 1 段の Optional / 0 回以上の反復で包んだもの（#191）。
+/// 空 literal も区切りとして認める（実行では常に失敗する契約のまま）。一般の helper・選択・入れ子は認めない。
 fn operator_delimiter(element: &r::ResolvedElement) -> bool {
-    element.capture.is_none() && matches!(element.atom, r::ResolvedAtom::Literal { .. })
+    let literal = |e: &r::ResolvedElement| {
+        e.capture.is_none() && matches!(e.atom, r::ResolvedAtom::Literal { .. })
+    };
+    let literals = |body: &r::ResolvedBody| {
+        matches!(body.alternatives.as_slice(), [seq] if !seq.is_empty() && seq.iter().all(literal))
+    };
+    literal(element)
+        || element.capture.is_none()
+            && match &element.atom {
+                r::ResolvedAtom::Optional { body, .. } | r::ResolvedAtom::Repeat { body, .. } => {
+                    literals(body)
+                }
+                _ => false,
+            }
 }
 /// 区切りを持つ左結合の規則（正規形 `left { op right }` そのものではない）。
 fn operator_delimited(rule: &r::ResolvedRule) -> bool {
