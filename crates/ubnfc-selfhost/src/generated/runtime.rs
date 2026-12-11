@@ -1364,6 +1364,8 @@ if name.is_empty()
         let mut child = state.begin();
         if let Some((_, length)) = self.input.cp_at(child.matched) {
             child.matched += length;
+        } else {
+            self.display_fail(state.consumed.max(child.matched), "WildCardCharacterParser");
         }
         Step::yes(state.commit(child))
     }

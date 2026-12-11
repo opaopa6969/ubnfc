@@ -454,7 +454,8 @@ Java の IR reader が拒否する形（#93 の残り）は生成されない。
 差分 fuzz（`crates/ubnfc-fuzz/tests/campaign.rs`）の `KNOWN` に残っていた 2 件も直して、登録の仕組みごと外した。
 A-7 は、全入力解析に失敗した Rust が prefix の出現を `captures` に返していた差で、Java に揃えて空にする。
 A-6 の残りは、引用符の builtin token が先頭で失敗したときに Java だけが内部名 `SingleQuoted` を最遠候補に足していた差で、
-両 backend を Classic の表示 `'''` に揃えた。
+両 backend を Classic の表示 `'''` に揃えた。`EMPTY` が入力の終わりで Java だけに足していた `ANY` も、Classic の
+`WildCardCharacterParser` に揃えた。
 
 ## 子 issue と推奨順
 

@@ -1854,7 +1854,7 @@ public final class Session {
         int at = f.position(); if (cp(at) < 0) { fail(f, label); f.advance(0); return null; }
         int length = Character.charCount(cp(at)); f.advance(length); return success(at, at + length);
     }
-    public Match empty(Frame f) { return optional(f, (s, p) -> s.look(p, (ss, pp) -> ss.any(pp, L_ANY), false, L_EMPTY)); }
+    public Match empty(Frame f) { return optional(f, (s, p) -> s.look(p, (ss, pp) -> ss.any(pp, L_WILDCARD_CHAR), false, L_EMPTY)); }
     public Match eof(Frame f) { return occurs(f, (s, p) -> s.any(p, L_WILDCARD_CHAR), 0, 0, null, Trivia.NONE, L_EOS, true); }
     public Match error(Frame f, String message) { fail(Math.max(f.c, f.m), message); return null; }
     public Match error(Frame f, Label message) { fail(Math.max(f.c, f.m), message); return null; }
