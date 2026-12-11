@@ -43,8 +43,11 @@ pub(super) fn validate_mapping(rule: &ResolvedRule, cx: &mut Context<'_>) {
             );
         }
     }
+    // Classic（`TypeofConstraints.captures`）と同じく、`@typeof` の両端の capture は params に無くてよい
+    // （比較専用の private capture、#174）。
+    let constrained = typeof_captures(&rule.body);
     for capture in captures {
-        if !unique.iter().any(|p| p == capture) {
+        if !unique.iter().any(|p| p == capture) && !constrained.contains(capture) {
             cx.rule(
                 rule,
                 "E-MAPPING-UNLISTED-CAPTURE",
@@ -55,6 +58,49 @@ pub(super) fn validate_mapping(rule: &ResolvedRule, cx: &mut Context<'_>) {
             );
         }
     }
+}
+
+/// Classic `common_fields::variants` の mapped sum（params の無い写像で、各候補が写像のある
+/// 規則の参照 1 つ）。
+fn mapped_sum(grammar: &Grammar, rule: &ResolvedRule) -> bool {
+    let Some((class, params)) = first_mapping(rule) else {
+        return false;
+    };
+    if !params.is_empty() || class.contains('.') {
+        return false;
+    }
+    rule.body.alternatives.iter().all(|alternative| match alternative.as_slice() {
+        [element] => match &element.atom {
+            ResolvedAtom::Ref { symbol, .. } => grammar
+                .rules
+                .iter()
+                .find(|r| r.id == *symbol)
+                .and_then(first_mapping)
+                .is_some_and(|(child, _)| child != class),
+            _ => false,
+        },
+        _ => false,
+    })
+}
+
+/// 規則本体の `@typeof(reference) @own` の両端の capture 名（Classic `TypeofConstraints.captures`）。
+fn typeof_captures(body: &crate::resolve::ResolvedBody) -> BTreeSet<&str> {
+    fn walk<'a>(body: &'a crate::resolve::ResolvedBody, out: &mut BTreeSet<&'a str>) {
+        for element in body.alternatives.iter().flatten() {
+            if let Some(reference) = &element.typeof_constraint {
+                out.insert(reference.as_str());
+                if let Some(own) = &element.capture {
+                    out.insert(own.as_str());
+                }
+            }
+            for inner in super::inner_bodies(&element.atom) {
+                walk(inner, out);
+            }
+        }
+    }
+    let mut out = BTreeSet::new();
+    walk(body, &mut out);
+    out
 }
 
 /// Classic の `EnumSchema.validate`（unlaxer-dsl）の型名・共有 mapping の検査。enum を持つ文法だけが対象で、
@@ -138,6 +184,24 @@ pub(super) fn validate_shapes(cx: &mut Context<'_>) {
                     rule.name
                 ),
                 "Use only quoted string literals as alternatives in an @enum rule.",
+            );
+        }
+        // #174: `@nestedCaptures` の規則の `@commonField` は mapped sum（各候補が写像のある規則の参照
+        // 1 つ）の family に限る。sum の規則自身が group を capture する形は Classic と同じく拒否する
+        // （`docs/nested-typeof.md`。既存の family schema の対象外）。
+        let nested = rule
+            .annotations
+            .iter()
+            .any(|a| matches!(a, Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION));
+        if nested
+            && rule.annotations.iter().any(|a| matches!(a, Annotation::CommonField { .. }))
+            && !mapped_sum(grammar, rule)
+        {
+            cx.rule(
+                rule,
+                "E-COMMONFIELD-MISMATCH",
+                format!("rule {}: @commonField requires a mapped sum family", rule.name),
+                "Make each alternative a single reference to a mapped rule.",
             );
         }
         for annotation in &rule.annotations {

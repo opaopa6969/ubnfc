@@ -112,6 +112,32 @@ impl<'a> Generator<'a> {
                 }
             }
         }
+        // #174: nested の `@typeof` が比べる scalar の mixed の capture も、成功した選択の候補を
+        // 印で記録する（葉の型を決めるため。値は flat のまま、D-135）。
+        for constraint in &ir.semantics.typeof_constraints {
+            if constraint.comparison_kind != ubnfc_front::ir::TypeofComparisonKind::NestedOuterType {
+                continue;
+            }
+            use ubnfc_front::ir::nested::LeafKind;
+            for site in [&constraint.own_capture, &constraint.referenced_capture] {
+                let Some(capture) = ir.semantics.captures.iter().find(|c| &c.site_id == site) else {
+                    continue;
+                };
+                if !matches!(capture.value_type, ValueType::Mixed { .. }) {
+                    continue;
+                }
+                let Some(&expr) = g.expr.get(capture.expr_id.as_str()) else {
+                    continue;
+                };
+                for (alternative, leaf) in ubnfc_front::ir::nested::mixed_alternatives(&ir.semantics, expr) {
+                    g.nested.entry(alternative).or_insert(match leaf {
+                        LeafKind::Text => 3,
+                        LeafKind::Integer => 4,
+                        LeafKind::Node => 5,
+                    });
+                }
+            }
+        }
         g.bodies = ir
             .semantics
             .rules

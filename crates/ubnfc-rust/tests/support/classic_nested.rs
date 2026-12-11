@@ -617,3 +617,200 @@ pub fn observe_mixed(scratch: &Path, groups: &[Value], hooks: &Hooks) -> Differe
     }
     differences
 }
+
+/// 生成して実行する文法 1 つ。front・生成の失敗は差として記録して `None`。
+fn prepare(
+    scratch: &Path,
+    folder: &str,
+    label: &str,
+    source: &str,
+    hooks: &Hooks,
+    differences: &mut Differences,
+) -> Option<(ubnfc_front::ir::GrammarIr, ubnfc_harness::runner::Executable)> {
+    let generated = (hooks.compile)(source).and_then(|ir| {
+        let folder = scratch.join(folder);
+        fs::create_dir(&folder).unwrap();
+        (hooks.generate)(&(hooks.serialize)(&ir), &folder).map(|e| (ir, e))
+    });
+    match generated {
+        Ok(generated) => Some(generated),
+        Err(actual) => {
+            differences.insert(
+                label.to_owned(),
+                BTreeMap::from([(
+                    "front".into(),
+                    json!({"classic": {"stage": "generated"}, "ubnfc": actual}),
+                )]),
+            );
+            None
+        }
+    }
+}
+
+/// 全モードの結果が既定と同じか。
+fn same_modes(responses: &BTreeMap<usize, Value>, r: usize, cmp: &mut Comparison) {
+    let baseline = &responses[&(r * MODES.len())];
+    for mode in 1..MODES.len() {
+        let other = &responses[&(r * MODES.len() + mode)];
+        for field in ["allConsumed", "ast", "captureBoundaries", "mappingError", "mappingFailure"] {
+            cmp.check(format!("mode{mode}/{field}"), &baseline[field], &other[field]);
+        }
+    }
+}
+
+/// `nested-typeof`（#174）の受理例・失敗例。受理は canonical AST、mapping 失敗は本文（Classic の
+/// 末尾の ` at CP a:b` を除く）と範囲（`a:b`）、構文の失敗は AST の無いことを比べる。
+/// manual evaluator の値（`eval`）は #175 で比べる。
+pub fn observe_typeof(scratch: &Path, groups: &[Value], invalid: &[Value], hooks: &Hooks) -> Differences {
+    let mut differences = Differences::new();
+    for (index, group) in groups.iter().enumerate() {
+        let name = group["name"].as_str().unwrap();
+        let label = format!("nested-typeof/{name}");
+        let source = group["grammar"].as_str().unwrap();
+        let Some((_, executable)) =
+            prepare(scratch, &format!("typeof-{index}"), &label, source, hooks, &mut differences)
+        else {
+            continue;
+        };
+        let grammar = source.split_whitespace().nth(1).unwrap().to_owned();
+        let rows = group["cases"].as_array().unwrap();
+        let mut requests = Vec::new();
+        for row in rows {
+            for flags in MODES {
+                requests.push(request(
+                    requests.len(),
+                    &grammar,
+                    row["input"].as_str().unwrap(),
+                    flags,
+                    &json!(["left", "right"]),
+                ));
+            }
+        }
+        let responses = run(&executable, &requests, &label);
+        for (r, row) in rows.iter().enumerate() {
+            let id: String = row["input"].as_str().unwrap().bytes().map(|b| format!("{b:02x}")).collect();
+            let mut cmp = Comparison::default();
+            let baseline = &responses[&(r * MODES.len())];
+            let expected = &row["expected"];
+            match expected["status"].as_str().unwrap() {
+                "ok" => {
+                    cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
+                    cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
+                    cmp.check("ast", &expected["value"], &baseline["ast"]);
+                }
+                "map_error" => {
+                    cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
+                    cmp.check("ast", &Value::Null, &baseline["ast"]);
+                    let message = expected["message"].as_str().unwrap();
+                    let (text, range) = message.rsplit_once(" at CP ").unwrap();
+                    let (start, end) = range.split_once(':').unwrap();
+                    let span = json!([start.parse::<u64>().unwrap(), end.parse::<u64>().unwrap()]);
+                    cmp.check("mappingFailure/message", &json!(text), &baseline["mappingFailure"]["message"]);
+                    cmp.check("mappingFailure/span", &span, &baseline["mappingFailure"]["span"]);
+                }
+                "syntax" => {
+                    cmp.check("ast", &Value::Null, &baseline["ast"]);
+                    cmp.check("mappingFailure", &Value::Null, &baseline["mappingFailure"]);
+                    let rejected = baseline["accepted"] == false || baseline["allConsumed"] == false;
+                    cmp.check("syntaxFailure", &json!(true), &json!(rejected));
+                }
+                other => panic!("{label}: 未知の status {other}"),
+            }
+            same_modes(&responses, r, &mut cmp);
+            if !cmp.0.is_empty() {
+                differences.insert(format!("{label}/{id}"), cmp.0);
+            }
+        }
+    }
+    for row in invalid {
+        let label = format!("nested-typeof/invalid/{}", row["name"].as_str().unwrap());
+        let actual = match (hooks.compile)(row["grammar"].as_str().unwrap()) {
+            Ok(_) => json!("generated"),
+            Err(actual) => actual["diagnostics"][0]["code"].clone(),
+        };
+        if actual != row["code"] {
+            differences.insert(
+                label,
+                BTreeMap::from([("code".into(), json!({"classic": row["code"], "ubnfc": actual}))]),
+            );
+        }
+    }
+    differences
+}
+
+/// family の共通 field の値を、Classic の consumer の式と同じ綴りにする（text は `,` で連結、
+/// node は `text` field、空の optional の要素は `-`、enum は canonical の値）。
+fn family_text(value: &Value) -> String {
+    let item = |v: &Value| match v {
+        Value::Null => "-".to_owned(),
+        Value::String(s) => s.clone(),
+        Value::Object(_) => v["fields"]["text"].as_str().unwrap_or_default().to_owned(),
+        other => other.to_string(),
+    };
+    match value {
+        Value::Array(items) => items.iter().map(item).collect::<Vec<_>>().join(","),
+        other => item(other),
+    }
+}
+
+/// `nested-shared-fields` の family（`@commonField` が nested の field を読む）。生成した consumer で
+/// 共通 field の値と根の範囲を比べ、family の不正文法は front の拒否（code・範囲）を比べる。
+pub fn observe_family(scratch: &Path, groups: &[Value], invalid: &[Value], hooks: &Hooks) -> Differences {
+    let mut differences = Differences::new();
+    for (index, group) in groups.iter().enumerate() {
+        let name = group["name"].as_str().unwrap();
+        let label = format!("nested-shared-fields/family/{name}");
+        let source = group["grammar"].as_str().unwrap();
+        let Some((_, executable)) =
+            prepare(scratch, &format!("family-{index}"), &label, source, hooks, &mut differences)
+        else {
+            continue;
+        };
+        let grammar = source.split_whitespace().nth(1).unwrap().to_owned();
+        let rows = group["cases"].as_array().unwrap();
+        let mut requests = Vec::new();
+        for row in rows {
+            for flags in MODES {
+                requests.push(request(requests.len(), &grammar, row[0].as_str().unwrap(), flags, &json!(["value"])));
+            }
+        }
+        let responses = run(&executable, &requests, &label);
+        for (r, row) in rows.iter().enumerate() {
+            let id: String = row[0].as_str().unwrap().bytes().map(|b| format!("{b:02x}")).collect();
+            let mut cmp = Comparison::default();
+            let baseline = &responses[&(r * MODES.len())];
+            cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
+            cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
+            cmp.check("span", &row[2], &baseline["ast"]["span"]);
+            cmp.check("value", &row[1], &json!(family_text(&baseline["ast"]["fields"]["value"])));
+            same_modes(&responses, r, &mut cmp);
+            if !cmp.0.is_empty() {
+                differences.insert(format!("{label}/{id}"), cmp.0);
+            }
+        }
+    }
+    for row in invalid {
+        let label = format!("nested-shared-fields/family-invalid/{}", row["name"].as_str().unwrap());
+        let actual = match (hooks.compile)(row["grammar"].as_str().unwrap()) {
+            Ok(_) => json!("generated"),
+            Err(actual) => actual,
+        };
+        // Classic の portability は lower のこの診断を P-COMMONFIELD として記録する。
+        assert_eq!(row["error"]["code"], "P-COMMONFIELD", "{label}");
+        let expected = json!({
+            "stage": "ir",
+            "diagnostics": [{
+                "code": "E-COMMONFIELD-MISMATCH",
+                "message": "Root: incompatible field value on B",
+                "span": row["error"]["span"],
+            }],
+        });
+        if actual != expected {
+            differences.insert(
+                label,
+                BTreeMap::from([("front".into(), json!({"classic": expected, "ubnfc": actual}))]),
+            );
+        }
+    }
+    differences
+}

@@ -710,7 +710,8 @@ fn required_features(
         (Captures, !s.captures.is_empty()),
         (OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture())),
         (RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising())),
-        (NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested())),
+        (NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested())
+            || s.typeof_constraints.iter().any(|t| t.comparison_kind == crate::ir::TypeofComparisonKind::NestedOuterType)),
         (
             DeferredMapping,
             !s.recipes.is_empty()

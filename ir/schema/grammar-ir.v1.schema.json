@@ -3652,7 +3652,10 @@
       "additionalProperties": false,
       "properties": {
         "comparisonKind": {
-          "const": "runtimeClassEquality"
+          "enum": [
+            "runtimeClassEquality",
+            "nestedOuterType"
+          ]
         },
         "mismatch": {
           "const": "mappingFailure"

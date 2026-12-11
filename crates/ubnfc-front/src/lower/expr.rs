@@ -36,7 +36,33 @@ pub(super) fn lower(
     let body = builder.body(&rule.body, &role, true, true);
     // typeof は同名 site 群を集約した mapping field の型を比較する。
     // スキーマの参照キーにはその field の代表 site を保存する（前方参照も可）。
+    // #174: `@nestedCaptures` の所有規則の `@typeof` は外側の意味型の浅い比較（Classic
+    // `docs/nested-typeof.md`）。flat の実行時の型の同一性（D-028）と区別する。
+    let nested = rule
+        .annotations
+        .iter()
+        .any(|a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION));
+    // mapping params に無い capture（比較専用の private capture、Classic と同じく許す）を比べる
+    // `@typeof` も、field の値ではなく capture の出現から外側の意味型で比べる。
+    let params: Vec<&String> = rule
+        .annotations
+        .iter()
+        .rev()
+        .find_map(|a| match a {
+            a::Annotation::Mapping { params, .. } => Some(params.iter().collect()),
+            _ => None,
+        })
+        .unwrap_or_default();
     for constraint in &mut builder.cx.out.semantics.typeof_constraints[typeof_start..] {
+        let own_name = builder.cx.out.semantics.captures[start..]
+            .iter()
+            .find(|c| c.site_id == constraint.own_capture)
+            .map(|c| c.name.clone());
+        let private = !own_name.is_some_and(|n| params.contains(&&n))
+            || !params.contains(&&constraint.referenced_capture);
+        if nested || private {
+            constraint.comparison_kind = TypeofComparisonKind::NestedOuterType;
+        }
         if let Some(reference) = builder.cx.out.semantics.captures[start..]
             .iter()
             .find(|c| c.name == constraint.referenced_capture)
@@ -256,7 +282,7 @@ impl Builder<'_, '_> {
                     site_id: format!("{id}/typeof/0"),
                     own_capture: site_id,
                     referenced_capture: reference.clone(),
-                    comparison_kind: TypeofComparisonKind,
+                    comparison_kind: TypeofComparisonKind::RuntimeClassEquality,
                     mismatch: TypeofMismatch,
                     phase: TypeofPhase,
                 });
