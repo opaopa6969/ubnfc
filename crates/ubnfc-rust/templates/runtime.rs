@@ -1377,6 +1377,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         let mut child = state.begin();
         if let Some((_, length)) = self.input.cp_at(child.matched) {
             child.matched += length;
+        } else {
+            self.display_fail(state.consumed.max(child.matched), "WildCardCharacterParser");
         }
         Step::yes(state.commit(child))
     }
@@ -2022,9 +2024,11 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             let Some((_, n)) = self.input.cp_at(at) else {
                 break;
             };
+            // 最も手前の位置で、同位置なら最長（D-158）。
             if let Some(sync) = patterns
                 .iter()
-                .find(|s| !s.is_empty() && self.input.starts_with(at, s))
+                .filter(|s| !s.is_empty() && self.input.starts_with(at, s))
+                .max_by_key(|s| s.len())
             {
                 sync_span = Some([at, at + sync.len()]);
                 break;

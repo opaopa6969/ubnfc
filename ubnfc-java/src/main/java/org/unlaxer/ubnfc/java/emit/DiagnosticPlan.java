@@ -122,6 +122,9 @@ final class DiagnosticPlan {
                 case "Identifier" -> new Node("IdentifierParser").with(new Node("AlphabetUnderScoreParser"),
                     new Node("ZeroOrMore").with(new Node("AlphabetNumericUnderScoreParser")));
                 case "EndOfSource" -> new Node("EndOfSourceParser");
+                // 固定 Classic の QuotedParser（引用符・中身・引用符の Chain）と同じ深さ（D-158）。
+                case "SingleQuoted" -> new Node("SingleQuotedParser").with(new Node("ParserWrapper").with(new Node("QuoteParser", "'''")));
+                case "Quoted" -> new Node("DoubleQuotedParser").with(new Node("ParserWrapper").with(new Node("QuoteParser", "'\"'")));
                 default -> new Node(names.get(token.symbolId()) + "Parser");
             };
             case "extern" -> new Node(s.originalClassName().substring(s.originalClassName().lastIndexOf('.') + 1));

@@ -1,5 +1,5 @@
 //! CI 用の固定予算 campaign。seed を固定しているので結果は決定的で、
-//! 新しい差分が生まれたときだけ赤くなる。既知の所見は signature で明示登録する。
+//! 差分が 1 件でも生まれたら赤くなる。
 //!
 //! 前提ツールは harness の e2e テストと同じ（`javac` / `java` / `ubnfc-rust` /
 //! `ubnfc-java` の jar）。無ければ skip せず失敗する。
@@ -9,13 +9,10 @@ use std::process::Command;
 use std::time::Duration;
 use ubnfc_fuzz::campaign::{self, Config};
 
-/// `docs/reports/2026-09-23-differential-fuzzing.md` で triage 済みの所見のうち、まだ残っているもの。
-/// 契約・観測側（B-1 / C-1 / A-5 / A-8 / A-9 と A-6 の一部）は
-/// `docs/reports/2026-09-23-observation-contract.md` の D-024 〜 D-029 で閉じたので一覧から外した。
-/// A-1 / A-2 / A-3 / A-4 はこの固定 seed では出ないので登録しない（出たら赤になる）。
-/// 新しい signature が出たらこのテストが落ち、report に追記するまで通らない。
+/// 差分クラスはどれも登録しない（D-158 で最後の A-6 / A-7 を直した）。1 件でも出たら落ちる。
+///
 /// 受理そのものが食い違う差分クラス。A-1（`@recovery(AUTO)` の適用）を直した後は
-/// 1 件も出てはならないので、既知 signature には決して入れない。
+/// 1 件も出てはならない。
 const ACCEPTANCE: &[&str] = &[
     "diff:/accepted",
     "diff:/allConsumed",
@@ -25,14 +22,6 @@ const ACCEPTANCE: &[&str] = &[
     "diff:/ast",
     "diff:/captures",
     "diff:/prefixCaptures",
-];
-
-const KNOWN: &[&str] = &[
-    // A-7: 全入力解析が失敗したのに Rust が prefix 側の capture を返す
-    "diff:/captures/*",
-    // A-6 の残り: 最遠位置に載る候補の差（`@leftAssoc` の静的失敗ヒント計画、Extern token の表示名）。
-    // 蓄積規則そのものは共有契約のまま（D-027）。
-    "diff:/diagnostics/*/farthestExpected/*",
 ];
 
 struct Scratch(PathBuf);
@@ -122,7 +111,6 @@ fn a_fixed_seed_campaign_reaches_both_backends_and_finds_no_unregistered_diverge
     let unknown: Vec<_> = summary
         .findings
         .iter()
-        .filter(|finding| !KNOWN.contains(&finding.signature.as_str()))
         .map(|finding| format!("{} ({})", finding.signature, finding.slug))
         .collect();
     assert!(unknown.is_empty(), "未登録の差分: {unknown:#?}");
@@ -191,7 +179,6 @@ fn c_v2_left_recursive_grammars_agree_across_backends() {
     let unknown: Vec<_> = summary
         .findings
         .iter()
-        .filter(|finding| !KNOWN.contains(&finding.signature.as_str()))
         .map(|finding| format!("{} ({})", finding.signature, finding.slug))
         .collect();
     assert!(unknown.is_empty(), "未登録の差分: {unknown:#?}");
@@ -264,7 +251,6 @@ fn d_v2_word_boundary_literals_agree_across_backends() {
     let unknown: Vec<_> = summary
         .findings
         .iter()
-        .filter(|finding| !KNOWN.contains(&finding.signature.as_str()))
         .map(|finding| format!("{} ({})", finding.signature, finding.slug))
         .collect();
     assert!(unknown.is_empty(), "未登録の差分: {unknown:#?}");
@@ -342,7 +328,6 @@ fn e_v2_code_point_class_tokens_agree_across_backends() {
         let unknown: Vec<_> = summary
             .findings
             .iter()
-            .filter(|finding| !KNOWN.contains(&finding.signature.as_str()))
             .map(|finding| format!("{} ({})", finding.signature, finding.slug))
             .collect();
         assert!(
@@ -354,7 +339,6 @@ fn e_v2_code_point_class_tokens_agree_across_backends() {
             .findings
             .iter()
             .filter(|f| ACCEPTANCE.iter().any(|p| f.signature.starts_with(p)))
-            .filter(|f| !KNOWN.contains(&f.signature.as_str()))
             .map(|f| format!("{} ({})", f.signature, f.slug))
             .collect();
         assert!(
@@ -368,7 +352,7 @@ fn e_v2_code_point_class_tokens_agree_across_backends() {
 /// 回復診断の候補（`expected` / `farthestExpected`）と `recoveries[].captureOccurrences` が
 /// 食い違っていた。原因はどちらも Rust 側で、契約は `docs/harness-driver-protocol.md` の
 /// D-025（`captureOccurrences`）と D-027（最遠到達の候補）。
-/// この seed は `KNOWN` の signature も含めて 1 件も差分を出してはならない。
+/// この seed は 1 件も差分を出してはならない。
 #[test]
 fn f_v2_recovery_diagnostics_agree_across_backends() {
     ubnfc_fuzz::tune_generated_builds();
@@ -506,7 +490,6 @@ fn g_direct_token_captures_agree_across_backends() {
         let unknown: Vec<_> = summary
             .findings
             .iter()
-            .filter(|finding| !KNOWN.contains(&finding.signature.as_str()))
             .map(|finding| format!("{} ({})", finding.signature, finding.slug))
             .collect();
         assert!(
@@ -582,7 +565,6 @@ fn h_text_group_captures_agree_across_backends() {
         let unknown: Vec<_> = summary
             .findings
             .iter()
-            .filter(|finding| !KNOWN.contains(&finding.signature.as_str()))
             .map(|finding| format!("{} ({})", finding.signature, finding.slug))
             .collect();
         assert!(

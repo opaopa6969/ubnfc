@@ -4,7 +4,7 @@
 //! 一緒に返す。`semantics` はそのまま `GrammarIr.semantics` に渡せる。
 //! AUTO recovery の FOLLOW は未計算 (`recovery_follow_sync_patterns` の None)。
 //! analysis はこれを解決してから実行用 GrammarIr を組み立てること。
-mod annotations;
+pub(crate) mod annotations;
 mod captures;
 mod expr;
 mod normalize;

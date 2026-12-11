@@ -42,22 +42,6 @@
         "diagnostic": {"expected": [""], "farthestExpected": [""], "farthestOffset": 0, "kind": "syntax", "offset": 0}
       }
     },
-    "recovery/LongestSyncToken/longest-at-same-position": {
-      "status": "unresolved",
-      "reason": "#158 回復同期の受理・範囲",
-      "observed": {
-        "prefix": [false, 0, 0],
-        "recoveries": []
-      }
-    },
-    "recovery/LongestSyncToken/nearest-before-longer": {
-      "status": "unresolved",
-      "reason": "#158 回復同期の受理・範囲",
-      "observed": {
-        "prefix": [false, 0, 0],
-        "recoveries": []
-      }
-    },
     "recursive-helpers/direct-node/4": {
       "status": "intentional",
       "reason": "D-070 / D-155 既定の再帰の上限は 10,000（Classic より深い入力を受理する）",
@@ -487,14 +471,6 @@
         "diagnostic": {"expected": ["行\n'尾"], "farthestExpected": ["' '", "'*/'", "'/*'", "'//'", "行\n'尾"], "farthestOffset": 10, "kind": "syntax", "offset": 10}
       }
     },
-    "recovery/EmptySyncDefault/empty-list-default": {
-      "status": "unresolved",
-      "reason": "#158 回復同期の受理・範囲",
-      "observed": {
-        "prefix": [false, 0, 0],
-        "recoveries": []
-      }
-    },
     "empty-literal/LexicalContextChoice/trailing-after-zero-width": {
       "status": "intentional",
       "reason": "D-011 / D-112 公開 expected の言語別表示",
@@ -670,13 +646,6 @@
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
         "diagnostic": {"expected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestExpected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
-      }
-    },
-    "recovery/EmptySyncDefault": {
-      "status": "unsupported",
-      "reason": "#93 Java IR reader の enum 名・回復同期の受理範囲",
-      "observed": {
-        "front": {"diagnostics": [{"message": "Empty recovery sync pattern"}], "stage": "loader"}
       }
     },
     "empty-literal/CaughtLabelRepeat/alternative-supplementary": {
