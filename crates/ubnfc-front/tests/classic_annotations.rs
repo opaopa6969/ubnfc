@@ -2,8 +2,8 @@
 //!
 //! - plain form の注釈（`@ leftAssoc`、`(` の無い `@mapping`。unlaxer-parser #715）: 適用しない
 //!   Simple 注釈にして `W-ANNOTATION-IGNORED`。
-//! - ubnfc に無い意味の注釈（`@lexicalContext` / `@predicate` / `@nestedCaptures`）: 位置付きの
-//!   `E-ANNOTATION-UNSUPPORTED`。`@uniqueLongestChoice` は #171、`@namePredicate` は #180 で受理する。
+//! - ubnfc に無い意味の注釈（`@lexicalContext`）: 位置付きの `E-ANNOTATION-UNSUPPORTED`。
+//!   `@uniqueLongestChoice` は #171、`@nestedCaptures` は #172、`@namePredicate` は #180、`@predicate` は #179 で受理する。
 //! - 版付き token adapter `ADAPTER('id', version=N)`（#158）: #163 で registry に解決し、#164 で context の
 //!   `bindings` も受理する。
 //! - 宣言的 token の `CHAR_RANGE` / `NEGATION` の `\uXXXX` / `\u{X…}`: code point へ展開する。
@@ -72,7 +72,7 @@ fn classic_only_annotations_are_rejected_at_their_position() {
     got.sort();
     let mut want: Vec<(String, String)> = [
         "@lexicalContext(tokens=['ID'], literals=['>'])",
-        "@predicate('octet')",
+        // #179 で `@predicate` は受理する（S は位置付きの拒否にならない）。
     ]
     .into_iter()
     .map(|s| ("E-ANNOTATION-UNSUPPORTED".to_owned(), s.to_owned()))

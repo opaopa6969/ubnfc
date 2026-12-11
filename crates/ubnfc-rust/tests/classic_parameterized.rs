@@ -23,6 +23,8 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 mod adapters;
 #[path = "support/classic_names.rs"]
 mod names;
+#[path = "support/classic_predicates.rs"]
+mod predicates;
 #[path = "support/classic_common_field_consumer.rs"]
 mod common_field_consumer;
 #[path = "support/classic_nested.rs"]

@@ -176,6 +176,25 @@ manifest の `namePredicates` に、Classic の `unlaxer-dsl/src/test/resources/
 
 Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
 
+## host 登録の純粋な述語と `@predicate`（#179）
+
+manifest の `semanticPredicates` に、Classic の `unlaxer-dsl/src/test/resources/semantic-predicate/{invalid,corpus}.json`、
+`conformance/semantic-predicate-source/full.tsv`、契約文書 `docs/semantic-predicates.md` を pin する。
+`crates/ubnfc-rust/tests/support/classic_predicates.rs` が比べる。
+
+- `semantic_predicate_invalid_grammars_match_classic`: 24 文法の最初の code を LF と CRLF で比べ、`E-PREDICATE-*` は本文も
+  比べる。ubnfc に無い字句 profile（`@lexicalContext`・`@tokenStream`・`@comment`）の検査が Classic で先に立つ 6 文法は、
+  ubnfc の拒否 code を表（`PROFILE_FIRST`）で固定する。
+- `tampered_predicate_ir_is_rejected_by_both_backends`: IR の `predicate` の名前を書き換えると、両 backend の IR 検証が拒否する。
+- `semantic_predicate_corpus_matches_classic`: 8 文法 38 入力を、述語を driver の `options.predicates`（名前 → spec）で渡して
+  各モードで解析し、全入力の受理・prefix・AST・callback が見た候補（重複を除き開始・終わり・text の順）・主診断の種類・位置・
+  expected を比べる。spec は Classic の `SemanticPredicateConformanceTest` と同じ host の callback（Rust `driver_predicate`、
+  Java `DriverPredicate.test`）が解釈する。
+- `semantic_predicate_full_input_ubnf_rows_match_classic`: `full.tsv` の `UBNF:` の 2 行（choice が返す先読み token と 1 要素の
+  連接）の候補と成否。`classic.tsv` と残りの行・`virtual-input.tsv` は UBNF から届かない低水準の combinator の表なので比べない。
+
+Java の実行では同じ IR の Rust consumer にも同じ要求を送り、共有契約を比べる。
+
 ## 意味規則 loader
 
 #185 は `semantic-rules/model.ubnf`・`rules.json`・`schema-cases.json` を原本のまま固定する。

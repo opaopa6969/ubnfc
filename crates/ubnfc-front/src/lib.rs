@@ -12,6 +12,7 @@
 
 mod adapters;
 pub mod names;
+pub mod predicates;
 pub mod analysis;
 pub mod autocommit;
 pub mod boundary;

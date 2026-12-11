@@ -4224,6 +4224,7 @@
           "declarativeTokens",
           "tokenAdapters",
           "namePredicates",
+          "semanticPredicates",
           "lexicalTrivia",
           "regex",
           "operators",

@@ -193,6 +193,7 @@ fn annotation_name(annotation: &Annotation) -> &str {
         Annotation::CommonField { .. } => "@commonField",
         Annotation::Enum { .. } => "@enum",
         Annotation::NamePredicate { .. } => "@namePredicate",
+        Annotation::Predicate { .. } => "@predicate",
         Annotation::Simple { name, .. } | Annotation::Unsupported { name, .. } => name,
     }
 }
@@ -570,6 +571,7 @@ fn respan(annotation: &Annotation, span: Span) -> Annotation {
             name,
             kind
         },
+        Predicate { name },
         Simple { name },
         Unsupported { name },
     )

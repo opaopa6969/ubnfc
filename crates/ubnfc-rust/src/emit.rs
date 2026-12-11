@@ -277,10 +277,38 @@ pub(crate) fn custom_adapters(ir: &GrammarIr) -> bool {
 pub(crate) fn name_predicates(ir: &GrammarIr) -> bool {
     ir.required_features.contains(&RequiredFeature::NamePredicates)
 }
+/// `@predicate` を持つ文法か（#179）。
+pub(crate) fn semantic_predicates(ir: &GrammarIr) -> bool {
+    ir.required_features.contains(&RequiredFeature::SemanticPredicates)
+}
 /// parse bindings の入口（`parse_entry_with_bindings`）を出すか。custom ADAPTER の context（#164）と
-/// 名前 snapshot（#180）が bindings を読む。
+/// 名前 snapshot（#180）が bindings を読む。述語（#179）の入口も bindings を受け取る。
 pub(crate) fn bindings_entry(ir: &GrammarIr) -> bool {
-    custom_adapters(ir) || name_predicates(ir)
+    custom_adapters(ir) || name_predicates(ir) || semantic_predicates(ir)
+}
+/// 述語の規則本体の choice が先読み token の候補を選んだとき、その候補の範囲（byte 長）を記録する
+/// （Classic は choice が返した token を候補にする）。choice ごとに、候補（IR の順）の先読みの長さ。
+pub(crate) fn returned_lookaheads(ir: &GrammarIr, choice: &ExprId) -> Option<Vec<Option<usize>>> {
+    let rule = ir.semantics.rules.iter().find(|r| {
+        r.body == *choice && r.annotations.iter().any(|a| a.name == "predicate")
+    })?;
+    let ExprNode::Choice { alternatives, .. } = &ir.semantics.expressions.iter().find(|e| e.id == rule.body)?.node else {
+        return None;
+    };
+    let lengths: Vec<Option<usize>> = alternatives
+        .iter()
+        .map(|alt| {
+            let ExprNode::TokenRef { symbol_id } = &ir.semantics.expressions.iter().find(|e| e.id == *alt)?.node else {
+                return None;
+            };
+            let token = ir.semantics.tokens.iter().find(|t| t.symbol_id == *symbol_id)?;
+            match &token.spec {
+                TokenSpec::Lookahead { pattern } => Some(pattern.len()),
+                _ => None,
+            }
+        })
+        .collect();
+    lengths.iter().any(Option::is_some).then_some(lengths)
 }
 /// 文法の名前 snapshot の requirement（id, version）を初出順に。
 pub(crate) fn name_requirements(ir: &GrammarIr) -> Vec<(String, String)> {
@@ -296,7 +324,10 @@ pub(crate) fn name_requirements(ir: &GrammarIr) -> Vec<(String, String)> {
 }
 /// 入口の規則を呼ぶ式。名前 snapshot を要求する文法では、先に入口で requirement を検証する（#180）。
 fn entry_call(ir: &GrammarIr, rule: usize) -> String {
-    if name_predicates(ir) {
+    if semantic_predicates(ir) {
+        // #179: 述語の registry に文法の全 requirement があるかを先に入口で確かめる。
+        format!("match parser.predicate_entry(State::default()) {{Some(step)=>step,None=>parser.r{rule}_c(State::default())}}")
+    } else if name_predicates(ir) {
         format!("match parser.name_entry(State::default()) {{Some(step)=>step,None=>parser.r{rule}_c(State::default())}}")
     } else {
         format!("parser.r{rule}_c(State::default())")
@@ -371,6 +402,16 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         root.push_str("#[allow(unused_imports)]\npub use parser::parse_entry_with_bindings;\n");
         api.push_str(include_str!("../templates/binding_scanner.rs"));
     }
+    if semantic_predicates(ir) {
+        // #179: 述語の registry は scanner が運ぶ（parse bindings と同じく解析中に変わらない）。
+        root.push_str("#[allow(unused_imports)]\npub use parser::parse_entry_with_predicates;\n");
+        api = api.replacen(
+            "    fn bindings(&self) -> Option<&ParseBindings> {\n        None\n    }\n}",
+            "    fn bindings(&self) -> Option<&ParseBindings> {\n        None\n    }\n    /// `@predicate` の registry（#179）。既定は無し（入口で `predicate_missing`）。\n    fn predicates(&self) -> Option<&SemanticPredicates> {\n        None\n    }\n}",
+            1,
+        );
+        api.push_str(include_str!("../templates/predicates_api.rs"));
+    }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), api);
     files.insert("ast.rs".into(), crate::ast::generate(ir)?);
@@ -406,6 +447,21 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
                 format!("name snapshot {id}@{version}"),
                 format!("valid immutable name snapshot {id}"),
                 format!("resolved name in snapshot {id}@{version}"),
+            )
+            .unwrap();
+        }
+        runtime.push_str("];\n");
+    }
+    if semantic_predicates(ir) {
+        runtime.push_str(include_str!("../templates/predicates.rs"));
+        runtime.push_str("pub(crate) const PREDICATE_REQUIREMENTS: &[PredicateRequirement] = &[\n");
+        for name in ubnfc_front::predicates::requirements(&ir.semantics) {
+            writeln!(
+                runtime,
+                "PredicateRequirement {{ name: {name:?}, missing: {:?}, error: {:?}, source: {:?} }},",
+                format!("registered predicate {name}"),
+                format!("predicate {name} completed normally"),
+                format!("input-backed candidate for predicate {name}"),
             )
             .unwrap();
         }
@@ -535,6 +591,19 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
         // #164: 解析前に固定した parse bindings を custom ADAPTER の context・名前 snapshot へ渡す入口。
         // driver の scanner_hook が切り出す範囲（parse_entry_with_options から Session impl まで）の外に置く。
         p.push_str(BINDINGS_ENTRY);
+    }
+    if semantic_predicates(ir) {
+        // #179: 同じ入口に、解析前に固定した述語の registry を足したもの。
+        p.push_str(
+            &BINDINGS_ENTRY
+                .replacen("/// 解析前に固定した parse bindings を custom ADAPTER の context から読めるようにして解析する（#164）。", "/// 解析前に固定した parse bindings と `@predicate` の registry（#179）で解析する。None は未登録（入口で `predicate_missing`）。", 1)
+                .replacen("pub fn parse_entry_with_bindings(", "pub fn parse_entry_with_predicates(", 1)
+                .replacen("bindings:&ParseBindings)", "bindings:&ParseBindings,predicates:Option<&SemanticPredicates>)", 1)
+                .replace(
+                    "let mut scanner=BindingScanner{inner:&mut base,bindings};",
+                    "let mut binding=BindingScanner{inner:&mut base,bindings};\nlet mut scanner=PredicateScanner{inner:&mut binding,predicates};",
+                ),
+        );
     }
     p.push_str("fn entry_step<const DIAG: bool>(parser:&mut Session<'_,DIAG>,grammar:&str,entry:Option<&str>)->Result<Step,&'static str> {\nOk(match (grammar,entry) {\n");
     for unit in &ir.grammar_units {
@@ -704,6 +773,26 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
                 writeln!(
                     p,
                     "if out.ok {{match self.name_predicate(out.events,&{sites:?},state.position::<{mode}>(),{requirement},{kind}) {{0=>{{}},1=>{{self.restore(mark);out=self.fail(state,state.position::<{mode}>(),{label:?});}},_=>{{let pos=out.state.position::<{mode}>();self.restore(mark);self.display_fail(pos,{label:?});out=self.fail(state,pos,{label:?});}}}}}}"
+                )
+                .unwrap();
+            }
+            if let Some(name) = rule.annotations.iter().find_map(ubnfc_front::predicates::name_of) {
+                // #179: 本体の成功後に候補で述語を呼ぶ。1 は raised failure（入口の失敗）、2 は `false` で
+                // 現在位置の通常失敗（Classic `semantic_predicate`）。choice が先読み token を返したときは
+                // その範囲が候補になる。
+                let index = ubnfc_front::predicates::requirements(&ir.semantics)
+                    .iter()
+                    .position(|n| n == name)
+                    .expect("predicate requirement");
+                let label = format!("predicate {name}");
+                let returned = if returned_lookaheads(ir, &rule.body).is_some() {
+                    format!("self.returned.take().map(|n|[state.position::<{mode}>(),state.position::<{mode}>()+n])")
+                } else {
+                    "None".to_owned()
+                };
+                writeln!(
+                    p,
+                    "if out.ok {{let returned={returned};match self.semantic_predicate(out.events,state.position::<{mode}>(),out.state.position::<{mode}>(),{index},returned) {{0=>{{}},1=>{{self.restore(mark);out=self.fail(state,state.position::<{mode}>(),{label:?});}},_=>{{let pos=out.state.position::<{mode}>();self.restore(mark);self.display_fail(pos,{label:?});out=self.fail(state,pos,{label:?});}}}}}}"
                 )
                 .unwrap();
             }

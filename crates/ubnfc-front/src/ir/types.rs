@@ -30,6 +30,9 @@ pub enum RequiredFeature {
     /// `@namePredicate` の版付き名前 snapshot（#180）。
     #[serde(rename = "namePredicates")]
     NamePredicates,
+    /// `@predicate` の host 登録の純粋な述語（#179）。
+    #[serde(rename = "semanticPredicates")]
+    SemanticPredicates,
     #[serde(rename = "dualCursor")]
     DualCursor,
     #[serde(rename = "cursorFrameFlag")]
