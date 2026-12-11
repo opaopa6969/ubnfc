@@ -2,7 +2,7 @@ package org.unlaxer.ubnfc.java.semantic;
 
 import java.util.*;
 
-/** Immutable, single-document nominal type and completion model. See docs/semantic-model.md. */
+/** 1 文書の nominal な意味モデル（固定 Classic d3ea73e8 の SemanticModel から移植、MIT）。作るときに全体を検証し、以後は変わらない。 */
 public final class SemanticModel {
     public static final String UNKNOWN = "?";
     public enum Compatibility { YES, UNKNOWN, NO }
@@ -24,13 +24,8 @@ public final class SemanticModel {
     public record Call(String id, List<String> signatures, List<Argument> arguments, Span span) {
         public Call { signatures = List.copyOf(signatures); arguments = List.copyOf(arguments); }
     }
-    public record Completion(Symbol symbol, Compatibility compatibility, List<String> expectedTypes) {
-        public Completion { expectedTypes = List.copyOf(expectedTypes); }
-        public String reason() {
-            return symbol.type() + " -> " + String.join(" | ", expectedTypes) + ": " + compatibility.name();
-        }
-    }
     public static final class ModelException extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
         private final String code;
         private final int start;
         private final int end;
@@ -218,48 +213,5 @@ public final class SemanticModel {
             scope = scope.parent() == null ? null : scopes.get(scope.parent());
         }
         return List.copyOf(visible.values());
-    }
-    private Call call(String id, int index) {
-        Call call = calls.get(id);
-        if (call == null) throw error("UNDEFINED_CALL", new Span(0, 0));
-        if (index < 0 || index >= call.arguments().size()) throw error("INVALID_ARGUMENT_INDEX", call.span());
-        return call;
-    }
-    public List<String> expectedTypes(String callId, int index) {
-        Call call = call(callId, index);
-        if (call.signatures().isEmpty()) return List.of(UNKNOWN);
-        var expected = new TreeSet<String>(SemanticModel::compareText);
-        for (String id : call.signatures()) {
-            Signature signature = signatures.get(id);
-            if (index >= signature.parameters().size() || call.arguments().size() > signature.parameters().size()) continue;
-            boolean viable = true;
-            for (int i = 0; i < call.arguments().size(); i++) {
-                if (i != index && isAssignable(call.arguments().get(i).type(), signature.parameters().get(i)) == Compatibility.NO) {
-                    viable = false; break;
-                }
-            }
-            if (viable) expected.add(signature.parameters().get(index));
-        }
-        return List.copyOf(expected);
-    }
-    public List<Completion> completeArgument(String callId, int index, int cursor, long snapshotVersion, String prefix) {
-        Call call = call(callId, index);
-        if (snapshotVersion != version) throw error("STALE_SNAPSHOT", call.span());
-        Span slot = call.arguments().get(index).span();
-        if (cursor < slot.start() || cursor > slot.end()) throw error("CURSOR_OUTSIDE_ARGUMENT", slot);
-        List<String> expected = expectedTypes(callId, index);
-        var completions = new ArrayList<Completion>();
-        for (Symbol symbol : visibleSymbolsAt(cursor)) {
-            if (!symbol.name().startsWith(prefix)) continue;
-            Compatibility best = Compatibility.NO;
-            for (String type : expected) {
-                Compatibility candidate = isAssignable(symbol.type(), type);
-                if (candidate.ordinal() < best.ordinal()) best = candidate;
-            }
-            if (best != Compatibility.NO) completions.add(new Completion(symbol, best, expected));
-        }
-        completions.sort(Comparator.comparing(Completion::compatibility)
-            .thenComparing(item -> item.symbol().name(), SemanticModel::compareText).thenComparing(item -> item.symbol().id(), SemanticModel::compareText));
-        return List.copyOf(completions);
     }
 }

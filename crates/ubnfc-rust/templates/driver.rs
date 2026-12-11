@@ -321,6 +321,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
     }
     // #186: エディタ用の CST（`options.editorCst` を渡した要求だけ。既定の入口を解析する）。
     if let Some(request) = options.get("editorCst") {
+        let diagnostics = matches!(request.get("diagnostics"), Some(Json::Bool(true)));
         let base = ParseOptions { memo, diagnostics, lexing_mode, max_depth, ..Default::default() };
         fields.insert("editorCst".into(), editor_cst(input, request, base)?);
     }

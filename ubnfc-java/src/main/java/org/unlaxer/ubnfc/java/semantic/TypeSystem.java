@@ -100,6 +100,7 @@ public final class TypeSystem {
         }
     }
     public static final class TypeException extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
         private final Status status;
         public TypeException(Status status,String reason) { super(reason); this.status=status; }
         public Status status() { return status; }
