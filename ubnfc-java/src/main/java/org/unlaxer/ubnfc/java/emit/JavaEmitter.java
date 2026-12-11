@@ -110,9 +110,7 @@ public final class JavaEmitter {
         for (Expr expr : expressions.values()) {
             if (!expr.node().kind().equals("choice") || semanticShapes.of(expr.id()).kind().equals("text")) continue;
             for (String alternative : expr.node().alternatives()) {
-                var node = expressions.get(alternative).node();
-                boolean skipped = node.kind().equals("ruleRef") && Boolean.TRUE.equals(rules.get(node.symbolId()).skip());
-                if (!skipped && semanticShapes.of(alternative).kind().equals("text")) textAlternatives.add(alternative);
+                if (semanticShapes.of(alternative).kind().equals("text")) textAlternatives.add(alternative);
             }
         }
         diagnosticPlan = new DiagnosticPlan(ir);
@@ -495,14 +493,14 @@ public final class JavaEmitter {
             .append("        return box.get();\n    }\n")
             .append("    private static ParseResult<").append(ast).append("> parseEntryAttempt(String grammar, String entry, CharSequence source, ParseOptions options, boolean rollback, boolean[] stackFlag").append(pd).append(") {\n")
             .append("        Call entryPoint = switch (grammar) {\n");
+        Set<String> hidden = hiddenEntries();
         for (var unit : ir.grammarUnits()) {
             var symbols = ir.semantics().symbols().stream().filter(s -> s.grammarId().equals(unit.id()) && rules.containsKey(s.id())).toList();
             if (symbols.isEmpty()) {
                 out.append("            case ").append(q(unit.name())).append(" -> throw new IllegalArgumentException(\"Grammar has no parser entry\");\n");
                 continue;
             }
-            var roots = symbols.stream().filter(s -> rules.get(s.id()).annotations().stream().anyMatch(a -> a.name().equals("root"))).toList();
-            String rootId = roots.size() == 1 ? roots.getFirst().id() : roots.isEmpty() && unit.id().equals(ir.entry().grammarId()) ? ir.entry().ruleId() : null;
+            String rootId = rootId(unit);
             // D-081: `case null` in a switch is Java 21; test the null entry before the switch.
             out.append("            case ").append(q(unit.name())).append(" -> {\n");
             if (rootId != null) out.append("                if (entry == null) yield ").append(entryCall(rootId)).append(";\n");
@@ -529,9 +527,11 @@ public final class JavaEmitter {
             .append(mapped == null ? "" : mapped.collect())
             .append("        if (!syntax.ok() || !options.buildAst()) return syntax;\n")
             .append("        if (match.mappingFailure()) throw s.mapping(match.start(), match.end(), \"Recovered input cannot be mapped\", null);\n")
-            .append("        if (match.nodes().isEmpty()) return syntax;\n")
+            .append(hidden.isEmpty() ? "        if (match.nodes().isEmpty()) return syntax;\n"
+                : "        if (match.nodes().isEmpty()) {\n            if (hiddenEntry(grammar, entry)) throw s.mapping(match.start(), match.end(), " + q(HIDDEN_ENTRY) + ", null);\n            return syntax;\n        }\n")
             .append("        AstEvent root = match.nodes().get(0);\n")
             .append("        return syntax.withAst((").append(ast).append(") build(root, s), s.spans(), s.valueSpans(root), s.captureBoundaries());\n    }\n");
+        if (!hidden.isEmpty()) out.append(hiddenEntry(hidden));
         emitBuild(out);
         for (Rule rule : rules.values()) emitRule(out, rule);
         for (Expr expr : expressions.values()) emitExpr(out, expr);
@@ -542,6 +542,56 @@ public final class JavaEmitter {
             out.append("    private static final ").append(constant.getKey(), 0, split).append(' ').append(constant.getValue()).append(" = ").append(constant.getKey().substring(split + 1)).append(";\n");
         }
         return out.append("}\n").toString();
+    }
+    /** D-156 の mapping 失敗の本文（Rust は {@code mapping.rs} の {@code HIDDEN_ENTRY}）。 */
+    private static final String HIDDEN_ENTRY = "entry AST value is hidden by @skip";
+    /** 入口の規則が {@link #hiddenEntries} に入るか（D-156）。 */
+    private String hiddenEntry(Set<String> hidden) {
+        var out = new StringBuilder("    private static boolean hiddenEntry(String grammar, String entry) {\n        return switch (grammar) {\n");
+        for (var unit : ir.grammarUnits()) {
+            var symbols = ir.semantics().symbols().stream().filter(s -> s.grammarId().equals(unit.id()) && hidden.contains(s.id())).toList();
+            if (symbols.isEmpty()) continue;
+            String root = rootId(unit);
+            String names = symbols.stream().map(s -> q(s.name()) + ".equals(entry)").collect(Collectors.joining(" || "));
+            out.append("            case ").append(q(unit.name())).append(" -> ").append(root != null && hidden.contains(root) ? "entry == null || " : "").append(names).append(";\n");
+        }
+        return out.append("            default -> false;\n        };\n    }\n").toString();
+    }
+    /**
+     * 入口から写像された規則を挟まずに届く {@code @skip} 規則が、自分か中の規則の写像を隠している規則（D-156。
+     * Rust の {@code Semantics::hidden_entries} と同じ）。入口にすると、構文は成功しても AST の値を得られないことがある。
+     */
+    private Set<String> hiddenEntries() {
+        // @skip 規則は mappingTypeId を持たないので、自分の写像は注釈で見る。
+        java.util.function.Predicate<Rule> mapped = r -> r.mappingTypeId() != null
+            || r.annotations().stream().anyMatch(a -> a.name().equals("mapping") || a.name().equals("enum"));
+        java.util.function.Predicate<Rule> hides = r -> Boolean.TRUE.equals(r.skip()) && reaches(r, mapped, x -> false);
+        return rules.values().stream().filter(r -> reaches(r, hides, x -> x.mappingTypeId() != null))
+            .map(Rule::symbolId).collect(Collectors.toCollection(java.util.TreeSet::new));
+    }
+    private boolean reaches(Rule start, java.util.function.Predicate<Rule> found, java.util.function.Predicate<Rule> stop) {
+        var seen = new java.util.HashSet<String>();
+        var pending = new java.util.ArrayDeque<Rule>(List.of(start));
+        while (!pending.isEmpty()) {
+            Rule rule = pending.pop();
+            if (!seen.add(rule.symbolId()) || stop.test(rule)) continue;
+            if (found.test(rule)) return true;
+            var ids = new java.util.ArrayDeque<String>(List.of(rule.body()));
+            while (!ids.isEmpty()) {
+                var node = expressions.get(ids.pop()).node();
+                // 先読みの中は値を作らないので辿らない。
+                if (node.kind().equals("lookahead") || node.kind().equals("negativeLookahead")) continue;
+                if (node.kind().equals("ruleRef")) pending.push(rules.get(node.symbolId()));
+                else ids.addAll(org.unlaxer.ubnfc.java.ir.Validation.children(node));
+            }
+        }
+        return false;
+    }
+    /** 入口の名前を省いたときの規則。一意に決まらなければ null。 */
+    private String rootId(GrammarIr.GrammarUnit unit) {
+        var roots = ir.semantics().symbols().stream().filter(s -> s.grammarId().equals(unit.id()) && rules.containsKey(s.id())
+            && rules.get(s.id()).annotations().stream().anyMatch(a -> a.name().equals("root"))).toList();
+        return roots.size() == 1 ? roots.getFirst().id() : roots.isEmpty() && unit.id().equals(ir.entry().grammarId()) ? ir.entry().ruleId() : null;
     }
     /** #179: registry 付きの公開入口と、api の述語を Session の callback に直す変換。 */
     private String predicateEntries() {
@@ -867,7 +917,7 @@ public final class JavaEmitter {
     private boolean bypassable(Expr expr) {
         if (noninputGuard(expr)) return false;
         return expr.captureSiteIds().stream().map(captures::get)
-            .noneMatch(c -> (scopeSites().contains(c.siteId()) || nameSites().contains(c.siteId())) && !c.skip());
+            .noneMatch(c -> scopeSites().contains(c.siteId()) || nameSites().contains(c.siteId()));
     }
     /**
      * D-068: 公開出現表を要求しない AST 経路（{@code Session.bypassWrap}）で、capture の包みが
@@ -879,7 +929,7 @@ public final class JavaEmitter {
         if (noninputGuard(expr)) return false;
         var sites = expr.captureSiteIds();
         if (!sites.isEmpty() && Set.of("repeat", "optional", "separated").contains(expr.node().kind())) return false;
-        return sites.stream().map(captures::get).noneMatch(c -> readSites().contains(c.siteId()) && !c.skip());
+        return sites.stream().map(captures::get).noneMatch(c -> readSites().contains(c.siteId()) && (!c.skip() || scopeSites().contains(c.siteId())));
     }
     /** {@link #treeBypassable} の式が包みの代わりに行う射影（{@code Session.project}）。 */
     private String projectTail(Expr expr) {
@@ -1261,7 +1311,7 @@ public final class JavaEmitter {
         boolean any = false;
         for (int d = 0; d < from; d++) {
             Expr element = expressions.get(items.get(d));
-            var site = element.captureSiteIds().stream().map(captures::get).filter(c -> !c.skip()).findFirst().orElse(null);
+            var site = element.captureSiteIds().stream().map(captures::get).filter(c -> !c.skip() || scopeSites().contains(c.siteId())).findFirst().orElse(null);
             if (evaluated[d] == k || site == null) { retags.add("null"); retags.add("null"); continue; }
             any = true; retags.add(q(site.siteId())); retags.add(q(site.name()));
         }

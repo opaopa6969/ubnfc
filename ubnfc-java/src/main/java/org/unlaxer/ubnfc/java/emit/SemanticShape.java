@@ -22,7 +22,9 @@ final class SemanticShape {
         for (int round = 0; ; round++) {
             if (round > 4 * rules.size() + 4) throw new IllegalArgumentException("E-RECURSIVE-SHAPE: transparent shape analysis did not converge");
             var next = new HashMap<String, Shape>();
-            rules.forEach((id, rule) -> next.put(id, rule.mappingTypeId() != null ? new Shape("node", false) : solve(rule.body())));
+            // @skip 規則は値を作らないので text（Rust の expressions::rule_shapes と同じ、D-156）。
+            rules.forEach((id, rule) -> next.put(id, Boolean.TRUE.equals(rule.skip()) ? TEXT
+                : rule.mappingTypeId() != null ? new Shape("node", false) : solve(rule.body())));
             if (next.equals(ruleShapes)) break;
             ruleShapes = next;
         }

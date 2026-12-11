@@ -218,10 +218,50 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
             .unwrap();
         writeln!(s,"fn map_rule_{i}(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {{let _=(caps,span,child,&out);{body}}}").unwrap();
     }
-    s.push_str(include_str!("../templates/finish.rs"));
+    s.push_str(&finish(g));
     s.push_str("}\n");
     Ok(s)
 }
+
+/// `@skip` の観測（D-156）を `finish.rs` に足す。該当する規則の無い文法の生成物は変えない。
+fn finish(g: &Generator<'_>) -> String {
+    let semantics = &g.ir.semantics;
+    // `@skip` 規則の capture は scope 効果だけが読み、公開の出現表にも AST の field にも入れない。
+    let sites: Vec<_> = (0..semantics.captures.len())
+        .filter(|&i| {
+            semantics.captures[i].skip && semantics.scope_site(&semantics.captures[i].site_id)
+        })
+        .map(|i| i.to_string())
+        .collect();
+    let site = if sites.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "if matches!(site, {}) {{ break; }}\n                    ",
+            sites.join("|")
+        )
+    };
+    // `@skip` が写像を隠した入口の、AST の値が無い成功は mapping 失敗にする。
+    let entries: Vec<_> = semantics
+        .hidden_entries()
+        .iter()
+        .map(|id| g.rules[id].to_string())
+        .collect();
+    let entry = if entries.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "if nodes.iter().all(|&node| self.tree.kind(node)==tree::KIND_TEXT) {{let mut root=step.events;loop {{match self.ev(root) {{Event::Values{{child,..}}|Event::Capture{{child,..}}|Event::Nest{{child,..}}=>root=child,Event::Rule{{rule,span,..}} if matches!(rule, {})=>{{let mut failure=mapping_failure({HIDDEN_ENTRY:?});failure.span=Some(span);return Err(failure);}}_=>break,}}}}}}\n            ",
+            entries.join("|")
+        )
+    };
+    include_str!("../templates/finish.rs")
+        .replace("/*__HIDDEN_SITE__*/", &site)
+        .replace("/*__HIDDEN_ENTRY__*/", &entry)
+}
+
+/// D-156 の mapping 失敗の本文（Java は `JavaEmitter.HIDDEN_ENTRY`）。
+const HIDDEN_ENTRY: &str = "entry AST value is hidden by @skip";
 
 /// #86: 意味値を持たない（text だけの）写像されない規則。`semantic_shape` が `None` のもの。
 fn text_only_rule(g: &Generator<'_>, rule: &Rule) -> bool {

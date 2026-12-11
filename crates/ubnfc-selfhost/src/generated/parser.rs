@@ -841,7 +841,7 @@ self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=sel
 fn r71_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e516_c(state);
 if out.ok {
-let mut scope_sites=self.take_scope();self.scope_captures(out.events,&[88],&mut scope_sites);for &(site,span) in &scope_sites { let name=self.text(span);if name.is_empty() {continue;}let offset_cp=self.cp(span[0]);let len_cp=self.cp(span[1])-offset_cp;
+let mut scope_sites=self.take_scope();self.scope_captures(out.events,&[88],&mut scope_sites);for &(site,span) in &scope_sites { let name=self.text(span);let offset_cp=self.cp(span[0]);let len_cp=self.cp(span[1])-offset_cp;
 if site==88 {let mut targets=self.take_scope();self.scope_captures(out.events,&[88],&mut targets);if let Some((_,target))=targets.first() {let expected=self.text(*target);if expected!=name {self.effect(ScanEffect::Diagnostic{message:format!("back-reference mismatch: expected '{expected}' but got '{name}'"),offset_cp,len_cp,severity:Severity::Error});}}self.give_scope(targets);}
 let _=(&name,offset_cp,len_cp); }
 self.give_scope(scope_sites);

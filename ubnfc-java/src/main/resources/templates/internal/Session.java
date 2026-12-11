@@ -931,7 +931,7 @@ public final class Session {
                     : new Recipe(recipe, nodeStart, nodeEnd, lists, fallback);
                 nodes = made.self();
             }
-            if (occ) {
+            if (occ && !skipped) {
                 List<Occurrence> completed = result.local();
                 int n = completed.size();
                 if (n > 0) {
@@ -1014,7 +1014,8 @@ public final class Session {
                 while (trimmedStart < trimmedEnd && source.charAt(trimmedStart) <= 0x20) trimmedStart++;
                 while (trimmedEnd > trimmedStart && source.charAt(trimmedEnd - 1) <= 0x20) trimmedEnd--;
                 String name = source.substring(trimmedStart, trimmedEnd);
-                if (name.isEmpty()) continue;
+                // D-029: 空の記号名は記録しない。同一規則の値の照合では空も値なので比べる（D-156）。
+                if (name.isEmpty() && !definition.mode().equals("sameRuleText")) continue;
                 if (definition.mode().equals("sameRuleText")) {
                     String key = definition.name() == null ? capture.name() : definition.name();
                     // Declarations can belong to an earlier phase; inspect the selected local captures.
@@ -1080,7 +1081,7 @@ public final class Session {
             // 認識経路は出現表を公開しない（D-035 の Java 版）。scope 効果が site を読む
             // capture だけ局所出現として残す（生成側の scoped がその集合）。
             boolean needed = false;
-            for (int i = 0; i < scoped.length; i++) if (scoped[i] && !skips[i]) { needed = true; break; }
+            for (int i = 0; i < scoped.length; i++) if (scoped[i]) { needed = true; break; }
             if (!needed) return result;
         }
         if (tree && semanticKind.equals("nested")) return nestedCapture(f, c, result, sites, names, skips, rule, expr, terminal);
@@ -1095,11 +1096,12 @@ public final class Session {
                 List<Occurrence> itemLocal = item.local(), itemCaptures = item.captures();
                 Value value = null;
                 for (int i = 0; i < sites.length; i++) {
-                    if ((!tree && !scoped[i]) || skips[i]) continue;
+                    // @skip 規則の site は公開せず、scope 効果が読むものだけ局所出現に残す（D-156）。
+                    if ((!tree || skips[i]) && !scoped[i]) continue;
                     if (value == null) value = new Value(item.start(), item.end(), item.nodes(), text, item.values());
                     var occurrence = new Occurrence(sites[i], names[i], value);
                     itemLocal = appended(itemLocal, occurrence);
-                    if (occ) itemCaptures = appended(itemCaptures, occurrence);
+                    if (occ && !skips[i]) itemCaptures = appended(itemCaptures, occurrence);
                 }
                 items.add(new Match(item.nodes(), itemLocal, itemCaptures, item.traces(), item.start(), item.end(),
                     item.mappingFailure(), item.recoveries(), item.items(), text, item.values()));
@@ -1114,12 +1116,12 @@ public final class Session {
         // nodes / text / values は出現を足しても変わらないので、列だけ足して最後に 1 個だけ作る。
         List<Occurrence> local = result.local(), captures = result.captures();
         for (int i = 0; i < sites.length; i++) {
-            if (!tree && !scoped[i] || skips[i]) continue;
+            if ((!tree || skips[i]) && !scoped[i]) continue;
             int start = spanRules[i].equals("matchedExtent") ? m : spanRules[i].equals("selectedChildExtent") ? result.start() : c;
             int end = spanRules[i].equals("matchedExtent") ? f.m : spanRules[i].equals("selectedChildExtent") ? result.end() : f.c;
             var occurrence = new Occurrence(sites[i], names[i], new Value(start, Math.max(start, end), result.nodes(), result.text(), values, mixedMark(result.local())));
             local = appended(local, occurrence);
-            if (occ) captures = appended(captures, occurrence);
+            if (occ && !skips[i]) captures = appended(captures, occurrence);
         }
         if (!options.lexical()) return local == result.local() && values == result.values() ? result
             : new Match(result.nodes(), local, captures, result.traces(), result.start(), result.end(),

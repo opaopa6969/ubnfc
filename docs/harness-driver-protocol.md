@@ -421,6 +421,7 @@ farthestExpected` の比較は維持する（D-014）。Extern の失敗候補�
   その scope を持つ**規則名**（D-029）。
 - `diagnostics`: `{message, offset, length, severity}` の列。
 - trim（U+0000〜U+0020）後に空になった記号名の `declare` / `reference` は記録しない（D-029）。
+  同一規則の値を比べる `@backref` は、空の値も比べる（D-156）。
 
 ### `catalogs`（D-025）
 
@@ -441,6 +442,7 @@ farthestExpected` の比較は維持する（D-014）。Extern の失敗候補�
 
 - `mappingError` は意味変換が**実際に失敗した**ときだけ非 null。entry が AST 値を作らないこと
   （`@mapping` の無い entry、根が空一致）は失敗ではなく、`ast=null` / `mappingError=null`。
+  entry の写像を `@skip` が隠したときだけは、`entry AST value is hidden by @skip` の失敗にする（D-156）。
 - 文字列は言語ネイティブの表現。driver は他言語の例外クラス名を足さない。
   `@typeof` 違反だけは旧実装の観測を固定した契約値（`corpus/oracle/typeof.json`）なので、
   生成器が互換の文字列を組み立てる。
@@ -622,7 +624,7 @@ Java では `MappingException.syntax()` が構文結果を保持し、`span()` �
 IR v1 の `Number` に `java=lexeme, rust=lexeme` を指定すると、両 backend が原文を返す（D-120）。
 現行の数値字句の契約は D-074 に従う。
 
-AST を作らない成功では `ast: null` と `mappingError: null` を返し、
+`@skip` が写像を隠した entry（D-156）を除き、AST を作らない成功では `ast: null` と `mappingError: null` を返し、
 `value` と `mappingFailure` は省略する。構文不受理では `value: null`。
 [共通 fixture](../fixtures/driver-parity/mapping.json) は補助面の後にある
 `@typeof` の成功と不一致、空の AST の成功、enum 変換の失敗と成功、構文不受理

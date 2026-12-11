@@ -83,12 +83,13 @@ fn scannable_token(token: &Token) -> bool {
 /// 領域に置けない観測を 1 つでも持つ式か。
 fn observable(cx: &Context<'_>, i: usize) -> bool {
     let expr = &cx.sem.expressions[i];
-    // capture site（skip でないもの）は値 span を生むので領域に入れない。
+    // capture site は値 span を生むので領域に入れない。`@skip` 規則の site は、scope 効果が
+    // 読むものだけが観測になる（D-156）。
     if expr.capture_site_ids.iter().any(|site| {
         cx.sem
             .captures
             .iter()
-            .any(|c| &c.site_id == site && !c.skip)
+            .any(|c| &c.site_id == site && (!c.skip || cx.sem.scope_site(site)))
     }) {
         return true;
     }
