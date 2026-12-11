@@ -690,6 +690,14 @@
     "associative-delimiters/associative-projection.md": {
       "path": "docs/associative-projection.md",
       "sha256": "bcb153cf0e889674edae841cb121df73b7036f82d67cc707294ee1a9ea5dbcce"
+    },
+    "associative-nullable-delimiters/cases.json": {
+      "path": "spec-corpus/associative-nullable-delimiters/cases.json",
+      "sha256": "c37a8877237306f79a57949ffa15d77177d9b82540e20db16d1902e292104dab"
+    },
+    "associative-nullable-delimiters/invalid-cases.json": {
+      "path": "spec-corpus/associative-nullable-delimiters/invalid-cases.json",
+      "sha256": "e3899777661f07204b5e1bf0e382b3a324bdaefe3a45185977b7da13bfe05391"
     }
   }
 }

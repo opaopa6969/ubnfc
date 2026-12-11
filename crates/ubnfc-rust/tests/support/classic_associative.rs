@@ -1,4 +1,4 @@
-//! #190: 区切りを持つ左結合の固定 Classic fixture を、通常の Rust テストと
+//! #190・#191: 区切りを持つ左結合の固定 Classic fixture を、通常の Rust テストと
 //! Maven（`UBNFC_CLASSIC_JAVA_CLASSES`）から同じ手順で比べる。
 //!
 //! Classic の表は「写像した節点ごとの型・CP 範囲・評価値」と「失敗の最遠の位置」を持つ。評価値は
@@ -52,6 +52,10 @@ fn corpus_matches(directory: &str, grammars: usize, inputs: usize) {
     let groups = corpus.as_array().unwrap();
     let count = groups.iter().map(|g| g["cases"].as_array().unwrap().len()).sum::<usize>();
     assert_eq!((groups.len(), count), (grammars, inputs));
+    groups_match(groups);
+}
+
+fn groups_match(groups: &[Value]) {
     let (_, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
     let mut failures = Vec::new();
@@ -159,4 +163,63 @@ fn associative_delimiters_stay_in_the_executed_expressions() {
     };
     assert_eq!(operators(&body("", "")), (1, 2));
     assert_eq!(operators(&body("'('", "')'")), (0, 4));
+}
+
+#[test]
+fn associative_nullable_delimiters_match_classic() {
+    corpus_matches("associative-nullable-delimiters", 6, 27);
+}
+
+#[test]
+fn associative_nullable_delimiter_shapes_are_rejected_like_classic() {
+    invalid_shapes_are_rejected(
+        "associative-nullable-delimiters",
+        &[("TwoSemanticRepeats", "E-LOWER-OPERATOR-SHAPE"), ("UnboundSemanticPrefix", "E-MAPPING-UNLISTED-CAPTURE")],
+    );
+}
+
+/// Classic の表に無い区切りの巻戻し: literal の列が途中まで一致して失敗したら、区切りの前の位置に戻る。
+#[test]
+fn partially_matched_nullable_delimiters_roll_back() {
+    let grammar = "grammar Rollback { @package: p @whitespace: none @root @mapping(Binary, params=[left,op,right]) \
+        @leftAssoc @precedence(level=10) Root ::= ['<' '!'] '<' @left { { ',' ';' } '+' @op [ ':' '=' ] ':' @right }; }";
+    groups_match(&[json!({"name": "Rollback", "grammar": grammar, "cases": [
+        {"input": "<", "candidates": [["Binary", 0, 0, 1, "B(<,,)"]]},
+        {"input": "<!<", "candidates": [["Binary", 0, 0, 3, "B(<,,)"]]},
+        {"input": "<,;,;+:=:", "candidates": [["Binary", 0, 0, 9, "B(<,+,:)"]]},
+        {"input": "<+:", "candidates": [["Binary", 0, 0, 3, "B(<,+,:)"]]},
+        {"input": "<,;,+:", "stage": "parse", "primaryCp": 1, "parseCp": 4},
+        {"input": "<!", "stage": "parse", "primaryCp": 2, "parseCp": 2},
+    ]})]);
+}
+
+/// 開放しない形: 一般の helper・選択・入れ子の区切り、捕捉の無い反復の重なり、正規形でない右結合。
+#[test]
+fn general_associative_delimiters_stay_rejected() {
+    let code = |assoc: &str, body: &str| {
+        let source = format!(
+            "grammar G {{ @package: p @whitespace: none @root @mapping(B, params=[left,op,right]) {assoc} @precedence(level=1) \
+             R ::= {body}; Open ::= '('; }}"
+        );
+        match compile(&source) {
+            Ok(_) => "accepted".to_owned(),
+            Err(error) => error["diagnostics"][0]["code"].as_str().unwrap().to_owned(),
+        }
+    };
+    let tail = "'a' @left { '+' @op 'a' @right }";
+    for (prefix, expected) in [
+        ("", "accepted"),
+        ("['(' '<']", "accepted"),
+        ("{ '(' }", "accepted"),
+        ("Open", "E-LOWER-OPERATOR-SHAPE"),
+        ("[Open]", "E-LOWER-OPERATOR-SHAPE"),
+        ("('(' | '<')", "E-LOWER-OPERATOR-SHAPE"),
+        ("['(' | '<']", "E-LOWER-OPERATOR-SHAPE"),
+        ("['(' ['<']]", "E-LOWER-OPERATOR-SHAPE"),
+        ("{ ['('] '<' }", "E-LOWER-OPERATOR-SHAPE"),
+        ("'('+", "E-LOWER-OPERATOR-SHAPE"),
+    ] {
+        assert_eq!(code("@leftAssoc", &format!("{prefix} {tail}")), expected, "{prefix}");
+    }
+    assert_eq!(code("@rightAssoc", "['('] 'a' @left { '+' @op R @right }"), "E-RIGHTASSOC-NONCANONICAL");
 }
