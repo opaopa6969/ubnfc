@@ -100,31 +100,24 @@
       }
     },
     "recursive-helpers/direct-node/4": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "status": "intentional",
+      "reason": "D-070 / D-155 既定の再帰の上限は 10,000（Classic より深い入力を受理する）",
       "observed": {
         "resourceLimit": false
       }
     },
     "recursive-helpers/enum-node-recursion/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+      "status": "intentional",
+      "reason": "D-132 / D-155 enum の canonical JSON は variant の文字列",
       "observed": {
         "ast": {"fields": {"value": "ON"}, "span": [0, 4], "type": "Container"}
       }
     },
-    "recursive-helpers/node-list/1": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
+    "recursive-helpers/integer-node-list/0": {
+      "status": "intentional",
+      "reason": "D-074 / D-155 直接数値 capture の原文字列",
       "observed": {
-        "ast": {"fields": {"value": {"fields": {"text": "😀"}, "span": [0, 1], "type": "Leaf"}}, "span": [0, 1], "type": "Container"}
-      }
-    },
-    "recursive-helpers/node-text-list/1": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": {"fields": {"value": "end"}, "span": [0, 3], "type": "Container"}
+        "ast": {"fields": {"value": [{"fields": {"text": "1"}, "span": [0, 1], "type": "Leaf"}, {"fields": {"text": "-2"}, "span": [2, 4], "type": "Leaf"}]}, "span": [0, 4], "type": "Container"}
       }
     },
     "skip-mapping/SkipAliasRoot/alias-root-has-no-projection": {
@@ -753,46 +746,6 @@
         "recoveries": []
       }
     },
-    "recursive-helpers/enum-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "value requires one node"
-      }
-    },
-    "recursive-helpers/inner-captures/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "value requires one node"
-      }
-    },
-    "recursive-helpers/integer-node-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "value requires one node"
-      }
-    },
-    "recursive-helpers/node-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "value requires one node"
-      }
-    },
-    "recursive-helpers/node-text-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "value requires one node"
-      }
-    },
     "skip-mapping/SkipMixed/skip-text-then-node-and-text": {
       "status": "unresolved",
       "reason": "#158 @skip の field 投影・mapping 失敗・scope",
@@ -976,45 +929,6 @@
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
         "diagnostic": {"expected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestExpected": ["''", "'c'", "'d'", "'e'", "Repeat"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
-      }
-    },
-    "recursive-helpers/enum-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=9]"
-      }
-    },
-    "recursive-helpers/inner-captures/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=2]"
-      }
-    },
-    "recursive-helpers/integer-node-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=4]"
-      }
-    },
-    "recursive-helpers/node-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": null,
-        "mappingError": "Scalar capture has multiple mapped nodes at Span[start=0, end=2]"
-      }
-    },
-    "recursive-helpers/node-text-list/0": {
-      "status": "unresolved",
-      "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
-      "observed": {
-        "ast": {"fields": {"value": {"fields": {"text": "😀"}, "span": [0, 1], "type": "Leaf"}}, "span": [0, 4], "type": "Container"}
       }
     },
     "recovery/EmptySyncDefault": {
