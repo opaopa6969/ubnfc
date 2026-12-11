@@ -319,6 +319,11 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
         ])).collect()));
         fields.insert("lexingSource".into(), Json::String(session.source().into()));
     }
+    // #186: エディタ用の CST（`options.editorCst` を渡した要求だけ。既定の入口を解析する）。
+    if let Some(request) = options.get("editorCst") {
+        let base = ParseOptions { memo, diagnostics, lexing_mode, max_depth, ..Default::default() };
+        fields.insert("editorCst".into(), editor_cst(input, request, base)?);
+    }
     // 構文成功でも、AST がなければ評価対象はない。mapping 失敗は別のキーで公開する。
     if let Some(value) = value {
         if ast != Json::Null || !result.ok {
@@ -627,6 +632,25 @@ fn resolve_queries(store: &ScopeStore, queries: &[Json]) -> Json {
             })
             .collect(),
     )
+}
+
+fn editor_cst(input: &str, request: &Json, base: ParseOptions) -> Result<Json, &'static str> {
+    use ubnfc_generated::editor_cst::{parse_editor_cst_with, Options};
+    let Some(Json::Array(completions)) = request.get("completions") else {
+        return Err("invalid editorCst");
+    };
+    let completions = completions.iter().map(Json::string).collect::<Result<Vec<_>, _>>()?;
+    let limit = |key: &str, default: usize| match request.get(key) {
+        None => Ok(default),
+        Some(Json::Number(n)) => n.parse().map_err(|_| "invalid editorCst"),
+        Some(_) => Err("invalid editorCst"),
+    };
+    let defaults = Options::default();
+    let options = Options {
+        max_fragments: limit("maxFragments", defaults.max_fragments)?,
+        max_attempts: limit("maxAttempts", defaults.max_attempts)?,
+    };
+    json::read(&parse_editor_cst_with(input, &completions, options, base)?.canonical_json())
 }
 
 fn occurrences(result: &ubnfc_generated::ParseResult) -> Json {
