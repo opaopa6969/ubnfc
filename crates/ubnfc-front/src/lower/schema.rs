@@ -309,13 +309,20 @@ fn assoc_schema(
     id: &str,
     root: &str,
 ) -> Option<ValueType> {
+    let right_assoc = assoc(family[0]) == Some(OperatorAssociativity::Right);
+    let mut transparent_recursive = false;
     let mut mapped = vec![];
     let mut left = vec![];
     let mut right = vec![];
     for rule in family {
         let (l, op, r) = annotations::operator_elements(rule)?;
         for operand in [&l.atom, &r.atom] {
-            for t in captures::mapped_types(cx, operand) {
+            let reached = captures::mapped_types(cx, operand);
+            transparent_recursive |= matches!(operand, A::Ref { symbol, .. }
+                if !cx.types.contains_key(symbol) && cx.rule(*symbol).is_some_and(|r| !skipped(r)))
+                && reached.iter().any(|t| t == id)
+                && reached.len() > 1;
+            for t in reached {
                 if !mapped.contains(&t) {
                     mapped.push(t);
                 }
@@ -333,10 +340,10 @@ fn assoc_schema(
             ));
         }
     }
-    let right_heterogeneous = assoc(family[0]) == Some(OperatorAssociativity::Right)
-        && mapped.contains(&id.to_string())
-        && mapped.len() > 1;
-    if family.len() < 2 && !right_heterogeneous {
+    // 単独の規則は、右結合で、写像されない規則 1 つを通る operand が自分と別の写像の両方へ届くときだけ
+    // 共有の形（literal は合成 leaf）にする。左右の到達先は合わせない（D-154、Classic の
+    // `SharedAssocSchema.transparentRecursiveOperands`）。
+    if family.len() < 2 && !(right_assoc && transparent_recursive) {
         return None;
     }
     if mapped.contains(&id.to_string()) {

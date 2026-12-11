@@ -607,16 +607,8 @@
             "cardinality": "scalar",
             "name": "left",
             "valueType": {
-              "kind": "mixed",
-              "members": [
-                {
-                  "kind": "null"
-                },
-                {
-                  "kind": "node",
-                  "typeId": "PowerAST"
-                }
-              ]
+              "kind": "node",
+              "typeId": "PowerAST.Number"
             }
           },
           {
@@ -631,7 +623,7 @@
             "name": "right",
             "valueType": {
               "kind": "node",
-              "typeId": "PowerAST"
+              "typeId": "PowerAST.Power"
             }
           }
         ],
@@ -674,7 +666,7 @@
         "spanRule": "consumedExtent",
         "valueType": {
           "kind": "node",
-          "typeId": "PowerAST"
+          "typeId": "PowerAST.Number"
         }
       },
       {
@@ -703,7 +695,7 @@
         "spanRule": "consumedExtent",
         "valueType": {
           "kind": "node",
-          "typeId": "PowerAST"
+          "typeId": "PowerAST.Power"
         }
       },
       {
@@ -1023,13 +1015,7 @@
         ],
         "id": "recipe:Expr",
         "kind": "assocLists",
-        "leafFallback": {
-          "left": null,
-          "op": "singleStrippedLeafText",
-          "right": [],
-          "span": "leafConsumedExtent",
-          "typeId": "PowerAST.Power"
-        },
+        "leafFallback": null,
         "onFailure": "mappingFailure",
         "phase": "selectedMapping",
         "resultTypeId": "PowerAST.Power",

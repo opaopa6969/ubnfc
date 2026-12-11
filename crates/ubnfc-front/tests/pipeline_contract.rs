@@ -330,3 +330,37 @@ fn rewritten_left_recursion_is_metadata_not_a_backend_requirement() {
     assert!(validate_references(&ir).is_empty());
     ubnfc_front::analysis::analyze(&ir.semantics).unwrap();
 }
+
+/// D-154（#230）: 単独の右結合は、写像されない規則 1 つを通る operand が自分と別の写像の両方へ届くときだけ、
+/// literal を合成 leaf（`left: null`）にする。左右の到達先を合わせて判定しない。
+#[test]
+fn right_associative_literal_operands_follow_the_classic_spine_condition() {
+    let node = |id: &str| ValueType::Node { type_id: format!("GAST{id}") };
+    let mixed = |members| ValueType::Mixed { members };
+    let leaf = "@mapping(Leaf, params=[value]) Leaf ::= 'x' @value;";
+    for (factor, left, right, fallback) in [
+        // 左だけが別の写像へ届く（Classic の MixedRightOperands）。
+        ("Factor ::= 'a' | Leaf;", mixed(vec![ValueType::Text {}, node(".Leaf")]), node(".Binary"), false),
+        // 左が写像された規則そのもの。
+        ("@mapping(Factor, params=[leaf]) Factor ::= Leaf @leaf;", node(".Factor"), node(".Binary"), false),
+        // 左が自分と別の写像の両方へ届く（Classic の MixedRightSpine）。
+        ("Factor ::= 'a' | Leaf | '(' Expr ')';", mixed(vec![ValueType::Null {}, node("")]), node(""), true),
+        // 写像されない規則をもう 1 段通る。
+        (
+            "Factor ::= 'a' | Inner; Inner ::= Leaf | '(' Expr ')';",
+            mixed(vec![ValueType::Null {}, node("")]),
+            node(""),
+            true,
+        ),
+    ] {
+        let ir = source(&format!(
+            "grammar G {{ @root @mapping(Binary, params=[left, op, right]) @rightAssoc @precedence(level=10) \
+             Expr ::= Factor @left {{ '+' @op Expr @right }}; {factor} {leaf} }}"
+        ));
+        assert_eq!(field(&ir, "GAST.Binary", "left").value_type, left, "{factor}");
+        assert_eq!(field(&ir, "GAST.Binary", "left").cardinality, Cardinality::Scalar, "{factor}");
+        assert_eq!(field(&ir, "GAST.Binary", "right").value_type, right, "{factor}");
+        let recipe = ir.semantics.recipes.iter().find(|r| r.id == "recipe:Expr").unwrap();
+        assert_eq!(recipe.leaf_fallback.is_some(), fallback, "{factor}");
+    }
+}
