@@ -461,8 +461,12 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     let mut mapped = false;
     self.nested_roots.clear();
     if ok && self.options.wants_ast() {
-        match self.build_values(step.events).and_then(|nodes| {
-            /*__HIDDEN_ENTRY__*/if nodes.len() == 1 {
+        match self.build_values(step.events).and_then(|mut nodes| {
+            /*__HIDDEN_ENTRY__*/
+            // D-160: 入口の AST 値は node（写像した規則・enum）だけ。写像の無い入口が通す字句は
+            // AST 値に数えない（Java は入口の node の列、Classic は投影した node の数で決める）。
+            nodes.retain(|&node| self.tree.kind(node) != super::ast::tree::KIND_TEXT);
+            if nodes.len() == 1 {
                 Ok(Some(nodes[0]))
             } else if nodes.is_empty() {
                 // D-028: entry が AST 値を作らないのは mapping 失敗ではない（ast=null / mappingError=null）。

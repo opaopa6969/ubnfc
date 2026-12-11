@@ -586,3 +586,49 @@ fn h_text_group_captures_agree_across_backends() {
     // 全入力受理が無ければ `TextGroup` の AST を比較できていない。
     assert!(accepted > 0, "text group の帯で受理が 0 件");
 }
+
+/// #158 の回帰試験（固定 seed campaign）。v1 帯の広い campaign（seed 1〜40、入力 16）が見つけた
+/// 写像の無い入口の AST の差。入力 16 で差の入力を含む。
+/// seed 10 は `diff:/ast`（D-160: 写像の無い文法の根が通す字句を Rust だけ AST 値にしていた）。
+/// 文法と入力を固定した試験は `tests/entry_ast_values.rs`。
+#[test]
+fn i_unmapped_entry_values_agree_across_backends() {
+    ubnfc_fuzz::tune_generated_builds();
+    for seed in [10] {
+        let scratch = scratch();
+        let summary = campaign::run(&Config {
+            start_seed: seed,
+            seeds: 1,
+            inputs: 16,
+            jobs: 1,
+            budget: Some(Duration::from_secs(600)),
+            findings: None,
+            shrink_builds: 0,
+            driver_timeout: Duration::from_secs(120),
+            timeout_retries: 2,
+            workdir: scratch.0.clone(),
+        });
+        assert_eq!(
+            summary.discarded, 0,
+            "discard の詳細: {:#?}",
+            summary.discard_details
+        );
+        assert_eq!(summary.compiled, 1, "seed {seed} が build できていない");
+        assert!(
+            summary.comparisons >= 10 && summary.driver_errors == 0,
+            "seed {seed}: 比較 {} / error {}",
+            summary.comparisons,
+            summary.driver_errors
+        );
+        assert!(summary.accepted_all > 0, "seed {seed}: 受理が 0 件");
+        let unknown: Vec<_> = summary
+            .findings
+            .iter()
+            .map(|finding| format!("{} ({})", finding.signature, finding.slug))
+            .collect();
+        assert!(
+            unknown.is_empty(),
+            "seed {seed} の未登録の差分: {unknown:#?}"
+        );
+    }
+}
