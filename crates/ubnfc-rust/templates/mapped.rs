@@ -2,6 +2,8 @@
 pub(crate) struct MappedRule {
     candidate: bool,
     skip: bool,
+    /// AST の節点を作る規則か。候補の範囲は節点の範囲になる（作らない規則は規則の範囲）。
+    node: bool,
     /// 規則の回復の包みの深さ。
     recovery: u64,
     /// 規則の中の呼出しが 1 つだけのときに、その深さから引く数（右結合の規則の左側）。
@@ -158,7 +160,8 @@ impl<const DIAG: bool> Session<'_, DIAG> {
             let name = MAPPED_RULES[rule]
                 .name
                 .unwrap_or_else(|| self.tree.type_name_of(value).rsplit('.').next().unwrap_or(""));
-            let span = self.span(self.arena[id.0].span_at(1));
+            let node = if MAPPED_RULES[rule].node { self.tree.node(value).and_then(|n| n.span()) } else { None };
+            let span = node.unwrap_or_else(|| self.span(self.arena[id.0].span_at(1)));
             let ast = self.tree.project(self.text, value);
             candidates.push(MappingCandidate::new(name.to_owned(), RULES[rule], depth as usize, span, ast));
         }

@@ -28,6 +28,9 @@ pub(crate) fn runtime(g: &Generator<'_>, projection: &SourceProjection, runtime:
     runtime.push_str("const MAPPED_RULES: &[MappedRule] = &[\n");
     for rule in &g.ir.semantics.rules {
         let candidate = projection.candidate_rules.iter().find(|c| c.rule_id == rule.symbol_id);
+        let node = g.ir.semantics.recipes.iter().any(|r| {
+            r.rule_id == rule.symbol_id && !matches!(r.kind, RecipeKind::Transparent | RecipeKind::Text | RecipeKind::Skip)
+        });
         let recovery = g.ir.semantics.recovery.iter().any(|r| r.rule_id == rule.symbol_id);
         let sole = projection
             .call_sites
@@ -39,7 +42,7 @@ pub(crate) fn runtime(g: &Generator<'_>, projection: &SourceProjection, runtime:
             .unwrap_or(0);
         writeln!(
             runtime,
-            "MappedRule {{ candidate: {}, skip: {}, recovery: {}, sole: {sole}, name: {:?} }},",
+            "MappedRule {{ candidate: {}, skip: {}, node: {node}, recovery: {}, sole: {sole}, name: {:?} }},",
             candidate.is_some(),
             rule.skip,
             u64::from(recovery),

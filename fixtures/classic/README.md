@@ -250,11 +250,24 @@ manifest の `associativeDelimiters` に、Classic の `spec-corpus/associative-
 `crates/ubnfc-rust/tests/support/classic_associative.rs` が比べる。
 
 - 表の `candidates`（写像した節点の型・CP 範囲・評価値）と同じ列を、AST の全 field から組み立てて比べる。候補の深さと
-  再選択は preferred snapshot（#189）の範囲。数値の capture は D-074 の原文字列で、評価値の綴りは同じ。
+  再選択は次の節（#189）で比べる。数値の capture は D-074 の原文字列で、評価値の綴りは同じ。
 - `parseCp` は Classic の harness の定義（主位置と記録済みの失敗の大きいほう）、`primaryCp` は主位置。
 - memo・最適化・診断なしの解析の on/off、token stream の文法は全 token mode で同じ結果を要求する。空入力は Classic の
   表に無いので、先頭の失敗を足して見る。
 - 空 literal の区切り（`empty-literal/AssociativePrefix`・`AssociativeTail`）は `classic_parity` が比べる。
+
+## 候補 snapshot（#189）
+
+manifest の `preferredSnapshots` に `spec-corpus/preferred-ast/cases.json`（23 文法）、`spec-corpus/associative-projection/cases.json`
+（21 文法）、契約文書 `docs/preferred-ast-snapshots.md` を pin する。`crates/ubnfc-rust/tests/support/classic_preferred.rs` が、
+`candidates` を持つ 5 つの表（この 2 つと associative-delimiters・associative-nullable-delimiters・family-projection）を比べる。
+
+- 候補の順・単純名・深さ・CP 範囲・評価値、`select("Item")` と名前を指定しない選択（null・空白・無い名前）、失敗の段
+  （parse / recovery / map）、次の解析のあとも前の snapshot が変わらないこと。memo・走査の on/off と全 token mode。
+- `preferred-ast/NumericFailure` の `😀2147483648` は、Classic では int への変換で写像に失敗する。ubnfc は D-074 で原文字列に
+  するので候補を 1 つ作る。この 1 入力だけ期待値を別に固定している。
+- 上限・規則を入口にした snapshot・CRLF・空と不完全な入力・通常の応答が変わらないこと・書き換えた IR の拒否は、Classic の表に
+  無いので同じファイルで見る。
 
 ## 意味規則 loader
 

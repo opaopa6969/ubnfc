@@ -407,7 +407,6 @@ public final class Validation {
         var nullable = nullableExpressions(expressions, rules, tokens);
         for (Rule rule : rules.values()) leftCycle(rule.symbolId(), rule.body(), expressions, rules, nullable, new HashSet<>());
     }
-    /** 字句 profile の inventory か goal の terminal（重複・空 literal・空一致する token を拒む）。 */
     /** #189: 候補 snapshot の呼出し位置と候補の規則（Rust の {@code references.rs} と同じ検査）。 */
     private static void sourceProjection(GrammarIr ir) {
         var s = ir.semantics(); var projection = s.sourceProjection();
@@ -441,6 +440,7 @@ public final class Validation {
         for (byte b : text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)) hash = (hash ^ (b & 0xff)) * 0x100000001b3L;
         require(String.format("%016x", hash).equals(projection.fingerprint()), "Source projection fingerprint mismatch");
     }
+    /** 字句 profile の inventory か goal の terminal（重複・空 literal・空一致する token を拒む）。 */
     private static void terminals(List<LexingTerminal> terminals, Map<String, Token> tokens) {
         var seen = new HashSet<String>();
         for (var terminal : terminals) {
