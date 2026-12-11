@@ -201,16 +201,20 @@ IR の値をそのまま使う**。注釈から mode を推定し直さない（
 
 | mode | `resolvedSyncPatterns` | `consumeSync` | `noSyncAction` |
 |---|---|---|---|
-| `SYNC` | `sync=` の文字列（無指定は `;`） | `true` | `fail` |
+| `SYNC` | `sync=` をカンマで区切った文字列の一覧（無指定・空は `;`。下記） | `true` | `fail` |
 | `AUTO` | FOLLOW。**空なら既定の `;`** | FOLLOW 由来なら `false` / 既定 `;` なら `true` | `fail` |
 | `SKIP` | FOLLOW（空でもよい） | `false` | `consumeToEof` |
+
+`sync=` の値は固定 Classic と同じくカンマ区切りの一覧で、各片を Java の `String.trim()` の範囲（U+0020 以下）で
+削り、空片を捨てる。1 つも残らなければ `;`。カンマそのものを同期文字列にする綴りは無い。正規化した後の重複は
+`E-ANNOTATION-RECOVERY-SYNC` で拒否する（D-158）。
 
 FOLLOW は文法に書かれた終端文字列の有限集合で、文字クラスや opaque token の綴りは捏造しない。
 先読みの中は消費列ではないので混ぜない。IR に FOLLOW が無い AUTO を backend が受け取った場合は
 `;` を同期集合とし消費する（既定 `;` と同じ扱い）。
 
 子 parser が位置 `start` で失敗したとき、`start` 以降で同期集合のどれかが最初に現れる位置を `sync`
-とする（複数一致するなら最も手前、同位置なら配列順）。回復領域 `[start, end)` は:
+とする（複数一致するなら最も手前、同位置なら最長の文字列。D-158）。回復領域 `[start, end)` は:
 
 1. `sync` が見つかったとき
    - `SKIP`: `end = sync`。ただし `sync == start` なら 1 code point だけ進む（無限ループを避ける）。
@@ -521,3 +525,4 @@ Java の direct / Recipe と Rust の owned / arena は、採用した AST を�
 | D-152 意味規則の symbol・signature・call は固定 Classic と同じ順序で解決し、失敗したらモデルも呼出しの位置も返さない | 決定 | #187。D-151 の engine に残りの emit を足し、`UNSUPPORTED_EMIT` を外した。(1) **可視性**: symbol は最も内側の scope に属し、`after` は宣言の終わりから、`scopeStart` は scope の始めから見える。名前の参照は内側の scope から探し、同じ名前の宣言が隠す。呼出しの候補は、同じ名前の signature を持つ最も内側の scope のものだけ（signature は宣言より前の呼出しからも見える）。(2) **実引数の型**: 同じ範囲の expression、reference、文字列そのものの順に決める。`unknownLiterals` と、補完で足した・回復した実引数は UNKNOWN で、診断を出さない。同じ範囲に expression と reference が重なれば `AMBIGUOUS_EXPRESSION`。(3) **診断**: `INCOMPLETE_BINDING`・`UNRESOLVED_REFERENCE`・`UNRESOLVED_CALL` は呼出しの順、そのあと `INCOMPATIBLE_CALL`・`AMBIGUOUS_CALL`・`INFERENCE_*` を呼出しの順に出す。モデルは残る。`INFERENCE_*` があれば `PARTIAL` にする。selector の束縛数・未定義の型・重複などは `FAILED` にし、model と sites を返さない。(4) **規則の順**: `dependsOn` は #185 の loader が検査した順序の制約で、出現の処理は原文の順（同じ位置は規則の宣言順）。(5) 既存の `@scopeTree`・`@declares` の観測とは別契約のまま。文法 IR は変更しない。 |
 | D-153 意味規則の照会は snapshot と位置を検査してから答え、cache と複数文書の索引も固定 Classic と同じにする | 決定 | #188。(1) **照会**: 分析の結果に URI・version・CP の位置・prefix で問い合わせ、その実引数の overload の解決・期待型・補完の候補（順序付き）・置き換える範囲を返す（Rust `semantic_rules::query`、Java `SemanticRuleEngine.query`）。モデルの無い `FAILED` と、実引数の外の位置は「答えなし」（拒否ではない）。URI か version の不一致は `STALE_SNAPSHOT`、範囲外は `INVALID_CURSOR`、複数の実引数に当たる位置は `AMBIGUOUS_CALL_SITE`、原文と一致しないか実引数の先頭を越える prefix は `INVALID_PREFIX` で拒否し、この順に検査する。(2) **cache**: 入力の版で失効する照会の記録（Rust `query_cache`、Java `SemanticQueries`）を移植した。前の版の結果は受け取り時に `STALE`、取り消しは `CANCELLED`、循環・深さ・入力・記録の上限を守り、失敗した評価は何も残さない。engine とは結び付けず、使う側が評価の中身を渡す。(3) **複数文書**: import と固定した依存を含む宣言の索引（Rust `project`、Java `ProjectSymbolIndex`）を移植した。編集の列で、cache の結果が作り直しと同じになることを確かめる表が、これを使う。(4) **範囲外**: Classic の言語サーバー・埋込みの範囲の写像・IDE の UI。文法 IR は変更しない。 |
 | D-154 単独の右結合の literal の operand を合成 leaf にするのは、写像されない規則 1 つを通る operand が自分と別の写像の両方へ届くときだけ | 決定 | #230。Classic `docs/associative-projection.md`（#631）・`SharedAssocSchema.transparentRecursiveOperands`（pin d3ea73e8）の条件を写す。ubnfc は左右の operand の到達先を合わせて「自分と別の写像がある」と判定していたので、右の `Expr` が自分に届くだけで、左の `Factor ::= 'a' \| Leaf` の literal を `left: null` の節点（IR の `leafFallback`）で包み、左の型も文法の根の union に広げていた。この判定を 1 つの operand ごとにする。包まない形の左は capture の元の型（literal と写像の mixed、または写像された節点の型）、右は自分の型の列になる。**AST の値が変わるのは literal の左だけ**（`Binary(null, ["a"], [])` → 文字列 `"a"`）。左が写像された規則そのもの（`Expr ::= Atom @left { '^' @op Expr @right }` の `Atom` に `@mapping`）のときは、値は同じで、生成する型が Classic と同じ狭い型になる（Java `Power(PowerAST, List<String>, List<PowerAST>)` → `Power(Number, List<String>, List<Power>)`、Rust `left` は `Option<Box<Ast>>` → `Box<Ast>`）。同じ写像を 2 つ以上の規則が共有する形と左結合の AST は変えない。literal と節点が混ざる operand の自動評価（`@eval` の `binary_arithmetic`）は、Classic と同じく literal を literal の callback（Java `evalLeaf`、Rust `eval_leaf`）に渡す。これまで Java は IR 検証で拒否し、Rust は callback を通さず文字列の値にしていた（左結合の混ざる形も同じ扱いに揃える） |
+| D-158 回復の同期文字列はカンマ区切りの一覧で同位置なら最長。成立しない解析は出現表を公開しない | 決定 | #236。(1) **同期文字列**: 固定 Classic（pin d3ea73e8）の `docs/error-recovery.md`・`UBNFMapper`・`SyncPointRecoveryParser` に揃え、`@recovery(sync='…')` を「`,` で区切り、各片を Java の `trim()` の範囲で削り、空片を捨て、残らなければ `;`」と読む。重複は拒否する（`E-ANNOTATION-RECOVERY-SYNC`）。ubnfc は綴り全体を 1 つの同期文字列にしていたので、`sync=':,::'` は `:` で同期せず、`sync=''` は Java の IR reader が拒否していた。**受理が変わる**のは、`,` を含む・前後に空白がある・空の `sync=` だけで、repo の文法（corpus・examples・self-host・P4）にこの綴りは無い（`;`・`!` などの 1 片だけ）。一覧にするのは front で、IR の形は変えない。空の同期文字列を含む IR を Java が拒否するのも変えない（Classic の低水準 API も拒否する）。(2) **同位置**: 最も手前の位置で複数一致したら最長を選ぶ（配列順だった）。(3) **出現表（差分 fuzzing A-7）**: 全入力解析が成立しなかった結果は `captures` / `lexical` / `tokens` を空にする。Rust だけが、残り入力で失敗した解析の prefix の出現を返していた。Java を正とする（protocol の「全入力解析で採用した出現」）。回復した解析は `captureOccurrences` が表の添字を指すので、入力が残っても公開する（両 backend 同じ）。prefix の出現は `prefixCaptures`（`require_eof=false` の解析）が返す。(4) **最遠候補（A-6 の残り）**: builtin token の `SingleQuoted` / `Quoted` が引用符で始まらない入力で失敗したとき、Java だけが内部名 `SingleQuoted` / `Quoted` を候補に足していた。両 backend とも Classic の表示（`'''` / `'"'`。2 段の範囲に引用符が入らない位置では規則・capture の表示名）にする。これで差分 fuzz の `KNOWN` は空になったので、登録の仕組みごと外した |

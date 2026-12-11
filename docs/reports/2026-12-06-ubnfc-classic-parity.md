@@ -249,8 +249,8 @@ common field、family、再帰 helper、capture 照合、skip mapping、trivia�
 引数付き規則の共通 24 入力を両生成 consumer で照合する。D-074 の数値 capture と
 D-011 / D-112 の診断表示の対照、D-085 の機能未対応、残る受理・AST・診断差を
 [case ID と実測値](../../fixtures/classic/differences.json) に記録した。
-通常空リテラル、再帰 helper の mapping、trivia 継承、scope rollback、回復同期の差を case ID で追跡する。
-補助面文字の enum variant と空の回復同期パターンは Java IR reader が拒否するため、失敗段階と本文を記録した。
+通常空リテラル、再帰 helper の mapping、trivia 継承、scope rollback の差を case ID で追跡する。
+補助面文字の enum variant は Java IR reader が拒否するため、失敗段階と本文を記録した。
 観測項目と比較手順は [差分テストの説明](../../fixtures/classic/README.md) を参照。
 
 ### T3 の IR 契約
@@ -443,6 +443,18 @@ flat の契約のまま生成する。nested の所有規則への `@eval` は C
 `nested_auto_eval_matches_classic` で `LiteralLeaf`・`PassthroughLeaf` の値・callback の順・CP 範囲・失敗の範囲を、
 memo off/on × 診断 3 構成と、保持した AST の再評価で両生成 consumer の typed evaluator により比べる。ubnfc の evaluator は
 Classic の `convertValue` の hook と preferred の選択を持たない（D-146 の意図的な差）ので、probe が同じ観測を作る。
+
+### G4 の回復の同期と Rust / Java の観測の残差
+
+[#236](https://github.com/opaopa6969/ubnfc/issues/236)（D-158）で、`@recovery(sync=…)` を Classic と同じカンマ区切りの一覧として
+読み、同じ位置で複数一致したら最長の文字列で同期する。`recovery/LongestSyncToken` の 2 件と `recovery/EmptySyncDefault` の
+2 件（rust・java）は Classic と同じ結果になり、`differences.json` から外した。空の同期文字列は front が `;` にするので、
+Java の IR reader が拒否する形（#93 の残り）は生成されない。
+
+差分 fuzz（`crates/ubnfc-fuzz/tests/campaign.rs`）の `KNOWN` に残っていた 2 件も直して、登録の仕組みごと外した。
+A-7 は、全入力解析に失敗した Rust が prefix の出現を `captures` に返していた差で、Java に揃えて空にする。
+A-6 の残りは、引用符の builtin token が先頭で失敗したときに Java だけが内部名 `SingleQuoted` を最遠候補に足していた差で、
+両 backend を Classic の表示 `'''` に揃えた。
 
 ## 子 issue と推奨順
 

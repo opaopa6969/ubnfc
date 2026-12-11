@@ -83,7 +83,8 @@ artifact は一つの文法 variant を実装する。runner の既定は各ケ�
 - `ast`: **全入力解析**の canonical AST、または `null`。全入力不受理なら null。
   node は `{type, span:[start,end], fields}`。葉は文字列・整数・null・配列を持てる。
   node のフィールド、リスト順、型、span は完全一致で比較する。
-- `captures`: 全入力解析で採用した出現の順序付き列。各項目は `{name, span, text}`。
+- `captures`: 全入力解析で採用した出現の順序付き列。全入力解析が失敗したら空（回復した解析を除く、D-158）。
+  各項目は `{name, span, text}`。
   span は半開区間の code point 位置、text は入力のその範囲を正確に切り出す。
 - `declarations`: `{name, sourceOffset, ...}` の列。
 - `references`: `{name, offset, length, ...}` の列。位置・長さも code point。
