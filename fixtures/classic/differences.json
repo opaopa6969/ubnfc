@@ -971,6 +971,125 @@
         "ast": null,
         "mapping": "failure"
       }
+    },
+    "empty-literal/LexicalContextChoice/trailing-after-zero-width": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalContextChoice/zero-width-alternative-wins": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/after-supplementary-eof": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/after-supplementary-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/after-supplementary-mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/longer": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/prior-matched-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/prior-matched-mismatch": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/second-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/sequence": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/short-prefix": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOptional/supplementary": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": ["ab"], "farthestOffset": 0, "kind": "trailing_input", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalInvertOutside/longer": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOutside/prior-matched-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertOutside/sequence": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
+    },
+    "empty-literal/LexicalInvertRoot/prior-matched-match": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["end of input"], "farthestExpected": [], "farthestOffset": 2, "kind": "trailing_input", "offset": 2}
+      }
     }
   },
   "java": {
@@ -1088,6 +1207,13 @@
       "reason": "D-011 / D-112 公開 expected の言語別表示",
       "observed": {
         "diagnostic": {"expected": ["'a'", "'b'", "'c'", "RootParser"], "farthestExpected": ["'a'", "'b'", "'c'", "RootParser"], "farthestOffset": 0, "kind": "syntax", "offset": 0}
+      }
+    },
+    "empty-literal/LexicalContextChoice/missing-rest": {
+      "status": "intentional",
+      "reason": "D-011 / D-112 公開 expected の言語別表示",
+      "observed": {
+        "diagnostic": {"expected": ["=", "x"], "farthestExpected": ["=", "x"], "farthestOffset": 1, "kind": "syntax", "offset": 1}
       }
     }
   }
