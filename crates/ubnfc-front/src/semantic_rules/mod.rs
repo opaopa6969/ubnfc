@@ -3,11 +3,27 @@ use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
+pub mod call_inference;
+pub mod editor_cst;
+mod engine;
+pub mod model;
 mod program;
+pub mod project;
+pub mod query_cache;
+pub mod type_system;
 use crate::syntax::ast::{
     Annotation, Atom, BuiltinCall, GrammarDecl, Quantifier, RuleBody, Sequence,
 };
+pub use editor_cst::EditorCst;
+pub use engine::{analyze, query, Analysis, Diagnostic, Query, Site};
 pub use program::*;
+
+/// 原文の Unicode コードポイントの半開区間。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Span {
+    pub start: usize,
+    pub end: usize,
+}
 
 pub fn load(json: &str, grammar: &GrammarDecl) -> Result<Program, SchemaError> {
     if json.len() > 1048576 {

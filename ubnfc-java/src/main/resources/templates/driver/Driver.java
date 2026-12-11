@@ -93,6 +93,22 @@ public final class Driver {
         for (int i = 0; i < fields.length; i += 2) map.put((String) fields[i], fields[i + 1]);
         return map;
     }
+    private static Object editorCst(String input, Map<String, Object> request, ParseOptions base) {
+        var completions = new ArrayList<String>();
+        for (Object value : Json.array(request.get("completions"))) {
+            if (!(value instanceof String text)) throw new IllegalArgumentException("invalid editorCst");
+            completions.add(text);
+        }
+        var defaults = generated.api.EditorCst.Options.DEFAULT;
+        var limits = new generated.api.EditorCst.Options(limit(request, "maxFragments", defaults.maxFragments()), limit(request, "maxAttempts", defaults.maxAttempts()));
+        return Json.read(__PARSER__.parseEditorCst(input, completions, limits,
+            base.withObservations(true, Boolean.TRUE.equals(request.get("diagnostics")))).canonicalJson());
+    }
+    private static int limit(Map<String, Object> request, String key, int value) {
+        if (!request.containsKey(key)) return value;
+        if (request.get(key) instanceof java.math.BigDecimal number) return number.intValueExact();
+        throw new IllegalArgumentException("invalid editorCst");
+    }
     private static Object execute(Map<String, Object> request) {
         String grammar = string(request, "grammar"), input = string(request, "input");
         if (!request.containsKey("entry")) throw new IllegalArgumentException("Missing entry");
@@ -216,6 +232,9 @@ public final class Driver {
             "skippedSpan", List.of(r.skippedSpan().start(), r.skippedSpan().end()),
             "syncSpan", r.syncSpan() == null ? null : List.of(r.syncSpan().start(), r.syncSpan().end()),
             "captureOccurrences", r.captureOccurrences())).toList());
+        // #186: エディタ用の CST（`options.editorCst` を渡した要求だけ。既定の入口を解析する）。
+        if (options.containsKey("editorCst"))
+            response.put("editorCst", editorCst(input, Json.object(options.get("editorCst")), fullOptions));
         if (lexical) {
             response.put("captures", captures(result, input, observations.containsKey("captureNames"), "oracle".equals(observations.get("family"))));
             response.put("prefixCaptures", captures(prefix, input, false, true));
