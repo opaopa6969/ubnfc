@@ -93,7 +93,7 @@ fn element_shape(g: &Generator<'_>, i: usize) -> Option<Shape> {
         .iter()
         .map(|s| {
             let c = &g.ir.semantics.captures[g.sites[s.as_str()]];
-            (c.span_rule, c.skip)
+            (c.span_rule, c.skip && !g.ir.semantics.scope_site(s))
         })
         .collect();
     Some(Shape {
@@ -334,7 +334,10 @@ impl Emit<'_, '_> {
                 .capture_site_ids
                 .first()
                 .map(|s| g.sites[s.as_str()])
-                .filter(|&s| !g.ir.semantics.captures[s].skip);
+                .filter(|&s| {
+                    let c = &g.ir.semantics.captures[s];
+                    !c.skip || g.ir.semantics.scope_site(&c.site_id)
+                });
             let token = matches!(
                 expr.node,
                 ExprNode::Literal { .. } | ExprNode::TokenRef { .. }

@@ -76,7 +76,7 @@ fn occurrences<const OBSERVE: bool>(
                         continue;
                     }
                     let site = event.w[0] as usize;
-                    let span = event.span_at(1);
+                    /*__HIDDEN_SITE__*/let span = event.span_at(1);
                     if build_ast {
                         let child = EventId(child as usize);
                         let extent = if event.flags != 0 {
@@ -460,7 +460,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     self.nested_roots.clear();
     if ok && self.options.wants_ast() {
         match self.build_values(step.events).and_then(|nodes| {
-            if nodes.len() == 1 {
+            /*__HIDDEN_ENTRY__*/if nodes.len() == 1 {
                 Ok(Some(nodes[0]))
             } else if nodes.is_empty() {
                 // D-028: entry が AST 値を作らないのは mapping 失敗ではない（ast=null / mappingError=null）。

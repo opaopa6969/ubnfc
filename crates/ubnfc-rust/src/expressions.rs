@@ -617,7 +617,13 @@ pub(crate) fn scope_events(
             } else {
                 "name:name.clone()"
             };
-            writeln!(s, "let mut scope_sites=self.take_scope();self.scope_captures({events},&{sites:?},&mut scope_sites);for &(site,span) in &scope_sites {{ let name=self.text(span);if name.is_empty() {{continue;}}let offset_cp=self.cp(span[0]);let len_cp=self.cp(span[1])-offset_cp;").unwrap();
+            // D-029: 空の記号名は記録しない。同一規則の値の照合では空も値なので比べる（D-156）。
+            let skip_empty = if effect.mode == ScopeEffectMode::SameRuleText {
+                ""
+            } else {
+                "if name.is_empty() {continue;}"
+            };
+            writeln!(s, "let mut scope_sites=self.take_scope();self.scope_captures({events},&{sites:?},&mut scope_sites);for &(site,span) in &scope_sites {{ let name=self.text(span);{skip_empty}let offset_cp=self.cp(span[0]);let len_cp=self.cp(span[1])-offset_cp;").unwrap();
             for event in selected.iter().filter(|e| e.capture_site_id.is_some()) {
                 let site = g.sites[event.capture_site_id.as_ref().unwrap().as_str()];
                 if effect.mode != ScopeEffectMode::SameRuleText {
@@ -792,7 +798,10 @@ pub(crate) fn capture_events_of(
     for site in &expr.capture_site_ids {
         let index = g.sites[site.as_str()];
         let capture = &g.ir.semantics.captures[index];
-        if capture.skip || nested.is_some_and(|b| capture.value_type.is_nested() != b) {
+        // `@skip` 規則の site は公開しない。scope 効果が読むものだけ event に残す（D-156）。
+        if capture.skip && !g.ir.semantics.scope_site(site)
+            || nested.is_some_and(|b| capture.value_type.is_nested() != b)
+        {
             continue;
         }
         let token_extent = match &expr.node {
@@ -822,7 +831,8 @@ pub(crate) const TEXT_ALTERNATIVE_VALUES: &str = "out.events=self.event(Event::V
 /// D-078: 意味値を持つ選択の、意味値を持たない候補の index。旧実装は mixed な選択の
 /// text だけの候補に `#semantic:text` を束縛し、その字句を意味値にした
 /// （`CaptureBindingPlan.markSemanticValues`）。Rust の `semantic_shape` は text を数えないので、
-/// ここで補う。Java は `JavaEmitter.textAlternatives`（同じ規則）。
+/// ここで補う。`@skip` 規則への参照も text の候補に数える（D-156）。Java は
+/// `JavaEmitter.textAlternatives`（同じ規則）。
 pub(crate) fn text_alternatives(g: &Generator<'_>) -> std::collections::BTreeSet<usize> {
     let mut out = std::collections::BTreeSet::new();
     for expr in &g.ir.semantics.expressions {
@@ -833,20 +843,12 @@ pub(crate) fn text_alternatives(g: &Generator<'_>) -> std::collections::BTreeSet
             continue;
         }
         for alt in alternatives {
-            if semantic_shape_of(g, alt).is_none() && !skipped(g, alt) {
+            if semantic_shape_of(g, alt).is_none() {
                 out.insert(g.expr[alt.as_str()]);
             }
         }
     }
     out
-}
-
-/// `@skip` 規則への参照（値を作らない。text 候補として数えない）。
-fn skipped(g: &Generator<'_>, id: &ExprId) -> bool {
-    match &g.ir.semantics.expressions[g.expr[id.as_str()]].node {
-        ExprNode::RuleRef { symbol_id } => g.ir.semantics.rules[g.rules[symbol_id.as_str()]].skip,
-        _ => false,
-    }
 }
 
 pub(crate) fn semantic_shape_of(g: &Generator<'_>, id: &ExprId) -> Option<Cardinality> {

@@ -22,6 +22,8 @@ final class SemanticShape {
         var node = expressions.get(id).node();
         if (node.kind().equals("ruleRef")) {
             var rule = rules.get(node.symbolId());
+            // @skip 規則は値を作らないので text（Rust の expressions::semantic_shape と同じ、D-156）。
+            if (Boolean.TRUE.equals(rule.skip())) return TEXT;
             if (rule.mappingTypeId() != null) return new Shape("node", false);
             return of(rule.body(), seen);
         }
