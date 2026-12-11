@@ -84,7 +84,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             | ExprNode::Optional { .. }
             | ExprNode::Repeat { .. }
     ) {
-        if let Some(count) = semantic_shape(g, &expr.id, &mut std::collections::BTreeSet::new()) {
+        if let Some(count) = semantic_shape_of(g, &expr.id) {
             // The lowered separator/element pair is plumbing, not a source
             // group whose delimiters belong to a scalar text value.
             let wrap =
@@ -849,46 +849,47 @@ fn skipped(g: &Generator<'_>, id: &ExprId) -> bool {
     }
 }
 
-pub(crate) fn semantic_shape_of(g: &Generator<'_>, id: &ExprId) -> Option<Cardinality> {
-    semantic_shape(g, id, &mut std::collections::BTreeSet::new())
+/// 規則の意味値の個数（規則の添字順）。再帰する規則も含めた全体の最小の固定点（D-155）。
+/// 個数は「無し < 1 つ < 省略可 < 列」の順にしか動かないので、規則ごとに高々 3 回で止まる。
+pub(crate) fn rule_shapes(g: &Generator<'_>) -> Vec<Option<Cardinality>> {
+    let rules = &g.ir.semantics.rules;
+    let mut shapes = vec![None; rules.len()];
+    loop {
+        let next: Vec<_> = rules
+            .iter()
+            .map(|rule| {
+                if rule.skip {
+                    None
+                } else if rule.mapping_type_id.is_some() {
+                    Some(Cardinality::Scalar)
+                } else {
+                    semantic_shape(g, &rule.body, &shapes)
+                }
+            })
+            .collect();
+        if next == shapes {
+            return shapes;
+        }
+        shapes = next;
+    }
 }
 // Text-only syntax supplies one lexeme. Only references that can produce mapped
 // values participate in semantic cardinality; delimiters do not become values.
+pub(crate) fn semantic_shape_of(g: &Generator<'_>, id: &ExprId) -> Option<Cardinality> {
+    semantic_shape(g, id, &g.rule_shapes)
+}
 fn semantic_shape(
     g: &Generator<'_>,
     id: &ExprId,
-    visiting: &mut std::collections::BTreeSet<ExprId>,
+    rules: &[Option<Cardinality>],
 ) -> Option<Cardinality> {
-    semantic_shape_cached(g, id, visiting, &mut std::collections::BTreeMap::new())
-}
-fn semantic_shape_cached(
-    g: &Generator<'_>,
-    id: &ExprId,
-    visiting: &mut std::collections::BTreeSet<ExprId>,
-    cache: &mut std::collections::BTreeMap<ExprId, Option<Cardinality>>,
-) -> Option<Cardinality> {
-    if let Some(shape) = cache.get(id) {
-        return *shape;
-    }
-    if !visiting.insert(id.to_owned()) {
-        return None;
-    }
     let expr_node = &g.ir.semantics.expressions[g.expr[id.as_str()]].node;
-    let shape = match expr_node {
-        ExprNode::RuleRef { symbol_id } => {
-            let rule = &g.ir.semantics.rules[g.rules[symbol_id.as_str()]];
-            if rule.skip {
-                None
-            } else if rule.mapping_type_id.is_some() {
-                Some(Cardinality::Scalar)
-            } else {
-                semantic_shape_cached(g, &rule.body, visiting, cache)
-            }
-        }
+    match expr_node {
+        ExprNode::RuleRef { symbol_id } => rules[g.rules[symbol_id.as_str()]],
         ExprNode::Seq { items } => {
             let values: Vec<_> = items
                 .iter()
-                .filter_map(|id| semantic_shape_cached(g, id, visiting, cache))
+                .filter_map(|id| semantic_shape(g, id, rules))
                 .collect();
             match values.as_slice() {
                 [] => None,
@@ -902,7 +903,7 @@ fn semantic_shape_cached(
             _ => unreachable!(),
         }
             .into_iter()
-            .filter_map(|id| semantic_shape_cached(g, id, visiting, cache))
+            .filter_map(|id| semantic_shape(g, id, rules))
             .reduce(|a, b| {
                 if a == Cardinality::List || b == Cardinality::List {
                     Cardinality::List
@@ -912,8 +913,8 @@ fn semantic_shape_cached(
                     Cardinality::Scalar
                 }
             }),
-        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => semantic_shape_cached(g, child, visiting, cache),
-        ExprNode::Optional { child } => semantic_shape_cached(g, child, visiting, cache).map(|n| {
+        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => semantic_shape(g, child, rules),
+        ExprNode::Optional { child } => semantic_shape(g, child, rules).map(|n| {
             if n == Cardinality::List {
                 n
             } else {
@@ -921,13 +922,10 @@ fn semantic_shape_cached(
             }
         }),
         ExprNode::Repeat { child, .. } | ExprNode::Separated { element: child, .. } => {
-            semantic_shape_cached(g, child, visiting, cache).map(|_| Cardinality::List)
+            semantic_shape(g, child, rules).map(|_| Cardinality::List)
         }
         _ => None,
-    };
-    visiting.remove(id);
-    cache.insert(id.clone(), shape);
-    shape
+    }
 }
 
 fn direct_token(g: &Generator<'_>, id: &ExprId) -> bool {

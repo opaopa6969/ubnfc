@@ -37,6 +37,8 @@ pub(crate) struct Generator<'a> {
     /// D-078: 意味値を持つ選択（`M+ | '='`）の、意味値を持たない候補。その候補が採用されたら
     /// 一致範囲の字句を 1 つの意味値にする（旧実装の `#semantic:text`、Java `SemanticShape`）。
     pub text_alternatives: BTreeSet<usize>,
+    /// D-155: 規則の意味値の個数（`expressions::rule_shapes`）。
+    pub rule_shapes: Vec<Option<Cardinality>>,
     /// #172: `@nestedCaptures` の capture boundary（式の添字 → `tree::CELL_*`）。
     pub nested: BTreeMap<usize, u8>,
     /// #189: 候補 snapshot の呼出し位置の深さ（式の id → 深さ）。
@@ -93,9 +95,11 @@ impl<'a> Generator<'a> {
             ll1_roots: BTreeMap::new(),
             ll1_proven: crate::ll1::validate(ir).is_ok(),
             text_alternatives: BTreeSet::new(),
+            rule_shapes: Vec::new(),
             nested: BTreeMap::new(),
             call_depths: crate::mapped::call_depths(ir),
         };
+        g.rule_shapes = crate::expressions::rule_shapes(&g);
         g.text_alternatives = crate::expressions::text_alternatives(&g);
         for capture in ir.semantics.captures.iter().filter(|c| c.value_type.is_nested()) {
             use ubnfc_front::ir::nested::{BoundaryKind, LeafKind};

@@ -414,7 +414,7 @@ fn shape_atom(cx: &Context<'_>, atom: &A, visiting: &mut BTreeSet<r::SymbolId>) 
                     };
                 }
                 if !visiting.insert(*symbol) {
-                    return Shape::text();
+                    return recursive_shape(cx, *symbol);
                 }
                 let shape = shape_body(cx, &rule.body, visiting);
                 visiting.remove(symbol);
@@ -435,6 +435,51 @@ fn shape_atom(cx: &Context<'_>, atom: &A, visiting: &mut BTreeSet<r::SymbolId>) 
             semantic_wrap(shape_atom(cx, body, visiting), Cardinality::List)
         }
         _ => Shape::text(),
+    }
+}
+/// 再帰で戻ってきた規則の形（Classic `RecursiveSemanticShapes`、D-155）。必要になったときに 1 度だけ
+/// 全規則の有限固定点を解く。解けないときの診断は `lower` が最後に足す。
+fn recursive_shape(cx: &Context<'_>, symbol: r::SymbolId) -> Shape {
+    let solved = cx.recursive_shapes.get_or_init(|| {
+        crate::recursive_shapes::Solver {
+            rules: cx
+                .grammar
+                .grammars
+                .iter()
+                .flat_map(|g| &g.rules)
+                .map(|rule| (rule.id, rule))
+                .collect(),
+            terminal: &|rule| {
+                if skipped(rule) {
+                    Some(crate::recursive_shapes::Shape::text())
+                } else if cx.types.contains_key(&rule.id) {
+                    Some(crate::recursive_shapes::Shape::node(rule.id))
+                } else {
+                    None
+                }
+            },
+            bounded: Cardinality::quantified,
+            separator: None,
+        }
+        .solve()
+    });
+    let Some(shape) = solved.as_ref().ok().and_then(|shapes| shapes.get(&symbol)) else {
+        return Shape::text();
+    };
+    let value = shape
+        .kinds
+        .iter()
+        .map(|kind| match kind {
+            None => ValueType::Text {},
+            Some(rule) => ValueType::Node {
+                type_id: cx.types[rule].clone(),
+            },
+        })
+        .reduce(join)
+        .unwrap_or(ValueType::Text {});
+    Shape {
+        value,
+        count: shape.count,
     }
 }
 fn semantic_wrap(shape: Shape, count: Cardinality) -> Shape {
