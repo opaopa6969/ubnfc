@@ -6,6 +6,7 @@ use ubnfc_front::ir::*;
 fn empty_semantics() -> Semantics {
     Semantics {
         lexing: vec![],
+        source_projection: None,
         ast_types: vec![],
         captures: vec![],
         catalogs: vec![],

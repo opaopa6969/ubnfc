@@ -163,7 +163,13 @@ fn compare(corpus: &str, group: &Value, folder: &Path, java: Option<&Path>) -> O
     let label = format!("{corpus}/{name}");
     let source = group["grammar"].as_str().unwrap();
     let ir = snapshots_ir(source).unwrap_or_else(|e| panic!("{label}: {e}"));
-    let executable = generate(&to_canonical_json(&ir), folder, java).unwrap();
+    let executable = match generate(&to_canonical_json(&ir), folder, java) {
+        Ok(executable) => executable,
+        Err(error) => {
+            out.failures.push(format!("{label}: 生成 {error}"));
+            return out;
+        }
+    };
     let lexing: &[&str] = if source.contains("@tokenStream") {
         &["DIRECT", "TRIVIA_CACHE", "TOKENS_LAZY", "TOKENS_EAGER"]
     } else {
