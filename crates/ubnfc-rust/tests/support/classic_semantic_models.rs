@@ -18,18 +18,51 @@ fn report(result: &Analysis) -> Value {
             .types
             .iter()
             .map(|t| {
-                let fields: Vec<_> = t.fields.iter().map(|f| json!([f.name, f.type_id, span(f.span)])).collect();
-                json!([t.id, format!("{:?}", t.kind).to_uppercase(), t.supertypes, fields, span(t.span)])
+                let fields: Vec<_> = t
+                    .fields
+                    .iter()
+                    .map(|f| json!([f.name, f.type_id, span(f.span)]))
+                    .collect();
+                json!([
+                    t.id,
+                    format!("{:?}", t.kind).to_uppercase(),
+                    t.supertypes,
+                    fields,
+                    span(t.span)
+                ])
             })
             .collect::<Vec<_>>());
-        report["scopes"] = json!(data.scopes.iter().map(|s| json!([s.id, s.parent, span(s.span)])).collect::<Vec<_>>());
-        report["symbols"] = json!(data.symbols.iter().map(|s| json!([s.id, s.name, s.type_id, s.scope, span(s.declaration), s.visible_from])).collect::<Vec<_>>());
-        report["signatures"] = json!(data.signatures.iter().map(|s| json!([s.id, s.name, s.parameters, s.result, span(s.span)])).collect::<Vec<_>>());
+        report["scopes"] = json!(data
+            .scopes
+            .iter()
+            .map(|s| json!([s.id, s.parent, span(s.span)]))
+            .collect::<Vec<_>>());
+        report["symbols"] = json!(data
+            .symbols
+            .iter()
+            .map(|s| json!([
+                s.id,
+                s.name,
+                s.type_id,
+                s.scope,
+                span(s.declaration),
+                s.visible_from
+            ]))
+            .collect::<Vec<_>>());
+        report["signatures"] = json!(data
+            .signatures
+            .iter()
+            .map(|s| json!([s.id, s.name, s.parameters, s.result, span(s.span)]))
+            .collect::<Vec<_>>());
         report["calls"] = json!(data
             .calls
             .iter()
             .map(|c| {
-                let arguments: Vec<_> = c.arguments.iter().map(|a| json!([a.type_id, span(a.span)])).collect();
+                let arguments: Vec<_> = c
+                    .arguments
+                    .iter()
+                    .map(|a| json!([a.type_id, span(a.span)]))
+                    .collect();
                 json!([c.id, c.signatures, arguments, span(c.span)])
             })
             .collect::<Vec<_>>());
@@ -43,17 +76,28 @@ fn report(result: &Analysis) -> Value {
 
 /// 宣言順の全ての型の組の nominal な型関係（UNKNOWN を含む）。
 fn relations(model: &SemanticModel) -> Vec<Value> {
-    let names: Vec<&str> = model.data().types.iter().map(|t| t.id.as_str()).chain(["?"]).collect();
+    let names: Vec<&str> = model
+        .data()
+        .types
+        .iter()
+        .map(|t| t.id.as_str())
+        .chain(["?"])
+        .collect();
     names
         .iter()
-        .flat_map(|a| names.iter().map(move |b| json!([a, b, model.is_assignable(a, b).unwrap().name()])))
+        .flat_map(|a| {
+            names
+                .iter()
+                .map(move |b| json!([a, b, model.is_assignable(a, b).unwrap().name()]))
+        })
         .collect()
 }
 
 /// 生成 consumer の CST を Classic のものと（解析の方針を変えて）比べ、その CST で engine を実行して比べる。
 pub(super) fn run() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic/semantic-rules");
-    let groups: Vec<Value> = serde_json::from_slice(&fs::read(root.join("model-cases.json")).unwrap()).unwrap();
+    let groups: Vec<Value> =
+        serde_json::from_slice(&fs::read(root.join("model-cases.json")).unwrap()).unwrap();
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
     let scratch = Scratch::new().unwrap();
     let mut differences = Vec::new();
@@ -64,17 +108,30 @@ pub(super) fn run() {
             Some(file) => fs::read_to_string(root.join(file)).unwrap(),
             None => group["grammar"].as_str().unwrap().to_owned(),
         };
-        let grammar = ubnfc_front::syntax::parse_file(&source).unwrap().grammars.remove(0);
+        let grammar = ubnfc_front::syntax::parse_file(&source)
+            .unwrap()
+            .grammars
+            .remove(0);
         let inventory = semantic_rules::inventory(&grammar).unwrap();
         let programs: BTreeMap<_, _> = group["programs"]
             .as_object()
             .unwrap()
             .iter()
-            .map(|(name, rules)| (name.as_str(), semantic_rules::load(&rules.to_string(), &grammar).unwrap()))
+            .map(|(name, rules)| {
+                (
+                    name.as_str(),
+                    semantic_rules::load(&rules.to_string(), &grammar).unwrap(),
+                )
+            })
             .collect();
         let folder = scratch.0.join(name);
         fs::create_dir(&folder).unwrap();
-        let executable = generate(&to_canonical_json(&compile(&source).unwrap()), &folder, java.as_deref()).unwrap();
+        let executable = generate(
+            &to_canonical_json(&compile(&source).unwrap()),
+            &folder,
+            java.as_deref(),
+        )
+        .unwrap();
         let modes = [
             json!({}),
             json!({"memo": false}),
@@ -109,7 +166,8 @@ pub(super) fn run() {
                 differences.push(format!("{label}\n  Classic {expected}\n  ubnfc   {actual}"));
                 continue;
             }
-            let cst = EditorCst::from_json(case["source"].as_str().unwrap(), &actual.to_string()).unwrap();
+            let cst = EditorCst::from_json(case["source"].as_str().unwrap(), &actual.to_string())
+                .unwrap();
             for program in case["programs"].as_array().unwrap() {
                 let program = program.as_str().unwrap();
                 let mut current = inventory.clone();
@@ -117,15 +175,25 @@ pub(super) fn run() {
                     let shape = current.nodes.get_mut(drift[0].as_str().unwrap()).unwrap();
                     assert!(shape.fields.remove(drift[1].as_str().unwrap()));
                 }
-                let actual = report(&semantic_rules::analyze(&programs[program], &current, URI, VERSION, &cst).unwrap());
+                let actual = report(
+                    &semantic_rules::analyze(&programs[program], &current, URI, VERSION, &cst)
+                        .unwrap(),
+                );
                 let expected = &case["expected"]["analysis"][program];
                 if &actual != expected {
-                    differences.push(format!("{label} {program}\n  Classic {expected}\n  ubnfc   {actual}"));
+                    differences.push(format!(
+                        "{label} {program}\n  Classic {expected}\n  ubnfc   {actual}"
+                    ));
                 }
                 compared += 1;
             }
         }
     }
-    assert!(differences.is_empty(), "{} 件の差\n{}", differences.len(), differences.join("\n"));
+    assert!(
+        differences.is_empty(),
+        "{} 件の差\n{}",
+        differences.len(),
+        differences.join("\n")
+    );
     assert!(compared > 0);
 }
