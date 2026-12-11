@@ -104,13 +104,7 @@ fn without_queries(expected: &Value) -> Value {
 }
 
 /// 照会の結果。実引数の中でなければ null、拒否はコードの文字列。
-fn query_report(
-    result: &Analysis,
-    uri: &str,
-    version: i64,
-    cursor: usize,
-    prefix: &str,
-) -> Value {
+fn query_report(result: &Analysis, uri: &str, version: i64, cursor: usize, prefix: &str) -> Value {
     let value = match semantic_rules::query(result, uri, version, cursor, prefix) {
         Err(code) => return json!(code),
         Ok(None) => return Value::Null,
@@ -125,7 +119,16 @@ fn query_report(
             let constraints: Vec<_> = c
                 .constraints
                 .iter()
-                .map(|r| json!([r.role, r.actual.name(), r.expected.name(), span(r.span), r.decision.status.name(), r.decision.rule]))
+                .map(|r| {
+                    json!([
+                        r.role,
+                        r.actual.name(),
+                        r.expected.name(),
+                        span(r.span),
+                        r.decision.status.name(),
+                        r.decision.rule
+                    ])
+                })
                 .collect();
             json!([c.signature, c.status.name(), constraints])
         })
@@ -140,7 +143,10 @@ fn query_report(
 
 /// `cases.json` の expected にある照会の結果を足す。
 fn corpus_query(report: &mut Value, result: &Analysis, query: &[Value]) {
-    let (cursor, prefix) = (query[0].as_u64().unwrap() as usize, query[1].as_str().unwrap());
+    let (cursor, prefix) = (
+        query[0].as_u64().unwrap() as usize,
+        query[1].as_str().unwrap(),
+    );
     let value = semantic_rules::query(result, URI, VERSION, cursor, prefix).unwrap();
     let Some(value) = value else {
         report["expected"] = json!([]);
@@ -148,9 +154,24 @@ fn corpus_query(report: &mut Value, result: &Analysis, query: &[Value]) {
         return;
     };
     report["expected"] = json!(value.expected.iter().map(|t| t.name()).collect::<Vec<_>>());
-    report["completions"] =
-        json!(value.completions.iter().map(|c| c.value.name.clone()).collect::<Vec<_>>());
-    report["decisions"] = json!(value.completions.iter().map(|c| json!([c.value.name, c.decision.status.name(), c.decision.rule, c.value.span.start, c.value.span.end, c.value.uri, c.value.version])).collect::<Vec<_>>());
+    report["completions"] = json!(value
+        .completions
+        .iter()
+        .map(|c| c.value.name.clone())
+        .collect::<Vec<_>>());
+    report["decisions"] = json!(value
+        .completions
+        .iter()
+        .map(|c| json!([
+            c.value.name,
+            c.decision.status.name(),
+            c.decision.rule,
+            c.value.span.start,
+            c.value.span.end,
+            c.value.uri,
+            c.value.version
+        ]))
+        .collect::<Vec<_>>());
     report["edit"] = json!([value.edit.start, value.edit.end]);
     report["resolution"] = json!(value.resolution.state.name());
 }
@@ -337,11 +358,20 @@ pub(super) fn run() {
                     ));
                 }
                 for expected in expected["queries"].as_array().unwrap() {
-                    let (uri, version) = (expected[0].as_str().unwrap(), expected[1].as_i64().unwrap());
+                    let (uri, version) =
+                        (expected[0].as_str().unwrap(), expected[1].as_i64().unwrap());
                     let cursor = expected[2].as_u64().unwrap() as usize;
-                    let actual = query_report(&analysis, uri, version, cursor, expected[3].as_str().unwrap());
+                    let actual = query_report(
+                        &analysis,
+                        uri,
+                        version,
+                        cursor,
+                        expected[3].as_str().unwrap(),
+                    );
                     if actual != expected[4] {
-                        differences.push(format!("{label} {program} query\n  Classic {expected}\n  ubnfc   {actual}"));
+                        differences.push(format!(
+                            "{label} {program} query\n  Classic {expected}\n  ubnfc   {actual}"
+                        ));
                     }
                     queries += 1;
                 }
