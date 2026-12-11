@@ -3,6 +3,7 @@ use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
+pub mod call_inference;
 pub mod editor_cst;
 mod engine;
 pub mod model;
@@ -12,7 +13,7 @@ use crate::syntax::ast::{
     Annotation, Atom, BuiltinCall, GrammarDecl, Quantifier, RuleBody, Sequence,
 };
 pub use editor_cst::EditorCst;
-pub use engine::{analyze, Analysis, Diagnostic};
+pub use engine::{analyze, Analysis, Diagnostic, Site};
 pub use program::*;
 
 /// 原文の Unicode コードポイントの半開区間。

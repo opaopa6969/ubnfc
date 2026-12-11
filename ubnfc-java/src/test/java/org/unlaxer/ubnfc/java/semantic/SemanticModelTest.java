@@ -35,7 +35,7 @@ class SemanticModelTest {
             report.put("signatures", model.signatures().values().stream().map(s -> List.of(s.id(), s.name(), s.parameters(), s.result(), span(s.span()))).toList());
             report.put("calls", model.calls().values().stream().map(c -> List.of(c.id(), c.signatures(),
                 c.arguments().stream().map(a -> List.of(a.type(), span(a.span()))).toList(), span(c.span()))).toList());
-            report.put("sites", List.of());
+            report.put("sites", result.sites().stream().map(s -> List.of(s.call(), s.argument(), span(s.span()))).toList());
             if (model.types().size() <= 6) {
                 var names = new ArrayList<>(model.types().keySet());
                 names.add("?");
@@ -144,15 +144,6 @@ class SemanticModelTest {
             }
             assertEquals(query.get("expected"), actual, (String) query.get("name"));
         }
-    }
-    @Test void unsupportedEmitsAreRejectedExplicitly() throws Exception {
-        var inventory = SemanticRulesTest.inventory(Files.readString(FIXTURES.resolve("model.ubnf")));
-        var program = SemanticRulesLoader.load(Files.readString(FIXTURES.resolve("rules.json")), inventory);
-        var cst = new EditorCst("😀", EditorCst.Status.COMPLETE, EditorCst.Reason.NONE, List.of(), List.of());
-        var analysis = SemanticRuleEngine.analyze(program, inventory, URI, 7, cst);
-        assertEquals(EditorCst.Status.FAILED, analysis.status());
-        assertTrue(analysis.model().isEmpty());
-        assertEquals(List.of(new SemanticRuleEngine.Diagnostic("UNSUPPORTED_EMIT", URI, 7, new Span(0, 1), "values")), analysis.diagnostics());
     }
     @Test void invalidSnapshotsAndCstsAreRejected() throws Exception {
         var inventory = SemanticRulesTest.inventory("grammar G { @root R ::= 'a' @a; }");

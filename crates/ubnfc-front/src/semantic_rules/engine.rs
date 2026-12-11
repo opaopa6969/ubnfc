@@ -1,6 +1,7 @@
 //! 検証済みの意味規則を CST に実行し、意味モデルを作る（固定 Classic d3ea73e8 の semantic_rules.rs から移植、MIT）。
 use super::editor_cst::{DefectKind, EditorCst, Node, Status};
-use super::model::{self, SemanticModel};
+use super::model::{self, SemanticModel, UNKNOWN};
+use super::{call_inference as inference, type_system as types};
 use super::{Emit, Inventory, Program, Rule, Source, Span};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,11 +13,19 @@ pub struct Diagnostic {
     pub span: Span,
     pub rule: String,
 }
+/// 呼出しの実引数の位置（期待型の照会に使う）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Site {
+    pub call: String,
+    pub argument: usize,
+    pub span: Span,
+}
 #[derive(Debug, Clone)]
 pub struct Analysis {
     status: Status,
     model: Option<SemanticModel>,
     diagnostics: Vec<Diagnostic>,
+    sites: Vec<Site>,
 }
 impl Analysis {
     pub fn status(&self) -> Status {
@@ -27,6 +36,9 @@ impl Analysis {
     }
     pub fn diagnostics(&self) -> &[Diagnostic] {
         &self.diagnostics
+    }
+    pub fn sites(&self) -> &[Site] {
+        &self.sites
     }
 }
 #[derive(Debug)]
@@ -192,10 +204,15 @@ pub fn analyze(
     }
     let mut diagnostics = vec![];
     match execute(program, current, uri, version, cst, &mut diagnostics) {
-        Ok(model) => Ok(Analysis {
-            status: cst.status(),
+        Ok((model, sites)) => Ok(Analysis {
+            status: if diagnostics.iter().any(|d| d.code.starts_with("INFERENCE_")) {
+                Status::Partial
+            } else {
+                cst.status()
+            },
             model: Some(model),
             diagnostics,
+            sites,
         }),
         Err(failure) => {
             diagnostics.push(Diagnostic {
@@ -209,6 +226,7 @@ pub fn analyze(
                 status: Status::Failed,
                 model: None,
                 diagnostics,
+                sites: vec![],
             })
         }
     }
@@ -220,21 +238,13 @@ fn execute(
     version: i64,
     cst: &EditorCst,
     diagnostics: &mut Vec<Diagnostic>,
-) -> Result<SemanticModel, Failure> {
+) -> Result<(SemanticModel, Vec<Site>), Failure> {
     let document = Span {
         start: 0,
         end: cst.source().chars().count(),
     };
     if program.inventory() != current {
         return Err(fail("INVENTORY_MISMATCH", document, ""));
-    }
-    // 未実装の emit を黙って無視しない（#187 で解除する）。
-    if let Some(rule) = program
-        .rules()
-        .iter()
-        .find(|rule| !matches!(rule.emit, Emit::Scope | Emit::Type | Emit::Field))
-    {
-        return Err(fail("UNSUPPORTED_EMIT", document, &rule.id));
     }
     if cst.status() == Status::Failed {
         return Err(fail(format!("PARSE_{}", cst.reason().name()), document, ""));
@@ -382,5 +392,282 @@ fn execute(
             span: b.node.span,
         });
     }
-    SemanticModel::new(uri.into(), version, cst.source().into(), data).map_err(convert)
+    let mut signature_scopes = BTreeMap::new();
+    let mut expressions = BTreeMap::new();
+    let mut references = BTreeMap::new();
+    for b in &bindings {
+        if healthy(cst, b.node) {
+            let scope = containing(&data.scopes, b.node.span, "")?;
+            match b.rule.emit {
+                Emit::Symbol => data.symbols.push(model::Symbol {
+                    id: b.id.clone(),
+                    name: one(b, "name")?.text,
+                    type_id: one(b, "type")?.text,
+                    scope: scope.id.clone(),
+                    declaration: b.node.span,
+                    visible_from: if b.rule.visibility == "after" {
+                        b.node.span.end
+                    } else {
+                        scope.span.start
+                    },
+                }),
+                Emit::Signature => {
+                    data.signatures.push(model::Signature {
+                        id: b.id.clone(),
+                        name: one(b, "name")?.text,
+                        parameters: names(b, "parameters")?,
+                        result: one(b, "result")?.text,
+                        span: b.node.span,
+                    });
+                    signature_scopes.insert(b.id.clone(), scope.id.clone());
+                }
+                Emit::Expression => {
+                    if references.contains_key(&(b.node.span.start, b.node.span.end))
+                        || expressions
+                            .insert((b.node.span.start, b.node.span.end), one(b, "type")?.text)
+                            .is_some()
+                    {
+                        return Err(fail("AMBIGUOUS_EXPRESSION", b.node.span, &b.rule.id));
+                    }
+                }
+                Emit::Reference => {
+                    let key = (b.node.span.start, b.node.span.end);
+                    if expressions.contains_key(&key)
+                        || references.insert(key, one(b, "name")?.text).is_some()
+                    {
+                        return Err(fail("AMBIGUOUS_EXPRESSION", b.node.span, &b.rule.id));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let preliminary = SemanticModel::new(uri.into(), version, cst.source().into(), data.clone())
+        .map_err(convert)?;
+    for ((start, end), type_id) in &expressions {
+        if type_id != UNKNOWN && !data.types.iter().any(|t| &t.id == type_id) {
+            return Err(fail(
+                "UNDEFINED_TYPE",
+                Span {
+                    start: *start,
+                    end: *end,
+                },
+                "",
+            ));
+        }
+    }
+    let mut sites = vec![];
+    for b in &bindings {
+        if b.rule.emit == Emit::Call {
+            let name = match one(b, "name") {
+                Ok(name) => name,
+                Err(failure) if failure.code == "INCOMPLETE_BINDING" => {
+                    diagnostics.push(Diagnostic {
+                        code: failure.code,
+                        uri: uri.into(),
+                        version,
+                        span: failure.span,
+                        rule: failure.rule,
+                    });
+                    continue;
+                }
+                Err(failure) => return Err(failure),
+            };
+            if b.rule.selectors["name"].source != Source::Literal
+                && cst
+                    .defects()
+                    .iter()
+                    .any(|d| d.kind == DefectKind::Error && overlaps(name.span, d.span))
+            {
+                diagnostics.push(Diagnostic {
+                    code: "INCOMPLETE_BINDING".into(),
+                    uri: uri.into(),
+                    version,
+                    span: name.span,
+                    rule: format!("{}.name", b.rule.id),
+                });
+                continue;
+            }
+            let mut arguments = vec![];
+            for value in values(b, "arguments") {
+                let mut type_id = UNKNOWN.into();
+                let damaged = value.synthetic
+                    || cst
+                        .defects()
+                        .iter()
+                        .any(|d| d.kind == DefectKind::Error && overlaps(value.span, d.span));
+                let text = trim(&value.text);
+                if !damaged && !program.unknown_literals().contains(text) {
+                    type_id = if let Some(type_id) =
+                        expressions.get(&(value.span.start, value.span.end))
+                    {
+                        type_id.clone()
+                    } else {
+                        let reference = references
+                            .get(&(value.span.start, value.span.end))
+                            .map(String::as_str)
+                            .unwrap_or(text);
+                        let resolved = preliminary
+                            .visible_symbols_at(value.span.start)
+                            .map_err(convert)?
+                            .iter()
+                            .find(|s| s.name == reference)
+                            .map(|s| s.type_id.clone())
+                            .unwrap_or_else(|| UNKNOWN.into());
+                        if resolved == UNKNOWN {
+                            diagnostics.push(Diagnostic {
+                                code: "UNRESOLVED_REFERENCE".into(),
+                                uri: uri.into(),
+                                version,
+                                span: value.span,
+                                rule: b.rule.id.clone(),
+                            });
+                        }
+                        resolved
+                    };
+                }
+                sites.push(Site {
+                    call: b.id.clone(),
+                    argument: arguments.len(),
+                    span: value.span,
+                });
+                arguments.push(model::Argument {
+                    type_id,
+                    span: value.span,
+                });
+            }
+            let mut scope = Some(containing(&data.scopes, b.node.span, "")?);
+            let mut candidates = vec![];
+            while let Some(current) = scope {
+                candidates = data
+                    .signatures
+                    .iter()
+                    .filter(|s| s.name == name.text && signature_scopes[&s.id] == current.id)
+                    .map(|s| s.id.clone())
+                    .collect();
+                if !candidates.is_empty() {
+                    break;
+                }
+                scope = current
+                    .parent
+                    .as_ref()
+                    .and_then(|parent| data.scopes.iter().find(|s| &s.id == parent));
+            }
+            if candidates.is_empty() {
+                diagnostics.push(Diagnostic {
+                    code: "UNRESOLVED_CALL".into(),
+                    uri: uri.into(),
+                    version,
+                    span: name.span,
+                    rule: b.rule.id.clone(),
+                });
+            }
+            data.calls.push(model::Call {
+                id: b.id.clone(),
+                signatures: candidates,
+                arguments,
+                span: b.node.span,
+            });
+        }
+    }
+    let model =
+        SemanticModel::new(uri.into(), version, cst.source().into(), data).map_err(convert)?;
+    let types = type_system(&model);
+    let inference = inference::CallInference::new(&types, 4096).expect("fixed budget");
+    for call in &model.data().calls {
+        let resolution = inference
+            .infer(&signatures(&model, call), &call_input(&model, call))
+            .expect("validated model");
+        let code = match resolution.state {
+            inference::State::Incompatible => Some("INCOMPATIBLE_CALL"),
+            inference::State::Ambiguous => Some("AMBIGUOUS_CALL"),
+            inference::State::Limit => Some("INFERENCE_LIMIT"),
+            inference::State::Unsupported => Some("INFERENCE_UNSUPPORTED"),
+            inference::State::Cycle => Some("INFERENCE_CYCLE"),
+            inference::State::Invalid => Some("INFERENCE_INVALID"),
+            _ => None,
+        };
+        if let Some(code) = code {
+            diagnostics.push(Diagnostic {
+                code: code.into(),
+                uri: uri.into(),
+                version,
+                span: call.span,
+                rule: call.id.clone(),
+            });
+        }
+    }
+    Ok((model, sites))
+}
+fn type_ref(name: &str) -> types::TypeRef {
+    if name == UNKNOWN {
+        types::TypeRef::unknown()
+    } else {
+        types::TypeRef::named(name.into(), vec![]).expect("validated model")
+    }
+}
+fn type_system(model: &SemanticModel) -> types::TypeSystem<types::DeclaredProvider> {
+    let definitions = model
+        .data()
+        .types
+        .iter()
+        .map(|t| types::Definition {
+            name: t.id.clone(),
+            parameters: vec![],
+            variance: vec![],
+            parents: t.supertypes.iter().map(|p| type_ref(p)).collect(),
+            fields: BTreeMap::new(),
+            structural: false,
+        })
+        .collect();
+    types::TypeSystem::new(
+        types::DeclaredProvider::new(
+            types::Policy::Nominal,
+            definitions,
+            BTreeSet::from([types::Capability::Named]),
+        )
+        .expect("validated model"),
+        vec![],
+        4096,
+    )
+    .expect("fixed budget")
+}
+fn signatures(model: &SemanticModel, call: &model::Call) -> Vec<inference::Signature> {
+    call.signatures
+        .iter()
+        .map(|id| {
+            model
+                .data()
+                .signatures
+                .iter()
+                .find(|s| &s.id == id)
+                .expect("validated model")
+        })
+        .map(|s| inference::Signature {
+            id: s.id.clone(),
+            variables: vec![],
+            parameters: s.parameters.iter().map(|p| type_ref(p)).collect(),
+            result: type_ref(&s.result),
+            varargs: false,
+            uri: model.uri().into(),
+            version: model.version(),
+            span: s.span,
+        })
+        .collect()
+}
+fn call_input(model: &SemanticModel, call: &model::Call) -> inference::Call {
+    inference::Call {
+        uri: model.uri().into(),
+        version: model.version(),
+        span: call.span,
+        arguments: call
+            .arguments
+            .iter()
+            .map(|a| inference::Argument {
+                type_ref: type_ref(&a.type_id),
+                span: a.span,
+            })
+            .collect(),
+        expected_return: types::TypeRef::unknown(),
+    }
 }

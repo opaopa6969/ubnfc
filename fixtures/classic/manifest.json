@@ -297,6 +297,14 @@
       "path": "spec-corpus/nested-auto-eval/PassthroughLeaf-probe.java.txt",
       "sha256": "2e2240b64f9f6364ea5039f0958261835f055775d2c20eb03414c01d17e8c971"
     },
+    "semantic-rules/cases.json": {
+      "path": "spec-corpus/semantic-rules/cases.json",
+      "sha256": "79cd98e9e7a20737ff31f31f05fc105b1ef53b15ae0144aa7bbd1e4866df50dd"
+    },
+    "semantic-rules/diagnostic-events.jsonl": {
+      "path": "spec-corpus/semantic-diagnostics/events.jsonl",
+      "sha256": "9f27fe88f968d2e05b40acc3abe28f248c8871ba803b064460d588a2e291b982"
+    },
     "semantic-rules/model.ubnf": {
       "path": "spec-corpus/semantic-rules/model.ubnf",
       "sha256": "87a387858c7403c3252e6af4b26a22571b03155c221b0e7ac22186126af26e1a"
@@ -414,7 +422,7 @@
       "basis": "Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2 の実 inventory を scripts/semantic-rules-oracle.py --inventory-cases で実行。group / optional / plus / catch の深さ境界24件。"
     },
     "semantic-rules/model-cases.json": {
-      "basis": "原文と規則は spec-corpus/semantic-rules/cases.json（S2a の規則だけにする）と ubnfc 側の補足。expected（editor CST・意味モデル・診断）は Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2 の生成 parser と engine を scripts/semantic-model-oracle.py で実行して採取した"
+      "basis": "原文と規則は spec-corpus/semantic-rules/cases.json・spec-corpus/semantic-diagnostics/events.jsonl・SemanticRulesConformanceTest（evolved / recovered の文法）と ubnfc 側の補足。expected（editor CST・意味モデル・診断）は Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2 の生成 parser と engine を scripts/semantic-model-oracle.py で実行して採取した"
     },
     "semantic-rules/model-oracle.rs": {
       "basis": "scripts/semantic-model-oracle.py が固定 Classic の loader・生成 parser・runtime と組み合わせてコンパイルする採取用の本体"

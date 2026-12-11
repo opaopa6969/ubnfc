@@ -167,37 +167,6 @@ fn type_relations_match_classic() {
     }
 }
 #[test]
-fn unsupported_emits_are_rejected_explicitly() {
-    let source = include_str!("../../../fixtures/classic/semantic-rules/model.ubnf");
-    let grammar = ubnfc_front::syntax::parse_file(source)
-        .unwrap()
-        .grammars
-        .remove(0);
-    let program = load(
-        include_str!("../../../fixtures/classic/semantic-rules/rules.json"),
-        &grammar,
-    )
-    .unwrap();
-    let cst = EditorCst::new(
-        "😀".into(),
-        editor_cst::Status::Complete,
-        editor_cst::Reason::None,
-        vec![],
-        vec![],
-    )
-    .unwrap();
-    let result = analyze(&program, program.inventory(), "memory:rules", 7, &cst).unwrap();
-    assert_eq!(result.status(), editor_cst::Status::Failed);
-    assert!(result.model().is_none());
-    let [only] = result.diagnostics() else {
-        panic!("{:?}", result.diagnostics())
-    };
-    assert_eq!(
-        (only.code.as_str(), only.span, only.rule.as_str()),
-        ("UNSUPPORTED_EMIT", Span { start: 0, end: 1 }, "values")
-    );
-}
-#[test]
 fn invalid_snapshots_and_csts_are_rejected() {
     let grammar = ubnfc_front::syntax::parse_file("grammar G { @root R ::= 'a' @a; }")
         .unwrap()

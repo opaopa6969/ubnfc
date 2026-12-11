@@ -1,4 +1,4 @@
-//! #186: 生成 parser の editor CST と、意味規則の engine を、固定 Classic の実行結果と比較する。
+//! #186 / #187: 生成 parser の editor CST と、意味規則の engine を、固定 Classic の実行結果と比較する。
 use super::*;
 use ubnfc_front::semantic_rules::{self, model::SemanticModel, Analysis, EditorCst};
 
@@ -66,7 +66,11 @@ fn report(result: &Analysis) -> Value {
                 json!([c.id, c.signatures, arguments, span(c.span)])
             })
             .collect::<Vec<_>>());
-        report["sites"] = json!([]);
+        report["sites"] = json!(result
+            .sites()
+            .iter()
+            .map(|s| json!([s.call, s.argument, span(s.span)]))
+            .collect::<Vec<_>>());
         if data.types.len() <= 6 {
             report["assignable"] = json!(relations(model));
         }
@@ -93,6 +97,79 @@ fn relations(model: &SemanticModel) -> Vec<Value> {
         .collect()
 }
 
+/// `cases.json` の expected と同じ形（照会の結果を除く）。
+fn corpus_report(result: &Analysis) -> Value {
+    let diagnostics = result.diagnostics();
+    let mut report = json!({
+        "status": result.status().name(),
+        "diagnostics": diagnostics.iter().map(|d| d.code.clone()).collect::<Vec<_>>(),
+        "diagnosticSpans": diagnostics.iter().map(|d| json!([d.span.start, d.span.end, d.rule, d.uri, d.version])).collect::<Vec<_>>(),
+    });
+    if let Some(model) = result.model() {
+        let data = model.data();
+        report["types"] = json!(data
+            .types
+            .iter()
+            .map(|t| {
+                let fields: Vec<_> = t
+                    .fields
+                    .iter()
+                    .map(|f| json!([f.name, f.type_id, f.span.start, f.span.end]))
+                    .collect();
+                json!([t.id, t.span.start, t.span.end, fields])
+            })
+            .collect::<Vec<_>>());
+        report["symbols"] = json!(data
+            .symbols
+            .iter()
+            .map(|s| json!([
+                s.name,
+                s.type_id,
+                s.declaration.start,
+                s.declaration.end,
+                s.scope,
+                s.visible_from
+            ]))
+            .collect::<Vec<_>>());
+        report["arguments"] = json!(data
+            .calls
+            .iter()
+            .flat_map(|c| &c.arguments)
+            .map(|a| json!([a.type_id, a.span.start, a.span.end]))
+            .collect::<Vec<_>>());
+    }
+    report
+}
+
+/// 埋込みの本文（`😀{` と改行の後ろ）の診断を、Classic の言語サーバーが publish する形にする。
+fn published(result: &Analysis, document: &str) -> Value {
+    let offset = document.chars().position(|c| c == '\n').unwrap() + 1;
+    let position = |at: usize| {
+        let before: String = document.chars().take(offset + at).collect();
+        let line = before.rfind('\n').map_or(0, |newline| newline + 1);
+        json!({"line": before.matches('\n').count(), "character": before[line..].encode_utf16().count()})
+    };
+    let status = result.status().name();
+    let state = if status == "FAILED" {
+        "PARTIAL"
+    } else {
+        status
+    };
+    result
+        .diagnostics()
+        .iter()
+        .map(|d| {
+            json!({
+                "range": {"start": position(d.span.start), "end": position(d.span.end)},
+                "code": d.code,
+                "message": format!("{}: {} [analysis={status}]", d.code, d.rule),
+                "severity": 1,
+                "state": state,
+            })
+        })
+        .collect()
+}
+
 /// 生成 consumer の CST を Classic のものと（解析の方針を変えて）比べ、その CST で engine を実行して比べる。
 pub(super) fn run() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic/semantic-rules");
@@ -102,6 +179,21 @@ pub(super) fn run() {
     let scratch = Scratch::new().unwrap();
     let mut differences = Vec::new();
     let mut compared = 0;
+    // 全規則の実行は Classic の原本 35 件、意味診断は LSP の流れ 16 件のうち本文を持つものと比べる。
+    let corpus: Value =
+        serde_json::from_slice(&fs::read(root.join("cases.json")).unwrap()).unwrap();
+    let corpus: BTreeMap<_, _> = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|case| (case["id"].as_str().unwrap(), &case["expected"]))
+        .collect();
+    let mut corpus_cases = 0;
+    let events: Vec<Value> = fs::read_to_string(root.join("diagnostic-events.jsonl"))
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
     for group in &groups {
         let name = group["name"].as_str().unwrap();
         let source = match group["grammarFile"].as_str() {
@@ -175,15 +267,45 @@ pub(super) fn run() {
                     let shape = current.nodes.get_mut(drift[0].as_str().unwrap()).unwrap();
                     assert!(shape.fields.remove(drift[1].as_str().unwrap()));
                 }
-                let actual = report(
-                    &semantic_rules::analyze(&programs[program], &current, URI, VERSION, &cst)
-                        .unwrap(),
-                );
+                let analysis =
+                    semantic_rules::analyze(&programs[program], &current, URI, VERSION, &cst)
+                        .unwrap();
+                let actual = report(&analysis);
                 let expected = &case["expected"]["analysis"][program];
                 if &actual != expected {
                     differences.push(format!(
                         "{label} {program}\n  Classic {expected}\n  ubnfc   {actual}"
                     ));
+                }
+                // 規則を全部使う実行は、Classic の原本の表（実行結果とは独立の期待値）とも比べる。
+                let full = name == "model" && program != "types";
+                if let Some(expected) = corpus.get(case["id"].as_str().unwrap()).filter(|_| full) {
+                    let actual = corpus_report(&analysis);
+                    for (key, actual) in actual.as_object().unwrap() {
+                        if expected.get(key).is_some_and(|expected| expected != actual) {
+                            differences.push(format!(
+                                "{label} {key}\n  Classic {}\n  ubnfc   {actual}",
+                                expected[key]
+                            ));
+                        }
+                    }
+                    if mode == 0 {
+                        corpus_cases += 1;
+                    }
+                }
+                if let Some(number) = case["event"].as_u64() {
+                    let expected = &events[number as usize];
+                    let document = expected["params"]["contentChanges"][0]["text"]
+                        .as_str()
+                        .or_else(|| expected["params"]["textDocument"]["text"].as_str())
+                        .unwrap();
+                    let actual = published(&analysis, document);
+                    let expected = &expected["expected"][0]["diagnostics"];
+                    if &actual != expected {
+                        differences.push(format!(
+                            "{label} event\n  Classic {expected}\n  ubnfc   {actual}"
+                        ));
+                    }
                 }
                 compared += 1;
             }
@@ -196,4 +318,5 @@ pub(super) fn run() {
         differences.join("\n")
     );
     assert!(compared > 0);
+    assert_eq!(corpus_cases, corpus.len());
 }
