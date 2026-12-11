@@ -220,4 +220,4 @@ Boundary）、`cases.tsv`・`controls.tsv`・`lexical-sessions.tsv` と契約文
 - `controls.tsv` のうち `direct-failure`・`local-failure`（1 列目）・`input-limit`・`nullable`・`empty-host`・`recovered`・
   `missing-entry`・`depth-32`・`depth-33`・`retained-tree`。登録の上限と identity の検査は Classic の文書の値で補足する。
 - `lexical-sessions.tsv`: 子の消費と呼出し側の続きの位置（評価回数の列は比べない）。
-- 比べない行（保持の会計・遅延診断・否定先読みの診断方針・照会）と理由は D-142。Java の実行では Rust と同じ出力を要求する。
+- 比べない行（保持の会計・遅延診断・否定先読みの診断方針・照会）と理由は D-144。Java の実行では Rust と同じ出力を要求する。
