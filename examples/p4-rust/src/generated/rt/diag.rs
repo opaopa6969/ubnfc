@@ -100,6 +100,15 @@ impl Diagnostics {
         }
         self.push(pos, Node::Failure(label))
     }
+    /// 失敗位置だけを `pos` まで進める（label は足さない）。`child` が `pos` に届いていれば何もしない。
+    #[cold]
+    #[inline(never)]
+    pub fn reach(&mut self, pos: usize, child: Diag) -> Diag {
+        if !self.enabled || (child.id != 0 && child.pos as usize >= pos) {
+            return child;
+        }
+        self.push(pos, Node::Empty)
+    }
     #[inline]
     pub fn join(&mut self, a: Diag, b: Diag) -> Diag {
         if a.id == 0 {
