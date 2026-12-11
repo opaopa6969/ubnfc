@@ -9,7 +9,11 @@ This repository embeds test inputs derived from third-party material:
   JSONTestSuite is Copyright (c) 2016 Nicolas Seriot and is distributed under the
   MIT License.
 
-The semantic rules schema validation in crates/ubnfc-front/src/semantic_rules and
-ubnfc-java/src/main/java/org/unlaxer/ubnfc/java/semantic is adapted from
+The semantic rules schema validation, semantic model, type system, rule engine, query
+cache and project symbol index in
+crates/ubnfc-front/src/semantic_rules and
+ubnfc-java/src/main/java/org/unlaxer/ubnfc/java/semantic, and the editor CST in
+crates/ubnfc-rust/templates/editor_cst.rs and
+ubnfc-java/src/main/resources/templates/api/EditorCst.java, are adapted from
 opaopa6969/unlaxer-parser, commit d3ea73e8cfa440df8bdbb70abb29e06259435ba2,
 Copyright (c) 2015 Hisayuki Ookubo, MIT License (see fixtures/classic/LICENSE).
