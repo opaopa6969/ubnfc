@@ -10,6 +10,7 @@ mod expressions;
 mod factor;
 mod lexical;
 mod ll1;
+mod mapped;
 mod mapping;
 mod metadata;
 mod predict;

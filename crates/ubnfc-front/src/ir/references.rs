@@ -274,6 +274,44 @@ impl<'a> Validator<'a> {
         }
     }
 
+    /// 候補 snapshot（#189）: 規則参照のすべてが 1 度ずつ式の列の順に深さを持ち、候補は値を作る規則。
+    fn source_projection(&mut self, projection: &SourceProjection) {
+        let s = &self.ir.semantics;
+        let p = "/semantics/sourceProjection";
+        let mut sites = projection.call_sites.iter().peekable();
+        for expr in &s.expressions {
+            let site = sites.next_if(|site| site.expr_id == expr.id);
+            match (&expr.node, site) {
+                (ExprNode::RuleRef { .. }, None) => {
+                    self.error(p, "a rule reference has no source call site");
+                }
+                (ExprNode::RuleRef { .. } | ExprNode::Seq { .. }, _) | (_, None) => {}
+                _ => self.error(p, "a source call site must be a rule reference or a separated pair"),
+            }
+            let depths = site.into_iter().flat_map(|s| [Some(s.depth), s.sole_depth]).flatten();
+            for depth in depths {
+                if !(1..=crate::preferred::MAX_DEPTH).contains(&depth) {
+                    self.error(p, "source call-site depth must be 1..=4096");
+                }
+            }
+        }
+        if sites.next().is_some() {
+            self.error(p, "source call sites are unknown, duplicate or out of order");
+        }
+        let mut candidates = projection.candidate_rules.iter().peekable();
+        for rule in &s.rules {
+            if candidates.next_if(|c| c.rule_id == rule.symbol_id).is_some() && rule.skip {
+                self.error(p, "a skipped rule cannot be a source candidate");
+            }
+        }
+        if candidates.next().is_some() {
+            self.error(p, "source candidates are unknown, duplicate or out of order");
+        }
+        if projection.fingerprint != projection.expected_fingerprint() {
+            self.error(p, "source projection fingerprint mismatch");
+        }
+    }
+
     fn semantics(&mut self) {
         let s = &self.ir.semantics;
         let mut profiles = BTreeSet::new();
@@ -297,6 +335,9 @@ impl<'a> Validator<'a> {
                 }
                 self.lexical_terminals(&goal.terminals, &p);
             }
+        }
+        if let Some(projection) = &s.source_projection {
+            self.source_projection(projection);
         }
         let dependent = s.lexical_goal_dependencies();
         for (i, e) in self.ir.analysis.expressions.iter().enumerate() {
@@ -1217,6 +1258,7 @@ impl<'a> Validator<'a> {
                 .iter()
                 .any(|u| u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))),
         );
+        require(PreferredSnapshots, s.source_projection.is_some());
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));

@@ -73,6 +73,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         let rule = g.rules[expr.rule_id.as_str()];
         writeln!(s, "out.events=self.relabel_token(out.events,{i},{rule});").unwrap();
     }
+    // #189: 候補 snapshot の呼出し位置。
+    if let Some(depth) = g.call_depths.get(expr.id.as_str()) {
+        writeln!(s, "out.events=self.site(out.events,{depth});").unwrap();
+    }
     if matches!(
         expr.node,
         ExprNode::Seq { .. }

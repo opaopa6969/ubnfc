@@ -2827,6 +2827,9 @@
         "scope": {
           "$ref": "#/$defs/Scope"
         },
+        "sourceProjection": {
+          "$ref": "#/$defs/SourceProjection"
+        },
         "symbols": {
           "items": {
             "$ref": "#/$defs/Symbol"
@@ -4148,6 +4151,71 @@
         }
       }
     },
+    "SourceProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "callSites",
+        "candidateRules",
+        "fingerprint"
+      ],
+      "properties": {
+        "callSites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SourceCallSite"
+          }
+        },
+        "candidateRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SourceCandidate"
+          }
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    },
+    "SourceCallSite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "depth",
+        "exprId"
+      ],
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "exprId": {
+          "$ref": "#/$defs/ExprId"
+        },
+        "soleDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        }
+      }
+    },
+    "SourceCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ruleId": {
+          "type": "string"
+        }
+      }
+    },
     "LexingTerminal": {
       "oneOf": [
         {
@@ -4275,7 +4343,8 @@
           "raisedFailures",
           "nestedCaptures",
           "tokenStream",
-          "lexicalContext"
+          "lexicalContext",
+          "preferredSnapshots"
         ]
       },
       "type": "array",

@@ -155,6 +155,10 @@ requiredFeatures は生成前に検査する。以下は対応するが、括弧
 - `regex` は plan.lexical の DFA がある場合に対応。最長 prefix、ゼロ幅受理は失敗。
 - `leftRecursionRewrite` は D-016 の脱糖済み規則を受理する。実行本体は正規形を使い、
   書換え履歴の式参照と proof の種別を検証する。未脱糖の実行本体は生成時に拒否する。
+- `preferredSnapshots`（D-150）: `parse_mapped_tree(text)` / `parse_mapped_entry(grammar, entry, text, options, limits)` /
+  `parse_mapped_with_scanner(...)` が、1 回の解析に現れた写像された候補を `MappedTree` にして返す。
+  `select(Some("Item"))` は単純名の一致、浅さ、開始位置の大きさ、preorder の後ろの順に選ぶ。候補は原文・CP 範囲・AST を
+  所有する。失敗は `MappedError.stage`（Entry / Parse / Recovery / Map / Limit）。通常の入口の結果は変わらない。
 - `imports` は解決済み symbols を利用。`enum`, `commonField`、enclosingTypeId に対応。
 
 次は **機能名を含む EmitError::Unsupported** で拒否する。

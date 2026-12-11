@@ -29,6 +29,8 @@ mod predicates;
 mod associative;
 #[path = "support/classic_lexical_contexts.rs"]
 mod lexical_contexts;
+#[path = "support/classic_preferred.rs"]
+mod preferred;
 #[path = "support/classic_embedded.rs"]
 mod embedded;
 #[path = "support/classic_shared_calls.rs"]

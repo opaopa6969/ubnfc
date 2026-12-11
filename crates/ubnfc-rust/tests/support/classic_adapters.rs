@@ -59,6 +59,7 @@ impl Fixtures {
                 .chain(manifest["sharedLanguageCalls"].as_object().unwrap())
                 .chain(manifest["contextualLexing"].as_object().unwrap())
                 .chain(manifest["associativeDelimiters"].as_object().unwrap())
+                .chain(manifest["preferredSnapshots"].as_object().unwrap())
                 .map(|(name, source)| (name.clone(), source.clone()))
                 .collect(),
             root,

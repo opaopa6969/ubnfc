@@ -145,6 +145,7 @@ JSON Lines の異常後の継続、任意の id、複数 grammar、scope イベ�
 | typeof | ownCapture/referencedCapture の site ID を同じ rule の mapping field へ解決し、mapping 時に runtime class 一致を検査。不一致は構文結果と位置を保持した MappingException |
 | recovery | SYNC/AUTO/SKIP、明示された ruleRef site、code point の進捗保証。D-018 の別表投影と回復1件につき recovery 診断1件。既存 mappingFailure/捕捉不要の explicitRecipe も維持 |
 | enum | IR の literal/宣言順/javaName を保持。重複名の後続を _2, _3, … で区別し、既存名を予約して衝突回避。fromText と mapping は同じ対応表 |
+| 候補 snapshot | `preferredSnapshots`（D-150）。`parseMappedTree(source)`・`parseMappedEntry(grammar, entry, source, options, limits)` が写像された候補の `MappedTree` を返す。`select("Item")` は単純名の一致、浅さ、開始位置の大きさ、preorder の後ろの順。失敗は `MappedTree.Failure`（PARSE / RECOVERY / MAP / LIMIT）。通常の入口の結果は変わらない |
 | ERROR | transaction=once/none、到達位置で失敗し message を expected に一度だけ追加。memo 再生でも重複しない |
 
 認識のみでも capture と scope は取得できる。lexical は既定で無効。

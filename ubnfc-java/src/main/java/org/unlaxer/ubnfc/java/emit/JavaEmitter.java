@@ -43,6 +43,8 @@ public final class JavaEmitter {
     private final boolean namePredicates;
     /** #179: {@code @predicate} を持つ文法か。 */
     private final boolean semanticPredicates;
+    /** #189: 候補 snapshot の生成（IR に sourceProjection があるときだけ）。 */
+    private final Mapped mapped;
     /** #183: @embedded / @embedding の provider（入口の文法が宣言したときだけ）。 */
     private final java.util.Optional<org.unlaxer.ubnfc.java.ir.Embeddings.Embedding> embedding;
     /** D-080: {@code plan.scans} の根ごとの走査関数（D-072 の Java 版）。 */
@@ -121,6 +123,7 @@ public final class JavaEmitter {
             && "custom".equals(token.spec().binding().kind()));
         namePredicates = ir.requiredFeatures().contains("namePredicates");
         semanticPredicates = ir.requiredFeatures().contains("semanticPredicates");
+        mapped = ir.semantics().sourceProjection() == null ? null : new Mapped(ir);
         embedding = org.unlaxer.ubnfc.java.ir.Embeddings.read(ir);
         factoring = new Factoring(ir, expressions, rules, captures, semanticShapes, diagnosticPlan, this::labelText, id -> scopeSites().contains(id));
         scanning = new Scanning(ir, expressions, rules, tokens, recipes, exprIds, this::constant, swar);
@@ -150,6 +153,13 @@ public final class JavaEmitter {
             result.put(prefix + "api/Embedded.java", resource("/templates/api/Embedded.java").replace("generated.", pkg + ".")
                 // #184: shared-input 呼出しを既存の custom ADAPTER の provider から使う口。
                 .replace("        //@@SHARED_ADAPTER@@\n", ir.requiredFeatures().contains("tokenAdapters") ? SHARED_ADAPTER : ""));
+        if (mapped != null) {
+            result.put(prefix + "api/MappedTree.java", resource("/templates/api/MappedTree.java").replace("generated.", pkg + "."));
+            String path = prefix + "internal/Session.java";
+            result.put(path, mapped.session(result.get(path), pkg));
+            // driver が候補の AST を出すため、値の JSON を公開する。
+            result.computeIfPresent(prefix + "api/Json.java", (name, json) -> json.replace("private static Object value(", "public static Object value("));
+        }
         if (ir.requiredFeatures().contains("tokenAdapters")) {
             result.put(prefix + "api/TokenAdapter.java", resource("/templates/api/TokenAdapter.java").replace("generated.", pkg + "."));
             String path = prefix + "internal/Session.java";
@@ -166,7 +176,7 @@ public final class JavaEmitter {
         Map<String, String> sources = sources();
         for (var file : sources.entrySet()) { Path path = output.resolve(file.getKey()); Files.createDirectories(path.getParent()); Files.writeString(path, file.getValue(), StandardCharsets.UTF_8); }
     }
-    private static String resource(String path) throws IOException {
+    static String resource(String path) throws IOException {
         try (var stream = JavaEmitter.class.getResourceAsStream(path)) {
             if (stream == null) throw new IOException("Missing bundled template " + path);
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
@@ -431,16 +441,20 @@ public final class JavaEmitter {
         String defaultEntry = ir.semantics().symbols().stream().filter(s -> s.id().equals(ir.entry().ruleId())).findFirst().orElseThrow().name();
         // #179: 述語の文法は registry（名前 → callback、null は無し）を解析の各段へ渡す。
         String pd = semanticPredicates ? ", Map<String, Session.PredicateCallback> predicates" : "", pa = semanticPredicates ? ", predicates" : "";
+        // #189: 候補 snapshot の要求（null は通常の解析）。
+        if (mapped != null) { pd += ", Mapped mapped"; pa += ", mapped"; }
+        String none = (semanticPredicates ? ", null" : "") + (mapped != null ? ", null" : "");
         var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + pkg + ".api.*;\nimport " + pkg + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + pkg + ".internal.Ll1Machine;" : "") + "\nimport " + pkg + ".internal.Session;\nimport " + pkg + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
         if (ir.semantics().lexing().stream().anyMatch(GrammarIr.LexingProfile::tokens)) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode).withLexemes(true)); }\n");
         out.append("    public static ParseResult<").append(ast).append("> parse(CharSequence source) { return parse(source, ParseOptions.DEFAULT); }\n")
             .append("    public static ParseResult<").append(ast).append("> parse(CharSequence source, ParseOptions options) {\n")
             .append("        return parseEntry(").append(q(grammar)).append(", ").append(q(defaultEntry)).append(", source, options);\n    }\n")
             .append("    public static ParseResult<").append(ast).append("> parseEntry(String grammar, String entry, CharSequence source, ParseOptions options) {\n")
-            .append("        return parseEntryInternal(grammar, entry, source, options, false").append(semanticPredicates ? ", null" : "").append(");\n    }\n")
+            .append("        return parseEntryInternal(grammar, entry, source, options, false").append(none).append(");\n    }\n")
             .append("    public static ParseResult<").append(ast).append("> parseEntryRollback(String grammar, String entry, CharSequence source, ParseOptions options) {\n")
-            .append("        return parseEntryInternal(grammar, entry, source, options, true").append(semanticPredicates ? ", null" : "").append(");\n    }\n")
+            .append("        return parseEntryInternal(grammar, entry, source, options, true").append(none).append(");\n    }\n")
             .append(semanticPredicates ? predicateEntries() : "")
+            .append(mapped == null ? "" : mapped.entries(grammar, defaultEntry, ast, semanticPredicates))
             .append(embedding.map(this::embeddedEntry).orElse(""))
             .append(emitEditorCst ? editorCstEntry() : "")
             // issue #35 / D-070: 既定呼出しは呼出し元 Thread の既定 -Xss のまま解析する。
@@ -492,6 +506,7 @@ public final class JavaEmitter {
         out.append("            default -> throw new IllegalArgumentException(\"Unsupported grammar: \" + grammar);\n        };\n")
             .append("        var s = new Session(source, options, ").append(kStrings(rules.keySet().stream().map(id -> ir.semantics().symbols().stream().filter(t -> t.id().equals(id)).map(Symbol::name).findFirst().orElse(id)).toList())).append(", ").append(twoMode()).append(", ").append(plainRecognition()).append(");\n")
             .append(semanticPredicates ? "        s.predicates = predicates;\n" : "")
+            .append(mapped == null ? "" : "        s.snapshot = mapped != null;\n")
             // D-080: rollback の結果は再解析されずに fast session の到達位置（reached）を診断位置として返すので、
             // 走査（reached を更新しない）を切って参照経路と同じ位置を返す。
             .append(scanning.roots.isEmpty() ? "" : "        if (rollback) s.scan = false;\n")
@@ -503,6 +518,7 @@ public final class JavaEmitter {
             .append("        ParseResult<").append(ast).append("> syntax = s.result(f, match, ").append(catalogs()).append(emitEditorCst ? ", " + kStrings(List.copyOf(rules.keySet())) : "").append(");\n")
             .append("        // D-023: 認識専用の fast path は観測を記録しない。診断を要する結果だけ決定的に再解析する。\n")
             .append("        if (!syntax.ok() && !s.diag) return parseEntryAttempt(grammar, entry, source, options.withDiagnostics(), rollback, stackFlag").append(pa).append(");\n")
+            .append(mapped == null ? "" : mapped.collect())
             .append("        if (!syntax.ok() || !options.buildAst()) return syntax;\n")
             .append("        if (match.mappingFailure()) throw s.mapping(match.start(), match.end(), \"Recovered input cannot be mapped\", null);\n")
             .append("        if (match.nodes().isEmpty()) return syntax;\n")
@@ -523,9 +539,9 @@ public final class JavaEmitter {
     private String predicateEntries() {
         return "    /** 解析前に固定した {@code @predicate} の registry で解析する（#179）。null は未登録（入口で predicate_missing）。 */\n"
             + "    public static ParseResult<" + ast + "> parseEntry(String grammar, String entry, CharSequence source, ParseOptions options, SemanticPredicates predicates) {\n"
-            + "        return parseEntryInternal(grammar, entry, source, options, false, callbacks(predicates));\n    }\n"
+            + "        return parseEntryInternal(grammar, entry, source, options, false, callbacks(predicates)" + (mapped != null ? ", null" : "") + ");\n    }\n"
             + "    public static ParseResult<" + ast + "> parseEntryRollback(String grammar, String entry, CharSequence source, ParseOptions options, SemanticPredicates predicates) {\n"
-            + "        return parseEntryInternal(grammar, entry, source, options, true, callbacks(predicates));\n    }\n"
+            + "        return parseEntryInternal(grammar, entry, source, options, true, callbacks(predicates)" + (mapped != null ? ", null" : "") + ");\n    }\n"
             + "    private static Map<String, Session.PredicateCallback> callbacks(SemanticPredicates predicates) {\n"
             + "        if (predicates == null) return null;\n"
             + "        var out = new java.util.HashMap<String, Session.PredicateCallback>();\n"
@@ -574,6 +590,7 @@ public final class JavaEmitter {
                 "        } else if (rawPredicates != null) throw new IllegalArgumentException(\"invalid predicates\");"))
             .replace("/*__PREDICATE_ARG__*/", semanticPredicates ? ", predicates" : "")
             .replace("/*__PREDICATE_RESPONSE__*/", semanticPredicates ? "response.put(\"predicateCandidates\", seen);" : "");
+        if (mapped != null) driver = mapped.driver(driver, semanticPredicates);
         return driver.replace("generated.", pkg + ".")
             .replace("__PARSER__", parser).replace("__AST__", ast).replace("__OPERATOR_TYPES__", operatorTypes).replace("__BINDINGS__", bindings()).replace("__EXTERN_CLASSES__", externClasses())
             .replace("__CATALOGS__", catalogMetadata()).replace("__SCOPE_MODES__", scopeModes())
@@ -899,6 +916,11 @@ public final class JavaEmitter {
     private String expression(Expr expr) {
         ExprNode n = expr.node(); String boundary = boundaries(expr.id());
         String label = labelText(expr);
+        if (mapped != null && mapped.depth(expr.id()) > 0) return mapped.site(expr.id(), plainExpression(expr, boundary, label));
+        return plainExpression(expr, boundary, label);
+    }
+    private String plainExpression(Expr expr, String boundary, String label) {
+        ExprNode n = expr.node();
         return switch (n.kind()) {
             case "seq" -> "return s.sequence(f, " + calls(n.items()) + ", " + boundary + ");";
             case "ownedCapture" -> "return s.ownedCapture(f, " + q(n.name()) + ", " + call(n.child()) + ");";

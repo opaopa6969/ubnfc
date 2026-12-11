@@ -420,9 +420,12 @@ Java 側の Maven 座標は `org.unlaxer:ubnfc-java` / `org.unlaxer:ubnfc-lsp`�
 
 ```sh
 ubnfc validate --grammar X.ubnf [--strict] [--format text|json]
-ubnfc ir       --grammar X.ubnf [--out FILE|-] [--strict] [--extern-first-chars scanners/first-chars.json]
-ubnfc gen      --grammar X.ubnf --target java|rust --out DIR
+ubnfc ir       --grammar X.ubnf [--out FILE|-] [--strict] [--preferred-snapshots] [--extern-first-chars scanners/first-chars.json]
+ubnfc gen      --grammar X.ubnf --target java|rust --out DIR [--preferred-snapshots]
 ```
+
+`--preferred-snapshots` は、写像された候補を後から選び直せる snapshot の入口（Rust `parse_mapped_tree`、Java
+`parseMappedTree`）を足す（D-150）。付けなければ生成物は変わらない。
 
 exit code: `0` 成功 / `1` 文法エラー / `2` CLI・入出力エラー / `3` backend が見つからない /
 `5` `--strict` で警告あり。

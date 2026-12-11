@@ -70,6 +70,9 @@ pub(crate) fn generate(ir: &GrammarIr) -> String {
             1,
         );
     }
+    if ir.semantics.source_projection.is_some() {
+        crate::mapped::driver(ir, &mut s);
+    }
     scanner_hook(ir, &mut s);
     s.push_str("\nimpl ToJson for Ast { fn to_json(&self)->Json { match self { Self::Text(s)=>s.to_json(),Self::Null=>Json::Null,\n");
     for ty in &ir.semantics.ast_types {

@@ -139,6 +139,7 @@ public final class Validation {
                 terminals(goal.terminals(), tokens);
             }
         }
+        if (s.sourceProjection() != null) sourceProjection(ir);
         for (Rule rule : goalReach(rules, expressions, goals)) {
             if (goals.contains(rule.symbolId())) continue;
             for (Expr expr : expressions.values()) if (expr.ruleId().equals(rule.symbolId())) {
@@ -406,6 +407,39 @@ public final class Validation {
         var nullable = nullableExpressions(expressions, rules, tokens);
         for (Rule rule : rules.values()) leftCycle(rule.symbolId(), rule.body(), expressions, rules, nullable, new HashSet<>());
     }
+    /** #189: 候補 snapshot の呼出し位置と候補の規則（Rust の {@code references.rs} と同じ検査）。 */
+    private static void sourceProjection(GrammarIr ir) {
+        var s = ir.semantics(); var projection = s.sourceProjection();
+        require(ir.requiredFeatures().contains("preferredSnapshots"), "Missing preferredSnapshots feature");
+        int at = 0;
+        for (Expr expr : s.expressions()) {
+            var sites = projection.callSites();
+            var site = at < sites.size() && sites.get(at).exprId().equals(expr.id()) ? sites.get(at++) : null;
+            String kind = expr.node().kind();
+            if (site == null) { require(!kind.equals("ruleRef"), "A rule reference has no source call site: " + expr.id()); continue; }
+            require(kind.equals("ruleRef") || kind.equals("seq"), "A source call site must be a rule reference or a separated pair: " + expr.id());
+            for (Integer depth : new Integer[] {site.depth(), site.soleDepth()})
+                require(depth == null || depth >= 1 && depth <= 4096, "Source call-site depth must be 1..=4096");
+        }
+        require(at == projection.callSites().size(), "Source call sites are unknown, duplicate or out of order");
+        at = 0;
+        for (Rule rule : s.rules()) {
+            var rows = projection.candidateRules();
+            if (at < rows.size() && rows.get(at).ruleId().equals(rule.symbolId())) {
+                at++;
+                require(!rule.skip(), "A skipped rule cannot be a source candidate: " + rule.symbolId());
+            }
+        }
+        require(at == projection.candidateRules().size(), "Source candidates are unknown, duplicate or out of order");
+        var text = new StringBuilder();
+        for (var site : projection.callSites())
+            text.append("call\t").append(site.exprId()).append('\t').append(site.depth()).append('\t').append(site.soleDepth() == null ? "" : site.soleDepth()).append('\n');
+        for (var candidate : projection.candidateRules())
+            text.append("candidate\t").append(candidate.ruleId()).append('\t').append(candidate.name() == null ? "" : candidate.name()).append('\n');
+        long hash = 0xcbf29ce484222325L;
+        for (byte b : text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)) hash = (hash ^ (b & 0xff)) * 0x100000001b3L;
+        require(String.format("%016x", hash).equals(projection.fingerprint()), "Source projection fingerprint mismatch");
+    }
     /** 字句 profile の inventory か goal の terminal（重複・空 literal・空一致する token を拒む）。 */
     private static void terminals(List<LexingTerminal> terminals, Map<String, Token> tokens) {
         var seen = new HashSet<String>();
@@ -458,11 +492,17 @@ public final class Validation {
             String cardinality = eval.kind().equals("binary_arithmetic") && !field.equals("left") ? "list" : "scalar";
             require(value.cardinality().equals(cardinality), "Invalid @eval cardinality: " + type.name() + "." + field);
             if (eval.kind().equals("conditional") || eval.kind().equals("binary_arithmetic") && !field.equals("op"))
-                require(value.valueType().kind().equals("node"), "@eval requires node field: " + field);
+                require(value.valueType().kind().equals("node") || eval.kind().equals("binary_arithmetic") && field.equals("left") && nullableNode(value.valueType()),
+                    "@eval requires node field: " + field);
             if (eval.kind().equals("variable_ref") || eval.kind().equals("binary_arithmetic") && field.equals("op"))
                 require(value.valueType().kind().equals("text"), "@eval requires text field: " + field);
         }
         if (eval.params().containsKey("strip_prefix")) require(eval.params().get("strip_prefix") instanceof String, "@eval strip_prefix must be text");
+    }
+    /** 合成 leaf（{@code left == null}）を持ち得る結合演算子の左。 */
+    private static boolean nullableNode(ValueType value) {
+        return value.kind().equals("mixed") && value.members().stream().allMatch(v -> Set.of("null", "node").contains(v.kind()))
+            && value.members().stream().filter(v -> v.kind().equals("node")).count() == 1;
     }
     private static void valueType(ValueType value, Map<String, AstType> types) {
         if (value.kind().equals("node")) reference(types, value.typeId());
