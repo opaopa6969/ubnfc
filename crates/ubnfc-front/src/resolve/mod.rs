@@ -272,22 +272,6 @@ impl Resolver<'_> {
     ) {
         let unit = self.unit(path, index, ast);
         if self.checked.insert(unit) {
-            // Classic にあって ubnfc に無い意味の注釈は、黙って無視せず位置付きで拒否する。
-            for rule in &ast.rules {
-                for annotation in &rule.annotations {
-                    if let Annotation::Unsupported { name, span } = annotation {
-                        self.error(
-                            &ast.name,
-                            Some(&rule.name),
-                            path,
-                            *span,
-                            "E-ANNOTATION-UNSUPPORTED",
-                            format!("rule {}: @{name} は ubnfc では使えません（受理または AST が Classic と変わるため）", rule.name),
-                            "Classic で生成してください。ubnfc にこの機能を足すときは issue を立ててください。",
-                        );
-                    }
-                }
-            }
             // #172: `@nestedCaptures` の形の検査（Classic `nested_captures.rs` と同じ順・本文）。
             // Classic と同じく frontend 段階で、規則全体（注釈を含む）の範囲に付ける。
             if let Some((index, rejection)) = crate::nested::validate(ast) {
@@ -592,7 +576,24 @@ impl Resolver<'_> {
                 id,
                 unit: *unit,
                 name,
-                annotations: rule.annotations.clone(),
+                annotations: rule
+                    .annotations
+                    .iter()
+                    .cloned()
+                    .map(|a| match a {
+                        // #178: goal の token 名は本体の参照と同じ名前空間で引く。
+                        Annotation::LexicalContext {
+                            tokens,
+                            literals,
+                            span,
+                        } => Annotation::LexicalContext {
+                            tokens: tokens.iter().map(|t| qualify(prefix, t)).collect(),
+                            literals,
+                            span,
+                        },
+                        a => a,
+                    })
+                    .collect(),
                 captures: captures::collect(&body),
                 body,
                 span: rule.span,

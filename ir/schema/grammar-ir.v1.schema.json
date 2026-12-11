@@ -1702,6 +1702,7 @@
             "unsafeExternClosure",
             "ownedCaptureDependency",
             "raisedFailureDependency",
+            "lexicalGoalDependency",
             "provedOmission"
           ]
         }
@@ -4115,6 +4116,35 @@
           "items": {
             "$ref": "#/$defs/LexingTerminal"
           }
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LexicalGoal"
+          }
+        },
+        "scannerless": {
+          "type": "boolean"
+        }
+      }
+    },
+    "LexicalGoal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId",
+        "terminals"
+      ],
+      "properties": {
+        "ruleId": {
+          "type": "string"
+        },
+        "terminals": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/LexingTerminal"
+          }
         }
       }
     },
@@ -4244,7 +4274,8 @@
           "ownedCaptures",
           "raisedFailures",
           "nestedCaptures",
-          "tokenStream"
+          "tokenStream",
+          "lexicalContext"
         ]
       },
       "type": "array",

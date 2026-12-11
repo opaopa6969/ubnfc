@@ -281,11 +281,11 @@ pub enum Annotation {
         name: String,
         span: Span,
     },
-    /// Classic にあって ubnfc に無い、受理・AST を変える規則注釈（`@lexicalContext(...)`、
-    /// `@nestedCaptures`）。
-    /// 黙って意味を変えないよう、resolve が位置付きで拒否する（`E-ANNOTATION-UNSUPPORTED`）。
-    Unsupported {
-        name: String,
+    /// `@lexicalContext(tokens=[...], literals=[...])`（#178）。規則の実行中だけ有効な terminal の
+    /// 集合（goal）。検査は `lexical_contexts`。
+    LexicalContext {
+        tokens: Vec<String>,
+        literals: Vec<String>,
         span: Span,
     },
 }
@@ -483,6 +483,6 @@ impl_span!(TokenValue: Declarative, Until, Negation, Lookahead, NegativeLookahea
     CaseInsensitive, Regex, Any, Eof, Empty, ClassRef, Builtin, Extern, Adapter);
 impl_span!(Annotation: Root, Mapping, Eval, Whitespace, Interleave, Backref, ScopeTree,
     Declares, Catalog, LeftAssoc, RightAssoc, LongestChoice, PredictiveChoice, UniqueLongestChoice,
-    Precedence, Doc, Recovery, Skip, CommonField, Enum, NamePredicate, Predicate, Simple, Unsupported);
+    Precedence, Doc, Recovery, Skip, CommonField, Enum, NamePredicate, Predicate, Simple, LexicalContext);
 impl_span!(Quantifier: Plus, Question, Star, Bounded);
 impl_span!(Atom: Group, Optional, Repeat, Error, Literal, Ref, Instantiate, Builtin);

@@ -53,7 +53,8 @@ fn style(value: &str) -> SettingsWhitespace {
     }
 }
 pub(super) fn policy(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::ResolvedRule) -> String {
-    let token_stream = grammar.settings.iter().any(|s| matches!(s, a::GlobalSetting::String {key, ..} | a::GlobalSetting::Block {key, ..} if key == "tokenStream"));
+    let token_stream = grammar.settings.iter().any(|s| matches!(s, a::GlobalSetting::String {key, ..} | a::GlobalSetting::Block {key, ..} if key == "tokenStream"))
+        || crate::lexical_contexts::grammar_enabled(grammar);
     let profiles = crate::packages::whitespace_profiles(cx.grammar, grammar);
     let profile_style = |s: &str| {
         if profiles.contains(s) {

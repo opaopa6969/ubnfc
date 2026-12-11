@@ -27,6 +27,7 @@ fn rule_ok(cx: &Context<'_>, r: usize) -> bool {
     let rule = &cx.sem.rules[r];
     !cx.owned.contains(&rule.body)
         && !cx.raising.contains(&rule.body)
+        && !cx.goal_rules.contains(rule.symbol_id.as_str())
         && rule.operator.is_none()
         && !cx
             .sem

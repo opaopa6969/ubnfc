@@ -61,9 +61,20 @@ pub(super) fn validate(cx: &mut Context<'_>) {
             add("E-TOKEN-STREAM-TOKEN", &token.name, token.span);
         }
     }
+    // Classic の goal は規則ごとの空白方針（既定の 2 種と @interleave）を認める（#178）。
+    let contextual = crate::lexical_contexts::grammar_enabled(grammar);
     for rule in &grammar.rules {
         for a in &rule.annotations {
             let name = match a {
+                Annotation::Whitespace { style, .. }
+                    if contextual
+                        && style.as_ref().is_none_or(|s| {
+                            s.eq_ignore_ascii_case("none") || s.eq_ignore_ascii_case("javaStyle")
+                        }) =>
+                {
+                    continue
+                }
+                Annotation::Interleave { .. } if contextual => continue,
                 Annotation::Whitespace { .. } => "whitespace",
                 Annotation::Interleave { .. } => "interleave",
                 Annotation::Backref { .. } => "backref",

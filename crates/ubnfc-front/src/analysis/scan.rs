@@ -165,7 +165,7 @@ fn scannable(cx: &Context<'_>) -> Vec<bool> {
 /// 子を見ない局所条件。
 fn local_ok(cx: &Context<'_>, i: usize) -> bool {
     let expr = &cx.sem.expressions[i];
-    if observable(cx, i) {
+    if observable(cx, i) || cx.goal_rules.contains(expr.rule_id.as_str()) {
         return false;
     }
     // 子の mode を切り替える式（MatchOnly / CalleeDefault）は consumed mode の

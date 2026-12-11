@@ -21,6 +21,9 @@ pub enum JsonValue {
 pub enum RequiredFeature {
     #[serde(rename = "tokenStream")]
     TokenStream,
+    /// `@lexicalContext` の goal（#178）。
+    #[serde(rename = "lexicalContext")]
+    LexicalContext,
     #[serde(rename = "lexicalTrivia")]
     LexicalTrivia,
     #[serde(rename = "declarativeTokens")]
@@ -335,6 +338,9 @@ pub enum MemoEntryReason {
     OwnedCaptureDependency,
     #[serde(rename = "raisedFailureDependency")]
     RaisedFailureDependency,
+    /// caller の字句 goal に結果が依存する（#178）。
+    #[serde(rename = "lexicalGoalDependency")]
+    LexicalGoalDependency,
     #[serde(rename = "provedOmission")]
     ProvedOmission,
 }
@@ -1475,6 +1481,21 @@ pub struct LexingProfile {
     pub grammar_id: String,
     /// literal 初出順、続いて構文から参照された token の宣言順。
     pub inventory: Vec<LexingTerminal>,
+    /// `@lexicalContext` の goal（規則の宣言順、規則ごとに 1 つ）。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub goals: Vec<LexicalGoal>,
+    /// `@tokenStream` の無い文法（goal だけを持ち、inventory は空）。
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scannerless: bool,
+}
+
+/// 規則の実行中だけ有効な terminal の集合。同じ長さの一致は先頭を選ぶ。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LexicalGoal {
+    pub rule_id: String,
+    /// 選択した literal の順、続いて選択した token の文法内の宣言順。
+    pub terminals: Vec<LexingTerminal>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -172,6 +172,8 @@ fn compile_parsed_with_strict(
     strict: bool,
 ) -> Result<Compiled, PipelineError> {
     let prepared = prepare_parsed(main_path, main, loader)?;
+    // #178: Classic は @lexicalContext の検査を名前述語・述語の検査より先に行う。
+    crate::lexical_contexts::validate_all(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
     // #180: Classic は @namePredicate の構文上の検査を宣言・mapping の検査より先に行う。
     crate::names::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
     if let Some(issue) = prepared.classic_left_recursion() {
@@ -424,6 +426,7 @@ fn prepare_parsed(
                 matches!(
                     a,
                     crate::syntax::ast::Annotation::NamePredicate { .. }
+                        | crate::syntax::ast::Annotation::LexicalContext { .. }
                         | crate::syntax::ast::Annotation::Predicate { .. }
                 )
             })
@@ -451,11 +454,9 @@ fn prepare_parsed(
         Ok(ast)
     })
     .map_err(|errors| {
-        // ubnfc に無い字句 profile（`@lexicalContext` の E-ANNOTATION-UNSUPPORTED、D-085）は Classic の
-        // `E-LEXICAL-CONTEXT-*` と同じく名前述語・述語の検査より先に立つ。
-        let profile_first = errors.iter().any(|e| e.code == "E-ANNOTATION-UNSUPPORTED");
-        if let (Some(ast), false) = (&early_ast, profile_first) {
-            let early = crate::names::validate_syntax_decls(&ast.grammars)
+        if let Some(ast) = &early_ast {
+            let early = crate::lexical_contexts::validate_syntax_decls(&ast.grammars)
+                .and_then(|()| crate::names::validate_syntax_decls(&ast.grammars))
                 .and_then(|()| crate::predicates::validate_syntax_decls(&ast.grammars))
                 .and_then(|()| ast.grammars.iter().try_for_each(|g| crate::embedding::declarations(g).map(drop)));
             if let Err(issue) = early {

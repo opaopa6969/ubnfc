@@ -690,6 +690,12 @@ impl<'a> Converter<'a> {
     fn string(&self, i: usize, field: &str) -> Result<String> {
         decode_string(self.raw_scalar(i, field)?, self.span(i)?)
     }
+    /// STRING capture の並び（`@lexicalContext`）。
+    fn decoded_strings(&self, i: usize, field: &str) -> Result<Vec<String>> {
+        self.capture_values(i, field, true)
+            .map(|raw| decode_string(raw?, self.span(i)?))
+            .collect()
+    }
     /// STRING capture の原文から引用符を落としたもの。v2 の `\uXXXX` 展開（D-063）が
     /// 使う。手書き parser の `string_with_raw` と同じ文字列になる。
     fn inner_raw(&self, i: usize, field: &str) -> Result<String> {
@@ -1106,9 +1112,9 @@ impl<'a> Converter<'a> {
                 span,
             },
             "EnumAnnotation" => Annotation::Enum { span },
-            // Classic にあって ubnfc に無い意味の注釈（D-085）。手書き parser と同じく名前だけ残す。
-            "LexicalContextAnnotation" => Annotation::Unsupported {
-                name: "lexicalContext".into(),
+            "LexicalContextAnnotation" => Annotation::LexicalContext {
+                tokens: self.decoded_strings(i, "tokens")?,
+                literals: self.decoded_strings(i, "literals")?,
                 span,
             },
             "UniqueLongestChoiceAnnotation" => Annotation::UniqueLongestChoice { span },

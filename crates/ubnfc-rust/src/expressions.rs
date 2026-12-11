@@ -376,7 +376,11 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             .unwrap();
         }
         ExprNode::TokenRef { symbol_id } => {
-            if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
+            let goal = crate::token_stream::goal_site(g, expr, child_mode, label, Some(&g.display.token_label(expr.id.as_str())));
+            let stream = crate::token_stream::terminal(g, expr);
+            if let Some(goal) = &goal {
+                s.push_str(goal);
+            } else if let Some((profile, terminal)) = stream {
                 writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
             if crate::token_stream::enabled(g, expr) && matches!(g.ir.semantics.tokens[g.tokens[symbol_id.as_str()]].spec, TokenSpec::Empty {}) {
@@ -390,14 +394,18 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             )
             .unwrap();
             }
-            if crate::token_stream::terminal(g, expr).is_some() { s.push_str("}\n"); }
+            if goal.is_some() || stream.is_some() { s.push_str("}\n"); }
         }
         ExprNode::Literal {
             value,
             case_sensitive,
             word_boundary,
         } => {
-            if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
+            let goal = crate::token_stream::goal_site(g, expr, mode, label, None);
+            let stream = crate::token_stream::terminal(g, expr);
+            if let Some(goal) = &goal {
+                s.push_str(goal);
+            } else if let Some((profile, terminal)) = stream {
                 writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
             if value.is_empty() && crate::token_stream::enabled(g, expr) {
@@ -410,7 +418,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             )
             .unwrap();
             }
-            if crate::token_stream::terminal(g, expr).is_some() { s.push_str("}\n"); }
+            if goal.is_some() || stream.is_some() { s.push_str("}\n"); }
             if crate::token_stream::enabled(g, expr) && value.len() >= 2 && value.starts_with('\'') && value.ends_with('\'') {
                 s.push_str("if out.ok {let mut event=self.ev(out.events);if let Event::Token {span,text_span,content_span,..}=&mut event {*text_span=Some(*span);*content_span=Some([span[0]+1,span[1]-1]);self.set_ev(out.events,event);}}\n");
             }
