@@ -1891,7 +1891,7 @@ public final class Session {
         int start = f.position(), p = start;
         if (kind.equals("Quoted") || kind.equals("SingleQuoted")) {
             int quote = kind.equals("Quoted") ? '"' : '\'';
-            if (cp(p) != quote) return error(f, kind);
+            if (cp(p) != quote) return error(f, label);
             p++;
             while (cp(p) >= 0 && cp(p) != quote) {
                 if (cp(p) == '\\') { p++; if (cp(p) < 0) { fail(p, kind); return null; } }

@@ -2010,9 +2010,11 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
             let Some((_, n)) = self.input.cp_at(at) else {
                 break;
             };
+            // 最も手前の位置で、同位置なら最長（D-158）。
             if let Some(sync) = patterns
                 .iter()
-                .find(|s| !s.is_empty() && self.input.starts_with(at, s))
+                .filter(|s| !s.is_empty() && self.input.starts_with(at, s))
+                .max_by_key(|s| s.len())
             {
                 sync_span = Some([at, at + sync.len()]);
                 break;
@@ -5204,10 +5206,12 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     diagnostics.splice(0..0, recovery_diagnostics);
     // 走査は AST の直下 capture 表のために `build_ast` でも要る。公開する出現表を作るかは
     // `occurrences` / `lexical` が決める（D-035）。認識だけで要求も無ければ走査ごと省く。
+    // 出現表は解析全体が成立したときだけ公開する（D-158）。回復した解析は、回復領域の
+    // `capture_occurrences` が表の添字を指すので、入力が残っていても公開する。
     let (captures, lexical, tokens) =
-        if step.ok && (self.options.occurrences || self.options.lexical) {
+        if (ok || !recoveries.is_empty()) && (self.options.occurrences || self.options.lexical) {
             self.occurrences::<true>(step.events)
-        } else if step.ok && self.options.wants_ast() {
+        } else if ok && self.options.wants_ast() {
             self.occurrences::<false>(step.events)
         } else {
             (vec![], vec![], vec![])

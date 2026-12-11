@@ -350,6 +350,17 @@ impl Plan {
                     self.add("IdentifierParser".into(), vec![], vec![head, tail])
                 }
                 "EndOfSource" => self.plain("EndOfSourceParser"),
+                // 固定 Classic の `QuotedParser`（引用符・中身・引用符の Chain）と同じ深さ（D-158）。
+                which @ ("SingleQuoted" | "Quoted") => {
+                    let (name, quote) = if which == "SingleQuoted" {
+                        ("SingleQuotedParser", "'''")
+                    } else {
+                        ("DoubleQuotedParser", "'\"'")
+                    };
+                    let mark = self.terminal("QuoteParser", quote.into());
+                    let mark = self.wrap("ParserWrapper", mark);
+                    self.wrap(name, mark)
+                }
                 _ => self.plain(&format!("{}Parser", self.names[id])),
             },
             "extern" => self.plain(
