@@ -32,6 +32,15 @@ pub(crate) fn unsupported_classic_direct<'a>(
 }
 
 pub(crate) use source::sha256;
+/// 区切り付き反復の、区切りと要素の組の式の役割（ExprId の末尾）。
+pub(crate) const SEPARATED_PAIR: &str = "/lower/separated/2";
+/// 本体の lower と同じ前処理（suffix の優先順位・nested capture の alias の展開）を済ませた文法。
+pub(crate) fn source_grammar(grammar: &ResolvedGrammar) -> ResolvedGrammar {
+    let mut grammar = grammar.clone();
+    normalize::normalize(&mut grammar);
+    captures::expand_nested_aliases(&mut grammar);
+    grammar
+}
 pub use source::SourceInput;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -423,6 +432,7 @@ fn empty_semantics() -> Semantics {
         captures: vec![],
         catalogs: vec![],
         common_fields: vec![],
+        source_projection: None,
         expressions: vec![],
         normalizations: vec![],
         recipes: vec![],

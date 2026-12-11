@@ -431,7 +431,7 @@ impl Builder<'_, '_> {
                 self.depth += 1;
                 let elem = self.atom(element, &format!("{role}/0"));
                 let repeat = self.reserve(atom.span(), &format!("{role_node}/lower/separated/1"));
-                let pair = self.reserve(atom.span(), &format!("{role_node}/lower/separated/2"));
+                let pair = self.reserve(atom.span(), &format!("{role_node}{SEPARATED_PAIR}"));
                 trivia::chain(self.cx, self.policy, &self.id(pair), 2);
                 let sep = self.atom(separator, &format!("{role}/1"));
                 let pair_id = self.finish(

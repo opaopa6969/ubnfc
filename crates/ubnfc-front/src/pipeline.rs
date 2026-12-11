@@ -136,7 +136,7 @@ pub fn compile_parsed(
     main: ParsedSource,
     loader: &dyn Fn(&Path) -> Result<ParsedSource, ParsedLoadError>,
 ) -> Result<Compiled, PipelineError> {
-    compile_parsed_with_strict(main_path.as_ref(), main, loader, false)
+    compile_parsed_with(main_path.as_ref(), main, loader, false, false)
 }
 
 /// strict は validate の警告を lower より前に拒否し、lower の警告も拒否する。
@@ -145,15 +145,35 @@ pub fn compile_with_strict(
     loader: &dyn Fn(&Path) -> io::Result<String>,
     strict: bool,
 ) -> Result<Compiled, PipelineError> {
+    compile_source(main_path.as_ref(), loader, strict, false)
+}
+
+/// 候補 snapshot（#189）を生成する IR を組み立てる。`semantics.sourceProjection` を足すほかは
+/// [`compile_with_strict`] と同じ。原文の呼出しを IR の式へ対応させられない文法は
+/// `E-PREFERRED-CALL-SITE` で拒否する（通常の生成には影響しない）。
+pub fn compile_preferred(
+    main_path: impl AsRef<Path>,
+    loader: &dyn Fn(&Path) -> io::Result<String>,
+    strict: bool,
+) -> Result<Compiled, PipelineError> {
+    compile_source(main_path.as_ref(), loader, strict, true)
+}
+
+fn compile_source(
+    main_path: &Path,
+    loader: &dyn Fn(&Path) -> io::Result<String>,
+    strict: bool,
+    preferred: bool,
+) -> Result<Compiled, PipelineError> {
     // `pkg:` の import（crate::packages）は仮想パスとして loader に届く。
     let packaged = crate::packages::loader(loader);
     let loader: &dyn Fn(&Path) -> io::Result<String> = &packaged;
-    let path = absolute_path(main_path.as_ref()).map_err(|error| PipelineError::Io {
-        path: main_path.as_ref().into(),
+    let path = absolute_path(main_path).map_err(|error| PipelineError::Io {
+        path: main_path.into(),
         error,
     })?;
     let main = parse_source(&path, loader)?;
-    compile_parsed_with_strict(
+    compile_parsed_with(
         &path,
         main,
         &|import| {
@@ -162,14 +182,16 @@ pub fn compile_with_strict(
             Ok(ParsedSource::new(text, ast))
         },
         strict,
+        preferred,
     )
 }
 
-fn compile_parsed_with_strict(
+fn compile_parsed_with(
     main_path: &Path,
     main: ParsedSource,
     loader: &dyn Fn(&Path) -> Result<ParsedSource, ParsedLoadError>,
     strict: bool,
+    preferred: bool,
 ) -> Result<Compiled, PipelineError> {
     let prepared = prepare_parsed(main_path, main, loader)?;
     // #178: Classic は @lexicalContext の検査を名前述語・述語の検査より先に行う。
@@ -207,6 +229,12 @@ fn compile_parsed_with_strict(
         lower::lower(&prepared.grammar, &prepared.sources).map_err(PipelineError::Lower)?;
     finalize_origins(&mut lowered)?;
     finalize_separated_captures(&mut lowered)?;
+    if preferred {
+        let source = lower::source_grammar(&prepared.grammar);
+        let projection = crate::preferred::project(&source, &lowered.semantics)
+            .map_err(|error| PipelineError::Lower(vec![error]))?;
+        lowered.semantics.source_projection = Some(projection);
+    }
     // #180: @namePredicate の生成前検査（Classic と同じく最初の誤りだけを返す）。
     let grammar_name = lowered.grammar_units.first().map_or("", |u| u.name.as_str()).to_owned();
     crate::names::validate(&lowered.semantics, &grammar_name)
@@ -695,6 +723,7 @@ fn required_features(
             EmbeddedGrammars,
             units.iter().any(|u| u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))),
         ),
+        (PreferredSnapshots, s.source_projection.is_some()),
         (
             DeclarativeTokens,
             s.tokens

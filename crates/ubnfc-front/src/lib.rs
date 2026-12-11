@@ -27,6 +27,7 @@ pub mod lower;
 pub mod nested;
 pub mod packages;
 pub mod pipeline;
+pub mod preferred;
 pub mod resolve;
 pub mod selfhost;
 pub mod semantic_rules;

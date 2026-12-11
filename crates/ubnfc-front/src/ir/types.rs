@@ -39,6 +39,9 @@ pub enum RequiredFeature {
     /// `@embedded` / `@embedding` の bounded 子文法 provider（#183）。
     #[serde(rename = "embeddedGrammars")]
     EmbeddedGrammars,
+    /// 候補 snapshot（#189）の呼出し位置の深さ。
+    #[serde(rename = "preferredSnapshots")]
+    PreferredSnapshots,
     #[serde(rename = "dualCursor")]
     DualCursor,
     #[serde(rename = "cursorFrameFlag")]
@@ -1522,10 +1525,77 @@ pub struct Semantics {
     pub recovery: Vec<Recovery>,
     pub rules: Vec<Rule>,
     pub scope: Scope,
+    /// 候補 snapshot（#189）を生成する IR だけが持つ。通常の生成では無い。
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "super::json::present_value"
+    )]
+    pub source_projection: Option<SourceProjection>,
     pub symbols: Vec<Symbol>,
     pub tokens: Vec<Token>,
     pub trivia: Trivia,
     pub typeof_constraints: Vec<Typeof>,
+}
+
+/// 写像された候補の snapshot（#189、D-150）。呼出し位置の深さと候補の規則を、最適化後の式からでなく
+/// 原文から決めて持つ。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SourceProjection {
+    /// 規則参照のすべてと、区切り付き反復の 2 個目以降の組。式の列の順。
+    pub call_sites: Vec<SourceCallSite>,
+    /// 候補になる規則。規則の列の順。
+    pub candidate_rules: Vec<SourceCandidate>,
+    /// `call_sites` と `candidate_rules` の FNV-1a 64 bit（16 桁の 16 進）。
+    pub fingerprint: String,
+}
+
+/// 式を通るたびに、その中の規則の出現の深さへ `depth` を足す。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SourceCallSite {
+    pub depth: u64,
+    pub expr_id: ExprId,
+    /// 規則の出現の中の呼出しがこれ 1 つだけのときの深さ（右結合の規則の左側）。
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "super::json::present_value"
+    )]
+    pub sole_depth: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SourceCandidate {
+    /// 候補の単純名。省略すると AST の型の単純名（根の enum は `<規則名>Node`）。
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "super::json::present_value"
+    )]
+    pub name: Option<String>,
+    pub rule_id: String,
+}
+
+impl SourceProjection {
+    /// 内容から計算した fingerprint。
+    pub fn expected_fingerprint(&self) -> String {
+        let mut text = String::new();
+        for site in &self.call_sites {
+            let sole = site.sole_depth.map_or_else(String::new, |d| d.to_string());
+            text.push_str(&format!("call\t{}\t{}\t{sole}\n", site.expr_id, site.depth));
+        }
+        for candidate in &self.candidate_rules {
+            let name = candidate.name.as_deref().unwrap_or("");
+            text.push_str(&format!("candidate\t{}\t{name}\n", candidate.rule_id));
+        }
+        let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
+        });
+        format!("{hash:016x}")
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

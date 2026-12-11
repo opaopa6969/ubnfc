@@ -55,8 +55,9 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         stdout(&format_issues(&issues, options.format == "json"))?;
         return Ok(issue_exit_code(&issues, options.strict));
     }
+    let compile = if options.preferred { pipeline::compile_preferred } else { pipeline::compile_with_strict };
     let mut compiled =
-        match pipeline::compile_with_strict(&options.grammar, &loader, options.strict) {
+        match compile(&options.grammar, &loader, options.strict) {
             Ok(compiled) => compiled,
             Err(error) => {
                 let code = match error {
@@ -209,6 +210,8 @@ struct Options {
     out: Option<String>,
     target: Option<String>,
     strict: bool,
+    /// 候補 snapshot の API も生成する（#189）。ir / gen だけ。
+    preferred: bool,
     format: String,
     /// Extern token の先頭文字宣言ファイル（`scanners/first-chars.json`）。ir / gen だけ。
     extern_first_chars: Option<String>,
@@ -218,6 +221,7 @@ impl Options {
     fn parse(command: &str, args: &[String]) -> Result<Self, String> {
         let mut values = BTreeMap::new();
         let mut strict = false;
+        let mut preferred = false;
         let mut args = args.iter();
         while let Some(flag) = args.next() {
             if flag == "--strict" && command != "gen" {
@@ -225,6 +229,13 @@ impl Options {
                     return Err("--strict が重複しています".into());
                 }
                 strict = true;
+                continue;
+            }
+            if flag == "--preferred-snapshots" && command != "validate" {
+                if preferred {
+                    return Err("--preferred-snapshots が重複しています".into());
+                }
+                preferred = true;
                 continue;
             }
             let allowed = flag == "--grammar"
@@ -266,6 +277,7 @@ impl Options {
             out,
             target,
             strict,
+            preferred,
             format,
             extern_first_chars,
         })
@@ -347,9 +359,9 @@ fn diagnostic_issues(
 }
 
 const USAGE: &str = "usage: ubnfc <ir|validate|gen|semantic-inventory> [options]\n\n\
-  ubnfc ir --grammar X.ubnf [--out FILE|-] [--strict] [--extern-first-chars FILE]\n\
+  ubnfc ir --grammar X.ubnf [--out FILE|-] [--strict] [--preferred-snapshots] [--extern-first-chars FILE]\n\
   ubnfc validate --grammar X.ubnf [--strict] [--format text|json]\n\
-  ubnfc gen --grammar X.ubnf --target java|rust --out DIR [--extern-first-chars FILE]\n\
+  ubnfc gen --grammar X.ubnf --target java|rust --out DIR [--preferred-snapshots] [--extern-first-chars FILE]\n\
   ubnfc semantic-inventory X.ubnf\n\
   ubnfc --version | --help\n\n\
 ir の既定出力は標準出力。--strict は WARNING を exit 5 にします。\n\
@@ -357,4 +369,5 @@ validate は syntax / resolve / validate の診断を出力します。\n\
 gen は DIR/grammar.ir.json を書き、backend で driver 付きソースを生成します。\n\
 --extern-first-chars は scanner registry の先頭文字宣言（scanners/first-chars.json）を\n\
 Extern token の firstChars に写します（宣言の無いクラスは unknown のまま）。\n\
+--preferred-snapshots は、写像された候補の順位付き snapshot を返す API も生成します。\n\
 exit: 0 成功、1 文法エラー、2 CLI/入出力エラー、3 backend が見つからない、5 strict 警告。\n";
