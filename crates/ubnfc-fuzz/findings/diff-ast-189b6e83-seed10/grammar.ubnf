@@ -1,0 +1,10 @@
+grammar Fuzz {
+  @whitespace: javaStyle
+  token T0 = NumberParser
+  token T1 = CHAR_RANGE('a','f')
+  L0 ::= '😀'* { 'x' 'c' @v1 } @v2 T0{1,} @v3 | [ '-'? @v4 ':' T0 @v5 ]+ T1;
+  @skip L1 ::= { 'あ' @v6 } ( '\n'{2,} '-'{1} ')' @v7 | T0{2} @v8 T0{2,4} T0{0,} @v9 );
+  @skip L2 ::= [ T1 @v10 ','* '-' ]+ @v11;
+  M0 ::= T1 @v12 | '+' | { '-' L1 @v13 } L1* @v14;
+  @root Root ::= T0 @head ( L2{0,} | '+' @v15 T1{2} % 'あ' @v16 ) @head;
+}

@@ -1,0 +1,14 @@
+grammar Fuzz {
+  @ubnf: 2
+  token T0 = NUMBER
+  token T1 = EMPTY
+  token T2 = NUMBER
+  Tpl<A, S> ::= A @head { S A @tail } ;
+  @enum L0 ::= 'alpha' | 'beta' | 'gamma';
+  L1 ::= 'in' 'letter';
+  @mapping(C0) @whitespace(javaStyle) M0 ::= 'c' ':'+ | 'let';
+  @recovery(AUTO) M1 ::= 'c' @v1;
+  OpLr ::= @mapping(BinLr0, params=[left, op, right]) OpLr @left '-' @op OpLr @right | @mapping(BinLr1, params=[left, op, right]) OpLr @left '*' @op OpLr @right | M1;
+  @mapping(TplExpr, params=[head, tail]) TplWrap ::= '(' Tpl<OpLr, ','> ')' | Tpl<OpLr, ';'>;
+  @root @mapping(Top, params=[head]) Root ::= TplWrap @head;
+}

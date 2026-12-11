@@ -69,3 +69,21 @@ D-033 でハーネスが jar の鮮度を検査するようになり、いまは
 `diff-ast-fields-tail-bf11b609-seed1000189` も同じ帯の縮小結果をそのまま置いた（signature は 1000002 と同じだが原因は別）。
 回帰試験は `tests/text_rule_value_region.rs`（issue の形と、連接の中の text 規則の形を固定して値まで確認）と
 `tests/campaign.rs` の g（seed 1000189 を固定帯に加えた）。
+
+## #158 の広い campaign（2026-12-12）
+
+v1・v2・直接 capture・text group の 4 帯を各 40 seed・入力 16 で回し、出た 5 件
+（すべて origin/master でも再現する既存の差）を置いた（fuzzer の出力をそのまま置いた）。
+4 件は直し、上の「修正済み」の表に載せた（seed 10・17・1000017・100014。100014 は
+`diff-diagnostics-farthestexpected-d88564a1-seed100014` も同じ入力・同じ原因なので置いていない）。
+
+### 未解決の所見
+
+設計の判断が要るので直していない。`fixtures/classic/differences.json` は Classic の fixture の
+観測と照合する表で、fixture に無い ID を書くと `classic_parameterized` が「消えた差」として落ちる。
+fuzz の Java / Rust の差はここに記録する。固定 seed の帯には入れていない。
+
+| slug | 差 | 直さない理由 |
+|---|---|---|
+| `diff-diagnostics-farthestexpected-d88564a1-seed40` | `@predictiveChoice` の選択で、FIRST から外せると証明した候補の表示候補。縮めた形は `@whitespace: javaStyle` / `@predictiveChoice M1 ::= 'a' 'b'? \| 'x'? ;` / `@root Root ::= M1 'z' ;` で、入力 `""` と `"q"` に対し Java の `farthestExpected` は `'a'` / `'b'` を含まず、Rust は含む。`M1 ::= 'a' 'b'? \| 'x' ;` では入力 `""` の Java が `'a'` を含んで `'b'` を含まず、`"q"` では両方含む | Rust は外した候補の失敗の経路を guard 関数で再生して表示候補に載せる（`predict.rs`、診断つき解析で観測を揃える設計）。Java は `@predictiveChoice` で外した候補を記録せず、入力の終わりでは載る集合も変わる。どちらを正とするかは D-027（表示候補）・D-049（v2 で非推奨）・D-066（診断つき解析は全候補を試す）にまたがる判断 |
+| （探りで見つけた形、seed なし） | node と字句が混ざる field で、字句だけの領域が**空に一致**したときの値。`@mapping(Top, params=[head]) Root ::= M @head R @head ;`（`R ::= ')'* ;`、`M` は写像した規則）に入力 `malpha` で Java は `head: [A]`、Rust は `head: [A, ""]`。同じ形を群 `( ')'* ) @head` にすると両方とも `[A]` | 字句だけの field では空の一致も `""` の値になる（両 backend 一致）。混ざる field で空の一致を値にするか（D-078 は選択の text 候補の空の一致を `""` にする）を決めてから、両 backend を揃える |
