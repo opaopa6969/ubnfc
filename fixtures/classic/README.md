@@ -242,6 +242,19 @@ manifest の `contextualLexing` に、Classic の `spec-corpus/contextual-lexing
 - `runtime.json`（runtime の combinator を直接組む 6 行）は UBNF で書けないので比べない（構文の先読みが無く、goal のある
   文法には子を呼ぶ adapter token を置けない。どちらも Classic と同じ）。
 
+## 結合演算子の区切り（#190）
+
+manifest の `associativeDelimiters` に、Classic の `spec-corpus/associative-delimiters/` の `cases.json`（7 文法 27 入力）・
+`invalid-cases.json` と契約文書 `docs/associative-projection.md` を pin する。
+`crates/ubnfc-rust/tests/support/classic_associative.rs` が比べる。
+
+- 表の `candidates`（写像した節点の型・CP 範囲・評価値）と同じ列を、AST の全 field から組み立てて比べる。候補の深さと
+  再選択は preferred snapshot（#189）の範囲。数値の capture は D-074 の原文字列で、評価値の綴りは同じ。
+- `parseCp` は Classic の harness の定義（主位置と記録済みの失敗の大きいほう）、`primaryCp` は主位置。
+- memo・最適化・診断なしの解析の on/off、token stream の文法は全 token mode で同じ結果を要求する。空入力は Classic の
+  表に無いので、先頭の失敗を足して見る。
+- 空 literal の区切り（`empty-literal/AssociativePrefix`・`AssociativeTail`）は `classic_parity` が比べる。
+
 ## 意味規則 loader
 
 #185 は `semantic-rules/model.ubnf`・`rules.json`・`schema-cases.json` を原本のまま固定する。
