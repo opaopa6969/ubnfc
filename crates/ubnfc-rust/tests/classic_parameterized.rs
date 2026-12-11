@@ -805,6 +805,7 @@ fn classic_parity() {
     for (name, source, bytes) in files.collect::<Vec<_>>().into_iter().chain(supplements) {
         // `@nestedCaptures`（#172）の表は形が違うので `typed_nested_captures_match_classic` で比べる。
         if [
+            "semantic-rules/",
             "typed-nested-captures/",
             "nested-mapped-leaves/",
             "nested-mixed-values/",
@@ -1958,6 +1959,44 @@ fn package_base_is_the_lexical_grammar_directory() {
             .find(|u| u.id == ir.entry.grammar_id)
             .unwrap();
         assert_eq!(grammar.name, "Main", "{case}");
+    }
+}
+
+/// #185: loader が束縛する固定文法を、両 backend の実生成物でも実行する。
+#[test]
+fn semantic_rules_inventory_grammar_runs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
+    let manifest: Value = serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let commit = manifest["commit"].as_str().unwrap();
+    for name in ["semantic-rules/model.ubnf", "semantic-rules/rules.json", "semantic-rules/schema-cases.json"] {
+        verify_source(&root, commit, name, &manifest["files"][name]);
+    }
+    let source = fs::read_to_string(root.join("semantic-rules/model.ubnf")).unwrap();
+    let grammar = ubnfc_front::syntax::parse_file(&source).unwrap().grammars.remove(0);
+    let program = ubnfc_front::semantic_rules::load(&fs::read_to_string(root.join("semantic-rules/rules.json")).unwrap(), &grammar).unwrap();
+    assert_eq!(program.rules().len(), 9);
+    let ir = compile(&source).unwrap();
+    let scratch = Scratch::new().unwrap();
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let executable = generate(&to_canonical_json(&ir), &scratch.0, java.as_deref()).unwrap();
+    let inputs = ["", "\r\n", "let x:Int;", "/*😀*/\r\nlet x:Int;", "let", "let x:Int; let"];
+    let modes = [json!({}),json!({"memo":false}),json!({"scan":false,"ll1":false}),json!({"scan":false,"ll1":true}),json!({"scan":true})];
+    let mut requests = Vec::new();
+    for flags in &modes {
+        for input in inputs {
+            let mut options=flags.clone();options["lexical"]=json!(true);options["scope"]=json!(false);
+            requests.push(json!({"id":requests.len(),"grammar":"TypedModel","entry":null,"input":input,"options":options}));
+        }
+    }
+    let responses = runner::exchange(&executable.program,&executable.args,&requests).unwrap();
+    for (index, response) in &responses {
+        let input_index=*index as usize % inputs.len();
+        assert!(response.get("error").is_none(), "{response}");
+        assert_eq!(response["allConsumed"],json!(input_index<4),"{response}");
+        if *index as usize >= inputs.len() {
+            let baseline=&responses[&input_index];
+            for key in ["ok","allConsumed","ast","diagnostics"] { assert_eq!(response[key],baseline[key],"mode {index}, {key}"); }
+        }
     }
 }
 
