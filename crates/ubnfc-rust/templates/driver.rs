@@ -105,6 +105,7 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
         None | Some("DIRECT") => ubnfc_generated::LexingMode::Direct,
         Some("TRIVIA_CACHE") => ubnfc_generated::LexingMode::TriviaCache,
         Some("TOKENS_LAZY") => ubnfc_generated::LexingMode::TokensLazy,
+        Some("TOKENS_EAGER") => ubnfc_generated::LexingMode::TokensEager,
         _ => return Err("invalid lexingMode"),
     };
     let lexical_cache = std::env::var_os("UBNFC_LEXICAL_CACHE").is_some_and(|v| v != "0");
@@ -118,6 +119,8 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             lexical,
             lexical_cache,
             lexing_mode,
+            collect_lexemes: options.get("lexemes").map(Json::boolean).transpose()?.unwrap_or(false),
+            preserve_trivia: options.get("preserveTrivia").map(Json::boolean).transpose()?.unwrap_or(true),
             max_depth,
             scan,
             ll1,
@@ -140,6 +143,8 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
             lexical,
             lexical_cache,
             lexing_mode,
+            collect_lexemes: options.get("lexemes").map(Json::boolean).transpose()?.unwrap_or(false),
+            preserve_trivia: options.get("preserveTrivia").map(Json::boolean).transpose()?.unwrap_or(true),
             max_depth,
             scan,
             ll1,
@@ -307,6 +312,13 @@ fn execute(request: &Json) -> Result<Json, &'static str> {
     let Json::Object(fields) = &mut response else {
         unreachable!()
     };
+    if let Some(session) = &result.lexing {
+        fields.insert("lexemes".into(), Json::Array(session.lexemes().iter().map(|part| Json::object([
+            ("kind",Json::String(part.kind.into())),("name",Json::String(part.name.into())),
+            ("span",part.span.to_json()),("text",Json::String(session.text(part).into()))
+        ])).collect()));
+        fields.insert("lexingSource".into(), Json::String(session.source().into()));
+    }
     // 構文成功でも、AST がなければ評価対象はない。mapping 失敗は別のキーで公開する。
     if let Some(value) = value {
         if ast != Json::Null || !result.ok {

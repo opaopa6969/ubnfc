@@ -150,7 +150,13 @@ Java の実行では同じ IR の Rust consumer にも同じ要求を送り、�
 表が持つ consumed/matched/farthest を、通常・memo 無効・scan/LL(1) 切替で比較する。
 `invalid.json` の12件は front の拒否 code と token-stream 診断本文・位置を確認する。
 `empty-literal/corpus.json` の TokenStream 系統は公開診断の候補列も比較する。
-EAGER と lexemes の復元は #177 で加える。
+#177（D-141）は EAGER と lexemes/text/source の公開を足し、同じ18文法を4モード・trivia公開有無で比べる。
+固定表の kind/name/span/text 全体、連結による原文復元、失敗後の末尾、DIRECT/TRIVIA_CACHE と LAZY/EAGER の応答全体を照合する。
+通常・memo 無効・scan/LL(1) 切替に加えて診断なし入口からの再解析も実行する。
+Rust は `ParseOptions { collect_lexemes: true, preserve_trivia: true, ..Default::default() }`、
+Java は `ParseOptions.DEFAULT.withLexemes(true)` で要求し、結果の `lexing` / `lexing()` から一覧を得る。
+`parse_with_lexing` / `parseWithLexing` も公開を有効にする。既定入口は公開用の原文を保持しない。
+Rust の公開 session は ParseResult の所有型を保つため原文を所有する。Java の孤立 surrogate 拒否は `LexingSessionTest` でも検証する。
 
 ## 版付き名前 snapshot と `@namePredicate`（#180）
 
@@ -205,3 +211,21 @@ manifest の `embeddedGrammars` に、Classic の `docs/fixtures/embedded-gramma
   入口の状態（`RecoverableUnit` の回復は PARTIAL、未知の入口は UNSUPPORTED）を確かめる。CRLF・空の本文・空の入力・補助面文字の
   本文・子の無い入力は Classic の表に無いので、独立に書いた期待値で比べる。Java の実行では Rust と同じ出力を要求する。
 - `editor.tsv`・`ownership.tsv`（opt-in の editor の部分領域と EOF 修復）と Playground の WASM は #183 の範囲外（strict API だけ）。
+
+## 意味規則 loader
+
+#185 は `semantic-rules/model.ubnf`・`rules.json`・`schema-cases.json` を原本のまま固定する。
+Rust front と Java の通常テストで 38 件の拒否 code/path（検証順を含む）と正常 program の全 field を比較する。
+正常 program と inventory 深さ境界 24 件は `scripts/semantic-rules-oracle.py` が固定 Classic の実 loader から採取する。
+`python3 scripts/semantic-rules-oracle.py "$UNLAXER_PARSER_DIR" [--inventory-cases]` で再採取できる（`BANTO_WORK` と共通の `CARGO_TARGET_DIR` を指定）。
+`semantic_rules_inventory_grammar_runs` は同じ文法から両 backend の consumer を生成し、空入力・
+CRLF・補助面文字・正常宣言・不完全な宣言を実行する。memo / scan / LL(1) の切替で受理・AST・診断が不変であることも確認する。
+この段階では意味実行・意味モデル・query の一致を主張しない（#186〜#188）。
+
+`ubnfc semantic-inventory <文法ファイル>` は最適化前の構文木から文法名と規則別の capture / mapping field 集合を
+JSON に出力する。Java は `SemanticRulesLoader.inventory(json)`、Rust は `semantic_rules::inventory(grammar)` で受け、
+同じ rules.json を各 loader に渡す。inventory は文法本文 hash ではなく、mapping クラス名は含まない。
+
+Java の inventory 受け渡し JSON は、最大 4096 node / 16384 slot の正常な program を狭めないよう、
+規則 JSON とは別の入力上限を使う（8 MiB、32768 値）。規則 JSON の 1 MiB / 16384 値と、
+Program の text budget / node / slot 上限は維持する。両言語の通常テストで最大 inventory を照合する。

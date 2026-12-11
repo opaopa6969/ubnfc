@@ -276,8 +276,12 @@ impl Context<'_> {
                     if let Some(grammar) = self.grammar.grammars.iter().find(|g| g.unit == unit.id)
                     {
                         if let Some(SettingsWhitespace::Named(name)) = &settings.whitespace {
+                            // token stream の公開 lexeme は名前付き trivia と javaStyle を区別する。
+                            // 実行用 delimiter は policy が正規化し、原設定はここに残す。
                             if crate::packages::whitespace_profiles(self.grammar, grammar)
                                 .contains(name)
+                                && !unit.ast.settings.iter().any(|setting| matches!(setting,
+                                    a::GlobalSetting::String { key, .. } if key == "tokenStream"))
                             {
                                 settings.whitespace = Some(SettingsWhitespace::JavaStyle);
                             }
