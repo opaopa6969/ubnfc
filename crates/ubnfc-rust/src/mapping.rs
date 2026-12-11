@@ -228,13 +228,18 @@ fn finish(g: &Generator<'_>) -> String {
     let semantics = &g.ir.semantics;
     // `@skip` 規則の capture は scope 効果だけが読み、公開の出現表にも AST の field にも入れない。
     let sites: Vec<_> = (0..semantics.captures.len())
-        .filter(|&i| semantics.captures[i].skip && semantics.scope_site(&semantics.captures[i].site_id))
+        .filter(|&i| {
+            semantics.captures[i].skip && semantics.scope_site(&semantics.captures[i].site_id)
+        })
         .map(|i| i.to_string())
         .collect();
     let site = if sites.is_empty() {
         String::new()
     } else {
-        format!("if matches!(site, {}) {{ break; }}\n                    ", sites.join("|"))
+        format!(
+            "if matches!(site, {}) {{ break; }}\n                    ",
+            sites.join("|")
+        )
     };
     // `@skip` が写像を隠した入口の、AST の値が無い成功は mapping 失敗にする。
     let entries: Vec<_> = semantics

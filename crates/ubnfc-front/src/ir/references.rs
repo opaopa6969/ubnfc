@@ -1409,8 +1409,11 @@ impl Semantics {
     /// （D-156）。入口にすると、構文は成功しても AST の値を得られないことがある。
     pub fn hidden_entries(&self) -> BTreeSet<&str> {
         let expressions: BTreeMap<_, _> = self.expressions.iter().map(|e| (&e.id, e)).collect();
-        let rules: BTreeMap<_, _> =
-            self.rules.iter().map(|r| (r.symbol_id.as_str(), r)).collect();
+        let rules: BTreeMap<_, _> = self
+            .rules
+            .iter()
+            .map(|r| (r.symbol_id.as_str(), r))
+            .collect();
         // 先読みの中は値を作らないので辿らない。
         let references = |rule: &Rule| -> Vec<&Rule> {
             let (mut out, mut pending) = (vec![], vec![&rule.body]);
@@ -1419,26 +1422,28 @@ impl Semantics {
                     Some(ExprNode::RuleRef { symbol_id }) => {
                         out.extend(rules.get(symbol_id.as_str()).copied());
                     }
-                    Some(ExprNode::Lookahead { .. } | ExprNode::NegativeLookahead { .. }) | None => {}
+                    Some(ExprNode::Lookahead { .. } | ExprNode::NegativeLookahead { .. })
+                    | None => {}
                     Some(node) => pending.extend(node.children()),
                 }
             }
             out
         };
-        let reaches = |start: &Rule, found: &dyn Fn(&Rule) -> bool, stop: &dyn Fn(&Rule) -> bool| {
-            let (mut seen, mut pending) = (BTreeSet::new(), vec![start.symbol_id.as_str()]);
-            while let Some(id) = pending.pop() {
-                let rule = rules[id];
-                if !seen.insert(id) || stop(rule) {
-                    continue;
+        let reaches =
+            |start: &Rule, found: &dyn Fn(&Rule) -> bool, stop: &dyn Fn(&Rule) -> bool| {
+                let (mut seen, mut pending) = (BTreeSet::new(), vec![start.symbol_id.as_str()]);
+                while let Some(id) = pending.pop() {
+                    let rule = rules[id];
+                    if !seen.insert(id) || stop(rule) {
+                        continue;
+                    }
+                    if found(rule) {
+                        return true;
+                    }
+                    pending.extend(references(rule).iter().map(|r| r.symbol_id.as_str()));
                 }
-                if found(rule) {
-                    return true;
-                }
-                pending.extend(references(rule).iter().map(|r| r.symbol_id.as_str()));
-            }
-            false
-        };
+                false
+            };
         // `@skip` 規則は mapping_type_id を持たないので、自分の写像は注釈で見る。
         let mapped = |rule: &Rule| {
             let declares = |a: &Annotation| a.name == "mapping" || a.name == "enum";
