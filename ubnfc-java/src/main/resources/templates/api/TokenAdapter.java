@@ -19,9 +19,14 @@ public final class TokenAdapter {
         }
     }
 
-    public sealed interface Result permits Match, Projected, Generated, Mismatch {}
+    public sealed interface Result permits Match, Trimmed, Projected, Generated, Mismatch {}
     /** 入力由来の値。{@code length} だけ消費する。 */
     public record Match(int length) implements Result {}
+    /**
+     * 入力由来の値。{@code length} だけ消費し、値の text は先頭の {@code value} code point（{@code value <= length}）。
+     * 消費に含めた末尾の trivia を値から除く（shared-input 呼出し、#184）。
+     */
+    public record Trimmed(int length, int value) implements Result {}
     /**
      * 入力を {@code length} だけ消費し、値は投影した {@code text}。{@code start}・{@code end} は値の
      * 論理範囲（入力の code point 座標）で、消費した入力と一致しなくてよい。

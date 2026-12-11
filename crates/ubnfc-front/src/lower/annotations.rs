@@ -73,6 +73,7 @@ pub(super) fn annotation(cx: &Context<'_>, unit: r::UnitId, a: &A) -> Annotation
                 ("kind", json(kind)),
             ],
         ),
+        A::Predicate { name, .. } => ("predicate", vec![("name", json(name))]),
         // Unsupported は resolve が拒否するので lower には来ない。
         A::Simple { name, .. } | A::Unsupported { name, .. } => (name, vec![]),
     };

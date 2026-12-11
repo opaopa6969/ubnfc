@@ -914,7 +914,14 @@ impl Parser<'_> {
         }
         match name.as_str() {
             // Classic にあって ubnfc に無い意味の注釈。引数は括弧の釣り合いだけを見て読み飛ばす。
-            "lexicalContext" | "predicate" => {
+            // #179: `@predicate('name')`。
+            "predicate" => {
+                self.require("(")?;
+                let name = self.string()?;
+                self.require(")")?;
+                finish!(Predicate, name)
+            }
+            "lexicalContext" => {
                 self.skip_balanced()?;
                 finish!(Unsupported, name)
             }

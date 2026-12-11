@@ -251,7 +251,15 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 } else if longest {
                     writeln!(s, "if child.ok && best.as_ref().is_none_or(|(b,_)|child.state.consumed>b.state.consumed) {{{reset_ties}child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects));}}").unwrap();
                 } else {
-                    s.push_str("if child.ok {child.state=out.state.commit(child.state);child.diag=diagnostic;break 'choice child;}\n");
+                    // #179: 述語の規則本体の choice は、選んだ候補が先読み token ならその長さを残す。
+                    let returned = crate::emit::returned_lookaheads(g.ir, &expr.id).map_or(String::new(), |lengths| {
+                        let at = alternatives.iter().position(|a| *a == order[index]).expect("choice alternative");
+                        match lengths[at] {
+                            Some(n) => format!("self.returned=Some({n});"),
+                            None => "self.returned=None;".to_owned(),
+                        }
+                    });
+                    writeln!(s, "if child.ok {{{returned}child.state=out.state.commit(child.state);child.diag=diagnostic;break 'choice child;}}").unwrap();
                 }
             }
             if unique {
@@ -369,7 +377,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         }
         ExprNode::TokenRef { symbol_id } => {
             if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
-                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+                writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
             if crate::token_stream::enabled(g, expr) && matches!(g.ir.semantics.tokens[g.tokens[symbol_id.as_str()]].spec, TokenSpec::Empty {}) {
                 s.push_str("out=Step::yes(out.state);\n");
@@ -390,7 +398,7 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             word_boundary,
         } => {
             if let Some((profile, terminal)) = crate::token_stream::terminal(g, expr) {
-                writeln!(s, "if self.options.lexing_mode == LexingMode::TokensLazy {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
+                writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
             if value.is_empty() && crate::token_stream::enabled(g, expr) {
                 writeln!(s, "out=self.primitive::<{mode}>(out.state,Some(0),{label:?});").unwrap();

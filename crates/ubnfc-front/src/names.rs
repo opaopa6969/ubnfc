@@ -172,6 +172,14 @@ pub fn declared(grammar: &crate::resolve::ResolvedGrammar) -> bool {
 /// id / version の綴り → kind → 結合性・回復注釈との併用 → capture の個数（無い・1 候補で複数）。
 /// optional・AST node の capture は lower 後の `validate` が見る。
 pub fn validate_syntax(grammar: &crate::resolve::ResolvedGrammar) -> Result<(), ValidationIssue> {
+    validate_syntax_decls(grammar.units.iter().map(|unit| &unit.ast))
+}
+
+/// `validate_syntax` を宣言の列に行う。resolve が未定義参照で止まる文法でも、Classic と同じく
+/// こちらの検査を先に立てるために使う（#179）。
+pub fn validate_syntax_decls<'a>(
+    decls: impl IntoIterator<Item = &'a crate::syntax::ast::GrammarDecl>,
+) -> Result<(), ValidationIssue> {
     use crate::syntax::ast::{Annotation as A, Atom, BuiltinCall, RuleBody};
     fn count(body: &RuleBody, name: &str) -> usize {
         let RuleBody::Choice { alternatives, .. } = body;
@@ -206,9 +214,9 @@ pub fn validate_syntax(grammar: &crate::resolve::ResolvedGrammar) -> Result<(), 
             .max()
             .unwrap_or(0)
     }
-    for unit in &grammar.units {
-        let grammar_name = unit.ast.name.as_str();
-        for rule in &unit.ast.rules {
+    for decl in decls {
+        let grammar_name = decl.name.as_str();
+        for rule in &decl.rules {
             let predicates: Vec<_> = rule
                 .annotations
                 .iter()

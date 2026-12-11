@@ -275,8 +275,14 @@ pub enum Annotation {
         kind: String,
         span: Span,
     },
+    /// `@predicate('name')`（#179）。名前は host が登録する純粋な述語。綴りの検査は
+    /// `predicates::validate_syntax`。
+    Predicate {
+        name: String,
+        span: Span,
+    },
     /// Classic にあって ubnfc に無い、受理・AST を変える規則注釈（`@lexicalContext(...)`、
-    /// `@predicate(...)`、`@nestedCaptures`）。
+    /// `@nestedCaptures`）。
     /// 黙って意味を変えないよう、resolve が位置付きで拒否する（`E-ANNOTATION-UNSUPPORTED`）。
     Unsupported {
         name: String,
@@ -477,6 +483,6 @@ impl_span!(TokenValue: Declarative, Until, Negation, Lookahead, NegativeLookahea
     CaseInsensitive, Regex, Any, Eof, Empty, ClassRef, Builtin, Extern, Adapter);
 impl_span!(Annotation: Root, Mapping, Eval, Whitespace, Interleave, Backref, ScopeTree,
     Declares, Catalog, LeftAssoc, RightAssoc, LongestChoice, PredictiveChoice, UniqueLongestChoice,
-    Precedence, Doc, Recovery, Skip, CommonField, Enum, NamePredicate, Simple, Unsupported);
+    Precedence, Doc, Recovery, Skip, CommonField, Enum, NamePredicate, Predicate, Simple, Unsupported);
 impl_span!(Quantifier: Plus, Question, Star, Bounded);
 impl_span!(Atom: Group, Optional, Repeat, Error, Literal, Ref, Instantiate, Builtin);

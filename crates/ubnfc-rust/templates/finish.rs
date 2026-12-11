@@ -534,7 +534,9 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         _ => None,
     };
     let capture_boundaries = if mapped { self.capture_boundaries() } else { Vec::new() };
+    let lexing = if self.options.collect_lexemes { self.stream_profile.map(|profile| LexingSession::new(self.text, self.options.preserve_trivia, profile, self.stream_lexemes.remove(&profile).unwrap_or_default(), Self::stream_next)) } else { None };
     let result = ParseResult {
+        lexing,
         capture_boundaries,
         value_spans,
         ok,
