@@ -9677,4 +9677,5 @@ if out.position::<MATCH>()==origin {self.trivia_skip.insert(0,MATCH,origin,(u32:
 else if let (Ok(dc),Ok(dm))=(u32::try_from(out.consumed.saturating_sub(origin)),u32::try_from(out.matched.saturating_sub(origin))) {
 if dc!=u32::MAX {self.trivia_skip.insert(0,MATCH,origin,(dc,dm));}}}
 out}
+pub(crate) fn stream_next(_: &str, _: usize, _: usize) -> Option<RawLexeme> { None }
 }

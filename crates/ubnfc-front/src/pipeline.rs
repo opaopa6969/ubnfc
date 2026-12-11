@@ -188,6 +188,11 @@ fn compile_parsed_with_strict(
                 .map_err(|issue| PipelineError::Validation(vec![issue]))?;
         }
     }
+    // #179: Classic は @predicate の検査を @namePredicate の後、宣言・mapping・未定義参照の検査より
+    // 先に行う。
+    crate::predicates::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
+    // #183: Classic は @embedded / @embedding の検査を @predicate の後に行う。
+    crate::embedding::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
     let mut warnings = prepared.issues.clone();
     warnings.extend(validate::validate(&prepared.grammar));
     if warnings.iter().any(|i| i.severity() == "ERROR") {
@@ -259,7 +264,7 @@ fn compile_parsed_with_strict(
     })?;
     let ir = GrammarIr {
         language_version: prepared.language_version,
-        required_features: required_features(&lowered.semantics, &plan, &lowered.import_edges),
+        required_features: required_features(&lowered.semantics, &plan, &lowered.import_edges, &lowered.grammar_units),
         analysis,
         plan,
         analysis_version: GrammarIrAnalysisVersion,
@@ -411,6 +416,20 @@ fn prepare_parsed(
         *language_version.borrow_mut() = version;
     }
     let inputs = RefCell::new(BTreeMap::from([(path.clone(), main.clone())]));
+    // #179: Classic は @namePredicate・@predicate の構文上の検査を未定義参照などの宣言の検査より
+    // 先に行う。resolve がそれらで止まったときは、main の宣言にこれらの検査を先に当てる。
+    let early_ast = main.ast.grammars.iter().any(|g| {
+        g.rules.iter().any(|r| {
+            r.annotations.iter().any(|a| {
+                matches!(
+                    a,
+                    crate::syntax::ast::Annotation::NamePredicate { .. }
+                        | crate::syntax::ast::Annotation::Predicate { .. }
+                )
+            })
+        })
+    });
+    let early_ast = (early_ast || main.ast.grammars.iter().any(crate::embedding::enabled)).then(|| main.ast.clone());
     let grammar = resolve::resolve_with(&[(path.clone(), main.ast)], &|import| {
         let mut parsed = loader(import).map_err(|error| match error {
             ParsedLoadError::Io(error) => resolve::LoadError::Io(error),
@@ -431,7 +450,20 @@ fn prepare_parsed(
         inputs.borrow_mut().insert(import.to_path_buf(), parsed);
         Ok(ast)
     })
-    .map_err(PipelineError::Resolve)?;
+    .map_err(|errors| {
+        // ubnfc に無い字句 profile（`@lexicalContext` の E-ANNOTATION-UNSUPPORTED、D-085）は Classic の
+        // `E-LEXICAL-CONTEXT-*` と同じく名前述語・述語の検査より先に立つ。
+        let profile_first = errors.iter().any(|e| e.code == "E-ANNOTATION-UNSUPPORTED");
+        if let (Some(ast), false) = (&early_ast, profile_first) {
+            let early = crate::names::validate_syntax_decls(&ast.grammars)
+                .and_then(|()| crate::predicates::validate_syntax_decls(&ast.grammars))
+                .and_then(|()| ast.grammars.iter().try_for_each(|g| crate::embedding::declarations(g).map(drop)));
+            if let Err(issue) = early {
+                return PipelineError::Validation(vec![issue]);
+            }
+        }
+        PipelineError::Resolve(errors)
+    })?;
     let parent = path.parent().unwrap_or(Path::new("/"));
     // リポジトリの論理パスを既存 IR と共有する。Git コマンド・revision・cwd は不要。
     // 仮想 loader / Git 外のファイルも使えるよう、marker が無い場合は親を使う。
@@ -633,7 +665,12 @@ fn finalize_separated_captures(lowered: &mut lower::SemanticsIr) -> Result<(), P
     Ok(())
 }
 
-fn required_features(s: &Semantics, plan: &Plan, imports: &[ImportEdge]) -> Vec<RequiredFeature> {
+fn required_features(
+    s: &Semantics,
+    plan: &Plan,
+    imports: &[ImportEdge],
+    units: &[crate::ir::GrammarUnit],
+) -> Vec<RequiredFeature> {
     use RequiredFeature::*;
     let mut features = vec![
         DualCursor,
@@ -647,6 +684,14 @@ fn required_features(s: &Semantics, plan: &Plan, imports: &[ImportEdge]) -> Vec<
         (
             NamePredicates,
             s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
+        ),
+        (
+            SemanticPredicates,
+            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
+        ),
+        (
+            EmbeddedGrammars,
+            units.iter().any(|u| u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))),
         ),
         (
             DeclarativeTokens,

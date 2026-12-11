@@ -132,6 +132,7 @@ public final class Driver {
         } else if (rawBindings != null) {
             throw new IllegalArgumentException("invalid bindings");
         }
+        /*__PREDICATE_SETUP__*/
         var lexingMode = ParseOptions.LexingMode.valueOf((String) options.getOrDefault("lexingMode", "DIRECT"));
         var prefixOptions = new ParseOptions(false, false, lexical, memo, scanners, maxDepth).withBindings(bindings).withLexingMode(lexingMode);
         var fullOptions = new ParseOptions(true, true, lexical, memo, scanners, maxDepth).withBindings(bindings).withLexingMode(lexingMode);
@@ -139,11 +140,12 @@ public final class Driver {
             prefixOptions = prefixOptions.withObservations(false, false).withLl1(ll1);
             fullOptions = fullOptions.withObservations(false, false);
         }
-        var prefix = __PARSER__.parseEntry(grammar, entry, input, prefixOptions);
+        if (Boolean.TRUE.equals(options.get("lexemes"))) { prefixOptions = prefixOptions.withLexemes(!Boolean.FALSE.equals(options.get("preserveTrivia"))); fullOptions = fullOptions.withLexemes(!Boolean.FALSE.equals(options.get("preserveTrivia"))); }
+        var prefix = __PARSER__.parseEntry(grammar, entry, input, prefixOptions/*__PREDICATE_ARG__*/);
         ParseResult<?> result;
         MappingException failureDuringMapping = null;
         try {
-            result = __PARSER__.parseEntry(grammar, entry, input, fullOptions);
+            result = __PARSER__.parseEntry(grammar, entry, input, fullOptions/*__PREDICATE_ARG__*/);
         } catch (MappingException error) {
             result = error.syntax();
             failureDuringMapping = error;
@@ -173,8 +175,8 @@ public final class Driver {
         if (!speculative
             && (!diagnostic.kind().equals("none") || result.recoveries().isEmpty() && !diagnostic.expected().isEmpty())
             && (diagnostic.farthestCp() >= 0 || !diagnostic.expected().isEmpty()))
-            diagnostics.add(primaryKind.equals("unresolved_name") || primaryKind.startsWith("name_")
-                // #180: 名前の失敗は trim 後の名前の CP 範囲（Classic の nameSpan）の長さも返す。
+            diagnostics.add(primaryKind.equals("unresolved_name") || primaryKind.startsWith("name_") || primaryKind.startsWith("predicate_")
+                // #180: 名前の失敗は trim 後の名前の CP 範囲（Classic の nameSpan）の長さも返す（#179 の述語の失敗も候補の範囲）。
                 ? object("kind", primaryKind, "offset", diagnostic.offset(), "length", diagnostic.length(),
                     "expected", diagnostic.expected(), "farthestOffset", diagnostic.farthestCp(), "farthestExpected", diagnostic.farthestExpected(), "origin", "Mapper.diagnose")
                 : object("kind", primaryKind,
@@ -189,6 +191,12 @@ public final class Driver {
             "fullConsumed", result.consumedCp(), "fullMatched", result.matchedCp(), "ast", ast,
             "diagnostics", diagnostics, "mappingError", null, "parsedStatus", prefix.ok() ? "succeeded" : "failed",
             "catalogs", CATALOGS);
+        /*__PREDICATE_RESPONSE__*/
+        if (result.lexing() != null) {
+            var session = result.lexing();
+            response.put("lexemes", session.lexemes().stream().map(part -> object("kind", part.kind(), "name", part.name(), "span", List.of(part.span().start(), part.span().end()), "text", session.text(part))).toList());
+            response.put("lexingSource", session.source());
+        }
         if (value != UNOBSERVED) response.put("value", value);
         if (evaluationError) response.put("evaluationError", true);
         if (failureDuringMapping != null) {
@@ -224,7 +232,7 @@ public final class Driver {
             response.put("scope", state);
             response.put("scopeDepth", result.scope().depth());
             if (Boolean.TRUE.equals(observations.get("parentRollback"))) {
-                var rolled = __PARSER__.parseEntryRollback(grammar, entry, input, new ParseOptions(false, false, lexical, memo, scanners, maxDepth).withBindings(bindings));
+                var rolled = __PARSER__.parseEntryRollback(grammar, entry, input, new ParseOptions(false, false, lexical, memo, scanners, maxDepth).withBindings(bindings)/*__PREDICATE_ARG__*/);
                 var rollbackScope = scope(rolled, observations); rollbackScope.remove("events"); rollbackScope.remove("mode"); rollbackScope.remove("resolutions");
                 response.put("rollback", object("cursor", List.of(rolled.consumedCp(), rolled.matchedCp()), "scope", rollbackScope));
             }

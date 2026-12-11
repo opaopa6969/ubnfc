@@ -12,6 +12,8 @@
 
 mod adapters;
 pub mod names;
+pub mod predicates;
+pub mod embedding;
 pub mod analysis;
 pub mod autocommit;
 pub mod boundary;
@@ -26,6 +28,7 @@ pub mod packages;
 pub mod pipeline;
 pub mod resolve;
 pub mod selfhost;
+pub mod semantic_rules;
 pub mod syntax;
 pub mod templates;
 pub mod validate;

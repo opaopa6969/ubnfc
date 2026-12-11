@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import generated.api.Capture;
+import generated.api.LexingSession;
 import generated.api.Diagnostic;
 import generated.api.MappingException;
 import generated.api.ParseOptions;
@@ -273,53 +274,77 @@ public final class Session {
     public record Effect(String when, String action, String site, String name, String mode) {}
     // memo payload は 1 parse あたり数百件になるので record を作らず 4 本の並列配列に置く。
     public final String source;
-    public record StreamTerminal(String literal, LexicalExpression program) {}
+    public record StreamTerminal(String literal, LexicalExpression program, String name) {}
     private record StreamKey(int profile, int start) {}
     private record StreamHit(int terminal, int end) {}
     private final Map<StreamKey, StreamHit> streamCache = new HashMap<>();
     private final Map<Integer, Integer> streamFrontiers = new HashMap<>();
-    private int streamTriviaEnd(int start, Delimiters trivia) {
+    private final Map<Integer, List<LexingSession.Raw>> streamLexemes = new HashMap<>();
+    private int streamProfile = -1;
+    private final Set<Integer> namedStreamProfiles = new java.util.HashSet<>();
+    private StreamTerminal[] streamInventory;
+    private Delimiters streamGlobalTrivia;
+    private static LexingSession.Raw streamNext(String source, int start, StreamTerminal[] inventory, Delimiters trivia, boolean named) {
+        if (start >= source.length()) return null;
         for (var delimiter : trivia.items) {
-            if (delimiter.expression != null) {
-                int end = delimiter.expression.match(source, start);
-                if (end > start) return end;
-            } else if (delimiter.isCharacters) {
-                int ch = cp(start);
-                if (ch >= 0 && delimiter.contains(ch)) return start + Character.charCount(ch);
+            int end = start; String kind = "";
+            if (delimiter.expression != null) { end = delimiter.expression.match(source, start); kind = "trivia"; }
+            else if (delimiter.isCharacters) {
+                kind = "space";
+                while (end < source.length() && delimiter.contains(source.codePointAt(end))) end += Character.charCount(source.codePointAt(end));
             } else if (source.startsWith(delimiter.open, start)) {
                 int body = start + delimiter.open.length();
                 if (delimiter.isLineComment) {
-                    while (cp(body) >= 0 && cp(body) != '\r' && cp(body) != '\n') body += Character.charCount(cp(body));
-                    return body;
+                    kind = "lineComment"; end = body;
+                    while (end < source.length() && source.charAt(end) != '\r' && source.charAt(end) != '\n') end += Character.charCount(source.codePointAt(end));
+                } else {
+                    kind = "blockComment"; int close = source.indexOf(delimiter.close, body);
+                    if (close >= 0) end = close + delimiter.close.length();
                 }
-                int end = source.indexOf(delimiter.close, body);
-                if (end >= 0) return end + delimiter.close.length();
             }
+            if (end > start) return new LexingSession.Raw(named ? "trivia" : kind, "", start, end, -1);
         }
-        return start;
+        int best = -1, end = start;
+        for (int i = 0; i < inventory.length; i++) {
+            var terminal = inventory[i];
+            int next = terminal.program() == null ? (source.startsWith(terminal.literal(), start) ? start + terminal.literal().length() : -1) : terminal.program().match(source, start);
+            if (next > end) { best = i; end = next; }
+        }
+        if (best >= 0) return new LexingSession.Raw("token", inventory[best].name(), start, end, best);
+        return new LexingSession.Raw("error", "", start, start + Character.charCount(source.codePointAt(start)), -1);
     }
-    public Match streamTerminal(Frame f, int profile, StreamTerminal[] inventory, Delimiters trivia, int expected, Label label) {
-        int start = f.position(), frontier = streamFrontiers.getOrDefault(profile, 0);
-        while (frontier <= start && frontier < source.length()) {
-            int end = streamTriviaEnd(frontier, trivia), best = -1;
-            if (end == frontier) {
-                for (int i = 0; i < inventory.length; i++) {
-                    var terminal = inventory[i];
-                    int next = terminal.program() == null
-                        ? (source.startsWith(terminal.literal(), frontier) ? frontier + terminal.literal().length() : -1)
-                        : terminal.program().match(source, frontier);
-                    if (next > end) { best = i; end = next; }
-                }
-                if (end == frontier) end += Character.charCount(cp(frontier));
-            }
-            streamCache.put(new StreamKey(profile, frontier), new StreamHit(best, end));
-            frontier = end;
+    private void streamThrough(int profile, int through, StreamTerminal[] inventory, Delimiters trivia) {
+        int frontier = streamFrontiers.getOrDefault(profile, 0);
+        while (frontier <= through) {
+            var part = streamNext(source, frontier, inventory, trivia, namedStreamProfiles.contains(profile)); if (part == null) break;
+            streamCache.put(new StreamKey(profile, frontier), new StreamHit(part.terminal(), part.end()));
+            streamLexemes.computeIfAbsent(profile, key -> new ArrayList<>()).add(part);
+            frontier = part.end();
         }
         streamFrontiers.put(profile, frontier);
+    }
+    public void prepareStream(int profile, StreamTerminal[] inventory, Delimiters trivia, boolean named) {
+        if (named) namedStreamProfiles.add(profile);
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            if (Character.isHighSurrogate(c)) {
+                if (i + 1 >= source.length() || !Character.isLowSurrogate(source.charAt(i + 1))) throw new IllegalArgumentException("E-LEXING-SOURCE: unpaired surrogate");
+                i++;
+            } else if (Character.isLowSurrogate(c)) throw new IllegalArgumentException("E-LEXING-SOURCE: unpaired surrogate");
+        }
+        streamProfile = profile; streamInventory = inventory; streamGlobalTrivia = trivia;
+        if (options.lexingMode() == ParseOptions.LexingMode.TOKENS_EAGER) streamThrough(profile, source.length(), inventory, trivia);
+    }
+    private LexingSession lexingSnapshot() {
+        if (!options.collectLexemes() || streamProfile < 0) return null;
+        String text = source; var inventory = streamInventory; var trivia = streamGlobalTrivia; boolean named = namedStreamProfiles.contains(streamProfile);
+        return new LexingSession(text, options.preserveTrivia(), streamLexemes.getOrDefault(streamProfile, List.of()), pos -> streamNext(text, pos, inventory, trivia, named));
+    }
+    public Match streamTerminal(Frame f, int profile, StreamTerminal[] inventory, Delimiters trivia, int expected, Label label) {
+        int start = f.position(); streamThrough(profile, start, inventory, trivia);
         var hit = streamCache.get(new StreamKey(profile, start));
         if (hit == null || hit.terminal() != expected) { fail(f, label); f.advance(0); return null; }
-        f.advance(hit.end() - start);
-        return Match.empty(start, hit.end());
+        f.advance(hit.end() - start); return Match.empty(start, hit.end());
     }
     public final Input input;
     public final ParseOptions options;
@@ -417,7 +442,7 @@ public final class Session {
         this.plain = plainMatch && plainRecognition && !this.tree;
         this.ll1 = options.ll1() && !this.tree && !this.diag;
         this.scan = scanning && !this.diag && !this.occ && !options.lexical();
-        if (options.lexingMode() == ParseOptions.LexingMode.TOKENS_LAZY) { this.scan = false; this.ll1 = false; }
+        if (options.lexingMode().isTokens()) { this.scan = false; this.ll1 = false; }
         this.source = source.toString(); this.input = new Input(this.source); this.options = options; this.ruleNames = ruleNames.clone();
         this.valuePositions = options.buildAst() && options.valueSpans() ? new ValuePositions(this) : null;
         this.chars = input.chars();
@@ -663,6 +688,72 @@ public final class Session {
         return null;
     }
     /** {@code text} は子の結果が投影・生成 source のときのその text（#166）。null なら入力 [start, end)。 */
+    // ---- host 登録の純粋な述語（#179、Classic semantic_predicates.rs pin d3ea73e8。Rust templates/predicates.rs と同じ） ----
+    /** 述語 1 つ。候補の原文の text と CP 範囲を受け取る。例外は {@code predicate_error}。 */
+    @FunctionalInterface
+    public interface PredicateCallback { boolean test(String text, int startCp, int endCp) throws Exception; }
+    /** 生成 parser が api の SemanticPredicates から渡す registry（名前 → callback）。null は registry 無し。 */
+    public Map<String, PredicateCallback> predicates;
+    /** {@code @predicate} の規則本体の choice が選んだ先読み token の UTF-16 長（Classic の返却 token）。無ければ -1。 */
+    public int returned = -1;
+    /**
+     * 入口（Classic の predicate entry scope）。registry が無いか、宣言順で最初の未登録の名前があれば本体を解析せずに
+     * 入口の位置で失敗する。
+     */
+    public Match predicateEntry(Frame f, Call entry, String[] requirements) {
+        for (String name : requirements) {
+            if (predicates != null && predicates.containsKey(name)) continue;
+            int at = f.position();
+            nameReject("predicate_missing", "registered predicate " + name, at, at);
+            return null;
+        }
+        return entry.parse(this, f);
+    }
+    /**
+     * 規則本体の成功後に候補で述語を呼ぶ。{@code false} は現在位置の通常失敗（{@code predicate <name>}）、
+     * 未登録・例外・原文でない source は raised failure（入口の失敗）。{@code lookaheads} は本体の choice の
+     * 候補ごとの先読みの長さ（無ければ null）で、選んだ候補の範囲が候補になる。
+     */
+    public Match semanticPredicate(Frame f, Call body, String name, boolean lookaheads) {
+        int c = f.c, m = f.m, start = f.position(), effects0 = effects.size(); Mark mark = mark();
+        if (lookaheads) returned = -1;
+        Match result = body.parse(this, f);
+        if (result == null) return null;
+        int end = f.position();
+        if (sourced) {
+            for (int i = effects0, n = effects.size(); i < n; i++) {
+                var effect = effects.get(i);
+                if (!effect.action().equals("source")) continue;
+                if (sourceInput(effect, 0) != c || sourceInput(effect, 1) != f.c) break;
+                // 投影・生成 source は原文の範囲を持たない。生成か空は子の開始に置く（Classic と同じ）。
+                int at = !effect.mode().startsWith("generated") && effect.lengthCp() > 0 ? input.utf16Index(effect.offsetCp()) : start;
+                nameReject("predicate_source", "input-backed candidate for predicate " + name, at, at);
+                restore(mark); f.c = c; f.m = m;
+                return null;
+            }
+        }
+        int a = start, b = end;
+        if (lookaheads && returned >= 0) b = start + returned;
+        PredicateCallback callback = predicates == null ? null : predicates.get(name);
+        if (callback == null) {
+            nameReject("predicate_missing", "registered predicate " + name, a, b);
+            restore(mark); f.c = c; f.m = m;
+            return null;
+        }
+        boolean verdict;
+        try {
+            verdict = callback.test(source.subSequence(a, b).toString(), input.cpIndex(a), input.cpIndex(b));
+        } catch (Exception error) {
+            nameReject("predicate_error", "predicate " + name + " completed normally", a, b);
+            restore(mark); f.c = c; f.m = m;
+            return null;
+        }
+        if (verdict) return result;
+        int at = f.matched ? f.m : f.c;
+        restore(mark); f.c = c; f.m = m;
+        fail(at, "predicate " + name);
+        return null;
+    }
     private record OwnedBinding(String name, int start, int end, OwnedBinding previous, String text) {}
     private record Mark(int checkpoint, int effects, OwnedBinding owned) {}
     private OwnedBinding owned;
@@ -2026,7 +2117,7 @@ public final class Session {
             new ParseResult.Scope(scope.allDeclarations(), scope.references(), scope.diagnostics(), scopeEvents, scope.depth(), resolved()), diagnostic, catalog, recoveryList,
             new ParseResult.Failure(diagnostics.farthest() < 0 ? input.cpIndex(f.c) : input.cpIndex(diagnostics.farthest()),
                 input.cpIndex(diagnostics.farthest() < 0 ? f.c : diagnostics.snapshot().consumed()), input.cpIndex(diagnostics.farthest() < 0 ? f.m : diagnostics.snapshot().matched()), farthestExpected));
-        syntax = result; return result;
+        result = result.withLexing(lexingSnapshot()); syntax = result; return result;
     }
     private List<String> ruleNames(int[] stack) {
         if (stack.length == 0) return List.of();

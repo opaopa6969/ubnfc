@@ -41,3 +41,18 @@
 - token profile を持つライブラリの同梱が通常入口の診断を変えない回帰テストは両backend成功。
 
 - CI run 47783215815 は wasm32成功、nativeはClassicParityTestの20分timeoutのみで失敗。手元の同じ比較は1,052秒で成功しており、初回build分を含む40分へ調整。空literal7文法の単独重複テストを削除したが、通常classic_parityで同じobserve比較を継続する。timeout時にも子のログを返す。
+
+## 22:10 JST — #176 merge、#177 実装
+
+- #176 は PR #217、merge SHA `13e5c793525afea2e15d5c9a3a800d2da62ab9cb`。native/wasm32 CI 成功と issue closed を確認し、指定 target を削除した。
+- 最新 master から作り直した `banto/uc-lc3` で #177 を実装。EAGER、任意の lossless lexemes/text/source 公開、trivia 公開切替を両 backend に追加した。
+- 標準 package の名前付き空白は token stream の rawSettings に名前を保持する。実行 policy と既存通常文法の正規化は維持する。
+- Rust の18文法×4モード×trivia公開有無×6設定の比較、Java 公開 API（原文・CP span・孤立 surrogate）、IR schema、selfhost 固定点が成功。Java の拡張 fixture 比較と通常 Cargo/Maven 全体は実行中。
+- D-141 は暫定番号。merge 直前に最新 master と衝突を確認する。残りは #177 → #178 → #190 → #191 → #189。
+
+## 22:34 JST — #177 公開 API と比較試験の補強
+
+- PR #219 を作成。18文法×4字句モード×trivia公開有無×6設定の固定 Classic 比較は Rust/Java とも成功した。同じ要求を文法ごとにまとめ、設定を跨ぐ session の独立性も検査する。
+- Java の孤立 surrogate 診断全文を固定 Classic に合わせ、公開 API 試験と package が成功。
+- 通常 workspace 試験で見つかった生成 Rust の別 crate 埋め込み時の可視性を修正し、fuzz scanner 8件が成功。profile がない生成コードの lint も修正した。
+- 古い全体試験と CI は停止し、修正後の通常 Maven と生成コード試験を実行中。最新ソースで workspace と CI を通してから merge する。

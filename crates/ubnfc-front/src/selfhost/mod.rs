@@ -1119,8 +1119,8 @@ impl<'a> Converter<'a> {
                 kind: self.string(i, "kind")?,
                 span,
             },
-            "PredicateAnnotation" => Annotation::Unsupported {
-                name: "predicate".into(),
+            "PredicateAnnotation" => Annotation::Predicate {
+                name: self.string(i, "name")?,
                 span,
             },
             "SimpleAnnotation" => Annotation::Simple {

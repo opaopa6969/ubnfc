@@ -41,6 +41,10 @@ public final class JavaEmitter {
     private final boolean customAdapters;
     /** #180: {@code @namePredicate} を持つ文法か。 */
     private final boolean namePredicates;
+    /** #179: {@code @predicate} を持つ文法か。 */
+    private final boolean semanticPredicates;
+    /** #183: @embedded / @embedding の provider（入口の文法が宣言したときだけ）。 */
+    private final java.util.Optional<org.unlaxer.ubnfc.java.ir.Embeddings.Embedding> embedding;
     /** D-080: {@code plan.scans} の根ごとの走査関数（D-072 の Java 版）。 */
     private final Scanning scanning;
     private final Ll1 ll1;
@@ -111,6 +115,8 @@ public final class JavaEmitter {
         customAdapters = ir.semantics().tokens().stream().anyMatch(token -> token.spec().binding() != null
             && "custom".equals(token.spec().binding().kind()));
         namePredicates = ir.requiredFeatures().contains("namePredicates");
+        semanticPredicates = ir.requiredFeatures().contains("semanticPredicates");
+        embedding = org.unlaxer.ubnfc.java.ir.Embeddings.read(ir);
         factoring = new Factoring(ir, expressions, rules, captures, semanticShapes, diagnosticPlan, this::labelText, id -> scopeSites().contains(id));
         scanning = new Scanning(ir, expressions, rules, tokens, recipes, exprIds, this::constant, swar);
         var memo = new LinkedHashMap<String, MemoEntry>();
@@ -127,12 +133,18 @@ public final class JavaEmitter {
         result.put(prefix + parser + ".java", parserSource());
         result.put(prefix + grammar + "Evaluator.java", evaluatorSource());
         result.put(prefix + grammar + "Result.java", "package " + pkg + ";\nimport " + pkg + ".api.ParseResult;\npublic record " + grammar + "Result(ParseResult<" + ast + "> result) {}\n");
-        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "TokenScanner", "Json", "SourceName", "ValueSpan"))
+        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "LexingSession", "TokenScanner", "Json", "SourceName", "ValueSpan"))
             result.put(prefix + "api/" + name + ".java", resource("/templates/api/" + name + ".java").replace("generated.", pkg + "."));
         for (String name : List.of("AstEvent", "Recipe", "Session", "Ll1Machine", "ValuePositions")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", pkg + "."));
         result.put(prefix + "internal/LexicalExpression.java", resource("/templates/internal/LexicalExpression.java").replace("generated.", pkg + "."));
         for (String name : List.of("Input", "Cursor", "MemoTable", "ScopeStore", "Diagnostics", "Severity"))
             result.put(prefix + "rt/" + name + ".java", resource("/runtime/ubnfc/rt/" + name + ".java").replace("package ubnfc.rt;", "package " + pkg + ".rt;"));
+        if (semanticPredicates)
+            result.put(prefix + "api/SemanticPredicates.java", resource("/templates/api/SemanticPredicates.java").replace("generated.", pkg + "."));
+        if (embedding.isPresent())
+            result.put(prefix + "api/Embedded.java", resource("/templates/api/Embedded.java").replace("generated.", pkg + ".")
+                // #184: shared-input 呼出しを既存の custom ADAPTER の provider から使う口。
+                .replace("        //@@SHARED_ADAPTER@@\n", ir.requiredFeatures().contains("tokenAdapters") ? SHARED_ADAPTER : ""));
         if (ir.requiredFeatures().contains("tokenAdapters")) {
             result.put(prefix + "api/TokenAdapter.java", resource("/templates/api/TokenAdapter.java").replace("generated.", pkg + "."));
             String path = prefix + "internal/Session.java";
@@ -377,36 +389,72 @@ public final class JavaEmitter {
             .append("        public StepCounterStrategy(java.util.function.BiConsumer<Integer, ").append(ast).append("> onStep) { this.onStep = onStep; }\n")
             .append("        public void onEnter(").append(ast).append(" node) { onStep.accept(step++, node); }\n        public void onExit(").append(ast).append(" node, Object result) {}\n    }\n}\n").toString();
     }
+    /** #183: 生成した文法の provider（入口の表と境界規則の束縛は生成時に固定する）。 */
+    /** #184: {@code Embedded.Registry} の ADAPTER の口（Rust の {@code shared_calls_adapter.rs} と同じ契約）。 */
+    private static final String SHARED_ADAPTER = """
+            /**
+             * custom ADAPTER の provider（{@code TokenAdapter.Parser}）から呼ぶ。成功は消費した長さの token（値は末尾の
+             * trivia を除く）、失敗は子の診断の位置の Mismatch になる。親の token は子の木を持たない不透明な token。
+             */
+            public TokenAdapter.Result parse(TokenAdapter.Context context, Language language) {
+                int start = context.position();
+                var outcome = call(context.source(), start, language);
+                if (outcome instanceof Failure failure)
+                    return new TokenAdapter.Mismatch(Math.max(0, failure.offset() - start), "shared language call");
+                var call = (Call) outcome;
+                if (call.valueEnd() == call.span().end()) return new TokenAdapter.Match(call.span().end() - start);
+                return new TokenAdapter.Trimmed(call.span().end() - start, call.valueEnd() - start);
+            }
+    """;
+    private String embeddedEntry(org.unlaxer.ubnfc.java.ir.Embeddings.Embedding e) {
+        var entries = e.entries().stream().map(JavaEmitter::q).collect(Collectors.joining(", "));
+        var bindings = e.bindings().stream().map(b -> {
+            var values = new java.util.ArrayList<String>(List.of(b.ruleId(), b.siteId()));
+            values.addAll(b.language());
+            return "List.of(" + values.stream().map(JavaEmitter::q).collect(Collectors.joining(", ")) + ")";
+        }).collect(Collectors.joining(", "));
+        return "    /** #183: この文法の bounded 子文法 provider。 */\n"
+            + "    public static Embedded.Provider embeddedGrammar() {\n"
+            + "        return new Embedded.Provider(" + q(e.grammar()) + ", List.of(" + entries + "), List.of(" + bindings + "),\n"
+            + "            (entry, text) -> parseEntry(" + q(e.grammar()) + ", entry, text, new ParseOptions(false, true, true, true, Map.of(), ParseOptions.DEFAULT_MAX_DEPTH, true, false)),\n"
+            // #184: shared-input 呼出しの prefix 解析（AST を作り、入力の残りを許す）。
+            + "            (entry, text) -> parseEntry(" + q(e.grammar()) + ", entry, text, new ParseOptions(true, false, true, true, Map.of(), ParseOptions.DEFAULT_MAX_DEPTH, true, true, false, true)));\n"
+            + "    }\n";
+    }
     private String parserSource() {
         String defaultEntry = ir.semantics().symbols().stream().filter(s -> s.id().equals(ir.entry().ruleId())).findFirst().orElseThrow().name();
+        // #179: 述語の文法は registry（名前 → callback、null は無し）を解析の各段へ渡す。
+        String pd = semanticPredicates ? ", Map<String, Session.PredicateCallback> predicates" : "", pa = semanticPredicates ? ", predicates" : "";
         var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + pkg + ".api.*;\nimport " + pkg + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + pkg + ".internal.Ll1Machine;" : "") + "\nimport " + pkg + ".internal.Session;\nimport " + pkg + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
-        if (!ir.semantics().lexing().isEmpty()) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode)); }\n");
+        if (!ir.semantics().lexing().isEmpty()) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode).withLexemes(true)); }\n");
         out.append("    public static ParseResult<").append(ast).append("> parse(CharSequence source) { return parse(source, ParseOptions.DEFAULT); }\n")
             .append("    public static ParseResult<").append(ast).append("> parse(CharSequence source, ParseOptions options) {\n")
             .append("        return parseEntry(").append(q(grammar)).append(", ").append(q(defaultEntry)).append(", source, options);\n    }\n")
             .append("    public static ParseResult<").append(ast).append("> parseEntry(String grammar, String entry, CharSequence source, ParseOptions options) {\n")
-            .append("        return parseEntryInternal(grammar, entry, source, options, false);\n    }\n")
+            .append("        return parseEntryInternal(grammar, entry, source, options, false").append(semanticPredicates ? ", null" : "").append(");\n    }\n")
             .append("    public static ParseResult<").append(ast).append("> parseEntryRollback(String grammar, String entry, CharSequence source, ParseOptions options) {\n")
-            .append("        return parseEntryInternal(grammar, entry, source, options, true);\n    }\n")
+            .append("        return parseEntryInternal(grammar, entry, source, options, true").append(semanticPredicates ? ", null" : "").append(");\n    }\n")
+            .append(semanticPredicates ? predicateEntries() : "")
+            .append(embedding.map(this::embeddedEntry).orElse(""))
             // issue #35 / D-070: 既定呼出しは呼出し元 Thread の既定 -Xss のまま解析する。
             // Session.parse が DepthLimit ではなく StackOverflowError を捕まえた（＝maxDepth
             // にはまだ達していない）ときだけ、maxDepth から見積もった十分な stack を持つ
             // 専用 Thread で 1 度だけ解析し直す（Rust 版 crates/ubnfc-rust の native stack
             // 番兵エスカレーションと同じ契約。docs/reports/2026-09-24-runtime-limits.md）。
-            .append("    private static ParseResult<").append(ast).append("> parseEntryInternal(String grammar, String entry, CharSequence source, ParseOptions options, boolean rollback) {\n")
+            .append("    private static ParseResult<").append(ast).append("> parseEntryInternal(String grammar, String entry, CharSequence source, ParseOptions options, boolean rollback").append(pd).append(") {\n")
             .append("        boolean[] stackFlag = new boolean[1];\n")
-            .append("        ParseResult<").append(ast).append("> result = parseEntryAttempt(grammar, entry, source, options, rollback, stackFlag);\n")
+            .append("        ParseResult<").append(ast).append("> result = parseEntryAttempt(grammar, entry, source, options, rollback, stackFlag").append(pa).append(");\n")
             // issue #35 / D-070: extern scanner はエスカレーション先 Thread へ安全に渡せない
             // 保証が無い（任意の実装が状態を持ち得る）ので、scanner を伴う呼出しは対象外にする
             // （Rust 版 crates/ubnfc-rust の parse_with_scanner と同じ既知の制約）。
             .append("        if (result.ok() || !stackFlag[0] || !options.scanners().isEmpty()) return result;\n")
-            .append("        return parseEntryEscalated(grammar, entry, source, options, rollback);\n    }\n")
-            .append("    private static ParseResult<").append(ast).append("> parseEntryEscalated(String grammar, String entry, CharSequence source, ParseOptions options, boolean rollback) {\n")
+            .append("        return parseEntryEscalated(grammar, entry, source, options, rollback").append(pa).append(");\n    }\n")
+            .append("    private static ParseResult<").append(ast).append("> parseEntryEscalated(String grammar, String entry, CharSequence source, ParseOptions options, boolean rollback").append(pd).append(") {\n")
             .append("        long stackBytes = Session.escalatedStackBytes(options.maxDepth());\n")
             .append("        var box = new java.util.concurrent.atomic.AtomicReference<ParseResult<").append(ast).append(">>();\n")
             .append("        var error = new java.util.concurrent.atomic.AtomicReference<Throwable>();\n")
             .append("        Thread thread = new Thread(null, () -> {\n")
-            .append("            try { box.set(parseEntryAttempt(grammar, entry, source, options, rollback, new boolean[1])); }\n")
+            .append("            try { box.set(parseEntryAttempt(grammar, entry, source, options, rollback, new boolean[1]").append(pa).append(")); }\n")
             .append("            catch (Throwable t) { error.set(t); }\n")
             .append("        }, \"ubnfc-parse-escalated\", stackBytes);\n")
             .append("        thread.start();\n")
@@ -416,7 +464,7 @@ public final class JavaEmitter {
             .append("        if (failure instanceof Error er) throw er;\n")
             .append("        if (failure != null) throw new RuntimeException(failure);\n")
             .append("        return box.get();\n    }\n")
-            .append("    private static ParseResult<").append(ast).append("> parseEntryAttempt(String grammar, String entry, CharSequence source, ParseOptions options, boolean rollback, boolean[] stackFlag) {\n")
+            .append("    private static ParseResult<").append(ast).append("> parseEntryAttempt(String grammar, String entry, CharSequence source, ParseOptions options, boolean rollback, boolean[] stackFlag").append(pd).append(") {\n")
             .append("        Call entryPoint = switch (grammar) {\n");
         for (var unit : ir.grammarUnits()) {
             var symbols = ir.semantics().symbols().stream().filter(s -> s.grammarId().equals(unit.id()) && rules.containsKey(s.id())).toList();
@@ -436,16 +484,18 @@ public final class JavaEmitter {
         }
         out.append("            default -> throw new IllegalArgumentException(\"Unsupported grammar: \" + grammar);\n        };\n")
             .append("        var s = new Session(source, options, ").append(kStrings(rules.keySet().stream().map(id -> ir.semantics().symbols().stream().filter(t -> t.id().equals(id)).map(Symbol::name).findFirst().orElse(id)).toList())).append(", ").append(twoMode()).append(", ").append(plainRecognition()).append(");\n")
+            .append(semanticPredicates ? "        s.predicates = predicates;\n" : "")
             // D-080: rollback の結果は再解析されずに fast session の到達位置（reached）を診断位置として返すので、
             // 走査（reached を更新しない）を切って参照経路と同じ位置を返す。
             .append(scanning.roots.isEmpty() ? "" : "        if (rollback) s.scan = false;\n")
             .append(ll1.enabled() ? "        if (rollback) s.ll1 = false;\n" : "")
+            .append(prepareStream())
             .append("        var f = new Frame(); Match match = s.parse(entryPoint, f);\n")
             .append("        stackFlag[0] = stackFlag[0] || s.stackOverflowTripped;\n")
             .append("        if (rollback) { s.rollback(f); return s.result(f, null, Map.of()); }\n")
             .append("        ParseResult<").append(ast).append("> syntax = s.result(f, match, ").append(catalogs()).append(");\n")
             .append("        // D-023: 認識専用の fast path は観測を記録しない。診断を要する結果だけ決定的に再解析する。\n")
-            .append("        if (!syntax.ok() && !s.diag) return parseEntryAttempt(grammar, entry, source, options.withDiagnostics(), rollback, stackFlag);\n")
+            .append("        if (!syntax.ok() && !s.diag) return parseEntryAttempt(grammar, entry, source, options.withDiagnostics(), rollback, stackFlag").append(pa).append(");\n")
             .append("        if (!syntax.ok() || !options.buildAst()) return syntax;\n")
             .append("        if (match.mappingFailure()) throw s.mapping(match.start(), match.end(), \"Recovered input cannot be mapped\", null);\n")
             .append("        if (match.nodes().isEmpty()) return syntax;\n")
@@ -462,11 +512,47 @@ public final class JavaEmitter {
         }
         return out.append("}\n").toString();
     }
+    /** #179: registry 付きの公開入口と、api の述語を Session の callback に直す変換。 */
+    private String predicateEntries() {
+        return "    /** 解析前に固定した {@code @predicate} の registry で解析する（#179）。null は未登録（入口で predicate_missing）。 */\n"
+            + "    public static ParseResult<" + ast + "> parseEntry(String grammar, String entry, CharSequence source, ParseOptions options, SemanticPredicates predicates) {\n"
+            + "        return parseEntryInternal(grammar, entry, source, options, false, callbacks(predicates));\n    }\n"
+            + "    public static ParseResult<" + ast + "> parseEntryRollback(String grammar, String entry, CharSequence source, ParseOptions options, SemanticPredicates predicates) {\n"
+            + "        return parseEntryInternal(grammar, entry, source, options, true, callbacks(predicates));\n    }\n"
+            + "    private static Map<String, Session.PredicateCallback> callbacks(SemanticPredicates predicates) {\n"
+            + "        if (predicates == null) return null;\n"
+            + "        var out = new java.util.HashMap<String, Session.PredicateCallback>();\n"
+            + "        for (String name : predicates.names()) {\n"
+            + "            SemanticPredicates.Predicate predicate = predicates.callback(name);\n"
+            + "            out.put(name, (text, start, end) -> predicate.test(new SemanticPredicates.Candidate(text, start, end)));\n"
+            + "        }\n"
+            + "        return out;\n    }\n";
+    }
     private String driverSource() throws IOException {
         String operatorTypes = rules.values().stream().filter(r -> r.operator() != null && recipes.containsKey(r.symbolId()))
             .map(r -> typeName(recipes.get(r.symbolId()).resultTypeId()) + ".class")
             .distinct().collect(Collectors.joining(", "));
-        return resource("/templates/driver/Driver.java").replace("generated.", pkg + ".")
+        String driver = resource("/templates/driver/Driver.java");
+        // #179: 述語の文法は `options.predicates`（名前 → host の spec）から registry を作り、callback が見た候補を
+        // `predicateCandidates` に出す。spec の意味は consumer の `DriverPredicate.test` が決める（Rust の driver_predicate）。
+        driver = driver.replace("/*__PREDICATE_SETUP__*/", !semanticPredicates ? "" : String.join("\n",
+                "// #179: `@predicate` の registry。null は registry 無し（入口で predicate_missing）。",
+                "        var seen = new ArrayList<Object>();",
+                "        generated.api.SemanticPredicates predicates = null;",
+                "        Object rawPredicates = options.get(\"predicates\");",
+                "        if (rawPredicates instanceof Map<?, ?> rawMap) {",
+                "            predicates = generated.api.SemanticPredicates.of();",
+                "            for (var predicate : rawMap.entrySet()) {",
+                "                if (!(predicate.getValue() instanceof String spec)) throw new IllegalArgumentException(\"invalid predicates\");",
+                "                predicates = predicates.with((String) predicate.getKey(), candidate -> {",
+                "                    seen.add(List.of(candidate.text(), candidate.start(), candidate.end()));",
+                "                    return generated.DriverPredicate.test(spec, candidate);",
+                "                });",
+                "            }",
+                "        } else if (rawPredicates != null) throw new IllegalArgumentException(\"invalid predicates\");"))
+            .replace("/*__PREDICATE_ARG__*/", semanticPredicates ? ", predicates" : "")
+            .replace("/*__PREDICATE_RESPONSE__*/", semanticPredicates ? "response.put(\"predicateCandidates\", seen);" : "");
+        return driver.replace("generated.", pkg + ".")
             .replace("__PARSER__", parser).replace("__AST__", ast).replace("__OPERATOR_TYPES__", operatorTypes).replace("__BINDINGS__", bindings()).replace("__EXTERN_CLASSES__", externClasses())
             .replace("__CATALOGS__", catalogMetadata()).replace("__SCOPE_MODES__", scopeModes())
             .replace("__RULE_BODIES__", "Map.ofEntries(" + rules.values().stream()
@@ -546,6 +632,10 @@ public final class JavaEmitter {
     }
     /** #180: 名前述語の規則は、本体の成功後に capture の名前を引く（Rust emit.rs の name_predicate と同じ）。 */
     private String namedBody(Rule rule) {
+        String predicate = semanticPredicate(rule);
+        if (predicate != null)
+            // #179: 本体の成功後に候補で述語を呼ぶ（Rust emit.rs の semantic_predicate と同じ）。
+            return "((Call) (s0, f0) -> s0.semanticPredicate(f0, " + call(rule.body()) + ", " + q(predicate) + ", " + (returnedLookaheads(rule.body()) != null) + "))";
         var annotation = namePredicate(rule);
         if (annotation == null) return call(rule.body());
         var arguments = annotation.arguments();
@@ -618,6 +708,38 @@ public final class JavaEmitter {
             nameSiteIds = sites;
         }
         return nameSiteIds;
+    }
+    /** #179: 規則の {@code @predicate} の名前。 */
+    private static String semanticPredicate(Rule rule) {
+        return rule.annotations().stream().filter(a -> a.name().equals("predicate")).map(a -> (String) a.arguments().get("name")).findFirst().orElse(null);
+    }
+    /** #179: 規則の宣言順で重複を除いた述語名（入口で登録を確かめる順。Rust predicates::requirements と同じ）。 */
+    private List<String> predicateRequirements() {
+        var out = new ArrayList<String>();
+        for (Rule rule : rules.values()) {
+            String name = semanticPredicate(rule);
+            if (name != null && !out.contains(name)) out.add(name);
+        }
+        return out;
+    }
+    /**
+     * #179: 述語の規則本体の choice の、候補ごとの先読み token の UTF-16 長（先読みでない候補は -1）。先読みの候補が
+     * 無ければ null（Rust emit.rs の returned_lookaheads と同じ。Classic は choice が返した token を候補にする）。
+     */
+    private int[] returnedLookaheads(String choiceId) {
+        if (rules.values().stream().noneMatch(r -> r.body().equals(choiceId) && semanticPredicate(r) != null)) return null;
+        Expr expr = expressions.get(choiceId);
+        if (!expr.node().kind().equals("choice")) return null;
+        var alternatives = expr.node().alternatives();
+        int[] lengths = new int[alternatives.size()];
+        boolean any = false;
+        for (int i = 0; i < lengths.length; i++) {
+            var node = expressions.get(alternatives.get(i)).node();
+            var spec = node.kind().equals("tokenRef") ? tokens.get(node.symbolId()).spec() : null;
+            lengths[i] = spec != null && spec.kind().equals("lookahead") ? spec.pattern().length() : -1;
+            any |= lengths[i] >= 0;
+        }
+        return any ? lengths : null;
     }
     private static GrammarIr.Annotation namePredicate(Rule rule) {
         return rule.annotations().stream().filter(a -> a.name().equals("namePredicate")).findFirst().orElse(null);
@@ -790,6 +912,9 @@ public final class JavaEmitter {
     }
     private String entryCall(String ruleId) {
         String call = parser + "::" + (entryRecovery(ruleId) == null ? ruleMethod(ruleId) : ruleMethod(ruleId) + "$entry");
+        if (semanticPredicates)
+            // #179: 述語の registry に文法の全 requirement があるかを先に入口で確かめる。
+            return "((Call) (s0, f0) -> s0.predicateEntry(f0, " + call + ", " + kStrings(predicateRequirements()) + "))";
         if (!namePredicates) return call;
         // #180: 入口で文法の全 requirement を検証してから本体を解析する（Classic の root name scope）。
         String requirements = constant("String[][]", "new String[][]{" + nameRequirements().stream()
@@ -811,6 +936,21 @@ public final class JavaEmitter {
         return ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId()))
             .anyMatch(s -> ir.semantics().lexing().stream().anyMatch(p -> p.grammarId().equals(s.grammarId())));
     }
+    private String streamInventory(int index) {
+        var profile = ir.semantics().lexing().get(index);
+        return constant("Session.StreamTerminal[]", "new Session.StreamTerminal[]{" + profile.inventory().stream().map(t ->
+            "new Session.StreamTerminal(" + q(t.value()) + "," + (t.kind().equals("token") ? lexicalProgram(tokens.get(t.symbolId()).spec().expression()) : "null") + "," + q(t.kind().equals("token") ? ir.semantics().symbols().stream().filter(symbol -> symbol.id().equals(t.symbolId())).findFirst().orElseThrow().name() : t.value()) + ")").collect(Collectors.joining(",")) + "}");
+    }
+    private String prepareStream() {
+        var out = new StringBuilder();
+        for (int i = 0; i < ir.semantics().lexing().size(); i++) {
+            var profile = ir.semantics().lexing().get(i);
+            var grammar = ir.grammarUnits().stream().filter(g -> g.id().equals(profile.grammarId())).findFirst().orElseThrow();
+            var rule = rules.values().stream().filter(r -> ir.semantics().symbols().stream().anyMatch(symbol -> symbol.id().equals(r.symbolId()) && symbol.grammarId().equals(profile.grammarId()))).findFirst();
+            if (rule.isPresent()) out.append("        if (grammar.equals(").append(q(grammar.name())).append(")) s.prepareStream(").append(i).append(",").append(streamInventory(i)).append(",").append(delimiters(rule.get().triviaPolicyId())).append(",").append(grammar.rawSettings().whitespace() != null && !Set.of("javaStyle", "none").contains(grammar.rawSettings().whitespace())).append(");\n");
+        }
+        return out.toString();
+    }
     private String streamGuard(Expr expr, String label) {
         var symbol = ir.semantics().symbols().stream().filter(s -> s.id().equals(expr.ruleId())).findFirst().orElseThrow();
         for (int i = 0; i < ir.semantics().lexing().size(); i++) {
@@ -821,11 +961,10 @@ public final class JavaEmitter {
                 boolean same = terminal.kind().equals("literal") && expr.node().kind().equals("literal") && terminal.value().equals(expr.node().value())
                     || terminal.kind().equals("token") && expr.node().kind().equals("tokenRef") && terminal.symbolId().equals(expr.node().symbolId());
                 if (!same) continue;
-                String inventory = constant("Session.StreamTerminal[]", "new Session.StreamTerminal[]{" + profile.inventory().stream().map(t ->
-                    "new Session.StreamTerminal(" + q(t.value()) + "," + (t.kind().equals("token") ? lexicalProgram(tokens.get(t.symbolId()).spec().expression()) : "null") + ")").collect(Collectors.joining(",")) + "}");
+                String inventory = streamInventory(i);
                 String call = "s.streamTerminal(f," + i + "," + inventory + "," + delimiters(rules.get(expr.ruleId()).triviaPolicyId()) + "," + j + "," + label(label) + ")";
                 if (terminal.kind().equals("literal")) call = "s.profileText(" + call + ")";
-                return "if(s.options.lexingMode()==ParseOptions.LexingMode.TOKENS_LAZY) return " + call + ";";
+                return "if(s.options.lexingMode().isTokens()) return " + call + ";";
             }
         }
         return "";
@@ -947,14 +1086,20 @@ public final class JavaEmitter {
         // #164: custom ADAPTER の文法は、field が投影・生成 source を拾ったかを capture で調べる。
         // 共有要素を付け替える因数分解の経路にはその検査が無いので使わない（最適化のみ。Rust と同じ）。
         // #180: 名前述語の文法も、名前の照会が読む capture site を付け替えないように使わない。
-        if (!predict && !longest && !customAdapters && !namePredicates && prediction.ordered(expr)) {
+        // #179: 述語の文法も、候補の範囲・呼び出しを変えないように使わない。
+        if (!predict && !longest && !customAdapters && !namePredicates && !semanticPredicates && prediction.ordered(expr)) {
             var keys = expr.node().alternatives().stream().map(id -> guardKey(prediction.guard(id))).toList();
             var factored = factoring.plan(expr.node().alternatives(), keys);
             if (!factored.isEmpty()) groups = constant("Group[]", "new Group[]{" + factored.stream()
                 .map(g -> group(expr.node().alternatives(), g)).collect(Collectors.joining(",")) + "}");
         }
         String tail = groups.equals("null") ? (guards.equals("null") ? "" : "," + guards) : "," + guards + "," + groups;
-        return eofGuard + exclusiveMiss(expr, plan) + "return s.choice(f," + calls(expr.node().alternatives()) + "," + longest + "," + eligible + "," + (predict && (plan == null || plan.fallback().equals("fullChoice"))) + tail + ");";
+        // #179: 述語の規則本体の choice は、選んだ候補が先読み token ならその長さを残す。
+        int[] lookaheads = returnedLookaheads(expr.id());
+        String alternatives = lookaheads == null ? calls(expr.node().alternatives()) : constant("Call[]", "new Call[]{" + java.util.stream.IntStream.range(0, lookaheads.length)
+            .mapToObj(i -> "((Call) (s0, f0) -> { Match r = " + parser + "." + method(expr.node().alternatives().get(i)) + "(s0, f0); if (r != null) s0.returned = " + lookaheads[i] + "; return r; })")
+            .collect(Collectors.joining(",")) + "}");
+        return eofGuard + exclusiveMiss(expr, plan) + "return s.choice(f," + alternatives + "," + longest + "," + eligible + "," + (predict && (plan == null || plan.fallback().equals("fullChoice"))) + tail + ");";
     }
     /**
      * D-066: front が {@code exclusiveCandidates} を証明した選択（{@code strategy=predict} かつ

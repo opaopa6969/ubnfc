@@ -311,6 +311,9 @@ impl<'a> Validator<'a> {
                 &format!("{p}/id"),
             );
         }
+        if crate::predicates::requirements(s).len() > crate::predicates::MAX_PREDICATES {
+            self.error("/semantics/rules", "predicate の名前は 64 個までです");
+        }
         for (i, rule) in s.rules.iter().enumerate() {
             let p = format!("/semantics/rules/{i}");
             self.symbol_kind(&rule.symbol_id, SymbolKind::Rule, &format!("{p}/symbolId"));
@@ -330,6 +333,13 @@ impl<'a> Validator<'a> {
                 if !valid {
                     self.error(&format!("{p}/annotations"), "namePredicate は版付き snapshot と TEXT の capture 1 つを要ります");
                 }
+            }
+            // #179: 規則注釈 predicate は 1 つだけ、名前は Classic の綴り。
+            let predicates: Vec<_> = rule.annotations.iter().filter(|a| a.name == "predicate").collect();
+            if !predicates.is_empty()
+                && !matches!(predicates.as_slice(), [a] if crate::predicates::name_of(a).is_some_and(crate::predicates::valid_name))
+            {
+                self.error(&format!("{p}/annotations"), "predicate は綴りの正しい名前 1 つを要ります");
             }
             self.owned_expr(&rule.body, &rule.symbol_id, &format!("{p}/body"));
             self.check(
@@ -1170,6 +1180,16 @@ impl<'a> Validator<'a> {
             NamePredicates,
             s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
         );
+        require(
+            SemanticPredicates,
+            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
+        );
+        require(
+            EmbeddedGrammars,
+            ir.grammar_units
+                .iter()
+                .any(|u| u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))),
+        );
         require(Captures, !s.captures.is_empty());
         require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
         require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
@@ -1314,12 +1334,13 @@ impl Semantics {
     }
     /// COMMIT / LABEL と、それを（rule 参照経由も含めて）評価し得る式。raised failure を
     /// 運ぶので memo・予測・LL(1) の対象から外す（D-127）。`@namePredicate` の規則本体も
-    /// 名前の失敗（#180）を raised failure として運ぶので含める。
+    /// 名前の失敗（#180）を、`@predicate` の規則本体も未登録・例外・非入力 source（#179）を
+    /// raised failure として運ぶので含める。
     pub fn raising_dependencies(&self) -> BTreeSet<&ExprId> {
         let named: BTreeSet<&ExprId> = self
             .rules
             .iter()
-            .filter(|rule| rule.annotations.iter().any(|a| a.name == "namePredicate"))
+            .filter(|rule| rule.annotations.iter().any(|a| a.name == "namePredicate" || a.name == "predicate"))
             .map(|rule| &rule.body)
             .collect();
         self.seeded(|expr| expr.node.is_raising() || named.contains(&expr.id))

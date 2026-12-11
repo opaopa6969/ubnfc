@@ -21,9 +21,49 @@ serde_json = { version = "1", optional = true }
 "#;
 pub(crate) const BIN: &str = "\n[[bin]]\nname = \"driver\"\npath = \"src/bin/driver.rs\"\n";
 
+const PREDICATE_STATE: &str = "thread_local! {\n    /// 要求ごとの `@predicate` の registry（#179）。prefix 解析と全入力解析が同じものを使う。\n    static DRIVER_PREDICATES: std::cell::RefCell<Option<ubnfc_generated::SemanticPredicates>> = const { std::cell::RefCell::new(None) };\n}\nfn parse_registered(";
+const PREDICATE_REQUEST: &str = r#"    // #179: `@predicate` の registry。null は registry 無し（入口で predicate_missing）。
+    let seen: std::sync::Arc<std::sync::Mutex<Vec<(String, usize, usize)>>> = Default::default();
+    let predicates = match options.get("predicates") {
+        None | Some(Json::Null) => None,
+        Some(Json::Object(entries)) => {
+            let mut registry = ubnfc_generated::SemanticPredicates::new();
+            for (name, spec) in entries {
+                let spec = spec.string().map_err(|_| "invalid predicates")?.to_owned();
+                let seen = seen.clone();
+                registry = registry
+                    .with_fallible(name, move |candidate| {
+                        seen.lock().unwrap().push((candidate.text.to_owned(), candidate.span[0], candidate.span[1]));
+                        ubnfc_generated::driver_predicate(&spec, candidate)
+                    })
+                    .map_err(|_| "invalid predicates")?;
+            }
+            Some(registry)
+        }
+        Some(_) => return Err("invalid predicates"),
+    };
+    DRIVER_PREDICATES.with(|p| *p.borrow_mut() = predicates);
+    // 位置ごとの字句 cache は既定 off。"#;
+
 pub(crate) fn generate(ir: &GrammarIr) -> String {
     let mut s = include_str!("../templates/driver.rs").to_owned();
-    if crate::emit::bindings_entry(ir) {
+    if crate::emit::semantic_predicates(ir) {
+        // #179: `options.predicates`（名前 → host の spec）から registry を作り、callback が見た候補を
+        // `predicateCandidates` に出す。spec の意味は consumer の `driver_predicate` が決める。
+        s = s
+            .replacen(
+                "return parse_entry_with_options(grammar, entry, input, options);",
+                "return DRIVER_PREDICATES.with(|p| ubnfc_generated::parse_entry_with_predicates(grammar, entry, input, options, bindings, p.borrow().as_ref()));",
+                1,
+            )
+            .replacen("fn parse_registered(", PREDICATE_STATE, 1)
+            .replacen("    // 位置ごとの字句 cache は既定 off。", PREDICATE_REQUEST, 1)
+            .replacen(
+                "        (\"mappingError\", mapping),\n",
+                "        (\"mappingError\", mapping),\n        (\"predicateCandidates\", Json::Array(seen.lock().unwrap().iter().map(|(text, start, end)| Json::Array(vec![text.to_json(), start.to_json(), end.to_json()])).collect())),\n",
+                1,
+            );
+    } else if crate::emit::bindings_entry(ir) {
         s = s.replacen(
             "return parse_entry_with_options(grammar, entry, input, options);",
             "return ubnfc_generated::parse_entry_with_bindings(grammar, entry, input, options, bindings);",
