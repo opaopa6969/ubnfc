@@ -5,7 +5,8 @@
 //!
 //! 差分 fuzz の v1 帯 seed 10 で、写像の無い文法の根 `Root ::= T0 @head ( … ) @head` が入力 `0` に
 //! 対して java=`ast: null`、rust=`ast: "0"` を返した（`diff:/ast`）。Rust は入口の値の数に字句も
-//! 数えていた。Java は入口の node の列で決め、Classic も投影した node の数で決める
+//! 数えていた。seed 17 は根 `Root ::= Op0 @head L1? @head …` が node を 2 個（`Bin0` と enum）通し、
+//! java=`ast: Bin0`（先頭を採る）、rust=mapping 失敗を返した（`diff:/mappingError/present`）。Java は入口の node の列で決め、Classic も投影した node の数で決める
 //! （`docs/generated-scope-effects.md`）。写像の無い文法は D-156 のとおり AST なしの成功。
 //!
 //! 前提ツールは `campaign.rs` と同じ（`javac` / `java` / mvn 済みの ubnfc-java / `ubnfc-rust`）。
@@ -135,6 +136,13 @@ fn unmapped_entries_count_only_nodes_on_both_backends() {
             vec![captured(reference("M"), "head"), captured(lit("x"), "head")],
             &["malphax"],
             vec![(a.clone(), false)],
+        ),
+        (
+            // seed 17 の形: node が 2 個なら mapping 失敗（Java は先頭を採っていた）。
+            "EntryTwoNodes",
+            vec![reference("M"), quantified(reference("E"), Quant::Question)],
+            &["malpha", "malphaalpha"],
+            vec![(a.clone(), false), (json!(null), true)],
         ),
         (
             "EntryEnum",
