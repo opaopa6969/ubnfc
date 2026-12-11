@@ -5,11 +5,12 @@
 //! 決めず、原文の形だけから決める。区切り付き反復の 2 個目以降の加算（+2）は、区切りと要素の組の
 //! 式（`…/lower/separated/2`）の加算値として持つ。
 
-use crate::ir::{ExprNode, Semantics, SourceCallSite, SourceCandidate, SourceProjection};
+use crate::ir::{Cardinality, ExprNode, Semantics, SourceCallSite, SourceCandidate, SourceProjection};
 use crate::lower::{LowerError, SEPARATED_PAIR};
 use crate::resolve::{
     ResolvedAtom as A, ResolvedBody, ResolvedElement, ResolvedGrammar, ResolvedRule, SymbolId,
 };
+use crate::recursive_shapes::{self, one, transparent, Solver};
 use crate::syntax::ast::Annotation;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
@@ -126,7 +127,6 @@ pub(crate) fn project(
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
-    Empty,
     Text,
     Node,
     Value,
@@ -141,8 +141,6 @@ enum Count {
 struct Shape(Kind, Count);
 
 const TEXT: Shape = Shape(Kind::Text, Count::One);
-/// 省略できる枝。文字列の候補とは別に扱う。
-const EMPTY: Shape = Shape(Kind::Empty, Count::Optional);
 
 fn widest(a: Count, b: Count) -> Count {
     if a == Count::Many || b == Count::Many {
@@ -186,16 +184,6 @@ fn mapped(rule: &ResolvedRule) -> bool {
         .iter()
         .any(|a| matches!(a, Annotation::Mapping { .. } | Annotation::Enum { .. }))
 }
-/// 1 要素の本体の要素。
-fn one(body: &ResolvedBody) -> Option<&A> {
-    match body.alternatives.as_slice() {
-        [sequence] => match sequence.as_slice() {
-            [element] => Some(&element.atom),
-            _ => None,
-        },
-        _ => None,
-    }
-}
 type Sequence = Vec<ResolvedElement>;
 
 /// CATCH の本体と代わりの候補を 1 列に並べたもの（Classic の choice）。resolve はそれぞれを group にした
@@ -220,19 +208,6 @@ fn catch_sequences(choice: &ResolvedBody) -> Vec<&Sequence> {
         .flat_map(|body| &body.alternatives)
         .collect()
 }
-/// 中身の本体をそのまま値の形にする包み。
-fn transparent(atom: &A) -> Option<&ResolvedBody> {
-    match atom {
-        A::Group { body, .. }
-        | A::OwnedCapture { body, .. }
-        | A::CaptureScope { body, .. }
-        | A::Commit { body, .. }
-        | A::Label { body, .. }
-        | A::Catch { choice: body, .. } => Some(body),
-        _ => None,
-    }
-}
-
 impl<'a> Shapes<'a> {
     fn new(rules: &[&'a ResolvedRule]) -> Self {
         Self {
@@ -249,37 +224,42 @@ impl<'a> Shapes<'a> {
             .map_err(Clone::clone)
     }
     fn fixed_point(&self) -> Result<BTreeMap<SymbolId, Shape>, LowerError> {
-        let terminal = |rule: &ResolvedRule| {
-            if skipped(rule) {
-                Some(TEXT)
-            } else if mapped(rule) {
-                Some(Shape(Kind::Node, Count::One))
-            } else {
-                None
-            }
-        };
-        let mut current: BTreeMap<SymbolId, Option<Shape>> = self
-            .rules
-            .iter()
-            .map(|(id, rule)| (*id, terminal(rule)))
-            .collect();
-        let mut work = 0;
-        for _ in 0..4 * self.rules.len() + 4 {
-            let mut next = current.clone();
-            for (id, rule) in &self.rules {
-                if terminal(rule).is_none() {
-                    next.insert(*id, fixed_body(&rule.body, &current, &mut work, 0)?);
+        let shapes = Solver {
+            rules: self.rules.clone(),
+            terminal: &|rule| {
+                if skipped(rule) {
+                    Some(recursive_shapes::Shape::text())
+                } else if mapped(rule) {
+                    Some(recursive_shapes::Shape::node(rule.id))
+                } else {
+                    None
                 }
-            }
-            if next == current {
-                return Ok(next
-                    .into_iter()
-                    .map(|(id, s)| (id, s.filter(|s| s.0 != Kind::Empty).unwrap_or(TEXT)))
-                    .collect());
-            }
-            current = next;
+            },
+            bounded: |_, _| Cardinality::List,
+            separator: Some(error(
+                "E-PREFERRED-SEPARATOR",
+                "写像された値を持つ区切りは候補 snapshot では使えません",
+            )),
         }
-        Err(recursive("transparent shape analysis did not converge"))
+        .solve()?;
+        Ok(shapes
+            .into_iter()
+            .map(|(id, shape)| {
+                let kind = if shape.is_text() {
+                    Kind::Text
+                } else if shape.kinds.contains(&None) {
+                    Kind::Value
+                } else {
+                    Kind::Node
+                };
+                let count = match shape.count {
+                    Cardinality::Scalar => Count::One,
+                    Cardinality::Optional => Count::Optional,
+                    Cardinality::List => Count::Many,
+                };
+                (id, Shape(kind, count))
+            })
+            .collect())
     }
     /// 規則が写像された値を 1 つでも持つか。`visited` は枝を戻っても消さない。
     fn contains_mapped(&self, id: SymbolId, visited: &mut HashSet<SymbolId>) -> bool {
@@ -381,129 +361,6 @@ impl<'a> Shapes<'a> {
             _ => self.atom(atom, &mut HashSet::new()),
         }
     }
-}
-
-fn recursive(message: &str) -> LowerError {
-    error("E-RECURSIVE-SHAPE", message)
-}
-/// 有限導出が未確定の枝は None（Classic `fixed_body`）。
-fn fixed_body(
-    body: &ResolvedBody,
-    state: &BTreeMap<SymbolId, Option<Shape>>,
-    work: &mut usize,
-    depth: usize,
-) -> Result<Option<Shape>, LowerError> {
-    check_work(work, depth)?;
-    let mut result: Option<Shape> = None;
-    let depth = depth + usize::from(body.alternatives.len() != 1);
-    for sequence in &body.alternatives {
-        check_work(work, depth)?;
-        let mut value = Some(EMPTY);
-        let mut has_text = false;
-        for element in sequence {
-            match fixed_atom(&element.atom, state, work, depth + 1)? {
-                None => {
-                    value = None;
-                    break;
-                }
-                Some(s) if s.0 == Kind::Text => has_text = true,
-                Some(s) => value = value.map(|v| fixed_join(v, s, true)),
-            }
-        }
-        if has_text && value == Some(EMPTY) {
-            value = Some(TEXT);
-        }
-        if let Some(candidate) = value {
-            result = Some(result.map_or(candidate, |r| fixed_join(r, candidate, false)));
-        }
-    }
-    Ok(result)
-}
-fn fixed_atom(
-    atom: &A,
-    state: &BTreeMap<SymbolId, Option<Shape>>,
-    work: &mut usize,
-    depth: usize,
-) -> Result<Option<Shape>, LowerError> {
-    check_work(work, depth)?;
-    Ok(match atom {
-        A::Ref { symbol, .. } => state.get(symbol).map_or(Some(TEXT), |shape| *shape),
-        A::Optional { body, span, .. } | A::Repeat { body, span } => {
-            // 後置の `?` / `*` は選択の本体を挟まない（範囲の先頭が中身と同じ）。
-            let child = match one(body).filter(|atom| atom.span().start == span.start) {
-                Some(child) => {
-                    check_work(work, depth + 1)?;
-                    fixed_atom(child, state, work, depth + 2)?
-                }
-                None => fixed_body(body, state, work, depth + 1)?,
-            };
-            let count = if matches!(atom, A::Optional { .. }) {
-                Count::Optional
-            } else {
-                Count::Many
-            };
-            fixed_wrap(child, count, true)
-        }
-        A::OneOrMore { body, .. } => fixed_wrap(
-            fixed_atom(body, state, work, depth + 1)?,
-            Count::Many,
-            false,
-        ),
-        A::Bounded { body, min, .. } => fixed_wrap(
-            fixed_atom(body, state, work, depth + 1)?,
-            Count::Many,
-            *min == 0,
-        ),
-        A::Separated {
-            element, separator, ..
-        } => {
-            if matches!(fixed_atom(separator, state, work, depth + 1)?, Some(s) if s.0 != Kind::Text && s.0 != Kind::Empty)
-            {
-                return Err(error(
-                    "E-PREFERRED-SEPARATOR",
-                    "写像された値を持つ区切りは候補 snapshot では使えません",
-                ));
-            }
-            fixed_wrap(
-                fixed_atom(element, state, work, depth + 1)?,
-                Count::Many,
-                false,
-            )
-        }
-        _ => match transparent(atom) {
-            Some(body) => fixed_body(body, state, work, depth + 1)?,
-            None => Some(TEXT),
-        },
-    })
-}
-fn fixed_wrap(shape: Option<Shape>, count: Count, nullable: bool) -> Option<Shape> {
-    match shape {
-        None if nullable => Some(EMPTY),
-        Some(s) if s.0 == Kind::Empty => Some(s),
-        other => other.map(|s| wrap(s, count)),
-    }
-}
-fn fixed_join(a: Shape, b: Shape, sequence: bool) -> Shape {
-    let other = match (a.0, b.0) {
-        (Kind::Empty, _) => b,
-        (_, Kind::Empty) => a,
-        _ => return merge(a, b, sequence),
-    };
-    if sequence {
-        other
-    } else {
-        wrap(other, Count::Optional)
-    }
-}
-fn check_work(work: &mut usize, depth: usize) -> Result<(), LowerError> {
-    *work += 1;
-    if *work > 1_000_000 {
-        return Err(recursive("analysis work exceeds 1000000"));
-    }
-    if depth > 256 {
-        return Err(recursive("expression depth exceeds 256"));
-    }
-    Ok(())
 }
 
 /// 規則 1 つの、深さを 1 つ増やす要素と列（番地で区別する）。

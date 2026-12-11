@@ -15,14 +15,36 @@ pub(super) fn join(a: Cardinality, b: Cardinality) -> Cardinality {
 
 pub(super) struct Values<'a> {
     expressions: BTreeMap<&'a ExprId, &'a Expr>,
-    rules: BTreeMap<&'a str, &'a Rule>,
+    /// 規則の値の個数。再帰する規則も全体の固定点なので、参照の中は辿らない（D-155）。
+    rules: BTreeMap<&'a str, Option<Cardinality>>,
 }
 
 impl<'a> Values<'a> {
     pub(super) fn new(s: &'a Semantics) -> Self {
-        Self {
+        let mut values = Self {
             expressions: s.expressions.iter().map(|e| (&e.id, e)).collect(),
-            rules: s.rules.iter().map(|r| (r.symbol_id.as_str(), r)).collect(),
+            rules: BTreeMap::new(),
+        };
+        // 個数は「無し < 1 つ < 省略可 < 列」の順にしか動かないので、規則ごとに高々 3 回で止まる。
+        loop {
+            let rules: BTreeMap<_, _> = s
+                .rules
+                .iter()
+                .map(|r| {
+                    let count = if r.skip {
+                        None
+                    } else if r.mapping_type_id.is_some() {
+                        Some(Cardinality::Scalar)
+                    } else {
+                        values.count(&r.body, &mut BTreeSet::new())
+                    };
+                    (r.symbol_id.as_str(), count)
+                })
+                .collect();
+            if rules == values.rules {
+                return values;
+            }
+            values.rules = rules;
         }
     }
 
@@ -47,15 +69,9 @@ impl<'a> Values<'a> {
             return None;
         }
         let count = match &e.node {
-            ExprNode::RuleRef { symbol_id } => self.rules.get(symbol_id.as_str()).and_then(|r| {
-                if r.skip {
-                    None
-                } else if r.mapping_type_id.is_some() {
-                    Some(Cardinality::Scalar)
-                } else {
-                    self.count(&r.body, visiting)
-                }
-            }),
+            ExprNode::RuleRef { symbol_id } => {
+                self.rules.get(symbol_id.as_str()).copied().flatten()
+            }
             ExprNode::Seq { items } => items
                 .iter()
                 .filter_map(|id| self.count(id, visiting))

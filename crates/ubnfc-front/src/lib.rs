@@ -28,6 +28,7 @@ pub mod nested;
 pub mod packages;
 pub mod pipeline;
 pub mod preferred;
+mod recursive_shapes;
 pub mod resolve;
 pub mod selfhost;
 pub mod semantic_rules;
