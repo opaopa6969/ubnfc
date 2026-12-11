@@ -33,6 +33,8 @@ pub struct EmitOptions {
     pub emit_dap: bool,
     /// エディタ関数と wasm C ABI を生成する（既定 false）。
     pub emit_editor: bool,
+    /// エディタ用の CST（文末の補完つき）を生成する（既定 false）。driver を生成するときは必ず付く。
+    pub emit_editor_cst: bool,
 }
 
 impl Default for EmitOptions {
@@ -43,6 +45,7 @@ impl Default for EmitOptions {
             emit_lsp: false,
             emit_dap: false,
             emit_editor: false,
+            emit_editor_cst: false,
         }
     }
 }

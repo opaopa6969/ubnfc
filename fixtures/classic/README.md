@@ -236,7 +236,6 @@ Rust front と Java の通常テストで 38 件の拒否 code/path（検証順�
 `python3 scripts/semantic-rules-oracle.py "$UNLAXER_PARSER_DIR" [--inventory-cases]` で再採取できる（`BANTO_WORK` と共通の `CARGO_TARGET_DIR` を指定）。
 `semantic_rules_inventory_grammar_runs` は同じ文法から両 backend の consumer を生成し、空入力・
 CRLF・補助面文字・正常宣言・不完全な宣言を実行する。memo / scan / LL(1) の切替で受理・AST・診断が不変であることも確認する。
-この段階では意味実行・意味モデル・query の一致を主張しない（#186〜#188）。
 
 `ubnfc semantic-inventory <文法ファイル>` は最適化前の構文木から文法名と規則別の capture / mapping field 集合を
 JSON に出力する。Java は `SemanticRulesLoader.inventory(json)`、Rust は `semantic_rules::inventory(grammar)` で受け、
@@ -245,3 +244,17 @@ JSON に出力する。Java は `SemanticRulesLoader.inventory(json)`、Rust は
 Java の inventory 受け渡し JSON は、最大 4096 node / 16384 slot の正常な program を狭めないよう、
 規則 JSON とは別の入力上限を使う（8 MiB、32768 値）。規則 JSON の 1 MiB / 16384 値と、
 Program の text budget / node / slot 上限は維持する。両言語の通常テストで最大 inventory を照合する。
+
+## 意味モデル
+
+#186 は、意味規則の scope・type・field を実行した結果を `semantic-rules/model-cases.json` で比べる。
+
+- 各 case は原文・補完の断片・使う規則（`programs`）と、固定 Classic が返した editor CST と、規則ごとの意味モデル・診断を持つ。
+  原文は `spec-corpus/semantic-rules/cases.json` のもの（規則は #186 の対象の scope・type・field だけにする）に、空入力・CRLF・
+  補助面文字・入れ子の scope と型・回復・文末の補完と上限・モデルの検査の失敗を足した。全規則での実行は #187、照会は #188。
+- `python3 scripts/semantic-model-oracle.py "$UNLAXER_PARSER_DIR"` で expected を採り直す（`BANTO_WORK` と共通の `CARGO_TARGET_DIR` を
+  指定）。固定 pin の checkout でなければ止まる。
+- `semantic_models_match_classic`（`cargo test`。Maven の ClassicParityTest は Java の consumer で同じ検査をする）は、生成 consumer の
+  editor CST を、memo の on/off と診断の有無の 4 通りで Classic と比べ、その CST で Rust の engine を実行して比べる。
+  Java の engine は JUnit の `SemanticModelTest` が同じ case で比べる。
+- `type-relations.json` は `spec-corpus/type-relations/corpus.json` の原本で、51 件を両言語の `TypeSystem` で比べる。

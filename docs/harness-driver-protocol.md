@@ -43,6 +43,11 @@ runner は生成器を呼ばず、指定済み artifact のコンパイル・実
   CLI は両方 true。手書き目標の二文法には scope annotation がないため空列を返す。
 - `options.memo`（任意、Rust / Java 生成 driver）は memo の有効・無効を指定する。省略時は有効。
   診断、AST、scope の公開結果を両設定で比較できる。
+- `options.editorCst`（任意、Rust / Java 生成 driver、#186）: `{completions: [断片…], maxFragments?, maxAttempts?, diagnostics?}` を
+  渡すと、応答の `editorCst` に既定の入口で作ったエディタ用の CST（意味規則の入力）を返す。形は Classic の正準 JSON
+  `{status, reason, sourceLength, nodes: [{rule, span, synthetic, children: [], captures: [{name, span, synthetic, text}]}],
+  defects: [{kind, span, candidateRules}]}` と同じで、位置は原文の CP。`memo`・`lexingMode`・`maxDepth` は同じ要求のものを使い、
+  `diagnostics: true` は診断を採る解析で同じ結果になることを確かめるため。ほかの応答のキーは変わらない。
 - `options.scan`（任意、Rust 生成 driver と Java 生成 driver。Java は D-080 から）: D-072 の一括走査（`plan.scans`）を
   切り替える **A/B 用の穴**。このキーがあるときは、走査が効く条件そのもので測るために
   **fast mode** で解析する（`diagnostics: false`、`lexical` は false 扱い）。したがって

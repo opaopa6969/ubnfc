@@ -96,7 +96,7 @@ public final class Session {
     }
     /** Capture occurrence; completion order is stamped by the completing rule (was an identity map). */
     public static final class Occurrence {
-        private String site, name; private final Value value; long completed = -1;
+        private String site, name; private final Value value; int completed = -1; /** {@link #owners} の組の番号（#186）。 */ int owner = -1;
         public Occurrence(String site, String name, Value value) { this.site = site; this.name = name; this.value = value; }
         public String site() { return site; } public String name() { return name; } public Value value() { return value; }
         /** 左因数分解（D-061）が共有要素の出現を採用候補の site へ付け替える。実体は評価のたびに新しく作られる。 */
@@ -359,7 +359,9 @@ public final class Session {
     private int[] activeRules = new int[64]; private int activeDepth;
     private int reached;
     private ParseResult<?> syntax;
-    private long nextCaptureCompletion;
+    private int nextCaptureCompletion;
+    /** #186: capture を持つ規則の出現 {@code (規則, start, end)}（UTF-16）の組。出現表を作る解析だけが使う。 */
+    private int[] owners = {}; private int ownerCount;
     /**
      * AST ノード・字句値の span 表。D-079: 構築（{@link #remember} / {@link #text}）が始まってから、
      * この解析が作った recipe の数で大きさを決めて 1 度だけ確保する（既定の 32 から倍々に育て直さない）。
@@ -896,7 +898,13 @@ public final class Session {
             }
             if (occ) {
                 List<Occurrence> completed = result.local();
-                for (int k = 0, n = completed.size(); k < n; k++) completed.get(k).completed = nextCaptureCompletion++;
+                int n = completed.size();
+                if (n > 0) {
+                    if (owners.length < (ownerCount + 1) * 3) owners = Arrays.copyOf(owners, Math.max(48, owners.length * 2));
+                    owners[ownerCount * 3] = id; owners[ownerCount * 3 + 1] = c; owners[ownerCount * 3 + 2] = f.c;
+                    for (int k = 0; k < n; k++) { Occurrence occurrence = completed.get(k); occurrence.completed = nextCaptureCompletion++; occurrence.owner = ownerCount; }
+                    ownerCount++;
+                }
             }
             if (!tree) result = success(c, f.c);
             else {
@@ -2045,7 +2053,9 @@ public final class Session {
         return new Match(List.of(marker), List.of(), List.of(), List.of(), start, end,
             projection.equals("mappingFailure"), List.of(recovery));
     }
-    public <N> ParseResult<N> result(Frame f, Match match, Map<String, String> catalogs) {
+    public <N> ParseResult<N> result(Frame f, Match match, Map<String, String> catalogs) { return result(f, match, catalogs, null); }
+    /** {@code ruleIds} は規則の番号 → id（capture の持ち主に使う。#186）。 */
+    public <N> ParseResult<N> result(Frame f, Match match, Map<String, String> catalogs, String[] ruleIds) {
         boolean ok = match != null; String kind = ok ? "none" : "syntax"; int offset = -1;
         if (ok && options.requireFullInput() && f.c != input.length()) { ok = false; kind = "trailing_input"; offset = f.c; }
         if (!ok && offset < 0) offset = diagnostics.farthest() < 0 ? reached : diagnostics.farthest();
@@ -2061,7 +2071,9 @@ public final class Session {
                 LinkedHashMap<String, List<Capture>> byContext = null;
                 long occurrence = 0;
                 for (int i = 0, n = published.size(); i < n; i++) { Occurrence capture = published.get(i);
-                    var value = new Capture(occurrence, capture.site(), capture.name(), span(capture.value().start(), capture.value().end()), occurrence++, capture.completed);
+                    var value = new Capture(occurrence, capture.site(), capture.name(), span(capture.value().start(), capture.value().end()), occurrence++, capture.completed,
+                        ruleIds == null || capture.owner < 0 ? null : ruleIds[owners[capture.owner * 3]],
+                        capture.owner < 0 ? null : span(owners[capture.owner * 3 + 1], owners[capture.owner * 3 + 2]));
                     collected.add(value);
                     String context = catalogs.get(capture.site());
                     if (context != null) {
