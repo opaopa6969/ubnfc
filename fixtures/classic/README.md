@@ -247,11 +247,17 @@ Program の text budget / node / slot 上限は維持する。両言語の通常
 
 ## 意味モデル
 
-#186 は、意味規則の scope・type・field を実行した結果を `semantic-rules/model-cases.json` で比べる。
+#186 と #187 は、意味規則を実行した結果を `semantic-rules/model-cases.json` で比べる。
 
-- 各 case は原文・補完の断片・使う規則（`programs`）と、固定 Classic が返した editor CST と、規則ごとの意味モデル・診断を持つ。
-  原文は `spec-corpus/semantic-rules/cases.json` のもの（規則は #186 の対象の scope・type・field だけにする）に、空入力・CRLF・
-  補助面文字・入れ子の scope と型・回復・文末の補完と上限・モデルの検査の失敗を足した。全規則での実行は #187、照会は #188。
+- 各 case は原文・補完の断片・使う規則（`programs`）と、固定 Classic が返した editor CST と、規則ごとの意味モデル・診断・
+  呼出しの実引数の位置を持つ。原文は `spec-corpus/semantic-rules/cases.json` の 35 件（`types` は scope・type・field だけの規則、
+  ほかは全規則と、その表の variant）に、空入力・CRLF・補助面文字・入れ子の scope と型・overload・可視性・回復・文末の補完と
+  上限・モデルの検査の失敗を足した。`evolved`（capture 名を変えた文法）と `recovered`（回復した呼出しの名前）は Classic の
+  SemanticRulesConformanceTest の文法。照会の比較は #188。
+- `cases.json` は原本のまま固定し、状態・診断の code と位置・型・宣言・実引数を、実行結果とは独立の期待値として比べる。
+- `diagnostic-events.jsonl` は `spec-corpus/semantic-diagnostics/events.jsonl` の原本。16 件の流れのうち、開いている文書の本文と
+  診断を持つ 9 件を、埋込みの本文の診断を元の文書の行・UTF-16 の列へ写して比べる。版の順序・保存・閉じる操作と、registry の
+  不一致の警告は言語サーバーの仕事で、意味規則の契約ではないので比べない。
 - `python3 scripts/semantic-model-oracle.py "$UNLAXER_PARSER_DIR"` で expected を採り直す（`BANTO_WORK` と共通の `CARGO_TARGET_DIR` を
   指定）。固定 pin の checkout でなければ止まる。
 - `semantic_models_match_classic`（`cargo test`。Maven の ClassicParityTest は Java の consumer で同じ検査をする）は、生成 consumer の
