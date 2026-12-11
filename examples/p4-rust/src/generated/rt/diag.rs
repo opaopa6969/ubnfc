@@ -16,6 +16,8 @@ enum Node {
     Failure(&'static str),
     Join(Diag, Diag),
     Rule(u32, Diag),
+    /// 子の失敗を `pos` へ移したもの（D-157 の規則の開始位置）。候補と rule path は子のまま。
+    Moved(Diag),
 }
 /// summary の node id 用 hasher（u32 の乗算 hash。SipHash より安い）。
 #[derive(Default)]
@@ -100,14 +102,19 @@ impl Diagnostics {
         }
         self.push(pos, Node::Failure(label))
     }
-    /// 失敗位置だけを `pos` まで進める（label は足さない）。`child` が `pos` に届いていれば何もしない。
+    /// 失敗位置を `pos` まで進める。`child` の候補は新しい位置へ運ぶ（Java と同じく、規則の中の
+    /// 失敗を max(consumed, matched) で測る。Classic は到達だけで候補の無い構文エラーを公開しない。
+    /// D-158）。新しい label は足さない。`child` が `pos` に届いていれば何もしない。
     #[cold]
     #[inline(never)]
     pub fn reach(&mut self, pos: usize, child: Diag) -> Diag {
         if !self.enabled || (child.id != 0 && child.pos as usize >= pos) {
             return child;
         }
-        self.push(pos, Node::Empty)
+        if child.id == 0 {
+            return self.push(pos, Node::Empty);
+        }
+        self.push(pos, Node::Moved(child))
     }
     #[inline]
     pub fn join(&mut self, a: Diag, b: Diag) -> Diag {
@@ -154,6 +161,7 @@ impl Diagnostics {
                     match self.nodes[id.id as usize] {
                         Node::Join(a, b) => depths[&a.id].max(depths[&b.id]),
                         Node::Rule(_, child) => depths[&child.id] + 1,
+                        Node::Moved(child) => depths[&child.id],
                         _ => 0usize,
                     },
                 );
@@ -177,7 +185,7 @@ impl Diagnostics {
                     stack.push((b, false));
                     stack.push((a, false));
                 }
-                Node::Rule(_, child) => {
+                Node::Rule(_, child) | Node::Moved(child) => {
                     stack.push((id, true));
                     stack.push((child, false));
                 }
@@ -192,6 +200,7 @@ impl Diagnostics {
                     deepest.push(rule as usize);
                     id = child;
                 }
+                Node::Moved(child) => id = child,
                 _ => break,
             }
         }
