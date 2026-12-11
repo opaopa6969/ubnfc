@@ -257,7 +257,8 @@ Program の text budget / node / slot 上限は維持する。両言語の通常
 - `queries` は `[URI, version, cursor, prefix, 結果]` の並び。case の `query` と実引数の端・途中に加え、違う URI・違う version・
   範囲外・違う prefix も聞く。結果は、答えなしが null、拒否がコード、それ以外は候補ごとの制約・期待型・補完・置き換える範囲。
 - `cases.json` は原本のまま固定し、状態・診断の code と位置・型・宣言・実引数・期待型・補完・置き換える範囲を、
-  実行結果とは独立の期待値として比べる。
+  実行結果とは独立の期待値として比べる。3 件にある `region` は、埋込みの本文を言語サーバーへつなぐ Classic の provider の
+  契約なので比べない（D-153）。
 - `diagnostic-events.jsonl` は `spec-corpus/semantic-diagnostics/events.jsonl` の原本。16 件の流れのうち、開いている文書の本文と
   診断を持つ 9 件を、埋込みの本文の診断を元の文書の行・UTF-16 の列へ写して比べる。版の順序・保存・閉じる操作と、registry の
   不一致の警告は言語サーバーの仕事で、意味規則の契約ではないので比べない。

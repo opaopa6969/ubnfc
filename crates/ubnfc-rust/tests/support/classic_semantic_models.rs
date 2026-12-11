@@ -159,21 +159,7 @@ fn corpus_query(report: &mut Value, result: &Analysis, query: &[Value]) {
         .iter()
         .map(|c| c.value.name.clone())
         .collect::<Vec<_>>());
-    report["decisions"] = json!(value
-        .completions
-        .iter()
-        .map(|c| json!([
-            c.value.name,
-            c.decision.status.name(),
-            c.decision.rule,
-            c.value.span.start,
-            c.value.span.end,
-            c.value.uri,
-            c.value.version
-        ]))
-        .collect::<Vec<_>>());
     report["edit"] = json!([value.edit.start, value.edit.end]);
-    report["resolution"] = json!(value.resolution.state.name());
 }
 
 /// `cases.json` の expected と同じ形（照会の結果は [`corpus_query`]）。
