@@ -83,7 +83,7 @@ pub(crate) fn goal_site(
     let failed = display.map_or_else(String::new, |d| {
         format!("if !out.ok {{self.display_fail(out.state.consumed.max(out.state.matched),{d:?});}}")
     });
-    Some(format!("let goal={goal};\nif goal!=0 {{out=self.goal_terminal::<{mode}>(out.state,goal,{id},{label:?});{failed}}} else {{\n"))
+    Some(format!("let goal={goal};\nif goal!=0 {{out=self.goal_terminal::<{mode}>(out.state,goal,{id},{},{label:?});{failed}}} else {{\n", display.is_some()))
 }
 
 pub(crate) fn terminal(g: &Generator<'_>, expr: &Expr) -> Option<(usize, usize)> {
@@ -170,7 +170,7 @@ pub(crate) fn generate(g: &Generator<'_>) -> String {
             s.push_str("}\n");
         }
         s.push_str("_=>{}}\nlet _=(text,longest);best}\n");
-        s.push_str("fn goal_terminal<const MATCH:bool>(&mut self,state:State,goal:usize,terminal:usize,label:&'static str)->Step {let start=state.position::<MATCH>();let text=self.text;let hit=*self.goal_cache.entry((goal,start)).or_insert_with(||Self::goal_next(text,goal,start));self.primitive::<MATCH>(state,hit.filter(|(id,_)|*id==terminal).map(|(_,end)|end-start),label)}\n");
+        s.push_str("fn goal_terminal<const MATCH:bool>(&mut self,state:State,goal:usize,terminal:usize,token:bool,label:&'static str)->Step {let start=state.position::<MATCH>();let text=self.text;let hit=*self.goal_cache.entry((goal,start)).or_insert_with(||Self::goal_next(text,goal,start));let end=hit.filter(|(id,_)|*id==terminal).map(|(_,end)|end);\nif !token {return self.primitive::<MATCH>(state,end.map(|end|end-start),label);}\nlet end=if state.invert {if end.is_none() {Some(start)} else {None}} else {end};match end {Some(end)=>{let mut next=state;if end>start {next.advance::<MATCH>(end-start);}let mut step=Step::yes(next);step.events=self.event(Event::Token {text_span:None,content_span:None,expr:usize::MAX,rule:usize::MAX,span:[start,end]});step},None=>self.fail(state,start,label)}}\n");
     }
     s.push_str("fn stream_terminal<const MATCH:bool>(&mut self,state:State,profile:usize,terminal:usize,label:&'static str)->Step {let start=state.position::<MATCH>();let length=self.stream_at(profile,start).filter(|(id,_)|*id==terminal).map(|(_,end)|end-start);self.primitive::<MATCH>(state,length,label)}\n");
     s
