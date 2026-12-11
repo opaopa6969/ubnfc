@@ -22,6 +22,8 @@ Classic は scripts/external-pins.env の d3ea73e8cfa440df8bdbb70abb29e06259435b
 
 #186 は原文 CP span と capture を持つ共通 occurrence 入力を定義し、両生成 parser の occurrence/capture 情報から接続する。scope/type/field と nominal 型関係を実装し、残る emit は明示拒否する。既存 scope/catalog は別契約として維持する。
 
+#186 の結果（D-151）: 共通の入力は生成 parser の editor CST（Classic の EditorCst と同じ正準 JSON）にし、engine は生成物ではなく `ubnfc_front::semantic_rules` と Java の `org.unlaxer.ubnfc.java.semantic` に置いた。文法 IR は変更していない。#187 の結果（D-152）: 全 emit を実行し、未実装の emit の拒否（`UNSUPPORTED_EMIT`）を外した。#188 の結果（D-153）: 照会と、照会の cache・複数文書の索引を両言語に置いた。
+
 #187 は symbol/signature/call/expression/reference と意味診断、after/scopeStart の可視性、依存順を追加する。#188 は期待型・候補順・prefix 置換 edit を追加する。LSP transport と IDE UI は対象に含めない。
 
 ## 検証と統合
