@@ -29,6 +29,8 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
                 .join("\n"),
         ));
     }
+    // #183: `@embedded` / `@embedding` の束縛は生成前検査と同じ条件を満たす。
+    ubnfc_front::embedding::from_ir(ir).map_err(|e| EmitError::InvalidIr(format!("embedding: {e}")))?;
     if ir
         .semantics
         .recipes

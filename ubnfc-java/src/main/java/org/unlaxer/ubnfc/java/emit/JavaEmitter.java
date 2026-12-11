@@ -43,6 +43,8 @@ public final class JavaEmitter {
     private final boolean namePredicates;
     /** #179: {@code @predicate} を持つ文法か。 */
     private final boolean semanticPredicates;
+    /** #183: @embedded / @embedding の provider（入口の文法が宣言したときだけ）。 */
+    private final java.util.Optional<org.unlaxer.ubnfc.java.ir.Embeddings.Embedding> embedding;
     /** D-080: {@code plan.scans} の根ごとの走査関数（D-072 の Java 版）。 */
     private final Scanning scanning;
     private final Ll1 ll1;
@@ -103,6 +105,7 @@ public final class JavaEmitter {
             && "custom".equals(token.spec().binding().kind()));
         namePredicates = ir.requiredFeatures().contains("namePredicates");
         semanticPredicates = ir.requiredFeatures().contains("semanticPredicates");
+        embedding = org.unlaxer.ubnfc.java.ir.Embeddings.read(ir);
         factoring = new Factoring(ir, expressions, rules, captures, semanticShapes, diagnosticPlan, this::labelText, id -> scopeSites().contains(id));
         scanning = new Scanning(ir, expressions, rules, tokens, recipes, exprIds, this::constant, swar);
         var memo = new LinkedHashMap<String, MemoEntry>();
@@ -127,6 +130,8 @@ public final class JavaEmitter {
             result.put(prefix + "rt/" + name + ".java", resource("/runtime/ubnfc/rt/" + name + ".java").replace("package ubnfc.rt;", "package " + pkg + ".rt;"));
         if (semanticPredicates)
             result.put(prefix + "api/SemanticPredicates.java", resource("/templates/api/SemanticPredicates.java").replace("generated.", pkg + "."));
+        if (embedding.isPresent())
+            result.put(prefix + "api/Embedded.java", resource("/templates/api/Embedded.java").replace("generated.", pkg + "."));
         if (ir.requiredFeatures().contains("tokenAdapters")) {
             result.put(prefix + "api/TokenAdapter.java", resource("/templates/api/TokenAdapter.java").replace("generated.", pkg + "."));
             String path = prefix + "internal/Session.java";
@@ -359,6 +364,20 @@ public final class JavaEmitter {
             .append("        public StepCounterStrategy(java.util.function.BiConsumer<Integer, ").append(ast).append("> onStep) { this.onStep = onStep; }\n")
             .append("        public void onEnter(").append(ast).append(" node) { onStep.accept(step++, node); }\n        public void onExit(").append(ast).append(" node, Object result) {}\n    }\n}\n").toString();
     }
+    /** #183: 生成した文法の provider（入口の表と境界規則の束縛は生成時に固定する）。 */
+    private String embeddedEntry(org.unlaxer.ubnfc.java.ir.Embeddings.Embedding e) {
+        var entries = e.entries().stream().map(JavaEmitter::q).collect(Collectors.joining(", "));
+        var bindings = e.bindings().stream().map(b -> {
+            var values = new java.util.ArrayList<String>(List.of(b.ruleId(), b.siteId()));
+            values.addAll(b.language());
+            return "List.of(" + values.stream().map(JavaEmitter::q).collect(Collectors.joining(", ")) + ")";
+        }).collect(Collectors.joining(", "));
+        return "    /** #183: この文法の bounded 子文法 provider。 */\n"
+            + "    public static Embedded.Provider embeddedGrammar() {\n"
+            + "        return new Embedded.Provider(" + q(e.grammar()) + ", List.of(" + entries + "), List.of(" + bindings + "),\n"
+            + "            (entry, text) -> parseEntry(" + q(e.grammar()) + ", entry, text, new ParseOptions(false, true, true, true, Map.of(), ParseOptions.DEFAULT_MAX_DEPTH, true, false)));\n"
+            + "    }\n";
+    }
     private String parserSource() {
         String defaultEntry = ir.semantics().symbols().stream().filter(s -> s.id().equals(ir.entry().ruleId())).findFirst().orElseThrow().name();
         // #179: 述語の文法は registry（名前 → callback、null は無し）を解析の各段へ渡す。
@@ -373,6 +392,7 @@ public final class JavaEmitter {
             .append("    public static ParseResult<").append(ast).append("> parseEntryRollback(String grammar, String entry, CharSequence source, ParseOptions options) {\n")
             .append("        return parseEntryInternal(grammar, entry, source, options, true").append(semanticPredicates ? ", null" : "").append(");\n    }\n")
             .append(semanticPredicates ? predicateEntries() : "")
+            .append(embedding.map(this::embeddedEntry).orElse(""))
             // issue #35 / D-070: 既定呼出しは呼出し元 Thread の既定 -Xss のまま解析する。
             // Session.parse が DepthLimit ではなく StackOverflowError を捕まえた（＝maxDepth
             // にはまだ達していない）ときだけ、maxDepth から見積もった十分な stack を持つ

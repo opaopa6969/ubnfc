@@ -412,6 +412,13 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         );
         api.push_str(include_str!("../templates/predicates_api.rs"));
     }
+    if let Some(embedding) =
+        ubnfc_front::embedding::from_ir(ir).map_err(|e| EmitError::InvalidIr(format!("embedding: {e}")))?
+    {
+        // #183: bounded 子文法 provider と領域の木（`embedded.rs`）。
+        root.push_str("pub mod embedded;\n#[allow(unused_imports)]\npub use embedded::embedded_grammar;\n");
+        files.insert("embedded.rs".into(), embedded_module(&embedding));
+    }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), api);
     files.insert("ast.rs".into(), crate::ast::generate(ir)?);
@@ -888,4 +895,19 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
             .replace("if out.ok {\n}\n", "");
     }
     Ok(GeneratedCrate { files })
+}
+
+/// `@embedded` / `@embedding` の文法の `embedded.rs`（#183）。runtime のひな形に、文法名・公開の入口・
+/// 境界規則の束縛（symbol id、body の site id、language identity）を足す。
+fn embedded_module(embedding: &ubnfc_front::embedding::IrEmbedding) -> String {
+    let mut s = include_str!("../templates/embedded.rs").to_owned();
+    writeln!(s, "\nconst EMBEDDED_GRAMMAR: &str = {:?};", embedding.grammar).unwrap();
+    writeln!(s, "const EMBEDDED_ENTRIES: &[&str] = &{:?};", embedding.entries).unwrap();
+    s.push_str("/// 境界規則の symbol id、body capture の site id、language / package / version / grammar / entry。\n");
+    s.push_str("const EMBEDDED_BINDINGS: &[(&str, &str, [&str; 5])] = &[\n");
+    for b in &embedding.bindings {
+        writeln!(s, "    ({:?}, {:?}, {:?}),", b.rule_id, b.site_id, b.language).unwrap();
+    }
+    s.push_str("];\n");
+    s
 }

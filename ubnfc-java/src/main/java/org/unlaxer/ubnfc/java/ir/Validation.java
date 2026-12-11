@@ -146,6 +146,7 @@ public final class Validation {
         index(s.symbols(), Symbol::id); index(s.recipes(), Recipe::ruleId);
         reference(rules, ir.entry().ruleId());
         require(ir.grammarUnits().stream().anyMatch(g -> g.id().equals(ir.entry().grammarId())), "Missing entry grammar");
+        Embeddings.read(ir); // #183: @embedded / @embedding の束縛
         require(rules.values().stream().map(r -> r.annotations().stream().filter(a -> a.name().equals("predicate")).map(a -> a.arguments().get("name")).findFirst().orElse(null))
             .filter(java.util.Objects::nonNull).distinct().count() <= 64, "At most 64 predicates");
         for (Rule rule : rules.values()) {

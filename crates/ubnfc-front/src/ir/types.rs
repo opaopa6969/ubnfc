@@ -33,6 +33,9 @@ pub enum RequiredFeature {
     /// `@predicate` の host 登録の純粋な述語（#179）。
     #[serde(rename = "semanticPredicates")]
     SemanticPredicates,
+    /// `@embedded` / `@embedding` の bounded 子文法 provider（#183）。
+    #[serde(rename = "embeddedGrammars")]
+    EmbeddedGrammars,
     #[serde(rename = "dualCursor")]
     DualCursor,
     #[serde(rename = "cursorFrameFlag")]

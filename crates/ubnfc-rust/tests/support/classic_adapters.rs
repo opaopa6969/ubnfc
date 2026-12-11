@@ -55,6 +55,7 @@ impl Fixtures {
                 .chain(manifest["files"].as_object().unwrap())
                 .chain(manifest["namePredicates"].as_object().unwrap())
                 .chain(manifest["semanticPredicates"].as_object().unwrap())
+                .chain(manifest["embeddedGrammars"].as_object().unwrap())
                 .map(|(name, source)| (name.clone(), source.clone()))
                 .collect(),
             root,

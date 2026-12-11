@@ -527,5 +527,31 @@
       "path": "docs/semantic-predicates.md",
       "sha256": "23dfe0d91aa8fa58c48cb366ce4bc002f6d3cd197c377af7e6f65e3c84ec33c8"
     }
+  },
+  "embeddedGrammars": {
+    "embedded-grammars/TinyExpression.ubnf": {
+      "path": "docs/fixtures/embedded-grammars/TinyExpression.ubnf",
+      "sha256": "f5e55381777c608e10195bf33a3ca0dfa739cbf29519dc03a867425af561fa1a"
+    },
+    "embedded-grammars/FormulaInfo.ubnf": {
+      "path": "docs/fixtures/embedded-grammars/FormulaInfo.ubnf",
+      "sha256": "21ab6ca3d24a679d4283ac8d77dd7138e20c5f79055a259a1fbfe3926e14f757"
+    },
+    "embedded-grammars/Java.ubnf": {
+      "path": "docs/fixtures/embedded-grammars/Java.ubnf",
+      "sha256": "8563d5609562f64fa9dfadeb641b8fcfebd75bd44a73f5f066be7c433c069f1c"
+    },
+    "embedded-grammars/cases.tsv": {
+      "path": "docs/fixtures/embedded-grammars/cases.tsv",
+      "sha256": "64fd34ee54e1475f081205973aa233f070e74aed7c6944ea779c009720275f64"
+    },
+    "embedded-grammars/invalid.tsv": {
+      "path": "docs/fixtures/embedded-grammars/invalid.tsv",
+      "sha256": "5e226b5bb1d527b84174bb0dd6023c233ea57e228878ac54812934fbabd95f18"
+    },
+    "embedded-grammars/embedded-grammar-declarations.md": {
+      "path": "docs/embedded-grammar-declarations.md",
+      "sha256": "88740e299f4a8761ff7cb4cfa6da6863b013e8cf4a13fac21f053f7e79cfd607"
+    }
   }
 }

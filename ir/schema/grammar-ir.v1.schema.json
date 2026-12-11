@@ -4225,6 +4225,7 @@
           "tokenAdapters",
           "namePredicates",
           "semanticPredicates",
+          "embeddedGrammars",
           "lexicalTrivia",
           "regex",
           "operators",
