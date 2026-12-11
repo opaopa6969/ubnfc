@@ -41,6 +41,7 @@ campaign が出した 92 クラスのうち、**A-2（入れ子ノード span �
 | node と字句が混ざる field で、内側に 0 回の反復を持つ text だけの領域の字句を Java が落とす（#158 / D-159、`tests/text_region_inner_absence.rs`） | `diff-ast-fields-head-a25d01b1-seed1000017` |
 | 写像の無い入口が通す字句を Rust だけ AST 値にする（#158 / D-160、`tests/entry_ast_values.rs`） | `diff-ast-189b6e83-seed10` |
 | 写像の無い入口が node を 2 個以上通したとき Java だけ先頭を採る（#158 / D-160、`tests/entry_ast_values.rs`） | `diff-mappingerror-present-1278776d-seed17` |
+| 前の候補が先へ進んだ後に手前で回復した規則の回復診断の候補を Rust だけ空にする（#158 / D-161、`tests/recovery_diagnostics.rs` の 4） | `diff-diagnostics-expected-438fbb32-seed100014`、`diff-diagnostics-farthestexpected-d88564a1-seed100014` |
 | C-1 / B-1 / A-5 / A-8 / A-9 観測契約の一本化（D-024 〜 D-029、`docs/reports/2026-09-23-observation-contract.md`） | `diff-catalogs-dd4854a9-seed1`、`diff-diagnostics-988b1c0e-seed1`、`diff-recoveries-7906c206-seed1`、`diff-scope-declarations-67b97a59-seed1`、`diff-scope-depth-2be9dc99-seed1`、`diff-scope-diagnostics-463a9328-seed1`、`diff-scope-references-3daa5d3e-seed1`、`diff-mappingerror-present-1278776d-seed1`、`diff-value-1e979fc2-seed1` |
 
 seed 1 を元の recipe（`--seeds 1 --inputs 24 --shrink-builds 10`）で回すと、残るのは

@@ -794,6 +794,10 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                 caps_pending: vec![],
             },
         };
+        if HAS_RECOVERY {
+            // D-161: 回復診断の候補は回復した規則の frame で決める（D-069）。
+            buffers.display.keep_below_floor();
+        }
         buffers.diag.enable(diag_on);
         buffers.display.enable(diag_on);
         let mut arena = buffers.arena;

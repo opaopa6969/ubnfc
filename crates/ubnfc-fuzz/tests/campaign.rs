@@ -352,48 +352,52 @@ fn e_v2_code_point_class_tokens_agree_across_backends() {
 /// 回復診断の候補（`expected` / `farthestExpected`）と `recoveries[].captureOccurrences` が
 /// 食い違っていた。原因はどちらも Rust 側で、契約は `docs/harness-driver-protocol.md` の
 /// D-025（`captureOccurrences`）と D-027（最遠到達の候補）。
-/// この seed は 1 件も差分を出してはならない。
+/// seed 14（= 100014）は #158 で、前の候補が先へ進んで失敗した後に手前で回復した規則の
+/// 回復診断の候補を Rust だけ空にしていた（D-161、`tests/recovery_diagnostics.rs` の 4）。
+/// どちらの seed も 1 件も差分を出してはならない。
 #[test]
 fn f_v2_recovery_diagnostics_agree_across_backends() {
     ubnfc_fuzz::tune_generated_builds();
-    let scratch = scratch();
-    let seed = ubnfc_fuzz::gen::V2_SEED_BASE + 276;
-    let grammar = ubnfc_fuzz::gen::generate(seed);
-    assert!(
-        grammar.features.contains("recovery"),
-        "seed {seed} に recovery が無い: {:?}",
-        grammar.features
-    );
-    let summary = campaign::run(&Config {
-        start_seed: seed,
-        seeds: 1,
-        inputs: 12,
-        jobs: 1,
-        budget: Some(Duration::from_secs(600)),
-        findings: None,
-        shrink_builds: 0,
-        driver_timeout: Duration::from_secs(120),
-        timeout_retries: 2,
-        workdir: scratch.0.clone(),
-    });
-    assert_eq!(
-        summary.discarded, 0,
-        "discard の詳細: {:#?}",
-        summary.discard_details
-    );
-    assert_eq!(summary.compiled, 1, "seed {seed} が build できていない");
-    assert!(
-        summary.comparisons >= 10 && summary.driver_errors == 0,
-        "seed {seed}: 比較 {} / error {}",
-        summary.comparisons,
-        summary.driver_errors
-    );
-    let found: Vec<_> = summary
-        .findings
-        .iter()
-        .map(|finding| format!("{} ({})", finding.signature, finding.slug))
-        .collect();
-    assert!(found.is_empty(), "seed {seed} の差分: {found:#?}");
+    for offset in [276, 14] {
+        let scratch = scratch();
+        let seed = ubnfc_fuzz::gen::V2_SEED_BASE + offset;
+        let grammar = ubnfc_fuzz::gen::generate(seed);
+        assert!(
+            grammar.features.contains("recovery"),
+            "seed {seed} に recovery が無い: {:?}",
+            grammar.features
+        );
+        let summary = campaign::run(&Config {
+            start_seed: seed,
+            seeds: 1,
+            inputs: 12,
+            jobs: 1,
+            budget: Some(Duration::from_secs(600)),
+            findings: None,
+            shrink_builds: 0,
+            driver_timeout: Duration::from_secs(120),
+            timeout_retries: 2,
+            workdir: scratch.0.clone(),
+        });
+        assert_eq!(
+            summary.discarded, 0,
+            "discard の詳細: {:#?}",
+            summary.discard_details
+        );
+        assert_eq!(summary.compiled, 1, "seed {seed} が build できていない");
+        assert!(
+            summary.comparisons >= 10 && summary.driver_errors == 0,
+            "seed {seed}: 比較 {} / error {}",
+            summary.comparisons,
+            summary.driver_errors
+        );
+        let found: Vec<_> = summary
+            .findings
+            .iter()
+            .map(|finding| format!("{} ({})", finding.signature, finding.slug))
+            .collect();
+        assert!(found.is_empty(), "seed {seed} の差分: {found:#?}");
+    }
 }
 
 /// A-1 の回帰試験。seed 269 は `@recovery(AUTO)` の適用範囲が両 backend で食い違い、

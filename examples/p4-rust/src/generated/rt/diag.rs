@@ -326,6 +326,8 @@ pub struct DisplayDiagnostics {
     version: u64,
     last_saved: (u64, usize, [u32; 2]),
     floor: usize,
+    // floor より手前の記録を捨てるか。回復を持つ文法では捨てない（D-161）。
+    floored: bool,
     guards: usize,
     work: usize,
     limit: usize,
@@ -390,12 +392,20 @@ impl DisplayDiagnostics {
             version: 0,
             last_saved: (u64::MAX, 0, [0, 0]),
             floor: 0,
+            floored: true,
             guards: 0,
             work: 0,
             limit,
             enabled: true,
             exhausted: false,
         }
+    }
+    /// D-161: floor より手前の記録も残す。回復診断の候補は回復した規則の frame の局所の最遠で
+    /// 決める（D-069）ので、別の候補が先へ進んだ後に回復した規則の失敗も記録が要る。全体の最遠候補は
+    /// leave の切り捨てで従来と同じになる（floor は観測を変えない最適化）。
+    #[allow(dead_code)]
+    pub fn keep_below_floor(&mut self) {
+        self.floored = false;
     }
     /// 記録の有無を切り替える。`false` では frame・log・予算のいずれも触らない。
     #[allow(dead_code)]
@@ -414,6 +424,7 @@ impl DisplayDiagnostics {
         self.version = 0;
         self.last_saved = (u64::MAX, 0, [0, 0]);
         self.floor = 0;
+        self.floored = true;
         self.guards = 0;
         self.work = 0;
         self.limit = limit;
@@ -535,7 +546,7 @@ impl DisplayDiagnostics {
             return DisplaySnapshot::default();
         }
         let frame = self.current;
-        let labels = if self.log.len() > frame.base && frame.far >= self.floor {
+        let labels = if self.log.len() > frame.base && (!self.floored || frame.far >= self.floor) {
             if self.last_saved.0 == self.version && self.last_saved.1 == frame.base {
                 self.last_saved.2
             } else {
@@ -579,7 +590,7 @@ impl DisplayDiagnostics {
     fn open(&mut self, pos: usize) -> Option<(usize, u32)> {
         let frame = &mut self.current;
         frame.reached = frame.reached.max(pos);
-        if pos < self.floor {
+        if self.floored && pos < self.floor {
             return None;
         }
         if self.log.len() == frame.base || pos > frame.far {
@@ -641,7 +652,7 @@ impl DisplayDiagnostics {
         }
         // 手前の位置の記録（大半）は frame を開かずに捨てる。
         self.current.reached = self.current.reached.max(pos);
-        if pos < self.floor {
+        if self.floored && pos < self.floor {
             return;
         }
         self.failures_at(pos, labels);
