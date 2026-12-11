@@ -41,6 +41,8 @@ mod common_field_consumer;
 mod nested;
 #[path = "support/classic_nested_eval.rs"]
 mod nested_eval;
+#[path = "support/classic_operands.rs"]
+mod operands;
 #[path = "support/classic_observations.rs"]
 mod observations;
 #[path = "support/classic_semantic_models.rs"]
