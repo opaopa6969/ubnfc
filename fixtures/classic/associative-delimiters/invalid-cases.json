@@ -1,0 +1,7 @@
+[
+  {
+    "name": "CapturedTailDelimiter",
+    "grammar": "grammar InvalidAssoc { @package: preferredprobe @whitespace: none @root @mapping(Binary,params=[left,op,right]) @leftAssoc @precedence(level=10) Root ::= 'a' @left { '+' @op '-' @noise 'a' @right }; }",
+    "error": "@mapping params must match capture names"
+  }
+]
