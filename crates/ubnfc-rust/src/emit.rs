@@ -417,7 +417,12 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
     {
         // #183: bounded 子文法 provider と領域の木（`embedded.rs`）。
         root.push_str("pub mod embedded;\n#[allow(unused_imports)]\npub use embedded::embedded_grammar;\n");
-        files.insert("embedded.rs".into(), embedded_module(&embedding));
+        let mut module = embedded_module(&embedding);
+        if adapters {
+            // #184: shared-input 呼出しを既存の custom ADAPTER の provider から使う口。
+            module.push_str(include_str!("../templates/shared_calls_adapter.rs"));
+        }
+        files.insert("embedded.rs".into(), module);
     }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), api);

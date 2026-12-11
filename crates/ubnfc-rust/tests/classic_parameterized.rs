@@ -27,6 +27,8 @@ mod names;
 mod predicates;
 #[path = "support/classic_embedded.rs"]
 mod embedded;
+#[path = "support/classic_shared_calls.rs"]
+mod shared_calls;
 #[path = "support/classic_common_field_consumer.rs"]
 mod common_field_consumer;
 #[path = "support/classic_nested.rs"]

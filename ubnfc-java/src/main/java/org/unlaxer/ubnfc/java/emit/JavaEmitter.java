@@ -131,7 +131,9 @@ public final class JavaEmitter {
         if (semanticPredicates)
             result.put(prefix + "api/SemanticPredicates.java", resource("/templates/api/SemanticPredicates.java").replace("generated.", pkg + "."));
         if (embedding.isPresent())
-            result.put(prefix + "api/Embedded.java", resource("/templates/api/Embedded.java").replace("generated.", pkg + "."));
+            result.put(prefix + "api/Embedded.java", resource("/templates/api/Embedded.java").replace("generated.", pkg + ".")
+                // #184: shared-input 呼出しを既存の custom ADAPTER の provider から使う口。
+                .replace("        //@@SHARED_ADAPTER@@\n", ir.requiredFeatures().contains("tokenAdapters") ? SHARED_ADAPTER : ""));
         if (ir.requiredFeatures().contains("tokenAdapters")) {
             result.put(prefix + "api/TokenAdapter.java", resource("/templates/api/TokenAdapter.java").replace("generated.", pkg + "."));
             String path = prefix + "internal/Session.java";
@@ -365,6 +367,22 @@ public final class JavaEmitter {
             .append("        public void onEnter(").append(ast).append(" node) { onStep.accept(step++, node); }\n        public void onExit(").append(ast).append(" node, Object result) {}\n    }\n}\n").toString();
     }
     /** #183: 生成した文法の provider（入口の表と境界規則の束縛は生成時に固定する）。 */
+    /** #184: {@code Embedded.Registry} の ADAPTER の口（Rust の {@code shared_calls_adapter.rs} と同じ契約）。 */
+    private static final String SHARED_ADAPTER = """
+            /**
+             * custom ADAPTER の provider（{@code TokenAdapter.Parser}）から呼ぶ。成功は消費した長さの token（値は末尾の
+             * trivia を除く）、失敗は子の診断の位置の Mismatch になる。親の token は子の木を持たない不透明な token。
+             */
+            public TokenAdapter.Result parse(TokenAdapter.Context context, Language language) {
+                int start = context.position();
+                var outcome = call(context.source(), start, language);
+                if (outcome instanceof Failure failure)
+                    return new TokenAdapter.Mismatch(Math.max(0, failure.offset() - start), "shared language call");
+                var call = (Call) outcome;
+                if (call.valueEnd() == call.span().end()) return new TokenAdapter.Match(call.span().end() - start);
+                return new TokenAdapter.Trimmed(call.span().end() - start, call.valueEnd() - start);
+            }
+    """;
     private String embeddedEntry(org.unlaxer.ubnfc.java.ir.Embeddings.Embedding e) {
         var entries = e.entries().stream().map(JavaEmitter::q).collect(Collectors.joining(", "));
         var bindings = e.bindings().stream().map(b -> {
@@ -375,7 +393,9 @@ public final class JavaEmitter {
         return "    /** #183: この文法の bounded 子文法 provider。 */\n"
             + "    public static Embedded.Provider embeddedGrammar() {\n"
             + "        return new Embedded.Provider(" + q(e.grammar()) + ", List.of(" + entries + "), List.of(" + bindings + "),\n"
-            + "            (entry, text) -> parseEntry(" + q(e.grammar()) + ", entry, text, new ParseOptions(false, true, true, true, Map.of(), ParseOptions.DEFAULT_MAX_DEPTH, true, false)));\n"
+            + "            (entry, text) -> parseEntry(" + q(e.grammar()) + ", entry, text, new ParseOptions(false, true, true, true, Map.of(), ParseOptions.DEFAULT_MAX_DEPTH, true, false)),\n"
+            // #184: shared-input 呼出しの prefix 解析（AST を作り、入力の残りを許す）。
+            + "            (entry, text) -> parseEntry(" + q(e.grammar()) + ", entry, text, new ParseOptions(true, false, true, true, Map.of(), ParseOptions.DEFAULT_MAX_DEPTH, true, true, false, true)));\n"
             + "    }\n";
     }
     private String parserSource() {

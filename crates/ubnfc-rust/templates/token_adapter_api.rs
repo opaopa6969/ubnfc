@@ -22,6 +22,9 @@ impl<'a> TokenAdapterContext<'a> {
 pub enum TokenAdapterResult {
     /// 入力由来の値。`length` だけ消費する。
     Match(usize),
+    /// 入力由来の値。`length` だけ消費し、値の text は先頭の `value` code point（`value <= length`）。
+    /// 消費に含めた末尾の trivia を値から除く（shared-input 呼出し、#184）。
+    Trimmed { length: usize, value: usize },
     /// 入力を `length` だけ消費し、値は投影した `text`。`span` は値の論理範囲（入力の code point 座標）で、
     /// 消費した入力と一致しなくてよい。
     Projected { length: usize, text: String, span: [usize; 2] },

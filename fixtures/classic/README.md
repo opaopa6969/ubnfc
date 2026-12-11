@@ -212,6 +212,22 @@ manifest の `embeddedGrammars` に、Classic の `docs/fixtures/embedded-gramma
   本文・子の無い入力は Classic の表に無いので、独立に書いた期待値で比べる。Java の実行では Rust と同じ出力を要求する。
 - `editor.tsv`・`ownership.tsv`（opt-in の editor の部分領域と EOF 修復）と Playground の WASM は #183 の範囲外（strict API だけ）。
 
+## shared-input の子文法呼出し（#184）
+
+manifest の `sharedLanguageCalls` に、Classic の `docs/fixtures/shared-language-calls/` の 4 文法（Parent・ChildA・ChildB・
+Boundary）、`cases.tsv`・`controls.tsv`・`lexical-sessions.tsv` と契約文書 `docs/shared-language-calls.md` を pin する。
+`crates/ubnfc-rust/tests/support/classic_shared_calls.rs` の `shared_language_calls_match_classic` が比べる。
+
+- 4 文法を 1 つの consumer にまとめる（Rust は文法ごとの rlib、Java は別 package）。`@tokenAdapter` の provider は Classic の
+  `probe.rs` / `java/*.java` と同じ働きの host（`call_a`・`call_b`・`call_missing`・`ahead_a`・`not_a`・`recur_call`・
+  `state_token`）を試験が書く。
+- `cases.tsv` の 15 行: 受理・消費した CP・失敗の CP・確定した呼出しの文法と範囲・親の値・子の AST の終わり（と子の AST の型・値）。
+  memo と最適化（predict・factor・scan・LL(1)・字句 cache）の on/off で同じ結果を要求する。
+- `controls.tsv` のうち `direct-failure`・`local-failure`（1 列目）・`input-limit`・`nullable`・`empty-host`・`recovered`・
+  `missing-entry`・`depth-32`・`depth-33`・`retained-tree`。登録の上限と identity の検査は Classic の文書の値で補足する。
+- `lexical-sessions.tsv`: 子の消費と呼出し側の続きの位置（評価回数の列は比べない）。
+- 比べない行（保持の会計・遅延診断・否定先読みの診断方針・照会）と理由は D-144。Java の実行では Rust と同じ出力を要求する。
+
 ## 意味規則 loader
 
 #185 は `semantic-rules/model.ubnf`・`rules.json`・`schema-cases.json` を原本のまま固定する。
