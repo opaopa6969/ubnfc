@@ -699,5 +699,19 @@
       "path": "spec-corpus/associative-nullable-delimiters/invalid-cases.json",
       "sha256": "e3899777661f07204b5e1bf0e382b3a324bdaefe3a45185977b7da13bfe05391"
     }
+  },
+  "preferredSnapshots": {
+    "preferred-ast/cases.json": {
+      "path": "spec-corpus/preferred-ast/cases.json",
+      "sha256": "30a3b62a167876fa1eccff593385d039728f36755bce659dff6b783ec3797ed9"
+    },
+    "preferred-ast/preferred-ast-snapshots.md": {
+      "path": "docs/preferred-ast-snapshots.md",
+      "sha256": "7ab61a96bc01f18b21d85e9b03f9526e2e6e27f7b21be6930287a716a0bace3f"
+    },
+    "associative-projection/cases.json": {
+      "path": "spec-corpus/associative-projection/cases.json",
+      "sha256": "4c8e58f4e2a1a2b92089a3d742fd59a8e8ed4c4e00d85ef62b0c011dd2260fd8"
+    }
   }
 }

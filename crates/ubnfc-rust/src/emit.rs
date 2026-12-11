@@ -39,6 +39,8 @@ pub(crate) struct Generator<'a> {
     pub text_alternatives: BTreeSet<usize>,
     /// #172: `@nestedCaptures` の capture boundary（式の添字 → `tree::CELL_*`）。
     pub nested: BTreeMap<usize, u8>,
+    /// #189: 候補 snapshot の呼出し位置の深さ（式の id → 深さ）。
+    pub call_depths: BTreeMap<&'a str, u64>,
 }
 impl<'a> Generator<'a> {
     pub fn new(ir: &'a GrammarIr) -> Self {
@@ -92,6 +94,7 @@ impl<'a> Generator<'a> {
             ll1_proven: crate::ll1::validate(ir).is_ok(),
             text_alternatives: BTreeSet::new(),
             nested: BTreeMap::new(),
+            call_depths: crate::mapped::call_depths(ir),
         };
         g.text_alternatives = crate::expressions::text_alternatives(&g);
         for capture in ir.semantics.captures.iter().filter(|c| c.value_type.is_nested()) {
@@ -453,6 +456,10 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         }
         files.insert("embedded.rs".into(), module);
     }
+    if ir.semantics.source_projection.is_some() {
+        root.push_str("#[allow(unused_imports)]\npub use parser::{parse_mapped_entry, parse_mapped_tree, parse_mapped_with_scanner};\n");
+        api.push_str(include_str!("../templates/mapped_api.rs"));
+    }
     files.insert("mod.rs".into(), root);
     files.insert("api.rs".into(), api);
     files.insert("ast.rs".into(), crate::ast::generate(ir)?);
@@ -511,6 +518,9 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
     runtime.push_str(&crate::ll1::generate(&g));
     runtime.push_str(&crate::lexical::generate(&g));
     runtime.push_str(&crate::mapping::generate(&g)?);
+    if let Some(projection) = &ir.semantics.source_projection {
+        crate::mapped::runtime(&g, projection, &mut runtime);
+    }
     files.insert("runtime.rs".into(), runtime);
     files.insert(
         "rt/mod.rs".into(),
@@ -632,6 +642,9 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
         // #164: 解析前に固定した parse bindings を custom ADAPTER の context・名前 snapshot へ渡す入口。
         // driver の scanner_hook が切り出す範囲（parse_entry_with_options から Session impl まで）の外に置く。
         p.push_str(BINDINGS_ENTRY);
+    }
+    if ir.semantics.source_projection.is_some() {
+        p.push_str(&crate::mapped::entries(ir));
     }
     if semantic_predicates(ir) {
         // #179: 同じ入口に、解析前に固定した述語の registry を足したもの。
