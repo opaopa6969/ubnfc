@@ -5,11 +5,11 @@
 //! 決めず、原文の形だけから決める。区切り付き反復の 2 個目以降の加算（+2）は、区切りと要素の組の
 //! 式（`…/lower/separated/2`）の加算値として持つ。
 
-use crate::ir::{
-    ExprNode, Semantics, SourceCallSite, SourceCandidate, SourceProjection,
-};
+use crate::ir::{ExprNode, Semantics, SourceCallSite, SourceCandidate, SourceProjection};
 use crate::lower::{LowerError, SEPARATED_PAIR};
-use crate::resolve::{ResolvedAtom as A, ResolvedBody, ResolvedElement, ResolvedGrammar, ResolvedRule, SymbolId};
+use crate::resolve::{
+    ResolvedAtom as A, ResolvedBody, ResolvedElement, ResolvedGrammar, ResolvedRule, SymbolId,
+};
 use crate::syntax::ast::Annotation;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
@@ -18,7 +18,11 @@ use std::collections::{BTreeMap, HashSet};
 pub const MAX_DEPTH: u64 = 4096;
 
 fn error(code: &str, message: impl Into<String>) -> LowerError {
-    LowerError::Error { code: code.into(), message: message.into(), source: None }
+    LowerError::Error {
+        code: code.into(),
+        message: message.into(),
+        source: None,
+    }
 }
 
 /// 呼出し位置 1 つ。`sole` は、右結合の規則で右側が無かったとき（呼出しが 1 つだけ）の深さ。
@@ -36,10 +40,16 @@ pub(crate) fn project(
 ) -> Result<SourceProjection, LowerError> {
     let rules: Vec<&ResolvedRule> = grammar.grammars.iter().flat_map(|g| &g.rules).collect();
     if rules.len() != semantics.rules.len() {
-        return Err(error("E-PREFERRED-CALL-SITE", "規則の数が IR と一致しません"));
+        return Err(error(
+            "E-PREFERRED-CALL-SITE",
+            "規則の数が IR と一致しません",
+        ));
     }
-    let ids: BTreeMap<SymbolId, &str> =
-        rules.iter().zip(&semantics.rules).map(|(r, ir)| (r.id, ir.symbol_id.as_str())).collect();
+    let ids: BTreeMap<SymbolId, &str> = rules
+        .iter()
+        .zip(&semantics.rules)
+        .map(|(r, ir)| (r.id, ir.symbol_id.as_str()))
+        .collect();
     let shapes = Shapes::new(&rules);
     let calls = calls(&rules, &shapes)?;
     let mut call_sites = Vec::new();
@@ -47,14 +57,25 @@ pub(crate) fn project(
         let mismatch = || {
             error(
                 "E-PREFERRED-CALL-SITE",
-                format!("{}: 原文の規則呼出しが IR の式と対応しません（候補 snapshot は使えません）", rule.name),
+                format!(
+                    "{}: 原文の規則呼出しが IR の式と対応しません（候補 snapshot は使えません）",
+                    rule.name
+                ),
             )
         };
-        if semantics.normalizations.iter().any(|n| n.rule_id == ir.symbol_id) {
+        if semantics
+            .normalizations
+            .iter()
+            .any(|n| n.rule_id == ir.symbol_id)
+        {
             return Err(mismatch());
         }
         let mut pending = calls.iter();
-        for expr in semantics.expressions.iter().filter(|e| e.rule_id == ir.symbol_id) {
+        for expr in semantics
+            .expressions
+            .iter()
+            .filter(|e| e.rule_id == ir.symbol_id)
+        {
             let (depth, sole) = match &expr.node {
                 ExprNode::RuleRef { symbol_id } => {
                     let call = pending.next().ok_or_else(mismatch)?;
@@ -68,7 +89,11 @@ pub(crate) fn project(
                 _ if expr.id.as_str().ends_with(SEPARATED_PAIR) => (2, None),
                 _ => continue,
             };
-            call_sites.push(SourceCallSite { expr_id: expr.id.clone(), depth, sole_depth: sole });
+            call_sites.push(SourceCallSite {
+                expr_id: expr.id.clone(),
+                depth,
+                sole_depth: sole,
+            });
         }
         if pending.next().is_some() {
             return Err(mismatch());
@@ -81,7 +106,8 @@ pub(crate) fn project(
         }
         let has = |test: fn(&Annotation) -> bool| rule.annotations.iter().any(test);
         // 根の enum は、Classic の生成する包み（`<規則名>Node`）が候補になる。
-        let wrapper = has(|a| matches!(a, Annotation::Enum { .. })) && has(|a| matches!(a, Annotation::Root { .. }));
+        let wrapper = has(|a| matches!(a, Annotation::Enum { .. }))
+            && has(|a| matches!(a, Annotation::Root { .. }));
         if wrapper || has(|a| matches!(a, Annotation::Mapping { .. })) {
             candidate_rules.push(SourceCandidate {
                 rule_id: ir.symbol_id.clone(),
@@ -89,7 +115,11 @@ pub(crate) fn project(
             });
         }
     }
-    let mut projection = SourceProjection { call_sites, candidate_rules, fingerprint: String::new() };
+    let mut projection = SourceProjection {
+        call_sites,
+        candidate_rules,
+        fingerprint: String::new(),
+    };
     projection.fingerprint = projection.expected_fingerprint();
     Ok(projection)
 }
@@ -124,12 +154,20 @@ fn widest(a: Count, b: Count) -> Count {
     }
 }
 fn wrap(shape: Shape, count: Count) -> Shape {
-    if shape.0 == Kind::Text { shape } else { Shape(shape.0, widest(shape.1, count)) }
+    if shape.0 == Kind::Text {
+        shape
+    } else {
+        Shape(shape.0, widest(shape.1, count))
+    }
 }
 fn merge(a: Shape, b: Shape, sequence: bool) -> Shape {
     Shape(
         if a.0 == b.0 { a.0 } else { Kind::Value },
-        if sequence { Count::Many } else { widest(a.1, b.1) },
+        if sequence {
+            Count::Many
+        } else {
+            widest(a.1, b.1)
+        },
     )
 }
 
@@ -139,10 +177,14 @@ struct Shapes<'a> {
 }
 
 fn skipped(rule: &ResolvedRule) -> bool {
-    rule.annotations.iter().any(|a| matches!(a, Annotation::Skip { .. }))
+    rule.annotations
+        .iter()
+        .any(|a| matches!(a, Annotation::Skip { .. }))
 }
 fn mapped(rule: &ResolvedRule) -> bool {
-    rule.annotations.iter().any(|a| matches!(a, Annotation::Mapping { .. } | Annotation::Enum { .. }))
+    rule.annotations
+        .iter()
+        .any(|a| matches!(a, Annotation::Mapping { .. } | Annotation::Enum { .. }))
 }
 /// 1 要素の本体の要素。
 fn one(body: &ResolvedBody) -> Option<&A> {
@@ -159,16 +201,24 @@ type Sequence = Vec<ResolvedElement>;
 /// CATCH の本体と代わりの候補を 1 列に並べたもの（Classic の choice）。resolve はそれぞれを group にした
 /// 2 候補で持つ。
 fn catch_operands(choice: &ResolvedBody) -> impl Iterator<Item = &ResolvedBody> {
-    choice.alternatives.iter().filter_map(|sequence| match sequence.as_slice() {
-        [ResolvedElement { atom: A::Group { body, .. }, .. }] => Some(body),
-        _ => None,
-    })
+    choice
+        .alternatives
+        .iter()
+        .filter_map(|sequence| match sequence.as_slice() {
+            [ResolvedElement {
+                atom: A::Group { body, .. },
+                ..
+            }] => Some(body),
+            _ => None,
+        })
 }
 fn sequences(body: &ResolvedBody) -> Vec<&Sequence> {
     body.alternatives.iter().collect()
 }
 fn catch_sequences(choice: &ResolvedBody) -> Vec<&Sequence> {
-    catch_operands(choice).flat_map(|body| &body.alternatives).collect()
+    catch_operands(choice)
+        .flat_map(|body| &body.alternatives)
+        .collect()
 }
 /// 中身の本体をそのまま値の形にする包み。
 fn transparent(atom: &A) -> Option<&ResolvedBody> {
@@ -185,7 +235,10 @@ fn transparent(atom: &A) -> Option<&ResolvedBody> {
 
 impl<'a> Shapes<'a> {
     fn new(rules: &[&'a ResolvedRule]) -> Self {
-        Self { rules: rules.iter().map(|r| (r.id, *r)).collect(), recursive: OnceCell::new() }
+        Self {
+            rules: rules.iter().map(|r| (r.id, *r)).collect(),
+            recursive: OnceCell::new(),
+        }
     }
     /// 再帰する規則の形。必要になったときに 1 度だけ有限固定点を解く。
     fn fixed(&self, id: SymbolId) -> Result<Shape, LowerError> {
@@ -205,8 +258,11 @@ impl<'a> Shapes<'a> {
                 None
             }
         };
-        let mut current: BTreeMap<SymbolId, Option<Shape>> =
-            self.rules.iter().map(|(id, rule)| (*id, terminal(rule))).collect();
+        let mut current: BTreeMap<SymbolId, Option<Shape>> = self
+            .rules
+            .iter()
+            .map(|(id, rule)| (*id, terminal(rule)))
+            .collect();
         let mut work = 0;
         for _ in 0..4 * self.rules.len() + 4 {
             let mut next = current.clone();
@@ -236,16 +292,21 @@ impl<'a> Shapes<'a> {
         !skipped(rule) && (mapped(rule) || self.body_contains(&rule.body, visited))
     }
     fn body_contains(&self, body: &ResolvedBody, visited: &mut HashSet<SymbolId>) -> bool {
-        body.alternatives.iter().flatten().any(|e| self.atom_contains(&e.atom, visited))
+        body.alternatives
+            .iter()
+            .flatten()
+            .any(|e| self.atom_contains(&e.atom, visited))
     }
     fn atom_contains(&self, atom: &A, visited: &mut HashSet<SymbolId>) -> bool {
         match atom {
             A::Ref { symbol, .. } => self.contains_mapped(*symbol, visited),
             A::Optional { body, .. } | A::Repeat { body, .. } => self.body_contains(body, visited),
-            A::OneOrMore { body, .. } | A::Bounded { body, .. } => self.atom_contains(body, visited),
-            A::Separated { element, separator, .. } => {
-                self.atom_contains(element, visited) || self.atom_contains(separator, visited)
+            A::OneOrMore { body, .. } | A::Bounded { body, .. } => {
+                self.atom_contains(body, visited)
             }
+            A::Separated {
+                element, separator, ..
+            } => self.atom_contains(element, visited) || self.atom_contains(separator, visited),
             _ => transparent(atom).is_some_and(|body| self.body_contains(body, visited)),
         }
     }
@@ -257,7 +318,11 @@ impl<'a> Shapes<'a> {
         }
         Ok(result.unwrap_or(TEXT))
     }
-    fn sequence(&self, sequence: &[ResolvedElement], seen: &mut HashSet<SymbolId>) -> Result<Shape, LowerError> {
+    fn sequence(
+        &self,
+        sequence: &[ResolvedElement],
+        seen: &mut HashSet<SymbolId>,
+    ) -> Result<Shape, LowerError> {
         let mut result: Option<Shape> = None;
         for element in sequence {
             let candidate = self.atom(&element.atom, seen)?;
@@ -291,9 +356,9 @@ impl<'a> Shapes<'a> {
             }
             A::Optional { body, .. } => wrap(self.body(body, seen)?, Count::Optional),
             A::Repeat { body, .. } => wrap(self.body(body, seen)?, Count::Many),
-            A::OneOrMore { body, .. } | A::Bounded { body, .. } | A::Separated { element: body, .. } => {
-                wrap(self.atom(body, seen)?, Count::Many)
-            }
+            A::OneOrMore { body, .. }
+            | A::Bounded { body, .. }
+            | A::Separated { element: body, .. } => wrap(self.atom(body, seen)?, Count::Many),
             _ => match transparent(atom) {
                 Some(body) => self.body(body, seen)?,
                 None => TEXT,
@@ -310,7 +375,9 @@ impl<'a> Shapes<'a> {
                 Some(atom) => self.site(atom),
                 None => self.of_body(body),
             },
-            A::OneOrMore { body, .. } | A::Bounded { body, .. } | A::Separated { element: body, .. } => self.site(body),
+            A::OneOrMore { body, .. }
+            | A::Bounded { body, .. }
+            | A::Separated { element: body, .. } => self.site(body),
             _ => self.atom(atom, &mut HashSet::new()),
         }
     }
@@ -370,16 +437,38 @@ fn fixed_atom(
                 }
                 None => fixed_body(body, state, work, depth + 1)?,
             };
-            let count = if matches!(atom, A::Optional { .. }) { Count::Optional } else { Count::Many };
+            let count = if matches!(atom, A::Optional { .. }) {
+                Count::Optional
+            } else {
+                Count::Many
+            };
             fixed_wrap(child, count, true)
         }
-        A::OneOrMore { body, .. } => fixed_wrap(fixed_atom(body, state, work, depth + 1)?, Count::Many, false),
-        A::Bounded { body, min, .. } => fixed_wrap(fixed_atom(body, state, work, depth + 1)?, Count::Many, *min == 0),
-        A::Separated { element, separator, .. } => {
-            if matches!(fixed_atom(separator, state, work, depth + 1)?, Some(s) if s.0 != Kind::Text && s.0 != Kind::Empty) {
-                return Err(error("E-PREFERRED-SEPARATOR", "写像された値を持つ区切りは候補 snapshot では使えません"));
+        A::OneOrMore { body, .. } => fixed_wrap(
+            fixed_atom(body, state, work, depth + 1)?,
+            Count::Many,
+            false,
+        ),
+        A::Bounded { body, min, .. } => fixed_wrap(
+            fixed_atom(body, state, work, depth + 1)?,
+            Count::Many,
+            *min == 0,
+        ),
+        A::Separated {
+            element, separator, ..
+        } => {
+            if matches!(fixed_atom(separator, state, work, depth + 1)?, Some(s) if s.0 != Kind::Text && s.0 != Kind::Empty)
+            {
+                return Err(error(
+                    "E-PREFERRED-SEPARATOR",
+                    "写像された値を持つ区切りは候補 snapshot では使えません",
+                ));
             }
-            fixed_wrap(fixed_atom(element, state, work, depth + 1)?, Count::Many, false)
+            fixed_wrap(
+                fixed_atom(element, state, work, depth + 1)?,
+                Count::Many,
+                false,
+            )
         }
         _ => match transparent(atom) {
             Some(body) => fixed_body(body, state, work, depth + 1)?,
@@ -400,7 +489,11 @@ fn fixed_join(a: Shape, b: Shape, sequence: bool) -> Shape {
         (_, Kind::Empty) => a,
         _ => return merge(a, b, sequence),
     };
-    if sequence { other } else { wrap(other, Count::Optional) }
+    if sequence {
+        other
+    } else {
+        wrap(other, Count::Optional)
+    }
 }
 fn check_work(work: &mut usize, depth: usize) -> Result<(), LowerError> {
     *work += 1;
@@ -436,7 +529,9 @@ impl<'a> Plan<'a> {
                     self.bind_values(atom);
                 }
             }
-            A::OneOrMore { body, .. } | A::Bounded { body, .. } | A::Separated { element: body, .. } => self.bind_values(body),
+            A::OneOrMore { body, .. }
+            | A::Bounded { body, .. }
+            | A::Separated { element: body, .. } => self.bind_values(body),
             _ => self.bind(atom),
         }
     }
@@ -457,7 +552,9 @@ impl<'a> Plan<'a> {
         match atom {
             A::Optional { body, .. } | A::Repeat { body, .. } => self.visit(body),
             A::OneOrMore { body, .. } | A::Bounded { body, .. } => self.visit_atom(body),
-            A::Separated { element, separator, .. } => {
+            A::Separated {
+                element, separator, ..
+            } => {
                 self.visit_atom(element);
                 self.visit_atom(separator);
             }
@@ -470,7 +567,10 @@ impl<'a> Plan<'a> {
     }
     /// 意味値の集まりを作る文法で、Classic が値の境界として足す包み。
     fn semantic_body(&mut self, body: &ResolvedBody) -> Result<(), LowerError> {
-        self.semantic_sequences(&sequences(body), self.shapes.of_body(body)?.0 == Kind::Value)
+        self.semantic_sequences(
+            &sequences(body),
+            self.shapes.of_body(body)?.0 == Kind::Value,
+        )
     }
     fn semantic_sequences(&mut self, body: &[&Sequence], mixed: bool) -> Result<(), LowerError> {
         for sequence in body.iter().copied() {
@@ -507,7 +607,9 @@ impl<'a> Plan<'a> {
                 self.semantic_body(body)
             }
             A::OneOrMore { body, .. } | A::Bounded { body, .. } => self.semantic_item(body),
-            A::Separated { element, separator, .. } => {
+            A::Separated {
+                element, separator, ..
+            } => {
                 self.semantic_item(element)?;
                 self.semantic_atom(separator)
             }
@@ -535,7 +637,11 @@ impl<'a> Plan<'a> {
     }
     fn call(&self, symbol: SymbolId, depth: u64, out: &mut Vec<Call>) {
         if self.shapes.rules.contains_key(&symbol) {
-            out.push(Call { target: symbol, depth, sole: None });
+            out.push(Call {
+                target: symbol,
+                depth,
+                sole: None,
+            });
         }
     }
     fn atom(&self, atom: &A, depth: u64, out: &mut Vec<Call>) {
@@ -580,9 +686,15 @@ impl<'a> Plan<'a> {
     }
     fn nested_atom(&self, atom: &A, depth: u64, out: &mut Vec<Call>) {
         match atom {
-            A::Optional { body, .. } | A::Repeat { body, .. } => self.nested_body(body, depth + 2, out),
-            A::OneOrMore { body, .. } | A::Bounded { body, .. } => self.nested_atom(body, depth + 2, out),
-            A::Separated { element, separator, .. } => {
+            A::Optional { body, .. } | A::Repeat { body, .. } => {
+                self.nested_body(body, depth + 2, out)
+            }
+            A::OneOrMore { body, .. } | A::Bounded { body, .. } => {
+                self.nested_atom(body, depth + 2, out)
+            }
+            A::Separated {
+                element, separator, ..
+            } => {
                 self.nested_atom(element, depth + 2, out);
                 // Classic は +5。2 個目以降の組の +2 を除いた分。
                 self.atom(separator, depth + 3, out);
@@ -606,12 +718,16 @@ impl<'a> Plan<'a> {
 
 /// 規則ごとの、原文の順の呼出し（トークンの参照を除く）。
 fn calls(rules: &[&ResolvedRule], shapes: &Shapes<'_>) -> Result<Vec<Vec<Call>>, LowerError> {
-    let annotated = |rule: &ResolvedRule, test: fn(&Annotation) -> bool| rule.annotations.iter().any(test);
+    let annotated =
+        |rule: &ResolvedRule, test: fn(&Annotation) -> bool| rule.annotations.iter().any(test);
     let mut plans: Vec<Plan<'_>> = Vec::new();
     for rule in rules {
         let mut plan = Plan {
             shapes,
-            nested: annotated(rule, |a| matches!(a, Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION)),
+            nested: annotated(
+                rule,
+                |a| matches!(a, Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION),
+            ),
             atoms: HashSet::new(),
             sequences: HashSet::new(),
             sites: Vec::new(),
@@ -621,7 +737,12 @@ fn calls(rules: &[&ResolvedRule], shapes: &Shapes<'_>) -> Result<Vec<Vec<Call>>,
     }
     let mut semantic = false;
     'rules: for (plan, rule) in plans.iter().zip(rules) {
-        if annotated(rule, |a| matches!(a, Annotation::LeftAssoc { .. } | Annotation::RightAssoc { .. })) {
+        if annotated(rule, |a| {
+            matches!(
+                a,
+                Annotation::LeftAssoc { .. } | Annotation::RightAssoc { .. }
+            )
+        }) {
             continue;
         }
         for atom in &plan.sites {
@@ -641,11 +762,24 @@ fn calls(rules: &[&ResolvedRule], shapes: &Shapes<'_>) -> Result<Vec<Vec<Call>>,
         if annotated(rule, |a| matches!(a, Annotation::RightAssoc { .. })) {
             // 右結合 `Base { Op Self }` は Java では `Base Op Self | Base`。右側があれば全部が深さ 2 から、
             // 無ければ Base が深さ 1 から数える。
-            let shape = || error("E-PREFERRED-CALL-SITE", format!("{}: 右結合の正規形ではありません", rule.name));
-            let [sequence] = rule.body.alternatives.as_slice() else { return Err(shape()) };
-            let [base, tail] = sequence.as_slice() else { return Err(shape()) };
-            let A::Repeat { body, .. } = &tail.atom else { return Err(shape()) };
-            let [tail] = body.alternatives.as_slice() else { return Err(shape()) };
+            let shape = || {
+                error(
+                    "E-PREFERRED-CALL-SITE",
+                    format!("{}: 右結合の正規形ではありません", rule.name),
+                )
+            };
+            let [sequence] = rule.body.alternatives.as_slice() else {
+                return Err(shape());
+            };
+            let [base, tail] = sequence.as_slice() else {
+                return Err(shape());
+            };
+            let A::Repeat { body, .. } = &tail.atom else {
+                return Err(shape());
+            };
+            let [tail] = body.alternatives.as_slice() else {
+                return Err(shape());
+            };
             let mut sole = Vec::new();
             plan.atom(&base.atom, 2, &mut calls);
             plan.atom(&base.atom, 1, &mut sole);

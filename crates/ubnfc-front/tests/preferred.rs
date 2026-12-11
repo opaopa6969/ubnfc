@@ -1,7 +1,9 @@
 //! 候補 snapshot の呼出し位置（#189、D-150）。深さは固定 Classic の `preferred_plan.rs` の期待値。
 
 use std::path::Path;
-use ubnfc_front::ir::{from_json, to_canonical_json, validate_references, ExprNode, GrammarIr, RequiredFeature};
+use ubnfc_front::ir::{
+    from_json, to_canonical_json, validate_references, ExprNode, GrammarIr, RequiredFeature,
+};
 use ubnfc_front::lower::LowerError;
 use ubnfc_front::pipeline::{self, PipelineError};
 
@@ -38,9 +40,11 @@ fn calls(ir: &GrammarIr) -> Vec<Vec<(usize, u64)>> {
                 .filter_map(|e| {
                     let site = sites.iter().find(|site| site.expr_id == e.id)?;
                     let target = match &e.node {
-                        ExprNode::RuleRef { symbol_id } => {
-                            s.rules.iter().position(|r| r.symbol_id == *symbol_id).unwrap()
-                        }
+                        ExprNode::RuleRef { symbol_id } => s
+                            .rules
+                            .iter()
+                            .position(|r| r.symbol_id == *symbol_id)
+                            .unwrap(),
                         _ => s.rules.len(),
                     };
                     Some((target, site.depth))
@@ -77,7 +81,13 @@ fn separated_pairs_add_two() {
     )
     .unwrap();
     let root = &calls(&ir)[0];
-    assert_eq!(root.iter().filter(|c| c.0 == 1).map(|c| c.1).collect::<std::collections::BTreeSet<_>>(), [3].into());
+    assert_eq!(
+        root.iter()
+            .filter(|c| c.0 == 1)
+            .map(|c| c.1)
+            .collect::<std::collections::BTreeSet<_>>(),
+        [3].into()
+    );
     assert!(root.contains(&(3, 2)), "{root:?}");
     // 区切りは Classic では組の中だけにあり、深さ 4 = 2 + 2。
     assert!(root.contains(&(2, 2)), "{root:?}");
@@ -94,8 +104,11 @@ fn the_ordinary_ir_is_unchanged() {
     let json = to_canonical_json(&ir);
     assert_eq!(json, to_canonical_json(&preferred(source).unwrap()));
     assert_eq!(from_json(&json).unwrap(), ir);
-    assert!(ir.required_features.contains(&RequiredFeature::PreferredSnapshots));
-    ir.required_features.retain(|f| *f != RequiredFeature::PreferredSnapshots);
+    assert!(ir
+        .required_features
+        .contains(&RequiredFeature::PreferredSnapshots));
+    ir.required_features
+        .retain(|f| *f != RequiredFeature::PreferredSnapshots);
     ir.semantics.source_projection = None;
     assert_eq!(ir, plain);
 }
@@ -128,24 +141,88 @@ fn tampered_projections_are_rejected() {
     assert_eq!(validate_references(&ir), vec![]);
     type Tamper = fn(&mut GrammarIr);
     let cases: [(&str, Tamper, &str); 8] = [
-        ("feature", |ir| ir.required_features.retain(|f| *f != RequiredFeature::PreferredSnapshots), "preferredSnapshots"),
-        ("fingerprint", |ir| ir.semantics.source_projection.as_mut().unwrap().fingerprint = "0".repeat(16), "fingerprint"),
-        ("missing", |ir| ir.semantics.source_projection.as_mut().unwrap().call_sites.clear(), "no source call site"),
-        ("zero", |ir| ir.semantics.source_projection.as_mut().unwrap().call_sites[0].depth = 0, "1..=4096"),
-        ("deep", |ir| ir.semantics.source_projection.as_mut().unwrap().call_sites[0].sole_depth = Some(4097), "1..=4096"),
-        ("duplicate", |ir| {
-            let sites = &mut ir.semantics.source_projection.as_mut().unwrap().call_sites;
-            let site = sites[0].clone();
-            sites.push(site);
-        }, "call sites are unknown"),
-        ("order", |ir| ir.semantics.source_projection.as_mut().unwrap().candidate_rules.reverse(), "candidates are unknown"),
-        ("skip", |ir| {
-            let skipped = ir.semantics.rules.iter().find(|r| r.skip).unwrap().symbol_id.clone();
-            let rows = &mut ir.semantics.source_projection.as_mut().unwrap().candidate_rules;
-            let mut row = rows[0].clone();
-            row.rule_id = skipped;
-            rows.push(row);
-        }, "skipped rule"),
+        (
+            "feature",
+            |ir| {
+                ir.required_features
+                    .retain(|f| *f != RequiredFeature::PreferredSnapshots)
+            },
+            "preferredSnapshots",
+        ),
+        (
+            "fingerprint",
+            |ir| ir.semantics.source_projection.as_mut().unwrap().fingerprint = "0".repeat(16),
+            "fingerprint",
+        ),
+        (
+            "missing",
+            |ir| {
+                ir.semantics
+                    .source_projection
+                    .as_mut()
+                    .unwrap()
+                    .call_sites
+                    .clear()
+            },
+            "no source call site",
+        ),
+        (
+            "zero",
+            |ir| ir.semantics.source_projection.as_mut().unwrap().call_sites[0].depth = 0,
+            "1..=4096",
+        ),
+        (
+            "deep",
+            |ir| {
+                ir.semantics.source_projection.as_mut().unwrap().call_sites[0].sole_depth =
+                    Some(4097)
+            },
+            "1..=4096",
+        ),
+        (
+            "duplicate",
+            |ir| {
+                let sites = &mut ir.semantics.source_projection.as_mut().unwrap().call_sites;
+                let site = sites[0].clone();
+                sites.push(site);
+            },
+            "call sites are unknown",
+        ),
+        (
+            "order",
+            |ir| {
+                ir.semantics
+                    .source_projection
+                    .as_mut()
+                    .unwrap()
+                    .candidate_rules
+                    .reverse()
+            },
+            "candidates are unknown",
+        ),
+        (
+            "skip",
+            |ir| {
+                let skipped = ir
+                    .semantics
+                    .rules
+                    .iter()
+                    .find(|r| r.skip)
+                    .unwrap()
+                    .symbol_id
+                    .clone();
+                let rows = &mut ir
+                    .semantics
+                    .source_projection
+                    .as_mut()
+                    .unwrap()
+                    .candidate_rules;
+                let mut row = rows[0].clone();
+                row.rule_id = skipped;
+                rows.push(row);
+            },
+            "skipped rule",
+        ),
     ];
     for (name, tamper, expected) in cases {
         let mut tampered = ir.clone();
@@ -155,6 +232,9 @@ fn tampered_projections_are_rejected() {
             projection.fingerprint = projection.expected_fingerprint();
         }
         let errors = validate_references(&tampered);
-        assert!(errors.iter().any(|e| e.to_string().contains(expected)), "{name}: {errors:?}");
+        assert!(
+            errors.iter().any(|e| e.to_string().contains(expected)),
+            "{name}: {errors:?}"
+        );
     }
 }

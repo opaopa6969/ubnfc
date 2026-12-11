@@ -22,7 +22,11 @@ pub struct MappedError {
 impl MappedError {
     #[doc(hidden)]
     pub fn new(stage: MappedStage, message: impl Into<String>) -> Self {
-        Self { stage, message: message.into(), diagnostics: Vec::new() }
+        Self {
+            stage,
+            message: message.into(),
+            diagnostics: Vec::new(),
+        }
     }
 }
 impl std::fmt::Display for MappedError {
@@ -39,7 +43,10 @@ pub struct MappingLimits {
 }
 impl Default for MappingLimits {
     fn default() -> Self {
-        Self { candidates: 4096, projection_work: 1_000_000 }
+        Self {
+            candidates: 4096,
+            projection_work: 1_000_000,
+        }
     }
 }
 /// 写像された候補 1 つ。`span` は原文の CP の半開区間。
@@ -54,7 +61,13 @@ pub struct MappingCandidate {
 impl MappingCandidate {
     #[doc(hidden)]
     pub fn new(name: String, rule_id: &'static str, depth: usize, span: Span, ast: Ast) -> Self {
-        Self { name, rule_id, depth, span, ast }
+        Self {
+            name,
+            rule_id,
+            depth,
+            span,
+            ast,
+        }
     }
     /// 選択に使う AST の単純名。
     pub fn name(&self) -> &str {
@@ -88,7 +101,11 @@ impl MappedTree {
     pub fn new(source: &str, candidates: Vec<MappingCandidate>) -> Self {
         let mut boundaries: Vec<usize> = source.char_indices().map(|(at, _)| at).collect();
         boundaries.push(source.len());
-        Self { source: source.to_owned(), boundaries, candidates }
+        Self {
+            source: source.to_owned(),
+            boundaries,
+            candidates,
+        }
     }
     pub fn source(&self) -> &str {
         &self.source
@@ -107,7 +124,13 @@ impl MappedTree {
         let name = name.filter(|name| !name.chars().all(java_whitespace));
         self.candidates
             .iter()
-            .max_by_key(|c| (name == Some(c.name.as_str()), std::cmp::Reverse(c.depth), c.span[0]))
+            .max_by_key(|c| {
+                (
+                    name == Some(c.name.as_str()),
+                    std::cmp::Reverse(c.depth),
+                    c.span[0],
+                )
+            })
             .expect("snapshot has a candidate")
     }
     /// 原文の CP の半開区間。範囲の外は `None`。

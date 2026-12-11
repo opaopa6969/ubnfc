@@ -1,6 +1,12 @@
 /// 文法の入口で解析し、写像された候補の snapshot を作る（#189、D-150）。通常の解析の結果は変えない。
 pub fn parse_mapped_tree(text: &str) -> Result<MappedTree, MappedError> {
-    parse_mapped_entry(MAPPED_GRAMMAR, None, text, ParseOptions::default(), MappingLimits::default())
+    parse_mapped_entry(
+        MAPPED_GRAMMAR,
+        None,
+        text,
+        ParseOptions::default(),
+        MappingLimits::default(),
+    )
 }
 /// `parse_entry_with_options` と同じ入口の指定で、候補の snapshot を作る。
 pub fn parse_mapped_entry(
@@ -11,8 +17,15 @@ pub fn parse_mapped_entry(
     limits: MappingLimits,
 ) -> Result<MappedTree, MappedError> {
     let mut scanner = RejectExtern;
-    let (result, stack_exhausted) =
-        mapped_budget(grammar, entry, text, options, limits, &mut scanner, NATIVE_STACK_SENTINEL_BYTES);
+    let (result, stack_exhausted) = mapped_budget(
+        grammar,
+        entry,
+        text,
+        options,
+        limits,
+        &mut scanner,
+        NATIVE_STACK_SENTINEL_BYTES,
+    );
     if result.is_ok() || !stack_exhausted {
         return result;
     }
@@ -44,7 +57,16 @@ pub fn parse_mapped_with_scanner(
     limits: MappingLimits,
     scanner: &mut dyn TokenScanner,
 ) -> Result<MappedTree, MappedError> {
-    mapped_budget(grammar, entry, text, options, limits, scanner, NATIVE_STACK_SENTINEL_BYTES).0
+    mapped_budget(
+        grammar,
+        entry,
+        text,
+        options,
+        limits,
+        scanner,
+        NATIVE_STACK_SENTINEL_BYTES,
+    )
+    .0
 }
 fn mapped_budget(
     grammar: &str,
@@ -80,7 +102,14 @@ fn mapped_budget(
         return (result, stack_exhausted);
     }
     // 失敗した段と診断は、通常の解析で決める。
-    let options = ParseOptions { build_ast: false, ast_tree: false, lexical: false, occurrences: false, value_spans: false, ..options };
+    let options = ParseOptions {
+        build_ast: false,
+        ast_tree: false,
+        lexical: false,
+        occurrences: false,
+        value_spans: false,
+        ..options
+    };
     match parse_entry_budget(grammar, entry, text, options, scanner, budget) {
         Err(message) => (Err(MappedError::new(MappedStage::Entry, message)), false),
         Ok((result, exhausted)) => {
@@ -91,7 +120,10 @@ fn mapped_budget(
             } else {
                 (MappedStage::Limit, "parse resource limit exceeded")
             };
-            let error = MappedError { diagnostics: result.diagnostics, ..MappedError::new(stage, message) };
+            let error = MappedError {
+                diagnostics: result.diagnostics,
+                ..MappedError::new(stage, message)
+            };
             (Err(error), stack_exhausted || exhausted)
         }
     }

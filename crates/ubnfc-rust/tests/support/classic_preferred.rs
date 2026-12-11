@@ -29,8 +29,11 @@ const COMPUTED: [&str; 3] = [
 const LITERAL_LEAF: &str = "associative-projection/MixedRightOperands";
 /// Classic の既定の優先名を指定しない選択と同じになる名前（Java の `isBlank` と、無い名前）。
 const BLANK: [&str; 4] = ["", " ", "\u{2003}", "Missing"];
-const MAPPED_MODES: [(&str, &[(&str, bool)]); 3] =
-    [("default", &[]), ("memo-off", &[("memo", false)]), ("fast", &[("scan", true)])];
+const MAPPED_MODES: [(&str, &[(&str, bool)]); 3] = [
+    ("default", &[]),
+    ("memo-off", &[("memo", false)]),
+    ("fast", &[("scan", true)]),
+];
 
 fn snapshots_ir(source: &str) -> Result<GrammarIr, PipelineError> {
     pipeline::compile_preferred(
@@ -54,17 +57,32 @@ fn evaluation(label: &str, ast: &Value) -> Option<String> {
     let item = |v: &Value| evaluation(label, v);
     if let Some(op) = fields.get("op") {
         let list = |v: &Value| {
-            v.as_array().unwrap().iter().map(item).collect::<Option<Vec<_>>>().map(|v| v.join("|"))
+            v.as_array()
+                .unwrap()
+                .iter()
+                .map(item)
+                .collect::<Option<Vec<_>>>()
+                .map(|v| v.join("|"))
         };
         if fields["left"].is_null() {
             return Some(format!("L:{}", list(op)?));
         }
         let name = ast["type"].as_str()?.rsplit('.').next()?;
-        return Some(format!("{}({},{},{})", &name[..1], item(&fields["left"])?, list(op)?, list(&fields["right"])?));
+        return Some(format!(
+            "{}({},{},{})",
+            &name[..1],
+            item(&fields["left"])?,
+            list(op)?,
+            list(&fields["right"])?
+        ));
     }
     if fields.len() == 1 {
         let value = item(fields.values().next()?)?;
-        let prefix = if label.contains("/Mixed") && label.ends_with("Spine") { "F:" } else { "" };
+        let prefix = if label.contains("/Mixed") && label.ends_with("Spine") {
+            "F:"
+        } else {
+            ""
+        };
         return Some(format!("{prefix}{value}"));
     }
     fields.is_empty().then(|| "empty".to_owned())
@@ -102,7 +120,12 @@ fn exchange(executable: &runner::Executable, rows: &[(Row, Value)]) -> Vec<Value
         .into_iter()
         .zip(rows)
         .map(|((_, response), (row, _))| {
-            assert!(response.get("error").is_none(), "{} {:?}: {response}", row.label, row.input);
+            assert!(
+                response.get("error").is_none(),
+                "{} {:?}: {response}",
+                row.label,
+                row.input
+            );
             response
         })
         .collect()
@@ -147,14 +170,25 @@ fn preferred_candidates_match_classic() {
                 })
             })
             .collect();
-        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap())
+            .collect()
     });
     outcomes.sort_by_key(|(index, _)| *index);
     assert_eq!(outcomes.len(), groups.len());
-    assert_eq!(outcomes.iter().map(|(_, o)| o.numeric).sum::<usize>(), MAPPED_MODES.len());
+    assert_eq!(
+        outcomes.iter().map(|(_, o)| o.numeric).sum::<usize>(),
+        MAPPED_MODES.len()
+    );
     let compared: usize = outcomes.iter().map(|(_, o)| o.compared).sum();
     let failures: Vec<_> = outcomes.into_iter().flat_map(|(_, o)| o.failures).collect();
-    assert!(failures.is_empty(), "{} / {compared} 件\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} / {compared} 件\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 fn compare(corpus: &str, group: &Value, folder: &Path, java: Option<&Path>) -> Outcome {
@@ -210,7 +244,10 @@ fn compare(corpus: &str, group: &Value, folder: &Path, java: Option<&Path>) -> O
         let failures = &mut out.failures;
         let mut check = |what: &str, actual: Value, expected: Value| {
             if actual != expected {
-                failures.push(format!("{} {:?} {}: {what} Classic {expected} / ubnfc {actual}", row.label, row.input, row.mode));
+                failures.push(format!(
+                    "{} {:?} {}: {what} Classic {expected} / ubnfc {actual}",
+                    row.label, row.input, row.mode
+                ));
             }
         };
         // 前の snapshot は、後の解析のあとも変わらない。
@@ -220,7 +257,11 @@ fn compare(corpus: &str, group: &Value, folder: &Path, java: Option<&Path>) -> O
         if NUMERIC_TEXT.contains(&(row.label.as_str(), row.input.as_str())) {
             assert_eq!(row.expected["stage"], "map");
             out.numeric += 1;
-            check("D-074", mapped["candidates"][0]["ast"]["fields"]["value"].clone(), json!("2147483648"));
+            check(
+                "D-074",
+                mapped["candidates"][0]["ast"]["fields"]["value"].clone(),
+                json!("2147483648"),
+            );
             continue;
         }
         if let Some(stage) = row.expected.get("stage") {
@@ -228,33 +269,71 @@ fn compare(corpus: &str, group: &Value, folder: &Path, java: Option<&Path>) -> O
             continue;
         }
         let Some(candidates) = mapped["candidates"].as_array() else {
-            check("candidates", mapped.clone(), row.expected["candidates"].clone());
+            check(
+                "candidates",
+                mapped.clone(),
+                row.expected["candidates"].clone(),
+            );
             continue;
         };
         let text: Vec<char> = row.input.chars().collect();
         let mut observed = Vec::new();
         let mut expected = Vec::new();
-        for (index, want) in row.expected["candidates"].as_array().unwrap().iter().enumerate() {
+        for (index, want) in row.expected["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
             let found = candidates.get(index).cloned().unwrap_or(Value::Null);
-            observed.push(json!([found["name"], found["depth"], found["span"][0], found["span"][1]]));
+            observed.push(json!([
+                found["name"],
+                found["depth"],
+                found["span"][0],
+                found["span"][1]
+            ]));
             expected.push(json!([want[0], want[1], want[2], want[3]]));
             let [start, end] = [2, 3].map(|i| want[i].as_u64().unwrap() as usize);
-            check("text", found["text"].clone(), json!(text[start..end].iter().collect::<String>()));
+            check(
+                "text",
+                found["text"].clone(),
+                json!(text[start..end].iter().collect::<String>()),
+            );
             if found["ast"].is_object() {
-                check("ast.span", found["ast"]["span"].clone(), found["span"].clone());
+                check(
+                    "ast.span",
+                    found["ast"]["span"].clone(),
+                    found["span"].clone(),
+                );
                 let last = |v: &Value| v.as_str().map(|n| n.rsplit('.').next().unwrap().to_owned());
-                check("ast.type", json!(last(&found["ast"]["type"])), found["name"].clone());
+                check(
+                    "ast.type",
+                    json!(last(&found["ast"]["type"])),
+                    found["name"].clone(),
+                );
             }
             let value = want[4].as_str().unwrap();
             if COMPUTED.contains(&row.label.as_str()) || value == "pair" {
                 continue;
             }
             let actual = match value.strip_prefix("items=") {
-                Some(_) => found["ast"]["fields"]["items"].as_array().map(|v| format!("items={}", v.len())),
+                Some(_) => found["ast"]["fields"]["items"]
+                    .as_array()
+                    .map(|v| format!("items={}", v.len())),
                 None => evaluation(&row.label, &found["ast"]),
             };
-            let actual = actual.map(|v| if row.label.ends_with("/RootEnum") { v.to_uppercase() } else { v });
-            let value = if row.label == LITERAL_LEAF { value.replace("(a,", "(L:a,") } else { value.to_owned() };
+            let actual = actual.map(|v| {
+                if row.label.ends_with("/RootEnum") {
+                    v.to_uppercase()
+                } else {
+                    v
+                }
+            });
+            let value = if row.label == LITERAL_LEAF {
+                value.replace("(a,", "(L:a,")
+            } else {
+                value.to_owned()
+            };
             check("eval", json!(actual), json!(value));
         }
         if candidates.len() != expected.len() {
@@ -282,21 +361,62 @@ fn preferred_limits_entries_and_newlines() {
     let scratch = Scratch::new().unwrap();
     let ir = snapshots_ir(NESTED).unwrap();
     let executable = generate(&to_canonical_json(&ir), &scratch.0, java.as_deref()).unwrap();
-    let nested = json!([["List", 0, 0, 9], ["Item", 3, 1, 3], ["Item", 3, 3, 8], ["List", 7, 5, 8], ["Item", 10, 6, 7]]);
+    let nested = json!([
+        ["List", 0, 0, 9],
+        ["Item", 3, 1, 3],
+        ["Item", 3, 3, 8],
+        ["List", 7, 5, 8],
+        ["Item", 10, 6, 7]
+    ]);
     let limit = json!("limit");
     let parse = json!("parse");
     // (entry, 入力, 上限, 候補か段)。projection の作業量は 1 + 2 + 2 + 3 + 4。
     let cases = [
         (None, "(x x:(x))".to_owned(), json!({}), nested.clone()),
-        (None, "(x x:(x))".to_owned(), json!({"candidates": 5, "projectionWork": 12}), nested),
-        (None, "(x x:(x))".to_owned(), json!({"candidates": 4}), limit.clone()),
-        (None, "(x x:(x))".to_owned(), json!({"projectionWork": 11}), limit.clone()),
-        (None, "()".to_owned(), json!({"candidates": 0}), limit.clone()),
+        (
+            None,
+            "(x x:(x))".to_owned(),
+            json!({"candidates": 5, "projectionWork": 12}),
+            nested,
+        ),
+        (
+            None,
+            "(x x:(x))".to_owned(),
+            json!({"candidates": 4}),
+            limit.clone(),
+        ),
+        (
+            None,
+            "(x x:(x))".to_owned(),
+            json!({"projectionWork": 11}),
+            limit.clone(),
+        ),
+        (
+            None,
+            "()".to_owned(),
+            json!({"candidates": 0}),
+            limit.clone(),
+        ),
         (None, "()".to_owned(), json!({"projectionWork": 0}), limit),
         (None, "()".to_owned(), json!({}), json!([["List", 0, 0, 2]])),
-        (None, crlf("(x\nx)"), json!({}), json!([["List", 0, 0, 6], ["Item", 3, 1, 4], ["Item", 3, 4, 5]])),
-        (Some("Item"), "x:(x)".to_owned(), json!({}), json!([["Item", 0, 0, 5], ["List", 4, 2, 5], ["Item", 7, 3, 4]])),
-        (Some("R"), "(x)".to_owned(), json!({}), json!([["List", 0, 0, 3], ["Item", 3, 1, 2]])),
+        (
+            None,
+            crlf("(x\nx)"),
+            json!({}),
+            json!([["List", 0, 0, 6], ["Item", 3, 1, 4], ["Item", 3, 4, 5]]),
+        ),
+        (
+            Some("Item"),
+            "x:(x)".to_owned(),
+            json!({}),
+            json!([["Item", 0, 0, 5], ["List", 4, 2, 5], ["Item", 7, 3, 4]]),
+        ),
+        (
+            Some("R"),
+            "(x)".to_owned(),
+            json!({}),
+            json!([["List", 0, 0, 3], ["Item", 3, 1, 2]]),
+        ),
         (None, String::new(), json!({}), parse.clone()),
         (None, "(x".to_owned(), json!({}), parse.clone()),
         (None, "(x))".to_owned(), json!({}), parse.clone()),
@@ -327,11 +447,17 @@ fn preferred_limits_entries_and_newlines() {
     for ((row, _), response) in rows.iter().zip(exchange(&executable, &rows)) {
         let mapped = &response["mapped"];
         let actual = match mapped["candidates"].as_array() {
-            Some(found) => found.iter().map(|c| json!([c["name"], c["depth"], c["span"][0], c["span"][1]])).collect(),
+            Some(found) => found
+                .iter()
+                .map(|c| json!([c["name"], c["depth"], c["span"][0], c["span"][1]]))
+                .collect(),
             None => mapped["stage"].clone(),
         };
         if actual != row.expected {
-            failures.push(format!("{:?} {:?} {} {}: 期待 {} / 実際 {mapped}", row.entry, row.input, row.mode, row.limits, row.expected));
+            failures.push(format!(
+                "{:?} {:?} {} {}: 期待 {} / 実際 {mapped}",
+                row.entry, row.input, row.mode, row.limits, row.expected
+            ));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -355,7 +481,11 @@ fn preferred_generation_keeps_ordinary_results() {
             }
         }
     }
-    let [plain, preferred] = [("plain", compile(NESTED).unwrap()), ("preferred", snapshots_ir(NESTED).unwrap())].map(|(name, ir)| {
+    let [plain, preferred] = [
+        ("plain", compile(NESTED).unwrap()),
+        ("preferred", snapshots_ir(NESTED).unwrap()),
+    ]
+    .map(|(name, ir)| {
         let folder = scratch.0.join(name);
         fs::create_dir(&folder).unwrap();
         let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
@@ -384,19 +514,38 @@ fn tampered_preferred_projections_are_rejected_by_both_backends() {
         ir.semantics.source_projection.as_mut().unwrap()
     }
     let cases: [(&str, Tamper); 8] = [
-        ("feature", |ir| ir.required_features.retain(|f| *f != RequiredFeature::PreferredSnapshots)),
-        ("fingerprint", |ir| projection(ir).fingerprint = "0".repeat(16)),
+        ("feature", |ir| {
+            ir.required_features
+                .retain(|f| *f != RequiredFeature::PreferredSnapshots)
+        }),
+        ("fingerprint", |ir| {
+            projection(ir).fingerprint = "0".repeat(16)
+        }),
         ("missing", |ir| projection(ir).call_sites.clear()),
         ("zero", |ir| projection(ir).call_sites[0].depth = 0),
-        ("deep", |ir| projection(ir).call_sites[0].sole_depth = Some(4097)),
+        ("deep", |ir| {
+            projection(ir).call_sites[0].sole_depth = Some(4097)
+        }),
         ("duplicate", |ir| {
             let site = projection(ir).call_sites[0].clone();
             projection(ir).call_sites.push(site);
         }),
         ("order", |ir| projection(ir).candidate_rules.reverse()),
         ("skip", |ir| {
-            let skipped = ir.semantics.rules.iter().find(|r| r.skip).unwrap().symbol_id.clone();
-            projection(ir).candidate_rules.push(ubnfc_front::ir::SourceCandidate { name: None, rule_id: skipped });
+            let skipped = ir
+                .semantics
+                .rules
+                .iter()
+                .find(|r| r.skip)
+                .unwrap()
+                .symbol_id
+                .clone();
+            projection(ir)
+                .candidate_rules
+                .push(ubnfc_front::ir::SourceCandidate {
+                    name: None,
+                    rule_id: skipped,
+                });
         }),
     ];
     let (_, java) = backend_and_java();
@@ -419,7 +568,8 @@ fn tampered_preferred_projections_are_rejected_by_both_backends() {
         if let Some(classpath) = java.as_deref() {
             let path = scratch.0.join(format!("tampered-{case}"));
             fs::create_dir(&path).unwrap();
-            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader") {
+            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader")
+            {
                 failures.push(format!("{case}: Java の IR 検証が拒否しませんでした"));
             }
         }

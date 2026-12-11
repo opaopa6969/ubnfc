@@ -40,7 +40,10 @@ impl<const DIAG: bool> Session<'_, DIAG> {
                     continue;
                 }
                 EV_JOIN => {
-                    let (b, a) = (copies.pop().unwrap_or_default(), copies.pop().unwrap_or_default());
+                    let (b, a) = (
+                        copies.pop().unwrap_or_default(),
+                        copies.pop().unwrap_or_default(),
+                    );
                     packed.w[..2].copy_from_slice(&[w32(a.0), w32(b.0)]);
                     copies.push(self.record_event(packed));
                     continue;
@@ -81,7 +84,11 @@ impl<const DIAG: bool> Session<'_, DIAG> {
     }
     /// 解析の結果から候補の snapshot を作る。構文の失敗・入力の残り・回復・資源上限は `None`
     /// （呼出し側が通常の解析で段を決める）。
-    pub(crate) fn mapped_tree(mut self, step: Step, limits: MappingLimits) -> Option<Result<MappedTree, MappedError>> {
+    pub(crate) fn mapped_tree(
+        mut self,
+        step: Step,
+        limits: MappingLimits,
+    ) -> Option<Result<MappedTree, MappedError>> {
         let complete = !self.options.require_eof || step.state.consumed == self.text.len();
         let parsed = step.ok
             && complete
@@ -89,13 +96,23 @@ impl<const DIAG: bool> Session<'_, DIAG> {
             && self.resource_failure.is_none()
             && !(HAS_RECOVERY && self.has_recovery(step.events));
         let result = parsed.then(|| {
-            self.mapped_candidates(step.events, limits).map(|candidates| MappedTree::new(self.text, candidates))
+            self.mapped_candidates(step.events, limits)
+                .map(|candidates| MappedTree::new(self.text, candidates))
         });
         self.recycle();
         result
     }
-    fn mapped_candidates(&mut self, root: EventId, limits: MappingLimits) -> Result<Vec<MappingCandidate>, MappedError> {
-        let limit = |what: &str| Err(MappedError::new(MappedStage::Limit, format!("{what} exceeded")));
+    fn mapped_candidates(
+        &mut self,
+        root: EventId,
+        limits: MappingLimits,
+    ) -> Result<Vec<MappingCandidate>, MappedError> {
+        let limit = |what: &str| {
+            Err(MappedError::new(
+                MappedStage::Limit,
+                format!("{what} exceeded"),
+            ))
+        };
         self.occurrences::<false>(root);
         let mut calls = Vec::new();
         self.mapped_calls(root, &mut calls);
@@ -135,12 +152,19 @@ impl<const DIAG: bool> Session<'_, DIAG> {
                 // 呼出し位置を持たない出現は、trivia の規則。
                 if call.w[6] != 0 {
                     let recovery = MAPPED_RULES[call.w[0] as usize].recovery;
-                    stack.push((id, depth + u64::from(call.w[6]).saturating_sub(sole) + recovery, above));
+                    stack.push((
+                        id,
+                        depth + u64::from(call.w[6]).saturating_sub(sole) + recovery,
+                        above,
+                    ));
                 }
             }
         }
         if found.is_empty() {
-            return Err(MappedError::new(MappedStage::Map, "no mapped AST candidate"));
+            return Err(MappedError::new(
+                MappedStage::Map,
+                "no mapped AST candidate",
+            ));
         }
         let mut candidates = Vec::with_capacity(found.len());
         for (id, rule, depth) in found {
@@ -157,13 +181,27 @@ impl<const DIAG: bool> Session<'_, DIAG> {
                     ))
                 }
             };
-            let name = MAPPED_RULES[rule]
-                .name
-                .unwrap_or_else(|| self.tree.type_name_of(value).rsplit('.').next().unwrap_or(""));
-            let node = if MAPPED_RULES[rule].node { self.tree.node(value).and_then(|n| n.span()) } else { None };
+            let name = MAPPED_RULES[rule].name.unwrap_or_else(|| {
+                self.tree
+                    .type_name_of(value)
+                    .rsplit('.')
+                    .next()
+                    .unwrap_or("")
+            });
+            let node = if MAPPED_RULES[rule].node {
+                self.tree.node(value).and_then(|n| n.span())
+            } else {
+                None
+            };
             let span = node.unwrap_or_else(|| self.span(self.arena[id.0].span_at(1)));
             let ast = self.tree.project(self.text, value);
-            candidates.push(MappingCandidate::new(name.to_owned(), RULES[rule], depth as usize, span, ast));
+            candidates.push(MappingCandidate::new(
+                name.to_owned(),
+                RULES[rule],
+                depth as usize,
+                span,
+                ast,
+            ));
         }
         Ok(candidates)
     }

@@ -24,14 +24,30 @@ pub(crate) fn runtime(g: &Generator<'_>, projection: &SourceProjection, runtime:
         *runtime = runtime.replacen(from, to, 1);
     }
     runtime.push_str(include_str!("../templates/mapped.rs"));
-    writeln!(runtime, "const MAPPED_DEPTH: u64 = {};", ubnfc_front::preferred::MAX_DEPTH).unwrap();
+    writeln!(
+        runtime,
+        "const MAPPED_DEPTH: u64 = {};",
+        ubnfc_front::preferred::MAX_DEPTH
+    )
+    .unwrap();
     runtime.push_str("const MAPPED_RULES: &[MappedRule] = &[\n");
     for rule in &g.ir.semantics.rules {
-        let candidate = projection.candidate_rules.iter().find(|c| c.rule_id == rule.symbol_id);
+        let candidate = projection
+            .candidate_rules
+            .iter()
+            .find(|c| c.rule_id == rule.symbol_id);
         let node = g.ir.semantics.recipes.iter().any(|r| {
-            r.rule_id == rule.symbol_id && !matches!(r.kind, RecipeKind::Transparent | RecipeKind::Text | RecipeKind::Skip)
+            r.rule_id == rule.symbol_id
+                && !matches!(
+                    r.kind,
+                    RecipeKind::Transparent | RecipeKind::Text | RecipeKind::Skip
+                )
         });
-        let recovery = g.ir.semantics.recovery.iter().any(|r| r.rule_id == rule.symbol_id);
+        let recovery =
+            g.ir.semantics
+                .recovery
+                .iter()
+                .any(|r| r.rule_id == rule.symbol_id);
         let sole = projection
             .call_sites
             .iter()
@@ -55,8 +71,17 @@ pub(crate) fn runtime(g: &Generator<'_>, projection: &SourceProjection, runtime:
 
 /// `parser.rs` へ足す専用の入口。driver の scanner_hook が切り出す範囲の外に置く。
 pub(crate) fn entries(ir: &GrammarIr) -> String {
-    let grammar = &ir.grammar_units.iter().find(|u| u.id == ir.entry.grammar_id).expect("entry grammar").name;
-    include_str!("../templates/mapped_entry.rs").replacen("MAPPED_GRAMMAR", &format!("{grammar:?}"), 1)
+    let grammar = &ir
+        .grammar_units
+        .iter()
+        .find(|u| u.id == ir.entry.grammar_id)
+        .expect("entry grammar")
+        .name;
+    include_str!("../templates/mapped_entry.rs").replacen(
+        "MAPPED_GRAMMAR",
+        &format!("{grammar:?}"),
+        1,
+    )
 }
 
 /// driver に `options.mapped` の対応を足す。
@@ -70,7 +95,8 @@ pub(crate) fn driver(ir: &GrammarIr, out: &mut String) {
     } else {
         "ubnfc_generated::parse_mapped_entry(grammar, entry, input, parse, limits)".to_owned()
     };
-    let functions = include_str!("../templates/mapped_driver.rs").replacen("MAPPED_PARSE", &parse, 1);
+    let functions =
+        include_str!("../templates/mapped_driver.rs").replacen("MAPPED_PARSE", &parse, 1);
     for (from, to) in [
         ("fn execute(", format!("{functions}fn execute(")),
         (
