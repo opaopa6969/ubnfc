@@ -441,13 +441,24 @@ fn b_recovery_auto_keeps_acceptance_identical_across_backends() {
 /// 持っていた。D-078 で Rust を直したので固定帯へ戻した（`tests/mixed_choice_text_value.rs`）。
 /// seed 1000189 は同じ signature を別原因（issue #86: 意味値の領域の中の text だけの規則を
 /// Rust が字句の値にしていた）で出していた。直したので固定帯に加えた（`tests/text_rule_value_region.rs`）。
+/// seed 1000017 は `diff:/ast/fields/head/*`（D-159: node と字句が混ざる field で、内側に 0 回の
+/// 反復を持つ text だけの領域の字句を Java が落としていた）を出していた。直したので固定帯に加えた
+/// （`tests/text_region_inner_absence.rs`）。
 #[test]
 fn g_direct_token_captures_agree_across_backends() {
     ubnfc_fuzz::tune_generated_builds();
     let base = ubnfc_fuzz::gen::DIRECT_CAPTURE_SEED_BASE;
     let v2 = base + ubnfc_fuzz::gen::V2_SEED_BASE;
     let mut accepted = 0usize;
-    for seed in [base + 1, base + 2, base + 3, base + 189, v2 + 1, v2 + 2] {
+    for seed in [
+        base + 1,
+        base + 2,
+        base + 3,
+        base + 17,
+        base + 189,
+        v2 + 1,
+        v2 + 2,
+    ] {
         let grammar = ubnfc_fuzz::gen::generate(seed);
         assert!(
             grammar.features.contains("capture:directToken"),

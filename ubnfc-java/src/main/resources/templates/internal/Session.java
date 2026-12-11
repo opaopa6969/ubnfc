@@ -1098,7 +1098,8 @@ public final class Session {
                 for (int i = 0; i < sites.length; i++) {
                     // @skip 規則の site は公開せず、scope 効果が読むものだけ局所出現に残す（D-156）。
                     if ((!tree || skips[i]) && !scoped[i]) continue;
-                    if (value == null) value = new Value(item.start(), item.end(), item.nodes(), text, item.values());
+                    if (value == null) value = new Value(item.start(), item.end(), item.nodes(), text,
+                        semanticKind.equals("text") ? textValues(item) : item.values());
                     var occurrence = new Occurrence(sites[i], names[i], value);
                     itemLocal = appended(itemLocal, occurrence);
                     if (occ && !skips[i]) itemCaptures = appended(itemCaptures, occurrence);
@@ -1278,13 +1279,22 @@ public final class Session {
     }
     /** 意味値の射影。Match を包み直さず値列だけ返し、呼出し側が出現の追加と 1 度にまとめる。 */
     private static List<Value> projected(Match result, String kind, boolean many) {
-        if (kind.equals("text")) return result.values();
+        if (kind.equals("text")) return textValues(result);
         if (kind.equals("textAlternative")) return null;
         List<Value> values = result.values();
         if (values == null) values = List.of(new Value(result.start(), result.end(), result.nodes(), result.text()));
         if (kind.equals("mixed") && !many && !values.isEmpty() && allLeaves(values))
             values = List.of(new Value(result.start(), result.end(), List.of(), result.text()));
         return values;
+    }
+    /**
+     * D-159: text だけの領域は一致範囲全体で 1 つの値（D-032）。内側の 0 回の反復・省略が残す
+     * 「値なし」（空の values、{@code combine}）は、空でない範囲に一致した領域の字句を消さない。
+     * 空の一致は従来どおり値なし。Rust は text だけの領域に値の event を作らず、字句を値にする。
+     */
+    private static List<Value> textValues(Match result) {
+        List<Value> values = result.values();
+        return values != null && values.isEmpty() && result.end() > result.start() ? null : values;
     }
     private static boolean allLeaves(List<Value> values) {
         for (int k = 0, n = values.size(); k < n; k++) if (!values.get(k).nodes().isEmpty()) return false;
