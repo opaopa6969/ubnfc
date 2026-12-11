@@ -58,6 +58,7 @@ impl Fixtures {
                 .chain(manifest["embeddedGrammars"].as_object().unwrap())
                 .chain(manifest["sharedLanguageCalls"].as_object().unwrap())
                 .chain(manifest["contextualLexing"].as_object().unwrap())
+                .chain(manifest["associativeDelimiters"].as_object().unwrap())
                 .map(|(name, source)| (name.clone(), source.clone()))
                 .collect(),
             root,

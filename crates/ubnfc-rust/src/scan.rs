@@ -339,6 +339,7 @@ fn body(g: &Generator<'_>, scans: &Scans, i: usize) -> Option<String> {
             s.push_str("Some(p-start)");
             s
         }
+        ExprNode::Literal { value, .. } if value.is_empty() => "None".into(),
         ExprNode::Literal {
             value,
             case_sensitive: true,

@@ -225,6 +225,11 @@ pub(super) fn operator(cx: &mut Context<'_>, rule: &r::ResolvedRule) -> Option<O
     if associativity == OperatorAssociativity::Right {
         return None;
     }
+    // 区切りを持つ規則も metadata を作らない（#190）。`analysis::operators::canonical` は実行する式の
+    // 正規形 `left { op right }` だけを段として扱う。区切りは式に残すので段別の関数で解析する。
+    if operator_delimited(rule) {
+        return None;
+    }
     let (r::ResolvedAtom::Ref { symbol: base, .. }, r::ResolvedAtom::Ref { symbol: oper, .. }) =
         (&left.atom, &op.atom)
     else {
@@ -273,6 +278,8 @@ pub(super) fn operator(cx: &mut Context<'_>, rule: &r::ResolvedRule) -> Option<O
             .unwrap_or(0),
     })
 }
+/// 結合演算子の意味の列 `left { op right }`。捕捉の無い literal の区切り（#190）は検査からだけ除き、
+/// 実行する式からは取り除かない。区切りを除くのは左結合だけ（右結合は正規形の検査が先に拒否する）。
 pub(super) fn operator_elements(
     rule: &r::ResolvedRule,
 ) -> Option<(
@@ -280,22 +287,37 @@ pub(super) fn operator_elements(
     &r::ResolvedElement,
     &r::ResolvedElement,
 )> {
-    let [seq] = rule.body.alternatives.as_slice() else {
-        return None;
-    };
-    let [left, repeat] = seq.as_slice() else {
+    let [left, repeat] = operator_skeleton(&rule.body)?[..] else {
         return None;
     };
     let r::ResolvedAtom::Repeat { body, .. } = &repeat.atom else {
         return None;
     };
-    let [seq] = body.alternatives.as_slice() else {
-        return None;
-    };
-    let [op, right] = seq.as_slice() else {
+    let [op, right] = operator_skeleton(body)?[..] else {
         return None;
     };
     Some((left, op, right))
+}
+/// 候補 1 つの本体から、区切りを除いた要素の列。
+fn operator_skeleton(body: &r::ResolvedBody) -> Option<Vec<&r::ResolvedElement>> {
+    let [seq] = body.alternatives.as_slice() else {
+        return None;
+    };
+    Some(seq.iter().filter(|e| !operator_delimiter(e)).collect())
+}
+/// 捕捉の無い literal。空 literal も区切りとして認める（実行では常に失敗する契約のまま）。
+fn operator_delimiter(element: &r::ResolvedElement) -> bool {
+    element.capture.is_none() && matches!(element.atom, r::ResolvedAtom::Literal { .. })
+}
+/// 区切りを持つ左結合の規則（正規形 `left { op right }` そのものではない）。
+fn operator_delimited(rule: &r::ResolvedRule) -> bool {
+    let has = |body: &r::ResolvedBody| {
+        body.alternatives.iter().flatten().any(operator_delimiter)
+    };
+    has(&rule.body)
+        || rule.body.alternatives.iter().flatten().any(
+            |e| matches!(&e.atom, r::ResolvedAtom::Repeat { body, .. } if has(body)),
+        )
 }
 fn scope(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::ResolvedRule) {
     let scope = rule.annotations.iter().find_map(|a| {

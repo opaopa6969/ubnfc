@@ -707,5 +707,19 @@
       "path": "docs/contextual-lexing.md",
       "sha256": "cd330dc3a82a635fd4a28a6592dea0a34db43603f489f9ed87682714c4770aeb"
     }
+  },
+  "associativeDelimiters": {
+    "associative-delimiters/cases.json": {
+      "path": "spec-corpus/associative-delimiters/cases.json",
+      "sha256": "e1c43badb8f7d48e4242edb9af970dcf0da84a3c26411e4fa08d6da7f3ef159b"
+    },
+    "associative-delimiters/invalid-cases.json": {
+      "path": "spec-corpus/associative-delimiters/invalid-cases.json",
+      "sha256": "edc5d69477b635a609118062b57a7c292302d86165231ebbf03ba85c280b1e1a"
+    },
+    "associative-delimiters/associative-projection.md": {
+      "path": "docs/associative-projection.md",
+      "sha256": "bcb153cf0e889674edae841cb121df73b7036f82d67cc707294ee1a9ea5dbcce"
+    }
   }
 }

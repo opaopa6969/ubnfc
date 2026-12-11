@@ -25,6 +25,8 @@ mod adapters;
 mod names;
 #[path = "support/classic_predicates.rs"]
 mod predicates;
+#[path = "support/classic_associative.rs"]
+mod associative;
 #[path = "support/classic_lexical_contexts.rs"]
 mod lexical_contexts;
 #[path = "support/classic_embedded.rs"]

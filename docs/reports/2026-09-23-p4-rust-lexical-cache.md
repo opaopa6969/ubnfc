@@ -18,7 +18,7 @@
 | 大文字小文字を区別する ASCII の非空 literal | **する** | 統合 trie（byte DFA）1 本にまとめ、位置ごとに「一致した literal の id 集合」を bitset にする。長さは id ごとに静的（word の byte 長）なので位置ごとの長さ配列は要らない |
 | CI literal（`CI('w')` / `caseSensitive=false`） | しない | `equal_ignore_case` は Java `equalsIgnoreCase` の近似で、非 ASCII の入力文字が ASCII の文字と一致し得る（`'İ'` と `'i'`）。byte trie では再現できない |
 | 非 ASCII を含む literal | しない | 先頭 byte が UTF-8 継続 byte と衝突し得るため、文字境界の検査を DFA で省けない |
-| 空 literal | しない | EOF を含む任意の**文字境界**で一致する。境界かどうかは byte trie では判定しない |
+| 空 literal | しない | 常に失敗する（#190。この報告の時点では EOF を含む任意の**文字境界**で一致していた） |
 | Number / Identifier / Quoted / SingleQuoted | しない | 一致長だけでは再現できない**途中位置の display 記録**を持つ（`number` は SignParser / DigitParser / OneOrMore / `'.'` / EParser / ExponentParser を最大 8 回、走査位置に応じて記録する）。長さを cache しても記録の位置を得るには再走査が要る。P4 実測で number 25 回・identifier 22 回 / parse なので、記録も併せて cache する価値が無い |
 | REGEX（`plan.lexical[].dfa`） | しない（P4 には無い） | 既に token ごとの DFA として生成されている。統合 DFA へ畳み込むと leftmostFirst / zeroWidth=fail の受理規則を token ごとに保つ必要があり、統合 DFA の受理集合を「token ごとの最長有効前置」に拡張しないと表せない。P4 の文法には REGEX token が無く、効果を測れないので入れていない |
 | Extern token | しない（できない） | ユーザーコード。round 3 の `firstChars` による呼出し回避は入ったまま。純粋性の宣言は IR に無い（`TokenSpec.extern` に `firstChars` はあるが purity フラグは無い）ので (scanner, 位置) の cache は入れていない |
