@@ -308,6 +308,10 @@
     "semantic-rules/schema-cases.json": {
       "path": "spec-corpus/semantic-rules/schema-cases.json",
       "sha256": "5177b90c3e0f18a7aaea5b5e009252264e96743a15ceb6b4d990399b4f8d0f3a"
+    },
+    "semantic-rules/type-relations.json": {
+      "path": "spec-corpus/type-relations/corpus.json",
+      "sha256": "126c7ab741cc4bdd2fde49f44cdc3ff18721ee4e18b14e5f83379ae6d1555dcf"
     }
   },
   "partialCoverage": {},
@@ -408,6 +412,12 @@
     },
     "semantic-rules/inventory-cases.json": {
       "basis": "Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2 の実 inventory を scripts/semantic-rules-oracle.py --inventory-cases で実行。group / optional / plus / catch の深さ境界24件。"
+    },
+    "semantic-rules/model-cases.json": {
+      "basis": "原文と規則は spec-corpus/semantic-rules/cases.json（S2a の規則だけにする）と ubnfc 側の補足。expected（editor CST・意味モデル・診断）は Classic d3ea73e8cfa440df8bdbb70abb29e06259435ba2 の生成 parser と engine を scripts/semantic-model-oracle.py で実行して採取した"
+    },
+    "semantic-rules/model-oracle.rs": {
+      "basis": "scripts/semantic-model-oracle.py が固定 Classic の loader・生成 parser・runtime と組み合わせてコンパイルする採取用の本体"
     }
   },
   "tokenAdapters": {

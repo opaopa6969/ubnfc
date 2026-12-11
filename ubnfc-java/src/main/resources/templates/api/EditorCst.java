@@ -50,7 +50,8 @@ public record EditorCst(String source, Status status, Reason reason, List<Node> 
     public static EditorCst repair(String source, List<String> completions, Options options, List<Rule> rules, boolean replayable,
                                    Function<String, ? extends ParseResult<?>> attempt) {
         int length = source.codePointCount(0, source.length());
-        if (length > 65536) throw new IllegalArgumentException("invalid editor source or completion limit");
+        if (length > 65536 || source.codePoints().anyMatch(value -> value >= 0xD800 && value <= 0xDFFF))
+            throw new IllegalArgumentException("invalid editor source or completion limit");
         ParseResult<?> original = attempt.apply(source);
         if (original.ok()) return snapshot(source, length, original, rules, false);
         if (!replayable) return failed(source, Reason.UNSAFE);
