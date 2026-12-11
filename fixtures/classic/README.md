@@ -150,7 +150,7 @@ Java の実行では同じ IR の Rust consumer にも同じ要求を送り、�
 表が持つ consumed/matched/farthest を、通常・memo 無効・scan/LL(1) 切替で比較する。
 `invalid.json` の12件は front の拒否 code と token-stream 診断本文・位置を確認する。
 `empty-literal/corpus.json` の TokenStream 系統は公開診断の候補列も比較する。
-#177（D-140）は EAGER と lexemes/text/source の公開を足し、同じ18文法を4モード・trivia公開有無で比べる。
+#177（D-141）は EAGER と lexemes/text/source の公開を足し、同じ18文法を4モード・trivia公開有無で比べる。
 固定表の kind/name/span/text 全体、連結による原文復元、失敗後の末尾、DIRECT/TRIVIA_CACHE と LAZY/EAGER の応答全体を照合する。
 通常・memo 無効・scan/LL(1) 切替に加えて診断なし入口からの再解析も実行する。
 Rust は `ParseOptions { collect_lexemes: true, preserve_trivia: true, ..Default::default() }`、

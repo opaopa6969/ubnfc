@@ -48,7 +48,7 @@
 - 最新 master から作り直した `banto/uc-lc3` で #177 を実装。EAGER、任意の lossless lexemes/text/source 公開、trivia 公開切替を両 backend に追加した。
 - 標準 package の名前付き空白は token stream の rawSettings に名前を保持する。実行 policy と既存通常文法の正規化は維持する。
 - Rust の18文法×4モード×trivia公開有無×6設定の比較、Java 公開 API（原文・CP span・孤立 surrogate）、IR schema、selfhost 固定点が成功。Java の拡張 fixture 比較と通常 Cargo/Maven 全体は実行中。
-- D-140 は暫定番号。merge 直前に最新 master と衝突を確認する。残りは #177 → #178 → #190 → #191 → #189。
+- D-141 は暫定番号。merge 直前に最新 master と衝突を確認する。残りは #177 → #178 → #190 → #191 → #189。
 
 ## 22:34 JST — #177 公開 API と比較試験の補強
 
