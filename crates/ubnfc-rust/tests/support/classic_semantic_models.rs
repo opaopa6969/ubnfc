@@ -1,4 +1,4 @@
-//! #186 / #187: 生成 parser の editor CST と、意味規則の engine を、固定 Classic の実行結果と比較する。
+//! #186 / #187 / #188: 生成 parser の editor CST と、意味規則の engine を、固定 Classic の実行結果と比較する。
 use super::*;
 use ubnfc_front::semantic_rules::{self, model::SemanticModel, Analysis, EditorCst};
 
@@ -97,7 +97,65 @@ fn relations(model: &SemanticModel) -> Vec<Value> {
         .collect()
 }
 
-/// `cases.json` の expected と同じ形（照会の結果を除く）。
+fn without_queries(expected: &Value) -> Value {
+    let mut expected = expected.clone();
+    expected.as_object_mut().unwrap().remove("queries");
+    expected
+}
+
+/// 照会の結果。実引数の中でなければ null、拒否はコードの文字列。
+fn query_report(
+    result: &Analysis,
+    uri: &str,
+    version: i64,
+    cursor: usize,
+    prefix: &str,
+) -> Value {
+    let value = match semantic_rules::query(result, uri, version, cursor, prefix) {
+        Err(code) => return json!(code),
+        Ok(None) => return Value::Null,
+        Ok(Some(value)) => value,
+    };
+    let span = |s: semantic_rules::Span| json!([s.start, s.end]);
+    let candidates: Vec<_> = value
+        .resolution
+        .candidates
+        .iter()
+        .map(|c| {
+            let constraints: Vec<_> = c
+                .constraints
+                .iter()
+                .map(|r| json!([r.role, r.actual.name(), r.expected.name(), span(r.span), r.decision.status.name(), r.decision.rule]))
+                .collect();
+            json!([c.signature, c.status.name(), constraints])
+        })
+        .collect();
+    json!({
+        "resolution": [value.resolution.state.name(), value.resolution.uri, value.resolution.version, candidates],
+        "expected": value.expected.iter().map(|t| t.name()).collect::<Vec<_>>(),
+        "completions": value.completions.iter().map(|c| json!([c.value.id, c.value.name, c.value.type_ref.name(), span(c.value.span), c.decision.status.name(), c.decision.rule])).collect::<Vec<_>>(),
+        "edit": span(value.edit),
+    })
+}
+
+/// `cases.json` の expected にある照会の結果を足す。
+fn corpus_query(report: &mut Value, result: &Analysis, query: &[Value]) {
+    let (cursor, prefix) = (query[0].as_u64().unwrap() as usize, query[1].as_str().unwrap());
+    let value = semantic_rules::query(result, URI, VERSION, cursor, prefix).unwrap();
+    let Some(value) = value else {
+        report["expected"] = json!([]);
+        report["completions"] = json!([]);
+        return;
+    };
+    report["expected"] = json!(value.expected.iter().map(|t| t.name()).collect::<Vec<_>>());
+    report["completions"] =
+        json!(value.completions.iter().map(|c| c.value.name.clone()).collect::<Vec<_>>());
+    report["decisions"] = json!(value.completions.iter().map(|c| json!([c.value.name, c.decision.status.name(), c.decision.rule, c.value.span.start, c.value.span.end, c.value.uri, c.value.version])).collect::<Vec<_>>());
+    report["edit"] = json!([value.edit.start, value.edit.end]);
+    report["resolution"] = json!(value.resolution.state.name());
+}
+
+/// `cases.json` の expected と同じ形（照会の結果は [`corpus_query`]）。
 fn corpus_report(result: &Analysis) -> Value {
     let diagnostics = result.diagnostics();
     let mut report = json!({
@@ -179,6 +237,7 @@ pub(super) fn run() {
     let scratch = Scratch::new().unwrap();
     let mut differences = Vec::new();
     let mut compared = 0;
+    let mut queries = 0;
     // 全規則の実行は Classic の原本 35 件、意味診断は LSP の流れ 16 件のうち本文を持つものと比べる。
     let corpus: Value =
         serde_json::from_slice(&fs::read(root.join("cases.json")).unwrap()).unwrap();
@@ -272,15 +331,27 @@ pub(super) fn run() {
                         .unwrap();
                 let actual = report(&analysis);
                 let expected = &case["expected"]["analysis"][program];
-                if &actual != expected {
+                if actual != without_queries(expected) {
                     differences.push(format!(
                         "{label} {program}\n  Classic {expected}\n  ubnfc   {actual}"
                     ));
                 }
+                for expected in expected["queries"].as_array().unwrap() {
+                    let (uri, version) = (expected[0].as_str().unwrap(), expected[1].as_i64().unwrap());
+                    let cursor = expected[2].as_u64().unwrap() as usize;
+                    let actual = query_report(&analysis, uri, version, cursor, expected[3].as_str().unwrap());
+                    if actual != expected[4] {
+                        differences.push(format!("{label} {program} query\n  Classic {expected}\n  ubnfc   {actual}"));
+                    }
+                    queries += 1;
+                }
                 // 規則を全部使う実行は、Classic の原本の表（実行結果とは独立の期待値）とも比べる。
                 let full = name == "model" && program != "types";
                 if let Some(expected) = corpus.get(case["id"].as_str().unwrap()).filter(|_| full) {
-                    let actual = corpus_report(&analysis);
+                    let mut actual = corpus_report(&analysis);
+                    if let Some(query) = case["query"].as_array() {
+                        corpus_query(&mut actual, &analysis, query);
+                    }
                     for (key, actual) in actual.as_object().unwrap() {
                         if expected.get(key).is_some_and(|expected| expected != actual) {
                             differences.push(format!(
@@ -317,6 +388,6 @@ pub(super) fn run() {
         differences.len(),
         differences.join("\n")
     );
-    assert!(compared > 0);
+    assert!(compared > 0 && queries > 0);
     assert_eq!(corpus_cases, corpus.len());
 }

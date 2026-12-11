@@ -671,3 +671,86 @@ fn call_input(model: &SemanticModel, call: &model::Call) -> inference::Call {
         expected_return: types::TypeRef::unknown(),
     }
 }
+/// 照会の結果。
+#[derive(Debug, Clone)]
+pub struct Query {
+    pub resolution: inference::Resolution,
+    pub expected: Vec<types::TypeRef>,
+    pub completions: Vec<inference::Completion>,
+    pub edit: Span,
+}
+/// 今の snapshot の位置 `cursor`（CP）を含む実引数の、期待型・補完の候補・`prefix` を置き換える範囲を返す。
+///
+/// model が無い（`Failed`）か、実引数の中でなければ `None`。`prefix` は cursor の直前の原文と一致し、同じ実引数の
+/// 中に収まらなければならない。snapshot・位置・prefix の不正と、複数の実引数に当たる位置は `Err` のコードで拒否する。
+pub fn query(
+    analysis: &Analysis,
+    uri: &str,
+    version: i64,
+    cursor: usize,
+    prefix: &str,
+) -> Result<Option<Query>, String> {
+    let Some(model) = &analysis.model else {
+        return Ok(None);
+    };
+    if model.uri() != uri || model.version() != version {
+        return Err("STALE_SNAPSHOT".into());
+    }
+    if cursor > model.source().chars().count() {
+        return Err("INVALID_CURSOR".into());
+    }
+    let sites: Vec<_> = analysis
+        .sites
+        .iter()
+        .filter(|s| s.span.start <= cursor && cursor <= s.span.end)
+        .collect();
+    if sites.is_empty() {
+        return Ok(None);
+    }
+    if sites.len() != 1 {
+        return Err("AMBIGUOUS_CALL_SITE".into());
+    }
+    let site = sites[0];
+    let start = cursor
+        .checked_sub(prefix.chars().count())
+        .ok_or("INVALID_PREFIX")?;
+    let edit = Span { start, end: cursor };
+    if start < site.span.start || slice(model.source(), edit) != prefix {
+        return Err("INVALID_PREFIX".into());
+    }
+    let call = model
+        .data()
+        .calls
+        .iter()
+        .find(|c| c.id == site.call)
+        .expect("validated analysis");
+    let types = type_system(model);
+    let inference = inference::CallInference::new(&types, 4096)?;
+    let resolution = inference.expected_argument(
+        &signatures(model, call),
+        &call_input(model, call),
+        site.argument,
+    )?;
+    let values = model
+        .visible_symbols_at(cursor)
+        .map_err(|e| e.to_string())?
+        .iter()
+        .filter(|s| s.name.starts_with(prefix))
+        .map(|s| inference::Value {
+            id: s.id.clone(),
+            name: s.name.clone(),
+            type_ref: type_ref(&s.type_id),
+            uri: uri.into(),
+            version,
+            span: s.declaration,
+        })
+        .collect::<Vec<_>>();
+    let expected = inference.expected_types(&resolution, site.argument);
+    let completions = inference.complete(&values, &resolution, site.argument);
+    Ok(Some(Query {
+        resolution,
+        expected,
+        completions,
+        edit,
+    }))
+}

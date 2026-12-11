@@ -8,12 +8,14 @@ pub mod editor_cst;
 mod engine;
 pub mod model;
 mod program;
+pub mod project;
+pub mod query_cache;
 pub mod type_system;
 use crate::syntax::ast::{
     Annotation, Atom, BuiltinCall, GrammarDecl, Quantifier, RuleBody, Sequence,
 };
 pub use editor_cst::EditorCst;
-pub use engine::{analyze, Analysis, Diagnostic, Site};
+pub use engine::{analyze, query, Analysis, Diagnostic, Query, Site};
 pub use program::*;
 
 /// 原文の Unicode コードポイントの半開区間。

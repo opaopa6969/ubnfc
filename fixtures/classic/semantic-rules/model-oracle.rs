@@ -31,6 +31,53 @@ fn relations(model: &SemanticModel) -> Vec<Value> {
     let names: Vec<&str> = model.data().types.iter().map(|t| t.id.as_str()).chain(["?"]).collect();
     names.iter().flat_map(|a| names.iter().map(move |b| json!([a, b, model.is_assignable(a, b).unwrap().name()]))).collect()
 }
+/// 照会の結果。実引数の中でなければ null、拒否はコードの文字列。
+fn query(result: &rules::Analysis, uri: &str, version: i64, cursor: usize, prefix: &str) -> Value {
+    let value = match rules::query(result, uri, version, cursor, prefix) {
+        Err(code) => return json!(code),
+        Ok(None) => return Value::Null,
+        Ok(Some(value)) => value,
+    };
+    let candidates: Vec<_> = value.resolution.candidates.iter().map(|c| {
+        let constraints: Vec<_> = c.constraints.iter().map(|r| json!([r.role, r.actual.name(), r.expected.name(), span(r.span), r.decision.status.name(), r.decision.rule])).collect();
+        json!([c.signature, c.status.name(), constraints])
+    }).collect();
+    json!({
+        "resolution": [value.resolution.state.name(), value.resolution.uri, value.resolution.version, candidates],
+        "expected": value.expected.iter().map(|t| t.name()).collect::<Vec<_>>(),
+        "completions": value.completions.iter().map(|c| json!([c.value.id, c.value.name, c.value.type_ref.name(), span(c.value.span), c.decision.status.name(), c.decision.rule])).collect::<Vec<_>>(),
+        "edit": span(value.edit),
+    })
+}
+/// 照会する位置: case の指定、各実引数の始め・終わり・最初の 1 文字・全体、文書の端と、拒否の例。
+fn queries(result: &rules::Analysis, source: &str, case: &Value) -> Vec<Value> {
+    let chars: Vec<char> = source.chars().collect();
+    let mut inputs = vec![];
+    if let Some(query) = case["query"].as_array() {
+        inputs.push(("memory:rules", 7, query[0].as_u64().unwrap() as usize, query[1].as_str().unwrap().to_owned()));
+    }
+    for site in result.sites().iter().take(2) {
+        let text = |end: usize| chars[site.span.start..end].iter().collect::<String>();
+        for (cursor, prefix) in [(site.span.start, String::new()), (site.span.end, String::new()),
+            ((site.span.start + 1).min(site.span.end), text((site.span.start + 1).min(site.span.end))), (site.span.end, text(site.span.end))] {
+            inputs.push(("memory:rules", 7, cursor, prefix));
+        }
+    }
+    if let Some(site) = result.sites().first() {
+        inputs.push(("memory:rules", 7, site.span.start, chars[site.span.start - 1].to_string()));
+        inputs.push(("memory:rules", 7, site.span.end, "😀".into()));
+        inputs.push(("memory:rules", 6, site.span.start, String::new()));
+        inputs.push(("memory:other", 7, site.span.start, String::new()));
+    }
+    inputs.push(("memory:rules", 7, 0, String::new()));
+    if case["query"].is_array() {
+        inputs.push(("memory:rules", 7, 0, "x".repeat(chars.len() + 1)));
+        inputs.push(("memory:rules", 7, chars.len() + 1, String::new()));
+    }
+    let mut seen = std::collections::HashSet::new();
+    inputs.into_iter().filter(|input| seen.insert(input.clone()))
+        .map(|(uri, version, cursor, prefix)| json!([uri, version, cursor, prefix, query(result, uri, version, cursor, &prefix)])).collect()
+}
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     let dir = std::path::Path::new(&args[1]);
@@ -61,7 +108,9 @@ fn main() {
                     current.nodes.get_mut(drift[0].as_str().unwrap()).unwrap().fields.remove(drift[1].as_str().unwrap());
                 }
                 let result = rules::analyze(&program, &current, "memory:rules", 7, &cst).unwrap();
-                results.insert(program_name.to_owned(), analysis(&result));
+                let mut report = analysis(&result);
+                report["queries"] = json!(queries(&result, &source, case));
+                results.insert(program_name.to_owned(), report);
             }
             expected["analysis"] = Value::Object(results);
             case["expected"] = expected;
