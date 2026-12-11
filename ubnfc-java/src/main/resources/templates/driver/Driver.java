@@ -140,6 +140,7 @@ public final class Driver {
             prefixOptions = prefixOptions.withObservations(false, false).withLl1(ll1);
             fullOptions = fullOptions.withObservations(false, false);
         }
+        if (Boolean.TRUE.equals(options.get("lexemes"))) { prefixOptions = prefixOptions.withLexemes(!Boolean.FALSE.equals(options.get("preserveTrivia"))); fullOptions = fullOptions.withLexemes(!Boolean.FALSE.equals(options.get("preserveTrivia"))); }
         var prefix = __PARSER__.parseEntry(grammar, entry, input, prefixOptions/*__PREDICATE_ARG__*/);
         ParseResult<?> result;
         MappingException failureDuringMapping = null;
@@ -191,6 +192,11 @@ public final class Driver {
             "diagnostics", diagnostics, "mappingError", null, "parsedStatus", prefix.ok() ? "succeeded" : "failed",
             "catalogs", CATALOGS);
         /*__PREDICATE_RESPONSE__*/
+        if (result.lexing() != null) {
+            var session = result.lexing();
+            response.put("lexemes", session.lexemes().stream().map(part -> object("kind", part.kind(), "name", part.name(), "span", List.of(part.span().start(), part.span().end()), "text", session.text(part))).toList());
+            response.put("lexingSource", session.source());
+        }
         if (value != UNOBSERVED) response.put("value", value);
         if (evaluationError) response.put("evaluationError", true);
         if (failureDuringMapping != null) {

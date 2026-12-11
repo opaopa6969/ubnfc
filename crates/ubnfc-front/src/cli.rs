@@ -27,6 +27,16 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         return Ok(0);
     }
     let command = args[0].as_str();
+    if command == "semantic-inventory" {
+        if args.len() != 2 { return Err("使い方: ubnfc semantic-inventory <文法ファイル>".into()); }
+        let source = std::fs::read_to_string(&args[1]).map_err(|e| e.to_string())?;
+        let file = crate::syntax::parse_file(&source).map_err(|e| e.to_string())?;
+        if file.grammars.len() != 1 { return Err("inventory には文法を一つ指定してください".into()); }
+        let inventory = crate::semantic_rules::inventory(&file.grammars[0]).map_err(|e| e.to_string())?;
+        stdout(&(serde_json::to_string_pretty(&inventory).map_err(|e| e.to_string())? + "\n"))?;
+        return Ok(0);
+    }
+
     if !matches!(command, "ir" | "validate" | "gen") {
         return Err(format!("不明なサブコマンド: {command}\n{USAGE}"));
     }
@@ -336,10 +346,11 @@ fn diagnostic_issues(
     }
 }
 
-const USAGE: &str = "usage: ubnfc <ir|validate|gen> [options]\n\n\
+const USAGE: &str = "usage: ubnfc <ir|validate|gen|semantic-inventory> [options]\n\n\
   ubnfc ir --grammar X.ubnf [--out FILE|-] [--strict] [--extern-first-chars FILE]\n\
   ubnfc validate --grammar X.ubnf [--strict] [--format text|json]\n\
   ubnfc gen --grammar X.ubnf --target java|rust --out DIR [--extern-first-chars FILE]\n\
+  ubnfc semantic-inventory X.ubnf\n\
   ubnfc --version | --help\n\n\
 ir の既定出力は標準出力。--strict は WARNING を exit 5 にします。\n\
 validate は syntax / resolve / validate の診断を出力します。\n\
