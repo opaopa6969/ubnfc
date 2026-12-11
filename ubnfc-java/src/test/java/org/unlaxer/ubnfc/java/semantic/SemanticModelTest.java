@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.unlaxer.ubnfc.java.ir.Json;
 import org.unlaxer.ubnfc.java.semantic.SemanticModel.Span;
 
-/** #186: 意味規則の engine を固定 Classic の実行結果と比べる（生成 parser の CST の比較は ClassicParityTest が動かす）。 */
+/** #186 / #187 / #188: 意味規則の engine を固定 Classic の実行結果と比べる（生成 parser の CST の比較は ClassicParityTest が動かす）。 */
 class SemanticModelTest {
     private static final Path FIXTURES = Path.of("../fixtures/classic/semantic-rules");
     private static final String URI = "memory:rules";
@@ -44,6 +44,26 @@ class SemanticModelTest {
         });
         return report;
     }
+    /** 照会の結果。実引数の中でなければ null、拒否はコードの文字列。 */
+    private static Object query(SemanticRuleEngine.Analysis analysis, String uri, long version, int cursor, String prefix) {
+        java.util.Optional<SemanticRuleEngine.Query> result;
+        try {
+            result = SemanticRuleEngine.query(analysis, uri, version, cursor, prefix);
+        } catch (IllegalArgumentException error) {
+            return error.getMessage();
+        }
+        if (result.isEmpty()) return null;
+        var value = result.get();
+        var resolution = value.resolution();
+        return Map.of(
+            "resolution", List.of(resolution.state().name(), resolution.uri(), resolution.version(), resolution.candidates().stream()
+                .map(c -> List.of(c.signature(), c.status().name(), c.constraints().stream().map(r -> List.of(r.role(), r.actual().name(), r.expected().name(),
+                    span(r.span()), r.decision().status().name(), r.decision().rule())).toList())).toList()),
+            "expected", value.expected().stream().map(TypeSystem.TypeRef::name).toList(),
+            "completions", value.completions().stream().map(c -> List.of(c.value().id(), c.value().name(), c.value().type().name(),
+                span(c.value().span()), c.decision().status().name(), c.decision().rule())).toList(),
+            "edit", span(value.edit()));
+    }
     private static SemanticRules.Inventory current(SemanticRules.Inventory inventory, Map<String, Object> testCase) {
         if (!testCase.containsKey("dropField")) return inventory;
         var drift = Json.array(testCase.get("dropField"));
@@ -56,7 +76,7 @@ class SemanticModelTest {
     }
 
     @Test void modelsMatchClassic() throws Exception {
-        int compared = 0;
+        int compared = 0, queries = 0;
         for (Object item : Json.array(Json.read(Files.readString(FIXTURES.resolve("model-cases.json"))))) {
             var group = Json.object(item);
             String grammar = group.containsKey("grammarFile")
@@ -70,13 +90,22 @@ class SemanticModelTest {
                 var cst = EditorCst.fromJson((String) testCase.get("source"), Json.write(expected.get("cst")));
                 for (Object name : Json.array(testCase.get("programs"))) {
                     var analysis = SemanticRuleEngine.analyze(programs.get((String) name), current(inventory, testCase), URI, 7, cst);
-                    assertEquals(Json.object(expected.get("analysis")).get((String) name), Json.read(Json.write(report(analysis))),
-                        group.get("name") + "/" + testCase.get("id") + " " + name);
+                    var classic = new TreeMap<>(Json.object(Json.object(expected.get("analysis")).get((String) name)));
+                    var expectedQueries = Json.array(classic.remove("queries"));
+                    String label = group.get("name") + "/" + testCase.get("id") + " " + name;
+                    assertEquals(classic, Json.read(Json.write(report(analysis))), label);
+                    for (Object query : expectedQueries) {
+                        var input = Json.array(query);
+                        Object actual = query(analysis, (String) input.get(0), ((Number) input.get(1)).longValue(),
+                            ((Number) input.get(2)).intValue(), (String) input.get(3));
+                        assertEquals(input.get(4), actual == null ? null : Json.read(Json.write(actual)), label + " " + input.subList(0, 4));
+                        queries++;
+                    }
                     compared++;
                 }
             }
         }
-        assertTrue(compared > 0);
+        assertTrue(compared > 0 && queries > 0);
     }
 
     private static TypeSystem.TypeRef type(Object value) {

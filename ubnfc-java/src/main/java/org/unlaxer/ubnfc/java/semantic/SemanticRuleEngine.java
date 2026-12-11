@@ -312,4 +312,35 @@ public final class SemanticRuleEngine {
     }
     /** ASCII だけを大文字にする（{@code ſ} のような、大文字が ASCII になる文字を種類の名前に入れない）。 */
     private static String asciiUpper(String text) { return text.matches("[a-zA-Z]+") ? text.toUpperCase(Locale.ROOT) : ""; }
+
+    /** 照会の結果。{@code edit} は prefix を置き換える原文の範囲（CP）。 */
+    public record Query(CallInference.Resolution resolution, List<TypeSystem.TypeRef> expected, List<CallInference.Completion> completions, Span edit) {
+        public Query { expected = List.copyOf(expected); completions = List.copyOf(completions); }
+    }
+    /**
+     * 今の snapshot の位置 {@code cursor}（CP）を含む実引数の、期待型・補完の候補・{@code prefix} を置き換える範囲を返す。
+     * model が無い（FAILED）か、実引数の中でなければ空。{@code prefix} は cursor の直前の原文と一致し、同じ実引数の中に
+     * 収まらなければならない。snapshot・位置・prefix の不正と、複数の実引数に当たる位置は、コードを本文に持つ
+     * {@link IllegalArgumentException} で拒否する。
+     */
+    public static Optional<Query> query(Analysis analysis, String uri, long version, int cursor, String prefix) {
+        if (analysis.model().isEmpty()) return Optional.empty();
+        SemanticModel model = analysis.model().get();
+        if (!model.uri().equals(uri) || model.version() != version) throw new IllegalArgumentException("STALE_SNAPSHOT");
+        if (cursor < 0 || cursor > length(model.source())) throw new IllegalArgumentException("INVALID_CURSOR");
+        List<Site> sites = analysis.sites().stream().filter(site -> site.span().start() <= cursor && cursor <= site.span().end()).toList();
+        if (sites.isEmpty()) return Optional.empty();
+        if (sites.size() != 1) throw new IllegalArgumentException("AMBIGUOUS_CALL_SITE");
+        Site site = sites.get(0);
+        int start = cursor - length(prefix);
+        if (start < site.span().start()) throw new IllegalArgumentException("INVALID_PREFIX");
+        Span edit = new Span(start, cursor);
+        if (!slice(model.source(), edit).equals(prefix)) throw new IllegalArgumentException("INVALID_PREFIX");
+        Call call = model.calls().get(site.call());
+        CallInference inference = inference(model);
+        var resolution = inference.expectedArgument(signatures(model, call), call(model, call), site.argument());
+        var values = model.visibleSymbolsAt(cursor).stream().filter(symbol -> symbol.name().startsWith(prefix))
+            .map(symbol -> new CallInference.Value(symbol.id(), symbol.name(), ref(symbol.type()), uri, version, symbol.declaration())).toList();
+        return Optional.of(new Query(resolution, inference.expectedTypes(resolution, site.argument()), inference.complete(values, resolution, site.argument()), edit));
+    }
 }
