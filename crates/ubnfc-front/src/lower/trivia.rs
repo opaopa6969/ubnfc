@@ -95,9 +95,9 @@ pub(super) fn policy(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::Resol
                     .as_ref()
                     .is_some_and(|c| c.line.is_some() || c.block_open.is_some())
         });
-    // Java の delimiter クラスは grammar で共有する。別 rule が javaStyle を
-    // 要求していると comment-only rule でも同じ集合を使う。
-    let full=settings(&grammar.settings).whitespace.as_ref().is_some_and(|s| *s==SettingsWhitespace::JavaStyle || matches!(s, SettingsWhitespace::Named(n) if profiles.contains(n)))||grammar.rules.iter().any(|r|r.annotations.iter().any(|a|matches!(a,a::Annotation::Interleave {..})||matches!(a,a::Annotation::Whitespace {style:s,..} if s.as_deref().is_none_or(|s|profile_style(s)==SettingsWhitespace::JavaStyle))))||raw.interleave.is_some();
+    // 空白と既定のコメントを読むのは、この rule の有効設定が javaStyle か interleave のときだけ。
+    // ほかの rule の設定は継承 rule に影響しない（Classic `docs/rule-trivia.md`、D-157）。
+    let full = raw.whitespace == Some(SettingsWhitespace::JavaStyle) || raw.interleave.is_some();
     let mut delimiters = vec![];
     let named = match &raw.whitespace {
         Some(SettingsWhitespace::Named(name)) => grammar

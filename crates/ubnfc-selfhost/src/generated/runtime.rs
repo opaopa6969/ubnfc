@@ -604,6 +604,20 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             Diag::NONE
         }
     }
+    /// 失敗した規則の開始位置 max(consumed, matched) を主診断の失敗位置にする（Classic #753、D-157）。
+    /// 中の trivia や消費は、規則より前の先読みの到達を下げるので、規則の外でだけ分かる。
+    /// 候補の label は足さない。token stream の字句解析では Classic と同じく消費位置のまま。
+    #[inline(always)]
+    pub fn diag_frame(&mut self, state: State, child: Diag) -> Diag {
+        if DIAG
+            && state.matched > state.consumed
+            && !(self.token_stream_profile && self.options.lexing_mode.is_tokens())
+        {
+            self.diag.reach(state.matched, child)
+        } else {
+            child
+        }
+    }
     #[inline(always)]
     pub fn display_reach(&mut self, reached: usize) {
         if DIAG {

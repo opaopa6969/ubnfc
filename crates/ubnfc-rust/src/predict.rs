@@ -837,7 +837,7 @@ impl Fold<'_, '_> {
                             self.depth -= 1;
                             self.record(&var, g.display.rule(rule.symbol_id.as_str()));
                             let d = self.fresh("d");
-                            writeln!(self.code, "let {d}=self.diag_rule({r},{child});").unwrap();
+                            writeln!(self.code, "let {d}=self.diag_frame({var},{child});let {d}=self.diag_rule({r},{d});").unwrap();
                             d
                         } else {
                             // 本物の rule 関数（入口検査・memo・Rule node・rule label を自分で行う）。

@@ -1,0 +1,155 @@
+[
+  {"name": "ubnfc-parens-mixed-list",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= '(' H ')' | Leaf [ H ] | 'x'; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "(x)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": ["x"]}}}},
+     {"input": "x", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": ["x"]}}}},
+     {"input": "😀x", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, "x"]}}}},
+     {"input": "(😀)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀(x)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, "x"]}}}},
+     {"input": "(😀x)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, "x"]}}}},
+     {"input": "((x))", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 5], "fields": {"value": ["x"]}}}},
+     {"input": "😀😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-mutual-list",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= Leaf [ J ]; J ::= ',' H; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "😀,😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀,😀,😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 5], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [4, 5], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-repeat-inside",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= '(' { H } ')' | Leaf; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "()", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": []}}}},
+     {"input": "(😀(😀)())", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 8], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [3, 4], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}},
+     {"input": "(())", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": []}}}}
+   ]},
+  {"name": "ubnfc-optional-site",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= 'r' [ H ] @value; H ::= Leaf [ H ]; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "r", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": []}}}},
+     {"input": "r😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}]}}}},
+     {"input": "r😀😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-optional-site-scalar",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= 'r' [ H ] @value; H ::= '(' H ')' | Leaf; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "r", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": null}}}},
+     {"input": "r((😀))", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 6], "fields": {"value": {"type": "Leaf", "span": [3, 4], "fields": {"text": "😀"}}}}}}
+   ]},
+  {"name": "ubnfc-repeat-site",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= 'r' { H } @value; H ::= '(' H ')' | Leaf; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "r", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": []}}}},
+     {"input": "r(😀)😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 5], "fields": {"value": [{"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [4, 5], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-repeat-site-mixed",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= 'r' { H } @value; H ::= '(' H ')' | Leaf | 'x'; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "r", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": []}}}},
+     {"input": "r(😀)(x)x", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 8], "fields": {"value": [{"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}, "(x)", "x"]}}}}
+   ]},
+  {"name": "ubnfc-two-sites",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value ';' H @value; H ::= '(' H ')' | Leaf | 'x'; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "(😀);(x)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 7], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, "(x)"]}}}},
+     {"input": "x;😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": ["x", {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-tail-recursion",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= 'a' H | 'b' | { Leaf }; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "ab", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": ["b"]}}}},
+     {"input": "a", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": []}}}},
+     {"input": "a😀😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}]}}}},
+     {"input": "b", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": ["b"]}}}},
+     {"input": "aab", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": ["b"]}}}},
+     {"input": "", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 0], "fields": {"value": []}}}}
+   ]},
+  {"name": "ubnfc-plus-site",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H+ @value; H ::= Leaf | '(' H ')' | 'x'; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "x(x)😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 5], "fields": {"value": ["x", "(x)", {"type": "Leaf", "span": [4, 5], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-mutual-group",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= '(' H ')' | J; J ::= Leaf [ '+' H ]; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "(😀+(😀))", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 7], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [4, 5], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-pairs",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= Leaf | '<' H ',' H '>'; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "<😀,<😀,😀>>", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 9], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [4, 5], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [6, 7], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-pairs-mixed",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= Leaf | 'x' | '<' H ',' H '>'; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "<x,x>", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 5], "fields": {"value": ["x", "x"]}}}},
+     {"input": "<x,😀>", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 5], "fields": {"value": ["x", {"type": "Leaf", "span": [3, 4], "fields": {"text": "😀"}}]}}}},
+     {"input": "x", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": ["x"]}}}},
+     {"input": "<😀,<x,x>>", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 9], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, "x", "x"]}}}}
+   ]},
+  {"name": "ubnfc-group-in-optional",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= Leaf [ ( ',' | ';' H ) ]; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "😀,", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, ","]}}}},
+     {"input": "😀;😀;😀,", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 6], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [4, 5], "fields": {"text": "😀"}}, ","]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-group-choice-text",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= Leaf [ ( 'x' | ';' H ) ]; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "😀x", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, "x"]}}}},
+     {"input": "😀;😀x", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}, "x"]}}}}
+   ]},
+  {"name": "ubnfc-empty-first",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= [ '(' H ')' ] Leaf; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "(😀)😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [3, 4], "fields": {"text": "😀"}}]}}}},
+     {"input": "((😀)😀)😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 7], "fields": {"value": [{"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [4, 5], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [6, 7], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-postfix",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= Leaf H?; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "😀😀😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-postfix-group",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= Leaf ( ',' H )?; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "😀,😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}, {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}]}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": [{"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-text-helper",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= '(' H ')' | J; J ::= 'x' | Leaf; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "(x)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": "(x)"}}}},
+     {"input": "(😀)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": {"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}}}}}
+   ]},
+  {"name": "ubnfc-optional-inside",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= 'x' [ H ] 'y' | Leaf; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "xy", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": null}}}},
+     {"input": "x😀y", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": {"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}}}}},
+     {"input": "😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 1], "fields": {"value": {"type": "Leaf", "span": [0, 1], "fields": {"text": "😀"}}}}}},
+     {"input": "xxyy", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": null}}}}
+   ]},
+  {"name": "ubnfc-repeat-inside-text",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; H ::= 'x' { H } 'y' | Leaf; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "xy", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": []}}}},
+     {"input": "x😀y", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 3], "fields": {"value": [{"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}]}}}},
+     {"input": "xxyy", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": []}}}},
+     {"input": "xxy😀y", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 5], "fields": {"value": [{"type": "Leaf", "span": [3, 4], "fields": {"text": "😀"}}]}}}}
+   ]},
+  {"name": "ubnfc-shared",
+   "grammar": "grammar Recursive { @package: recursiveprobe @whitespace: none @root @mapping(Container,params=[value]) Root ::= H @value; @mapping(Container,params=[value]) C2 ::= 'c' Leaf @value; H ::= C2 | '(' H ')'; @mapping(Leaf,params=[text]) Leaf ::= '😀' @text; }",
+   "cases": [
+     {"input": "c😀", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 2], "fields": {"value": {"type": "Container", "span": [0, 2], "fields": {"value": {"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}}}}}}},
+     {"input": "(c😀)", "expected": {"status": "ok", "value": {"type": "Container", "span": [0, 4], "fields": {"value": {"type": "Container", "span": [1, 3], "fields": {"value": {"type": "Leaf", "span": [2, 3], "fields": {"text": "😀"}}}}}}}}
+   ]}
+]

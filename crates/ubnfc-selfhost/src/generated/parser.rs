@@ -206,7 +206,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:0,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["UBNFFileParser"]);}
-self.depth-=1;out.diag=self.diag_rule(0,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(0,out.diag);out
 }
 fn r1_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e3_c(state);
@@ -215,7 +215,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:1,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@import'", "'from'"]);}
-self.depth-=1;out.diag=self.diag_rule(1,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(1,out.diag);out
 }
 fn r2_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e8_c(state);
@@ -224,7 +224,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:2,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'grammar'", "'{'", "'}'"]);}
-self.depth-=1;out.diag=self.diag_rule(2,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(2,out.diag);out
 }
 fn r3_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e21_c(state);
@@ -233,7 +233,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:3,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@'", "':'"]);}
-self.depth-=1;out.diag=self.diag_rule(3,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(3,out.diag);out
 }
 fn r4_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e26_c(state);
@@ -242,7 +242,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:4,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'{'", "'}'"]);}
-self.depth-=1;out.diag=self.diag_rule(4,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(4,out.diag);out
 }
 fn r5_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e29_c(state);
@@ -251,7 +251,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:5,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["StringSettingValueParser"]);}
-self.depth-=1;out.diag=self.diag_rule(5,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(5,out.diag);out
 }
 fn r6_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e34_c(state);
@@ -260,7 +260,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:6,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'{'", "'}'"]);}
-self.depth-=1;out.diag=self.diag_rule(6,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(6,out.diag);out
 }
 fn r7_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e39_c(state);
@@ -269,7 +269,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:7,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
-self.depth-=1;out.diag=self.diag_rule(7,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(7,out.diag);out
 }
 fn r8_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e43_c(state);
@@ -278,7 +278,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:8,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'token'"]);}
-self.depth-=1;out.diag=self.diag_rule(8,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(8,out.diag);out
 }
 fn r9_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e54_c(state);
@@ -287,7 +287,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:9,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["';'"]);}
-self.depth-=1;out.diag=self.diag_rule(9,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(9,out.diag);out
 }
 fn r10_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e57_c(state);
@@ -296,7 +296,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:10,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["LexicalBodyParser"]);}
-self.depth-=1;out.diag=self.diag_rule(10,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(10,out.diag);out
 }
 fn r11_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e63_c(state);
@@ -305,7 +305,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:11,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["LexicalSequenceParser"]);}
-self.depth-=1;out.diag=self.diag_rule(11,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(11,out.diag);out
 }
 fn r12_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e66_c(state);
@@ -314,7 +314,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:12,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["LexicalElementParser"]);}
-self.depth-=1;out.diag=self.diag_rule(12,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(12,out.diag);out
 }
 fn r13_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e70_c(state);
@@ -323,7 +323,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:13,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["LexicalSuffixParser"]);}
-self.depth-=1;out.diag=self.diag_rule(13,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(13,out.diag);out
 }
 fn r14_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e85_c(state);
@@ -332,7 +332,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:14,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["LexicalAtomParser"]);}
-self.depth-=1;out.diag=self.diag_rule(14,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(14,out.diag);out
 }
 fn r15_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e135_c(state);
@@ -341,7 +341,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:15,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'UNTIL'", "'('", "')'", "'NEGATION'", "'LOOKAHEAD'", "'NEGATIVE_LOOKAHEAD'", "'CHAR_RANGE'", "','", "'CI'", "'ADAPTER'", "'version'", "'='", "'ANY'", "'EOF'", "'EMPTY'", "'XID_IDENTIFIER'"]);}
-self.depth-=1;out.diag=self.diag_rule(15,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(15,out.diag);out
 }
 fn r16_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e148_c(state);
@@ -350,7 +350,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:16,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'UNTIL'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(16,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(16,out.diag);out
 }
 fn r17_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e153_c(state);
@@ -359,7 +359,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:17,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'NEGATION'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(17,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(17,out.diag);out
 }
 fn r18_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e158_c(state);
@@ -368,7 +368,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:18,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'LOOKAHEAD'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(18,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(18,out.diag);out
 }
 fn r19_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e163_c(state);
@@ -377,7 +377,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:19,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'NEGATIVE_LOOKAHEAD'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(19,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(19,out.diag);out
 }
 fn r20_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e168_c(state);
@@ -386,7 +386,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:20,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'CHAR_RANGE'", "'('", "','", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(20,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(20,out.diag);out
 }
 fn r21_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e175_c(state);
@@ -395,7 +395,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:21,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'CI'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(21,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(21,out.diag);out
 }
 fn r22_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e180_c(state);
@@ -404,7 +404,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:22,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'ADAPTER'", "'('", "','", "'version'", "'='", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(22,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(22,out.diag);out
 }
 fn r23_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e189_c(state);
@@ -413,7 +413,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:23,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'ANY'"]);}
-self.depth-=1;out.diag=self.diag_rule(23,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(23,out.diag);out
 }
 fn r24_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e191_c(state);
@@ -422,7 +422,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:24,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'EOF'"]);}
-self.depth-=1;out.diag=self.diag_rule(24,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(24,out.diag);out
 }
 fn r25_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e193_c(state);
@@ -431,7 +431,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:25,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'EMPTY'"]);}
-self.depth-=1;out.diag=self.diag_rule(25,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(25,out.diag);out
 }
 fn r26_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e195_c(state);
@@ -440,7 +440,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:26,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'::='", "';'"]);}
-self.depth-=1;out.diag=self.diag_rule(26,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(26,out.diag);out
 }
 fn r27_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e202_c(state);
@@ -449,7 +449,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:27,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@root'", "'@mapping'", "'('", "')'", "'@eval'", "'@whitespace'", "'@interleave'", "'profile'", "'='", "'@lexicalContext'", "'tokens'", "'['", "']'", "'@backref'", "'name'", "'@scopeTree'", "'mode'", "'@declares'", "'symbol'", "'@catalog'", "'context'", "'@leftAssoc'", "'@rightAssoc'", "'@longestChoice'", "'@uniqueLongestChoice'", "'@namePredicate'", "'snapshot'", "','", "'version'", "'kind'", "'@predicate'", "'@predictiveChoice'", "'@precedence'", "'level'", "'@doc'", "'@recovery'", "'@skip'", "'@commonField'", "'@enum'", "'@'"]);}
-self.depth-=1;out.diag=self.diag_rule(27,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(27,out.diag);out
 }
 fn r28_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e227_c(state);
@@ -458,7 +458,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:28,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@root'"]);}
-self.depth-=1;out.diag=self.diag_rule(28,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(28,out.diag);out
 }
 fn r29_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e229_c(state);
@@ -467,7 +467,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:29,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@mapping'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(29,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(29,out.diag);out
 }
 fn r30_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e246_c(state);
@@ -476,7 +476,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:30,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@eval'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(30,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(30,out.diag);out
 }
 fn r31_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e255_c(state);
@@ -485,7 +485,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:31,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@whitespace'"]);}
-self.depth-=1;out.diag=self.diag_rule(31,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(31,out.diag);out
 }
 fn r32_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e262_c(state);
@@ -494,7 +494,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:32,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@lexicalContext'", "'('", "'tokens'", "'='", "'['", "']'", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(32,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(32,out.diag);out
 }
 fn r33_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e291_c(state);
@@ -503,7 +503,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:33,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@interleave'", "'('", "'profile'", "'='", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(33,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(33,out.diag);out
 }
 fn r34_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e298_c(state);
@@ -512,7 +512,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:34,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@backref'", "'('", "'name'", "'='", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(34,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(34,out.diag);out
 }
 fn r35_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e305_c(state);
@@ -521,7 +521,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:35,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@scopeTree'", "'('", "'mode'", "'='", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(35,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(35,out.diag);out
 }
 fn r36_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e312_c(state);
@@ -530,7 +530,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:36,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@declares'", "'('", "'symbol'", "'='", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(36,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(36,out.diag);out
 }
 fn r37_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e325_c(state);
@@ -539,7 +539,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:37,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@catalog'", "'('", "'context'", "'='", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(37,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(37,out.diag);out
 }
 fn r38_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e332_c(state);
@@ -548,7 +548,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:38,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@leftAssoc'"]);}
-self.depth-=1;out.diag=self.diag_rule(38,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(38,out.diag);out
 }
 fn r39_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e334_c(state);
@@ -557,7 +557,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:39,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@rightAssoc'"]);}
-self.depth-=1;out.diag=self.diag_rule(39,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(39,out.diag);out
 }
 fn r40_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e336_c(state);
@@ -566,7 +566,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:40,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@longestChoice'"]);}
-self.depth-=1;out.diag=self.diag_rule(40,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(40,out.diag);out
 }
 fn r41_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e338_c(state);
@@ -575,7 +575,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:41,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@uniqueLongestChoice'"]);}
-self.depth-=1;out.diag=self.diag_rule(41,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(41,out.diag);out
 }
 fn r42_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e340_c(state);
@@ -584,7 +584,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:42,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@namePredicate'", "'('", "'snapshot'", "'='", "','", "'version'", "'name'", "'kind'", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(42,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(42,out.diag);out
 }
 fn r43_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e359_c(state);
@@ -593,7 +593,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:43,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@predicate'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(43,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(43,out.diag);out
 }
 fn r44_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e364_c(state);
@@ -602,7 +602,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:44,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@predictiveChoice'"]);}
-self.depth-=1;out.diag=self.diag_rule(44,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(44,out.diag);out
 }
 fn r45_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e366_c(state);
@@ -611,7 +611,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:45,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@precedence'", "'('", "'level'", "'='", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(45,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(45,out.diag);out
 }
 fn r46_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e373_c(state);
@@ -620,7 +620,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:46,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@doc'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(46,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(46,out.diag);out
 }
 fn r47_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e378_c(state);
@@ -629,7 +629,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:47,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@recovery'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(47,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(47,out.diag);out
 }
 fn r48_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e389_c(state);
@@ -638,7 +638,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:48,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@skip'"]);}
-self.depth-=1;out.diag=self.diag_rule(48,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(48,out.diag);out
 }
 fn r49_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e391_c(state);
@@ -647,7 +647,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:49,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@commonField'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(49,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(49,out.diag);out
 }
 fn r50_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e400_c(state);
@@ -656,7 +656,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:50,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@enum'"]);}
-self.depth-=1;out.diag=self.diag_rule(50,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(50,out.diag);out
 }
 fn r51_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e402_c(state);
@@ -665,7 +665,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:51,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@'"]);}
-self.depth-=1;out.diag=self.diag_rule(51,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(51,out.diag);out
 }
 fn r52_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e405_c(state);
@@ -674,7 +674,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:52,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["ChoiceBodyParser"]);}
-self.depth-=1;out.diag=self.diag_rule(52,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(52,out.diag);out
 }
 fn r53_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e411_c(state);
@@ -683,7 +683,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:53,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["SequenceBodyParser"]);}
-self.depth-=1;out.diag=self.diag_rule(53,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(53,out.diag);out
 }
 fn r54_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e414_c(state);
@@ -692,7 +692,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:54,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["AnnotatedElementParser"]);}
-self.depth-=1;out.diag=self.diag_rule(54,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(54,out.diag);out
 }
 fn r55_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e428_c(state);
@@ -701,7 +701,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:55,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'+'", "'?'", "'*'"]);}
-self.depth-=1;out.diag=self.diag_rule(55,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(55,out.diag);out
 }
 fn r56_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e432_c(state);
@@ -710,7 +710,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:56,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'%'"]);}
-self.depth-=1;out.diag=self.diag_rule(56,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(56,out.diag);out
 }
 fn r57_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e435_c(state);
@@ -719,7 +719,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:57,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'{'", "'}'"]);}
-self.depth-=1;out.diag=self.diag_rule(57,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(57,out.diag);out
 }
 fn r58_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e444_c(state);
@@ -728,7 +728,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:58,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["DigitsParser"]);}
-self.depth-=1;out.diag=self.diag_rule(58,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(58,out.diag);out
 }
 fn r59_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e446_c(state);
@@ -737,7 +737,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:59,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'CAPTURE('", "','", "')'", "'SAME_AS('", "'CAPTURE_SCOPE('", "'COMMIT('", "'LABEL('", "'CATCH('", "'('", "'['", "']'", "'{'", "'}'", "'ERROR'"]);}
-self.depth-=1;out.diag=self.diag_rule(59,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(59,out.diag);out
 }
 fn r60_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e459_c(state);
@@ -746,7 +746,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:60,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'CAPTURE('", "','", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(60,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(60,out.diag);out
 }
 fn r61_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e465_c(state);
@@ -755,7 +755,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:61,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'SAME_AS('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(61,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(61,out.diag);out
 }
 fn r62_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e469_c(state);
@@ -764,7 +764,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:62,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'CAPTURE_SCOPE('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(62,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(62,out.diag);out
 }
 fn r63_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e473_c(state);
@@ -773,7 +773,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:63,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'COMMIT('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(63,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(63,out.diag);out
 }
 fn r64_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e481_c(state);
@@ -782,7 +782,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:64,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'LABEL('", "','", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(64,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(64,out.diag);out
 }
 fn r65_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e487_c(state);
@@ -791,7 +791,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:65,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'CATCH('", "','", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(65,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(65,out.diag);out
 }
 fn r66_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e497_c(state);
@@ -800,7 +800,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:66,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(66,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(66,out.diag);out
 }
 fn r67_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e501_c(state);
@@ -809,7 +809,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:67,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'['", "']'"]);}
-self.depth-=1;out.diag=self.diag_rule(67,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(67,out.diag);out
 }
 fn r68_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e505_c(state);
@@ -818,7 +818,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:68,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'{'", "'}'"]);}
-self.depth-=1;out.diag=self.diag_rule(68,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(68,out.diag);out
 }
 fn r69_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e509_c(state);
@@ -827,7 +827,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:69,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'ERROR'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(69,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(69,out.diag);out
 }
 fn r70_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e514_c(state);
@@ -836,7 +836,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:70,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["TerminalElementParser"]);}
-self.depth-=1;out.diag=self.diag_rule(70,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(70,out.diag);out
 }
 fn r71_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e516_c(state);
@@ -849,7 +849,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:71,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["QuantifiedRefParser"]);}
-self.depth-=1;out.diag=self.diag_rule(71,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(71,out.diag);out
 }
 fn r72_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e523_c(state);
@@ -858,7 +858,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:72,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@typeof'", "'('", "')'"]);}
-self.depth-=1;out.diag=self.diag_rule(72,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(72,out.diag);out
 }
 fn r73_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e528_c(state);
@@ -867,7 +867,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:73,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["DottedIdentifierParser"]);}
-self.depth-=1;out.diag=self.diag_rule(73,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(73,out.diag);out
 }
 fn r74_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state) {return limit;}self.statistics.rule_evaluations+=1;let mark=self.mark();
 let mut out=self.e534_c(state);
@@ -876,7 +876,7 @@ let end=out.state.consumed;
 out.events=self.event(Event::Rule {rule:74,span:[state.consumed,end],child:out.events,caps:(0,0)});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["RuleBodyParser"]);}
-self.depth-=1;out.diag=self.diag_rule(74,out.diag);out
+self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(74,out.diag);out
 }
 fn e0_c(&mut self,state:State)->Step {
 let mark=self.mark();
@@ -9001,7 +9001,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"{");
-let d3=self.diag_rule(6,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(6,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'{'", "'{'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'{'", "'}'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9127,7 +9127,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"UNTIL");
-let d3=self.diag_rule(16,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(16,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'UNTIL'", "'UNTIL'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'UNTIL'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9138,7 +9138,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"NEGATION");
-let d3=self.diag_rule(17,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(17,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'NEGATION'", "'NEGATION'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'NEGATION'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9149,7 +9149,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"LOOKAHEAD");
-let d3=self.diag_rule(18,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(18,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'LOOKAHEAD'", "'LOOKAHEAD'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'LOOKAHEAD'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9160,7 +9160,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"NEGATIVE_LOOKAHEAD");
-let d3=self.diag_rule(19,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(19,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'NEGATIVE_LOOKAHEAD'", "'NEGATIVE_LOOKAHEAD'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'NEGATIVE_LOOKAHEAD'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9171,7 +9171,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"CHAR_RANGE");
-let d3=self.diag_rule(20,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(20,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'CHAR_RANGE'", "'CHAR_RANGE'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'CHAR_RANGE'", "'('", "','", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9182,7 +9182,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"CI");
-let d3=self.diag_rule(21,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(21,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'CI'", "'CI'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'CI'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9193,7 +9193,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"ADAPTER");
-let d3=self.diag_rule(22,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(22,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'ADAPTER'", "'ADAPTER'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'ADAPTER'", "'('", "','", "'version'", "'='", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9204,7 +9204,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"ANY");
-let d3=self.diag_rule(23,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(23,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'ANY'", "'ANY'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'ANY'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9215,7 +9215,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"EOF");
-let d3=self.diag_rule(24,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(24,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'EOF'", "'EOF'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'EOF'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9226,7 +9226,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"EMPTY");
-let d3=self.diag_rule(25,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(25,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'EMPTY'", "'EMPTY'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'EMPTY'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9237,7 +9237,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@root");
-let d3=self.diag_rule(28,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(28,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@root'", "'@root'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@root'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9248,7 +9248,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@mapping");
-let d3=self.diag_rule(29,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(29,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@mapping'", "'@mapping'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@mapping'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9259,7 +9259,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@eval");
-let d3=self.diag_rule(30,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(30,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@eval'", "'@eval'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@eval'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9270,7 +9270,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@whitespace");
-let d3=self.diag_rule(31,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(31,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@whitespace'", "'@whitespace'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@whitespace'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9281,7 +9281,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@interleave");
-let d3=self.diag_rule(33,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(33,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@interleave'", "'@interleave'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@interleave'", "'('", "'profile'", "'='", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9292,7 +9292,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@lexicalContext");
-let d3=self.diag_rule(32,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(32,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@lexicalContext'", "'@lexicalContext'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@lexicalContext'", "'('", "'tokens'", "'='", "'['", "']'", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9303,7 +9303,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@backref");
-let d3=self.diag_rule(34,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(34,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@backref'", "'@backref'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@backref'", "'('", "'name'", "'='", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9314,7 +9314,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@scopeTree");
-let d3=self.diag_rule(35,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(35,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@scopeTree'", "'@scopeTree'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@scopeTree'", "'('", "'mode'", "'='", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9325,7 +9325,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@declares");
-let d3=self.diag_rule(36,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(36,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@declares'", "'@declares'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@declares'", "'('", "'symbol'", "'='", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9336,7 +9336,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@catalog");
-let d3=self.diag_rule(37,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(37,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@catalog'", "'@catalog'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@catalog'", "'('", "'context'", "'='", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9347,7 +9347,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@leftAssoc");
-let d3=self.diag_rule(38,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(38,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@leftAssoc'", "'@leftAssoc'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@leftAssoc'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9358,7 +9358,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@rightAssoc");
-let d3=self.diag_rule(39,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(39,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@rightAssoc'", "'@rightAssoc'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@rightAssoc'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9369,7 +9369,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@longestChoice");
-let d3=self.diag_rule(40,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(40,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@longestChoice'", "'@longestChoice'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@longestChoice'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9380,7 +9380,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@uniqueLongestChoice");
-let d3=self.diag_rule(41,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(41,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@uniqueLongestChoice'", "'@uniqueLongestChoice'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@uniqueLongestChoice'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9391,7 +9391,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@namePredicate");
-let d3=self.diag_rule(42,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(42,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@namePredicate'", "'@namePredicate'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@namePredicate'", "'('", "'snapshot'", "'='", "','", "'version'", "'name'", "'kind'", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9402,7 +9402,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@predicate");
-let d3=self.diag_rule(43,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(43,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@predicate'", "'@predicate'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@predicate'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9413,7 +9413,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@predictiveChoice");
-let d3=self.diag_rule(44,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(44,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@predictiveChoice'", "'@predictiveChoice'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@predictiveChoice'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9424,7 +9424,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@precedence");
-let d3=self.diag_rule(45,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(45,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@precedence'", "'@precedence'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@precedence'", "'('", "'level'", "'='", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9435,7 +9435,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@doc");
-let d3=self.diag_rule(46,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(46,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@doc'", "'@doc'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@doc'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9446,7 +9446,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@recovery");
-let d3=self.diag_rule(47,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(47,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@recovery'", "'@recovery'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@recovery'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9457,7 +9457,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@skip");
-let d3=self.diag_rule(48,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(48,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@skip'", "'@skip'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@skip'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9468,7 +9468,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@commonField");
-let d3=self.diag_rule(49,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(49,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@commonField'", "'@commonField'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@commonField'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9479,7 +9479,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@enum");
-let d3=self.diag_rule(50,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(50,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@enum'", "'@enum'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@enum'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9490,7 +9490,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"@");
-let d3=self.diag_rule(51,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(51,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'@'", "'@'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'@'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9511,7 +9511,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"CAPTURE(");
-let d3=self.diag_rule(60,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(60,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'CAPTURE('", "'CAPTURE('"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'CAPTURE('", "','", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9522,7 +9522,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"SAME_AS(");
-let d3=self.diag_rule(61,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(61,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'SAME_AS('", "'SAME_AS('"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'SAME_AS('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9533,7 +9533,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"CAPTURE_SCOPE(");
-let d3=self.diag_rule(62,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(62,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'CAPTURE_SCOPE('", "'CAPTURE_SCOPE('"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'CAPTURE_SCOPE('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9544,7 +9544,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"COMMIT(");
-let d3=self.diag_rule(63,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(63,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'COMMIT('", "'COMMIT('"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'COMMIT('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9555,7 +9555,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"LABEL(");
-let d3=self.diag_rule(64,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(64,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'LABEL('", "'LABEL('"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'LABEL('", "','", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9566,7 +9566,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"CATCH(");
-let d3=self.diag_rule(65,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(65,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'CATCH('", "'CATCH('"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'CATCH('", "','", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9577,7 +9577,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"(");
-let d3=self.diag_rule(66,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(66,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'('", "'('"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9588,7 +9588,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"[");
-let d3=self.diag_rule(67,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(67,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'['", "'['"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'['", "']'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9599,7 +9599,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"{");
-let d3=self.diag_rule(68,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(68,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'{'", "'{'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'{'", "'}'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
@@ -9610,7 +9610,7 @@ if !DIAG {return Step {ok:false,state,events:EventId(0),diag:Diag::NONE};}
 self.display_reach(state.consumed.max(state.matched));
 let t1=self.trivia_0::<false>(state.entered(true,true)).state;
 let d2=self.diag_fail(t1.position::<false>(),"ERROR");
-let d3=self.diag_rule(69,d2);
+let d3=self.diag_frame(state,d2);let d3=self.diag_rule(69,d3);
 self.display_failures(t1.consumed.max(t1.matched),&["'ERROR'", "'ERROR'"]);
 if state.consumed.max(state.matched)==t1.consumed.max(t1.matched) {self.display_failures(t1.consumed.max(t1.matched),&["'ERROR'", "'('", "')'"]);}
 Step {ok:false,state,events:EventId(0),diag:d3}
