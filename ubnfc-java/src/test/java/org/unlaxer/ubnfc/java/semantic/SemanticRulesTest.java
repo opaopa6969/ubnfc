@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SemanticRulesTest {
     private static final Path FIXTURES=Path.of("../fixtures/classic/semantic-rules");
-    private static SemanticRules.Inventory inventory(String source) throws Exception {
+    static SemanticRules.Inventory inventory(String source) throws Exception {
         Path grammar=Files.createTempFile("semantic-inventory-", ".ubnf"), log=Files.createTempFile("semantic-inventory-", ".json");
         try {
             Files.writeString(grammar,source);

@@ -19,7 +19,7 @@ import org.unlaxer.ubnfc.java.ir.Validation;
 /** Deterministic direct source emission. Generated code has no dependency on this generator. */
 public final class JavaEmitter {
     private final GrammarIr ir;
-    private final boolean emitDriver;
+    private final boolean emitDriver, emitEditorCst;
     private final String pkg, grammar, ast, parser;
     private final Map<String, Expr> expressions;
     private final Map<String, Rule> rules;
@@ -70,7 +70,11 @@ public final class JavaEmitter {
         this(ir, packageName, emitDriver, false);
     }
     public JavaEmitter(GrammarIr ir, String packageName, boolean emitDriver, boolean swar) {
-        Validation.validate(ir); this.ir = ir; this.emitDriver = emitDriver;
+        this(ir, packageName, emitDriver, swar, false);
+    }
+    /** {@code emitEditorCst} はエディタ用の CST（#186、{@code api.EditorCst}）を足す。driver を出すときは必ず付く。 */
+    public JavaEmitter(GrammarIr ir, String packageName, boolean emitDriver, boolean swar, boolean emitEditorCst) {
+        Validation.validate(ir); this.ir = ir; this.emitDriver = emitDriver; this.emitEditorCst = emitEditorCst || emitDriver;
         var unit = ir.grammarUnits().stream().filter(g -> g.id().equals(ir.entry().grammarId())).findFirst().orElseThrow();
         grammar = unit.name(); Validation.identifier(grammar); ast = grammar + "AST"; parser = grammar + "Parser";
         pkg = packageName != null ? packageName : unit.package_() != null ? unit.package_() : defaultPackage(grammar);
@@ -164,6 +168,7 @@ public final class JavaEmitter {
             int close = session.lastIndexOf('}');
             result.put(path, session.substring(0, close) + adapters + session.substring(close));
         }
+        if (emitEditorCst) result.put(prefix + "api/EditorCst.java", resource("/templates/api/EditorCst.java").replace("generated.", pkg + "."));
         if (emitDriver) result.put(prefix + "driver/Driver.java", driverSource());
         return java.util.Collections.unmodifiableMap(result);
     }
@@ -451,6 +456,7 @@ public final class JavaEmitter {
             .append(semanticPredicates ? predicateEntries() : "")
             .append(mapped == null ? "" : mapped.entries(grammar, defaultEntry, ast, semanticPredicates))
             .append(embedding.map(this::embeddedEntry).orElse(""))
+            .append(emitEditorCst ? editorCstEntry() : "")
             // issue #35 / D-070: 既定呼出しは呼出し元 Thread の既定 -Xss のまま解析する。
             // Session.parse が DepthLimit ではなく StackOverflowError を捕まえた（＝maxDepth
             // にはまだ達していない）ときだけ、maxDepth から見積もった十分な stack を持つ
@@ -509,7 +515,7 @@ public final class JavaEmitter {
             .append("        var f = new Frame(); Match match = s.parse(entryPoint, f);\n")
             .append("        stackFlag[0] = stackFlag[0] || s.stackOverflowTripped;\n")
             .append("        if (rollback) { s.rollback(f); return s.result(f, null, Map.of()); }\n")
-            .append("        ParseResult<").append(ast).append("> syntax = s.result(f, match, ").append(catalogs()).append(");\n")
+            .append("        ParseResult<").append(ast).append("> syntax = s.result(f, match, ").append(catalogs()).append(emitEditorCst ? ", " + kStrings(List.copyOf(rules.keySet())) : "").append(");\n")
             .append("        // D-023: 認識専用の fast path は観測を記録しない。診断を要する結果だけ決定的に再解析する。\n")
             .append("        if (!syntax.ok() && !s.diag) return parseEntryAttempt(grammar, entry, source, options.withDiagnostics(), rollback, stackFlag").append(pa).append(");\n")
             .append(mapped == null ? "" : mapped.collect())
@@ -544,6 +550,21 @@ public final class JavaEmitter {
             + "            out.put(name, (text, start, end) -> predicate.test(new SemanticPredicates.Candidate(text, start, end)));\n"
             + "        }\n"
             + "        return out;\n    }\n";
+    }
+    /** #186: エディタ用の CST の入口。規則の id・名前・本体の式の表と、再実行してよい文法か（Extern の scanner を持たないか）を渡す。 */
+    private String editorCstEntry() {
+        var names = ir.semantics().symbols().stream().collect(Collectors.toMap(Symbol::id, Symbol::name, (a, b) -> a));
+        String table = rules.values().stream().map(rule -> "new EditorCst.Rule(" + q(rule.symbolId()) + ", " + q(names.getOrDefault(rule.symbolId(), rule.symbolId())) + ", " + q(rule.body()) + ")")
+            .collect(Collectors.joining(",\n            "));
+        boolean external = tokens.values().stream().anyMatch(token -> token.spec().kind().equals("extern"));
+        return "    private static final class EditorRules {\n        static final List<EditorCst.Rule> TABLE = List.of(\n            " + table + ");\n    }\n"
+            + "    /** エディタ用の CST（意味規則の入力、#186）。解析に失敗したら、文末に {@code completions} を足して解析し直す。 */\n"
+            + "    public static EditorCst parseEditorCst(CharSequence source, List<String> completions) {\n"
+            + "        return parseEditorCst(source, completions, EditorCst.Options.DEFAULT, ParseOptions.DEFAULT.withObservations(true, false));\n    }\n"
+            + "    /** 同じ。memo・字句入力方式などの解析の方針を {@code base} で選ぶ（観測と入力の終わりの扱いは固定）。 */\n"
+            + "    public static EditorCst parseEditorCst(CharSequence source, List<String> completions, EditorCst.Options options, ParseOptions base) {\n"
+            + "        ParseOptions observed = EditorCst.observed(base);\n"
+            + "        return EditorCst.repair(source.toString(), completions, options, EditorRules.TABLE, " + !external + ", text -> parse(text, observed));\n    }\n";
     }
     private String driverSource() throws IOException {
         String operatorTypes = rules.values().stream().filter(r -> r.operator() != null && recipes.containsKey(r.symbolId()))

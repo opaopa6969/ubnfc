@@ -423,6 +423,11 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
     if options.emit_editor || options.emit_lsp {
         root.push_str("pub mod editor;\n");
     }
+    if options.emit_editor_cst || options.emit_driver {
+        // #186: 意味規則の入力にするエディタ用の CST（`editor_cst.rs`）。
+        root.push_str("pub mod editor_cst;\n");
+        files.insert("editor_cst.rs".into(), editor_cst_module(ir));
+    }
     let adapters = ir.required_features.contains(&RequiredFeature::TokenAdapters);
     let mut api = include_str!("../templates/api.rs").to_owned();
     if adapters {
@@ -950,6 +955,22 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
             .replace("if out.ok {\n}\n", "");
     }
     Ok(GeneratedCrate { files })
+}
+
+/// エディタ用の CST の `editor_cst.rs`（#186）。runtime のひな形に、規則の名前の表と、再実行して
+/// よい文法か（Extern の scanner を持たないか）を足す。
+fn editor_cst_module(ir: &GrammarIr) -> String {
+    let mut s = include_str!("../templates/editor_cst.rs").to_owned();
+    s.push_str("const RULE_NAMES: &[(&str, &str)] = &[\n");
+    for rule in &ir.semantics.rules {
+        let symbol = ir.semantics.symbols.iter().find(|symbol| symbol.id == rule.symbol_id);
+        let name = symbol.map_or(rule.symbol_id.as_str(), |symbol| symbol.name.as_str());
+        writeln!(s, "({:?}, {name:?}),", rule.symbol_id.as_str()).unwrap();
+    }
+    s.push_str("];\n");
+    let external = ir.semantics.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Extern { .. }));
+    writeln!(s, "const REPLAYABLE: bool = {};", !external).unwrap();
+    s
 }
 
 /// `@embedded` / `@embedding` の文法の `embedded.rs`（#183）。runtime のひな形に、文法名・公開の入口・
