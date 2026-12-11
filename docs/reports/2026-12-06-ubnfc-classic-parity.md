@@ -444,6 +444,13 @@ flat の契約のまま生成する。nested の所有規則への `@eval` は C
 memo off/on × 診断 3 構成と、保持した AST の再評価で両生成 consumer の typed evaluator により比べる。ubnfc の evaluator は
 Classic の `convertValue` の hook と preferred の選択を持たない（D-146 の意図的な差）ので、probe が同じ観測を作る。
 
+### G2 の `@skip` と空 capture の照合
+
+[#234](https://github.com/opaopa6969/ubnfc/issues/234) で、T0 が記録した `skip-mapping` と `capture-equality` の差を
+両生成器で揃えた（D-156）。`@skip` の規則が担う候補は一致範囲の字句を値にし、その規則の宣言・照合は残し、写像を
+`@skip` に隠された入口は mapping 失敗になる。同一規則の値の照合は空の capture も比べる。共通 8 件と Rust だけの 1 件を
+差の表から外した。写像の無い文法の AST なしの成功（`capture-equality/NoAst`）だけは、D-028・D-115 の契約として残す意図的な差。
+
 ## 子 issue と推奨順
 
 全35件を #158 の子 issue として作成した。段階1ではこれらを閉じず、実装段階で1件ずつ完了させる。

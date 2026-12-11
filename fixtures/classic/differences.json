@@ -1,22 +1,8 @@
 {
   "common": {
-    "capture-equality/EmptyTokenOffset/empty-capture-after-nonzero-position": {
-      "status": "unresolved",
-      "reason": "#158 空 capture の照合と mapping 失敗",
-      "observed": {
-        "scope/diagnostics": []
-      }
-    },
-    "capture-equality/EmptyTrim/all-space-second-capture": {
-      "status": "unresolved",
-      "reason": "#158 空 capture の照合と mapping 失敗",
-      "observed": {
-        "scope/diagnostics": []
-      }
-    },
     "capture-equality/NoAst/syntax-success-mapping-failure": {
-      "status": "unresolved",
-      "reason": "#158 空 capture の照合と mapping 失敗",
+      "status": "intentional",
+      "reason": "D-156 写像の無い文法の AST なしは成功（D-028・D-115）",
       "observed": {
         "mapping": "ok"
       }
@@ -125,48 +111,6 @@
       "reason": "#158 再帰 helper の field 型・cardinality・再帰上限",
       "observed": {
         "ast": {"fields": {"value": "end"}, "span": [0, 3], "type": "Container"}
-      }
-    },
-    "skip-mapping/SkipAliasRoot/alias-root-has-no-projection": {
-      "status": "unresolved",
-      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
-      "observed": {
-        "mapping": "ok"
-      }
-    },
-    "skip-mapping/SkipChoiceRoot/skipped-root-branch-hides-mapped-child": {
-      "status": "unresolved",
-      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
-      "observed": {
-        "mapping": "ok"
-      }
-    },
-    "skip-mapping/SkipMixed/node-then-skip-text": {
-      "status": "unresolved",
-      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
-      "observed": {
-        "ast": {"fields": {"choice": {"fields": {"value": "v"}, "span": [0, 1], "type": "Visible"}, "items": []}, "span": [0, 3], "type": "Root"}
-      }
-    },
-    "skip-mapping/SkipOnlyAst/only-skipped-mapping": {
-      "status": "unresolved",
-      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
-      "observed": {
-        "mapping": "ok"
-      }
-    },
-    "skip-mapping/SkipOwnEffects/skipped-rule-keeps-own-declaration": {
-      "status": "unresolved",
-      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
-      "observed": {
-        "scope/declarations": 0
-      }
-    },
-    "skip-mapping/SkipRoot/root-has-no-projection": {
-      "status": "unresolved",
-      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
-      "observed": {
-        "mapping": "ok"
       }
     }
   },
@@ -791,14 +735,6 @@
       "observed": {
         "ast": null,
         "mappingError": "value requires one node"
-      }
-    },
-    "skip-mapping/SkipMixed/skip-text-then-node-and-text": {
-      "status": "unresolved",
-      "reason": "#158 @skip の field 投影・mapping 失敗・scope",
-      "observed": {
-        "ast": null,
-        "mapping": "failure"
       }
     },
     "empty-literal/LexicalContextChoice/trailing-after-zero-width": {
