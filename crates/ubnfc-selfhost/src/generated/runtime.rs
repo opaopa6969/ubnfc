@@ -1839,6 +1839,7 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
         caps: &[Cap],
         sites: &[usize],
         text_sites: &[usize],
+        empty_sites: &[usize],
         fallback: Option<usize>,
         out: &mut Vec<u32>,
     ) -> MappingResult<()> {
@@ -1847,7 +1848,12 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
                 continue;
             }
             let start = out.len();
-            if text_sites.contains(&site) && span[0] != span[1] && !self.has_recovery(child) {
+            // D-163: text だけの site は、空の一致でも字句 1 つ（`""`）を値にする（Classic と同じ）。
+            // ただし出現の式が省略・反復（`[ X ]{1,}` の項目など）なら、空の一致は出現が無いのと同じ。
+            if text_sites.contains(&site)
+                && (span[0] != span[1] || empty_sites.contains(&site))
+                && !self.has_recovery(child)
+            {
                 let text = self.semantic_text(child, span);
                 out.push(text);
             } else {
@@ -4372,7 +4378,7 @@ fn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&m
 74=>self.map_rule_74(caps,span,child,out),
 _=>Err(mapping_failure(format!("unknown rule {rule}"))),};result.map_err(|mut failure|{failure.span.get_or_insert(span);failure})}
 fn map_rule_0(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[0],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[0],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_GrammarDecl}) {return Err(mapping_failure("grammars: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_UBNFFile,0,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
@@ -4388,16 +4394,16 @@ fn map_rule_2(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>
 let mut t0=self.take_values();self.text_values(&caps,&[3],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[3]) {return Ok(());}
 if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
 let f0:u32=f0;
-let mut f1=self.take_values();self.node_values(&caps,&[4],&[],None,&mut f1)?;
+let mut f1=self.take_values();self.node_values(&caps,&[4],&[],&[],None,&mut f1)?;
 if !f1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ImportDecl}) {return Err(mapping_failure("imports: mapped value type mismatch"));}
 let f1:Vec<u32>=f1;
-let mut f2=self.take_values();self.node_values(&caps,&[5],&[],None,&mut f2)?;
+let mut f2=self.take_values();self.node_values(&caps,&[5],&[],&[],None,&mut f2)?;
 if !f2.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_GlobalSetting}) {return Err(mapping_failure("settings: mapped value type mismatch"));}
 let f2:Vec<u32>=f2;
-let mut f3=self.take_values();self.node_values(&caps,&[6],&[],None,&mut f3)?;
+let mut f3=self.take_values();self.node_values(&caps,&[6],&[],&[],None,&mut f3)?;
 if !f3.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_TokenDecl}) {return Err(mapping_failure("tokens: mapped value type mismatch"));}
 let f3:Vec<u32>=f3;
-let mut f4=self.take_values();self.node_values(&caps,&[7],&[],None,&mut f4)?;
+let mut f4=self.take_values();self.node_values(&caps,&[7],&[],&[],None,&mut f4)?;
 if !f4.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_RuleDecl}) {return Err(mapping_failure("rules: mapped value type mismatch"));}
 let f4:Vec<u32>=f4;
 self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&f1);self.give_values(f1);let l2=self.tree.list(&f2);self.give_values(f2);let l3=self.tree.list(&f3);self.give_values(f3);let l4=self.tree.list(&f4);self.give_values(f4);let node=self.tree.record(tree::K_g_UBNFAST_2e_GrammarDecl,2,span,&[f0,l1[0],l1[1],l2[0],l2[1],l3[0],l3[1],l4[0],l4[1]]);out.push(node);Ok(())}}
@@ -4405,7 +4411,7 @@ fn map_rule_3(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>
 let mut t0=self.take_values();self.text_values(&caps,&[8],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[8]) {return Ok(());}
 if t0.len()!=1 {return Err(mapping_failure("key requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[9],&[],None,&mut v1)?;
+let mut v1=self.take_values();self.node_values(&caps,&[9],&[],&[],None,&mut v1)?;
 if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BlockSettingValue || k==tree::K_g_UBNFAST_2e_StringSettingValue}) {return Err(mapping_failure("value: mapped value type mismatch"));}
 if v1.is_empty() && self.missing_field(&caps,&[9]) {return Ok(());}
 if v1.len()!=1 {return Err(mapping_failure("value requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
@@ -4413,14 +4419,14 @@ let f1:u32=f1;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_GlobalSetting,3,span,&[f0,f1]);out.push(node);Ok(())}}
 fn map_rule_4(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}Ok(())}}
 fn map_rule_5(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[10],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[10],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_DottedIdentifier}) {return Err(mapping_failure("value: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[10]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("value requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_StringSettingValue,5,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_6(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[11],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[11],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_KeyValuePair}) {return Err(mapping_failure("entries: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_BlockSettingValue,6,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
@@ -4436,36 +4442,36 @@ fn map_rule_8(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>
 let mut t0=self.take_values();self.text_values(&caps,&[14],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[14]) {return Ok(());}
 if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[15, 16],&[],None,&mut v1)?;
+let mut v1=self.take_values();self.node_values(&caps,&[15, 16],&[],&[],None,&mut v1)?;
 if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_AdapterExpression || k==tree::K_g_UBNFAST_2e_AnyExpression || k==tree::K_g_UBNFAST_2e_CIExpression || k==tree::K_g_UBNFAST_2e_CharRangeExpression || k==tree::K_g_UBNFAST_2e_DeclarativeTokenValue || k==tree::K_g_UBNFAST_2e_DottedIdentifier || k==tree::K_g_UBNFAST_2e_EmptyExpression || k==tree::K_g_UBNFAST_2e_EofExpression || k==tree::K_g_UBNFAST_2e_LookaheadExpression || k==tree::K_g_UBNFAST_2e_NegationExpression || k==tree::K_g_UBNFAST_2e_NegativeLookaheadExpression || k==tree::K_g_UBNFAST_2e_UntilExpression}) {return Err(mapping_failure("value: mapped value type mismatch"));}
 if v1.is_empty() && self.missing_field(&caps,&[15, 16]) {return Ok(());}
 if v1.len()!=1 {return Err(mapping_failure("value requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
 let f1:u32=f1;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_TokenDecl,8,span,&[f0,f1]);out.push(node);Ok(())}}
 fn map_rule_9(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[17],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[17],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("source: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[17]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("source requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_DeclarativeTokenValue,9,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_10(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[18, 19],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[18, 19],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalSequence}) {return Err(mapping_failure("alternatives: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalChoice,10,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
 fn map_rule_11(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[20],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[20],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalElement}) {return Err(mapping_failure("elements: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalSequence,11,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
 fn map_rule_12(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[21],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[21],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalAtom}) {return Err(mapping_failure("atom: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[21]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("atom requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[22],&[],None,&mut v1)?;
+let mut v1=self.take_values();self.node_values(&caps,&[22],&[],&[],None,&mut v1)?;
 if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalSuffix}) {return Err(mapping_failure("suffix: mapped value type mismatch"));}
 if v1.len()>1 {return Err(mapping_failure("suffix requires at most one node"));}let f1=v1.pop();self.give_values(v1);
 let f1:Option<u32>=f1;
@@ -4476,7 +4482,7 @@ if t0.len()!=1 {return Err(mapping_failure("text requires one value"));}let f0=t
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalSuffix,13,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_14(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[24],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[24],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_DottedIdentifier || k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("value: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[24]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("value requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
@@ -4531,13 +4537,13 @@ self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree
 fn map_rule_25(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EmptyExpression,25,span,&[]);out.push(node);Ok(())}}
 fn map_rule_26(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[34],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[34],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BackrefAnnotation || k==tree::K_g_UBNFAST_2e_CatalogAnnotation || k==tree::K_g_UBNFAST_2e_CommonFieldAnnotation || k==tree::K_g_UBNFAST_2e_DeclaresAnnotation || k==tree::K_g_UBNFAST_2e_DocAnnotation || k==tree::K_g_UBNFAST_2e_EnumAnnotation || k==tree::K_g_UBNFAST_2e_EvalAnnotation || k==tree::K_g_UBNFAST_2e_InterleaveAnnotation || k==tree::K_g_UBNFAST_2e_LeftAssocAnnotation || k==tree::K_g_UBNFAST_2e_LexicalContextAnnotation || k==tree::K_g_UBNFAST_2e_LongestChoiceAnnotation || k==tree::K_g_UBNFAST_2e_MappingAnnotation || k==tree::K_g_UBNFAST_2e_NamePredicateAnnotation || k==tree::K_g_UBNFAST_2e_PrecedenceAnnotation || k==tree::K_g_UBNFAST_2e_PredicateAnnotation || k==tree::K_g_UBNFAST_2e_PredictiveChoiceAnnotation || k==tree::K_g_UBNFAST_2e_RecoveryAnnotation || k==tree::K_g_UBNFAST_2e_RightAssocAnnotation || k==tree::K_g_UBNFAST_2e_RootAnnotation || k==tree::K_g_UBNFAST_2e_ScopeTreeAnnotation || k==tree::K_g_UBNFAST_2e_SimpleAnnotation || k==tree::K_g_UBNFAST_2e_SkipAnnotation || k==tree::K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation || k==tree::K_g_UBNFAST_2e_WhitespaceAnnotation}) {return Err(mapping_failure("annotations: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 let mut t1=self.take_values();self.text_values(&caps,&[35],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[35]) {return Ok(());}
 if t1.len()!=1 {return Err(mapping_failure("name requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
 let f1:u32=f1;
-let mut v2=self.take_values();self.node_values(&caps,&[36],&[],None,&mut v2)?;
+let mut v2=self.take_values();self.node_values(&caps,&[36],&[],&[],None,&mut v2)?;
 if !v2.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v2.is_empty() && self.missing_field(&caps,&[36]) {return Ok(());}
 if v2.len()!=1 {return Err(mapping_failure("body requires one node"));}let f2=v2.pop().unwrap();self.give_values(v2);
@@ -4554,7 +4560,7 @@ let mut f1=self.take_values();self.text_values(&caps,&[38, 39],&mut f1);
 let f1:Vec<u32>=f1;
 self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&f1);self.give_values(f1);let node=self.tree.record(tree::K_g_UBNFAST_2e_MappingAnnotation,29,span,&[f0,l1[0],l1[1]]);out.push(node);Ok(())}}
 fn map_rule_30(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[40, 41],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[40, 41],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_KeyValuePair}) {return Err(mapping_failure("entries: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_EvalAnnotation,30,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
@@ -4654,24 +4660,24 @@ if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_SimpleAnnotation,51,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_52(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[65, 66],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[65, 66],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_SequenceBody}) {return Err(mapping_failure("alternatives: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_ChoiceBody,52,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
 fn map_rule_53(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[67],&[],None,&mut f0)?;
+let mut f0=self.take_values();self.node_values(&caps,&[67],&[],&[],None,&mut f0)?;
 if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_AnnotatedElement}) {return Err(mapping_failure("elements: mapped value type mismatch"));}
 let f0:Vec<u32>=f0;
 self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_SequenceBody,53,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
 fn map_rule_54(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[69],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[69],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_CaptureScopeElement || k==tree::K_g_UBNFAST_2e_CatchElement || k==tree::K_g_UBNFAST_2e_CommitElement || k==tree::K_g_UBNFAST_2e_ErrorElement || k==tree::K_g_UBNFAST_2e_GroupElement || k==tree::K_g_UBNFAST_2e_LabelElement || k==tree::K_g_UBNFAST_2e_OptionalElement || k==tree::K_g_UBNFAST_2e_OwnedCaptureElement || k==tree::K_g_UBNFAST_2e_RepeatElement || k==tree::K_g_UBNFAST_2e_ReplayElement || k==tree::K_g_UBNFAST_2e_TerminalElement}) {return Err(mapping_failure("element: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[69]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("element requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
 let mut t1=self.take_values();self.text_values(&caps,&[70],&mut t1);if t1.len()>1 {return Err(mapping_failure("captureName requires at most one value"));}let f1=t1.pop();self.give_values(t1);
 let f1:Option<u32>=f1;
-let mut v2=self.take_values();self.node_values(&caps,&[68],&[],None,&mut v2)?;
+let mut v2=self.take_values();self.node_values(&caps,&[68],&[],&[],None,&mut v2)?;
 if !v2.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_TypeofElement}) {return Err(mapping_failure("typeofConstraint: mapped value type mismatch"));}
 if v2.len()>1 {return Err(mapping_failure("typeofConstraint requires at most one node"));}let f2=v2.pop();self.give_values(v2);
 let f2:Option<u32>=f2;
@@ -4685,7 +4691,7 @@ fn map_rule_60(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32
 let mut t0=self.take_values();self.text_values(&caps,&[71],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[71]) {return Ok(());}
 if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[72],&[],None,&mut v1)?;
+let mut v1=self.take_values();self.node_values(&caps,&[72],&[],&[],None,&mut v1)?;
 if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v1.is_empty() && self.missing_field(&caps,&[72]) {return Ok(());}
 if v1.len()!=1 {return Err(mapping_failure("body requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
@@ -4697,14 +4703,14 @@ if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ReplayElement,61,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_62(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[74],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[74],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[74]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CaptureScopeElement,62,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_63(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[75],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[75],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[75]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
@@ -4716,19 +4722,19 @@ fn map_rule_64(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32
 let mut t0=self.take_values();self.text_values(&caps,&[77],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[77]) {return Ok(());}
 if t0.len()!=1 {return Err(mapping_failure("label requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[78],&[],None,&mut v1)?;
+let mut v1=self.take_values();self.node_values(&caps,&[78],&[],&[],None,&mut v1)?;
 if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v1.is_empty() && self.missing_field(&caps,&[78]) {return Ok(());}
 if v1.len()!=1 {return Err(mapping_failure("body requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
 let f1:u32=f1;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LabelElement,64,span,&[f0,f1]);out.push(node);Ok(())}}
 fn map_rule_65(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[79],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[79],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[79]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[80],&[],None,&mut v1)?;
+let mut v1=self.take_values();self.node_values(&caps,&[80],&[],&[],None,&mut v1)?;
 if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("alternative: mapped value type mismatch"));}
 if v1.is_empty() && self.missing_field(&caps,&[80]) {return Ok(());}
 if v1.len()!=1 {return Err(mapping_failure("alternative requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
@@ -4737,21 +4743,21 @@ let mut f2=self.take_values();self.text_values(&caps,&[81],&mut f2);
 let f2:Vec<u32>=f2;
 self.give_captures(caps);let span=self.span(span);let l2=self.tree.list(&f2);self.give_values(f2);let node=self.tree.record(tree::K_g_UBNFAST_2e_CatchElement,65,span,&[f0,f1,l2[0],l2[1]]);out.push(node);Ok(())}}
 fn map_rule_66(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[82],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[82],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[82]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_GroupElement,66,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_67(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[83],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[83],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[83]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
 let f0:u32=f0;
 self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_OptionalElement,67,span,&[f0]);out.push(node);Ok(())}}
 fn map_rule_68(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[84],&[],None,&mut v0)?;
+let mut v0=self.take_values();self.node_values(&caps,&[84],&[],&[],None,&mut v0)?;
 if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
 if v0.is_empty() && self.missing_field(&caps,&[84]) {return Ok(());}
 if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);

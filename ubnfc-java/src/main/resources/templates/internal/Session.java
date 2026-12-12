@@ -1099,7 +1099,8 @@ public final class Session {
                     // @skip 規則の site は公開せず、scope 効果が読むものだけ局所出現に残す（D-156）。
                     if ((!tree || skips[i]) && !scoped[i]) continue;
                     if (value == null) value = new Value(item.start(), item.end(), item.nodes(), text,
-                        semanticKind.equals("text") ? textValues(item) : item.values());
+                        semanticKind.equals("text") ? emptyText(item.start(), item.end(), text, textValues(item))
+                            : semanticKind.equals(TEXT_OPTIONAL_ITEMS) ? textValues(item) : item.values());
                     var occurrence = new Occurrence(sites[i], names[i], value);
                     itemLocal = appended(itemLocal, occurrence);
                     if (occ && !skips[i]) itemCaptures = appended(itemCaptures, occurrence);
@@ -1120,7 +1121,8 @@ public final class Session {
             if ((!tree || skips[i]) && !scoped[i]) continue;
             int start = spanRules[i].equals("matchedExtent") ? m : spanRules[i].equals("selectedChildExtent") ? result.start() : c;
             int end = spanRules[i].equals("matchedExtent") ? f.m : spanRules[i].equals("selectedChildExtent") ? result.end() : f.c;
-            var occurrence = new Occurrence(sites[i], names[i], new Value(start, Math.max(start, end), result.nodes(), result.text(), values, mixedMark(result.local())));
+            List<Value> occurrenceValues = tree && textKind(semanticKind) ? emptyText(start, Math.max(start, end), result.text(), values) : values;
+            var occurrence = new Occurrence(sites[i], names[i], new Value(start, Math.max(start, end), result.nodes(), result.text(), occurrenceValues, mixedMark(result.local())));
             local = appended(local, occurrence);
             if (occ && !skips[i]) captures = appended(captures, occurrence);
         }
@@ -1279,7 +1281,7 @@ public final class Session {
     }
     /** 意味値の射影。Match を包み直さず値列だけ返し、呼出し側が出現の追加と 1 度にまとめる。 */
     private static List<Value> projected(Match result, String kind, boolean many) {
-        if (kind.equals("text")) return textValues(result);
+        if (textKind(kind)) return textValues(result);
         if (kind.equals("textAlternative")) return null;
         List<Value> values = result.values();
         if (values == null) values = List.of(new Value(result.start(), result.end(), result.nodes(), result.text()));
@@ -1290,8 +1292,19 @@ public final class Session {
     /**
      * D-159: text だけの領域は一致範囲全体で 1 つの値（D-032）。内側の 0 回の反復・省略が残す
      * 「値なし」（空の values、{@code combine}）は、空でない範囲に一致した領域の字句を消さない。
-     * 空の一致は従来どおり値なし。Rust は text だけの領域に値の event を作らず、字句を値にする。
+     * 空の一致の出現は {@link #emptyText} が字句 1 つにする（D-163）。Rust は text だけの領域に値の event を作らず、字句を値にする。
      */
+    /**
+     * D-163: text だけの site の出現は、空の一致でも字句 1 つ（{@code ""}）を値にする（Classic と同じ。
+     * Rust は {@code node_values} の text site）。node を読む list の field（{@link #collect}）は空の範囲の
+     * 字句を捨てるので、出現の値の列に空の字句を明示して残す。上へ伝える {@code values} は変えない。
+     */
+    /** D-163: 項目の式がそれ自体省略・反復の text の site（空の一致の項目は値にしない。JavaEmitter.textKind）。 */
+    static final String TEXT_OPTIONAL_ITEMS = "textOptionalItems";
+    static boolean textKind(String kind) { return kind.equals("text") || kind.equals(TEXT_OPTIONAL_ITEMS); }
+    private static List<Value> emptyText(int start, int end, String text, List<Value> values) {
+        return start == end && (values == null || values.isEmpty()) ? List.of(new Value(start, end, List.of(), text)) : values;
+    }
     private static List<Value> textValues(Match result) {
         List<Value> values = result.values();
         return values != null && values.isEmpty() && result.end() > result.start() ? null : values;
@@ -1510,7 +1523,7 @@ public final class Session {
             this.sites = sites; this.names = names; this.spanRules = spanRules; this.skips = skips; this.scoped = scoped;
             this.rule = rule; this.expr = expr; this.quantified = quantified; this.terminal = terminal;
             this.semanticKind = semanticKind; this.semanticMany = semanticMany; this.failureHints = failureHints; this.bypass = bypass;
-            this.treeBypass = treeBypass; this.textKind = semanticKind.equals("text");
+            this.treeBypass = treeBypass; this.textKind = textKind(semanticKind);
             this.textAlternative = semanticKind.equals("textAlternative");
             this.mixedScalar = semanticKind.equals("mixed") && !semanticMany;
         }

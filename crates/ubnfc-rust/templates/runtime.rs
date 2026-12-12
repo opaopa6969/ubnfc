@@ -1837,6 +1837,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         caps: &[Cap],
         sites: &[usize],
         text_sites: &[usize],
+        empty_sites: &[usize],
         fallback: Option<usize>,
         out: &mut Vec<u32>,
     ) -> MappingResult<()> {
@@ -1845,7 +1846,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                 continue;
             }
             let start = out.len();
-            if text_sites.contains(&site) && span[0] != span[1] && !self.has_recovery(child) {
+            // D-163: text だけの site は、空の一致でも字句 1 つ（`""`）を値にする（Classic と同じ）。
+            // ただし出現の式が省略・反復（`[ X ]{1,}` の項目など）なら、空の一致は出現が無いのと同じ。
+            if text_sites.contains(&site)
+                && (span[0] != span[1] || empty_sites.contains(&site))
+                && !self.has_recovery(child)
+            {
                 let text = self.semantic_text(child, span);
                 out.push(text);
             } else {

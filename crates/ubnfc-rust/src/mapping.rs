@@ -282,6 +282,26 @@ fn text_only_site(g: &Generator<'_>, site: usize) -> bool {
     crate::expressions::semantic_shape_of(g, occurrence).is_none()
 }
 
+/// D-163: 反復・省略の site の項目の式（1 要素の連接はたどる）がそれ自体省略・反復か。そうなら空の一致は
+/// 出現が無いのと同じで、値にしない（Classic の `[ X ]{1,}` の空の周回と同じ）。
+fn optional_occurrence(g: &Generator<'_>, site: usize) -> bool {
+    let capture = &g.ir.semantics.captures[site];
+    let expr = &g.ir.semantics.expressions[g.expr[capture.expr_id.as_str()]];
+    let (ExprNode::Optional { child } | ExprNode::Repeat { child, .. }) = &expr.node else {
+        return false;
+    };
+    // 1 要素の連接（反復の lower の helper）はたどる。群は空でも出現になる（Classic の
+    // `( ')'* )+` の空の周回は `""`）ので、たどらない。
+    let mut id = child;
+    loop {
+        match &g.ir.semantics.expressions[g.expr[id.as_str()]].node {
+            ExprNode::Seq { items } if items.len() == 1 => id = &items[0],
+            ExprNode::Optional { .. } | ExprNode::Repeat { .. } => return true,
+            _ => return false,
+        }
+    }
+}
+
 /// #86: 本体の写像が新しい値の文脈を開く規則（recipe を持ち、透過でも text でもないもの）。
 fn opens_value_scope(g: &Generator<'_>, rule: &Rule) -> bool {
     if rule.skip {
@@ -425,9 +445,15 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                             .map(|id| g.sites[id.as_str()])
                             .filter(|&i| text_only_site(g, i))
                             .collect::<Vec<_>>();
+                        // D-163: 空の一致も字句 1 つにする text site（出現の式が省略・反復でないもの）。
+                        let empty_sites = text_sites
+                            .iter()
+                            .copied()
+                            .filter(|&i| !optional_occurrence(g, i))
+                            .collect::<Vec<_>>();
                         writeln!(
                             s,
-                            "self.node_values(&caps,&{sites:?},&{text_sites:?},{fallback:?},&mut {var})?;"
+                            "self.node_values(&caps,&{sites:?},&{text_sites:?},&{empty_sites:?},{fallback:?},&mut {var})?;"
                         )
                         .unwrap();
                     }

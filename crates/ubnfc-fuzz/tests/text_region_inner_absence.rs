@@ -8,7 +8,8 @@
 //! 値の列に数えないので、領域の字句が消えていた。text だけの field は字句を読むので差が出ない。
 //! Rust は text だけの領域に値の event を作らず、字句を値にする。D-032 の「site より内側の量指定子は
 //! 意味値だけを増やす（text だけの領域は一致範囲全体で 1 つの値）」に揃え、Java を直した。
-//! 空の一致は両 backend とも値なしのまま（この試験の最後の形）。
+//! 量指定の無い site の空の一致は字句 1 つ（`""`）を値にする（D-163、#244。固定した Classic で観測）。
+//! 量指定の site は出現ごとの値で、0 回なら値なし。
 //!
 //! 前提ツールは `campaign.rs` と同じ（`javac` / `java` / mvn 済みの ubnfc-java / `ubnfc-rust`）。
 
@@ -56,7 +57,7 @@ fn closers() -> Element {
     quantified(lit(")"), Quant::Star)
 }
 
-/// `@enum E ::= 'alpha'`、写像 `M ::= 'm' E @v`、text だけの `R ::= ')'* '('`、
+/// `@enum E ::= 'alpha'`、写像 `M ::= 'm' E @v`、text だけの `R ::= ')'* '('`・`C ::= ')'*`、
 /// 根 `Root ::= M @head <region> @head`（`head` は node と字句が混ざる field）。
 fn grammar(name: &str, region: Element) -> Grammar {
     Grammar {
@@ -80,6 +81,7 @@ fn grammar(name: &str, region: Element) -> Grammar {
                 "R".into(),
                 Body::single(vec![closers(), lit("(")]),
             ),
+            Rule::plain(Vec::new(), "C".into(), Body::single(vec![closers()])),
             Rule::plain(
                 vec![
                     "@root".to_owned(),
@@ -180,9 +182,29 @@ fn text_regions_keep_their_lexeme_past_inner_absences_on_both_backends() {
             vec![json!([a, "("]), json!([a, "()"])],
         ),
         (
-            // 空の一致は値なし（両 backend とも従来どおり）。
+            // D-163: 量指定の無い text だけの site は、空の一致でも字句 1 つ（`""`）を値にする（Classic と同じ）。
             "TextRegionEmpty",
             group(vec![closers()]),
+            &["malpha", "malpha)"],
+            vec![json!([a, ""]), json!([a, ")"])],
+        ),
+        (
+            // #244: 字句だけの規則への参照の空の一致。旧 Java は値なし、Rust は `""`。
+            "TextRegionEmptyRule",
+            reference("C"),
+            &["malpha", "malpha))"],
+            vec![json!([a, ""]), json!([a, "))"])],
+        ),
+        (
+            // 量指定の site は出現ごと: 0 回なら値なし、空の一致の周回も 1 出現（Classic と同じ）。
+            "TextRegionEmptyRepeated",
+            quantified(group(vec![closers()]), Quant::Plus),
+            &["malpha", "malpha)"],
+            vec![json!([a, ""]), json!([a, ")", ""])],
+        ),
+        (
+            "TextRegionAbsentRepeat",
+            closers(),
             &["malpha", "malpha)"],
             vec![json!([a]), json!([a, ")"])],
         ),

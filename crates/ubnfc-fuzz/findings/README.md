@@ -43,6 +43,7 @@ campaign が出した 92 クラスのうち、**A-2（入れ子ノード span �
 | 写像の無い入口が字句を 2 つ以上通したとき Rust だけ mapping 失敗にする（#158 / D-160、`tests/entry_ast_values.rs`。seed 17 と同じ signature で隠れていた） | `diff-mappingerror-present-1278776d-seed26` |
 | 前の候補が先へ進んだ後に手前で回復した規則の回復診断の候補を Rust だけ空にする（#158 / D-161、`tests/recovery_diagnostics.rs` の 4） | `diff-diagnostics-expected-438fbb32-seed100014`、`diff-diagnostics-farthestexpected-d88564a1-seed100014` |
 | `@predictiveChoice` で予測から外した候補を、Rust は表示候補に載せ、Java は入力の終わりで試さずに落とす（#243 / D-162、固定した Classic で観測した集合に両 backend を揃えた。`tests/predictive_choice_display.rs`） | `diff-diagnostics-farthestexpected-d88564a1-seed40`、`diff-diagnostics-farthestoffset-57125337-seed47` |
+| node と字句が混ざる field で、字句だけの規則の参照・群の空の一致を Java（参照・群）と Rust（群）が値なしにする（#244 / D-163、固定した Classic で観測した `""` に両 backend を揃えた。`tests/text_region_inner_absence.rs`。探りで見つけた形で seed なし） | （所見のディレクトリなし） |
 | C-1 / B-1 / A-5 / A-8 / A-9 観測契約の一本化（D-024 〜 D-029、`docs/reports/2026-09-23-observation-contract.md`） | `diff-catalogs-dd4854a9-seed1`、`diff-diagnostics-988b1c0e-seed1`、`diff-recoveries-7906c206-seed1`、`diff-scope-declarations-67b97a59-seed1`、`diff-scope-depth-2be9dc99-seed1`、`diff-scope-diagnostics-463a9328-seed1`、`diff-scope-references-3daa5d3e-seed1`、`diff-mappingerror-present-1278776d-seed1`、`diff-value-1e979fc2-seed1` |
 
 seed 1 を元の recipe（`--seeds 1 --inputs 24 --shrink-builds 10`）で回すと、残るのは
@@ -84,13 +85,9 @@ D-160）。比較（`observe::differences`）がこの組を同じとみなす�
 通したとき Rust だけ mapping 失敗）が出たので、これも直した。
 seed 40・47（`@predictiveChoice` の表示候補）は #243 で、固定した Classic を動かして観測し、両 backend を
 Classic に揃えた（D-162）。
+探りで見つけた混ざる field の空の一致（seed なし）は #244 で、同じく Classic に揃えた（D-163）。
 
 ### 未解決の所見
 
-設計の判断が要るので直していない。`fixtures/classic/differences.json` は Classic の fixture の
-観測と照合する表で、fixture に無い ID を書くと `classic_parameterized` が「消えた差」として落ちる。
-fuzz の Java / Rust の差はここに記録する。固定 seed の帯には入れていない。
-
-| slug | 差 | 直さない理由 |
-|---|---|---|
-| （探りで見つけた形、seed なし） | node と字句が混ざる field で、字句だけの領域が**空に一致**したときの値。`@mapping(Top, params=[head]) Root ::= M @head R @head ;`（`R ::= ')'* ;`、`M` は写像した規則）に入力 `malpha` で Java は `head: [A]`、Rust は `head: [A, ""]`。同じ形を群 `( ')'* ) @head` にすると両方とも `[A]` | 字句だけの field では空の一致も `""` の値になる（両 backend 一致）。混ざる field で空の一致を値にするか（D-078 は選択の text 候補の空の一致を `""` にする）を決めてから、両 backend を揃える |
+今は無い。この campaign で残した 2 件（seed 40・47 の `@predictiveChoice` の表示候補と、混ざる field の
+空の一致）は、#243（D-162）と #244（D-163）で固定した Classic の観測に揃え、上の「修正済み」の表へ移した。
