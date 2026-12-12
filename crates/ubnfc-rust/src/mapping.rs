@@ -339,7 +339,14 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
             writeln!(s,"{i}=>{{if self.value_region>0 {{return Ok(());}}let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {{let text=self.semantic_text(child,span);out.push(text);}}Ok(())}},").unwrap();
             return Ok(s);
         }
-        writeln!(s,"{i}=>{{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {{let text=self.semantic_text(child,span);out.push(text);}}Ok(())}},").unwrap();
+        // D-168: 写像の無い規則の参照は値の境界。意味値が列でなく、値が字句 1 つなら規則の一致範囲
+        // 全体を値にする（Classic と Java は本体の選択で畳む。`H ::= '(' H ')' | Leaf | 'x'` の `(x)`）。
+        let fold = if g.rule_shapes[i] == Some(Cardinality::List) {
+            ""
+        } else {
+            "else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}"
+        };
+        writeln!(s,"{i}=>{{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {{let text=self.semantic_text(child,span);out.push(text);}}{fold}Ok(())}},").unwrap();
         return Ok(s);
     };
     if recipe.kind == RecipeKind::Transparent {

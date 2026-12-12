@@ -570,6 +570,30 @@ fn value_boundaries_follow_classic() {
                 ),
             ],
         ),
+        // 写像の無い helper 規則の本体が選択でも、規則の参照が境界（`spec-corpus/recursive-helpers` の
+        // `mixed-value`。Classic の期待値はその fixture）。
+        (
+            "RecursiveHelper",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(Container, params=[value])",
+                "Root ::= H @value ;",
+                "H ::= '(' H ')' | Leaf | 'x' ;",
+                "@mapping(Leaf, params=[text])",
+                "Leaf ::= '😀' @text ;",
+            ],
+            vec![
+                (
+                    "(x)",
+                    json!([true, 3, null, null, {"type": "Container", "span": [0, 3], "fields": {"value": "(x)"}}]),
+                ),
+                (
+                    "(😀)",
+                    json!([true, 3, null, null, {"type": "Container", "span": [0, 3], "fields": {"value": {"type": "Leaf", "span": [1, 2], "fields": {"text": "😀"}}}}]),
+                ),
+            ],
+        ),
     ];
     for (name, rules, rows) in cases {
         let mut lines = vec!["@package: fuzz.generated"];
