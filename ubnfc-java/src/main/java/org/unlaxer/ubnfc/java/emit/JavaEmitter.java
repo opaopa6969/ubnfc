@@ -898,6 +898,28 @@ public final class JavaEmitter {
         for (String mode : List.of("C", "M")) out.append("    private static Match ").append(method).append(mode).append(inner).append("(Session s, Frame f) {\n        ")
             .append(mode.equals("C") ? scanning.fastPath(expr.id()) + ll1.fastPath(expr.id()) : "").append(body).append("\n    }\n");
     }
+    /**
+     * 意味形の種類。D-163: text の反復・省略の site で、項目の式がそれ自体省略・反復なら
+     * {@code textOptionalItems}（空の一致の項目は出現が無いのと同じで値にしない。Rust の
+     * {@code mapping.rs::optional_occurrence}）。
+     */
+    private String textKind(Expr expr) {
+        String kind = semanticShapes.of(expr.id()).kind();
+        if (!kind.equals("text")) return kind;
+        var node = expr.node();
+        String item = switch (node.kind()) {
+            case "repeat", "optional" -> node.child();
+            case "separated" -> node.element();
+            default -> null;
+        };
+        // 1 要素の連接（反復の lower の helper）はたどる。群は空でも出現になるので、たどらない。
+        while (item != null) {
+            var n = expressions.get(item).node();
+            if (n.kind().equals("seq") && n.items().size() == 1) item = n.items().get(0);
+            else return Set.of("repeat", "optional", "separated").contains(n.kind()) ? "textOptionalItems" : kind;
+        }
+        return kind;
+    }
     /** {@code Session.capture} / {@code Session.Cap} が共有する 12 引数（site 表・span 規則・意味形・失敗 hint）。 */
     private String capArgs(Expr expr) {
         var sites = expr.captureSiteIds().stream().map(captures::get).toList();
@@ -907,7 +929,7 @@ public final class JavaEmitter {
             + ", " + q(expr.ruleId()) + ", " + q(expr.id())
             + ", " + Set.of("repeat", "optional", "separated").contains(expr.node().kind())
             + ", " + Set.of("literal", "tokenRef", "any", "eof", "empty", "replay").contains(expr.node().kind())
-            + ", " + q(sites.stream().anyMatch(c -> nested(c.valueType())) ? "nested" : textAlternatives.contains(expr.id()) ? "textAlternative" : semanticShapes.of(expr.id()).kind())
+            + ", " + q(sites.stream().anyMatch(c -> nested(c.valueType())) ? "nested" : textAlternatives.contains(expr.id()) ? "textAlternative" : textKind(expr))
             + ", " + (semanticShapes.of(expr.id()).many() || expr.id().contains("/lower/separated/"))
             + ", " + kLabels(diagnosticPlan.expression(expr.id()));
     }
