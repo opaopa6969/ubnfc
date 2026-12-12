@@ -42,6 +42,7 @@ campaign が出した 92 クラスのうち、**A-2（入れ子ノード span �
 | 写像の無い入口が node を 2 個以上通したとき Java だけ先頭を採る（#158 / D-160、`tests/entry_ast_values.rs`） | `diff-mappingerror-present-1278776d-seed17` |
 | 写像の無い入口が字句を 2 つ以上通したとき Rust だけ mapping 失敗にする（#158 / D-160、`tests/entry_ast_values.rs`。seed 17 と同じ signature で隠れていた） | `diff-mappingerror-present-1278776d-seed26` |
 | 前の候補が先へ進んだ後に手前で回復した規則の回復診断の候補を Rust だけ空にする（#158 / D-161、`tests/recovery_diagnostics.rs` の 4） | `diff-diagnostics-expected-438fbb32-seed100014`、`diff-diagnostics-farthestexpected-d88564a1-seed100014` |
+| `@predictiveChoice` で予測から外した候補を、Rust は表示候補に載せ、Java は入力の終わりで試さずに落とす（#243 / D-162、固定した Classic で観測した集合に両 backend を揃えた。`tests/predictive_choice_display.rs`） | `diff-diagnostics-farthestexpected-d88564a1-seed40`、`diff-diagnostics-farthestoffset-57125337-seed47` |
 | C-1 / B-1 / A-5 / A-8 / A-9 観測契約の一本化（D-024 〜 D-029、`docs/reports/2026-09-23-observation-contract.md`） | `diff-catalogs-dd4854a9-seed1`、`diff-diagnostics-988b1c0e-seed1`、`diff-recoveries-7906c206-seed1`、`diff-scope-declarations-67b97a59-seed1`、`diff-scope-depth-2be9dc99-seed1`、`diff-scope-diagnostics-463a9328-seed1`、`diff-scope-references-3daa5d3e-seed1`、`diff-mappingerror-present-1278776d-seed1`、`diff-value-1e979fc2-seed1` |
 
 seed 1 を元の recipe（`--seeds 1 --inputs 24 --shrink-builds 10`）で回すと、残るのは
@@ -81,6 +82,8 @@ Rust はその字句を、Java は `ast: null` を返す（`docs/harness-driver-
 D-160）。比較（`observe::differences`）がこの組を同じとみなすようにしたので、seed 10 は所見にならない。
 直した後の同じ campaign で、seed 17 と同じ signature に隠れていた seed 26（写像の無い入口が字句を 2 つ以上
 通したとき Rust だけ mapping 失敗）が出たので、これも直した。
+seed 40・47（`@predictiveChoice` の表示候補）は #243 で、固定した Classic を動かして観測し、両 backend を
+Classic に揃えた（D-162）。
 
 ### 未解決の所見
 
@@ -90,5 +93,4 @@ fuzz の Java / Rust の差はここに記録する。固定 seed の帯には�
 
 | slug | 差 | 直さない理由 |
 |---|---|---|
-| `diff-diagnostics-farthestexpected-d88564a1-seed40`、`diff-diagnostics-farthestoffset-57125337-seed47` | `@predictiveChoice` の選択で、FIRST から外せると証明した候補の表示候補。縮めた形は `@whitespace: javaStyle` / `@predictiveChoice M1 ::= 'a' 'b'? \| 'x'? ;` / `@root Root ::= M1 'z' ;` で、入力 `""` と `"q"` に対し Java の `farthestExpected` は `'a'` / `'b'` を含まず、Rust は含む。`M1 ::= 'a' 'b'? \| 'x' ;` では入力 `""` の Java が `'a'` を含んで `'b'` を含まず、`"q"` では両方含む。seed 47（v1 帯を 80 seed に広げて出た）は同じ型で、`farthestOffset` まで違う（入力 `ああ` で Java は位置 1・候補なし、Rust は位置 0・外した候補）。どちらも `@predictiveChoice` を外すと一致する | Rust は外した候補の失敗の経路を guard 関数で再生して表示候補に載せる（`predict.rs`、診断つき解析で観測を揃える設計）。Java は `@predictiveChoice` で外した候補を記録せず、入力の終わりでは載る集合も変わる。どちらを正とするかは D-027（表示候補）・D-049（v2 で非推奨）・D-066（診断つき解析は全候補を試す）にまたがる判断 |
 | （探りで見つけた形、seed なし） | node と字句が混ざる field で、字句だけの領域が**空に一致**したときの値。`@mapping(Top, params=[head]) Root ::= M @head R @head ;`（`R ::= ')'* ;`、`M` は写像した規則）に入力 `malpha` で Java は `head: [A]`、Rust は `head: [A, ""]`。同じ形を群 `( ')'* ) @head` にすると両方とも `[A]` | 字句だけの field では空の一致も `""` の値になる（両 backend 一致）。混ざる field で空の一致を値にするか（D-078 は選択の text 候補の空の一致を `""` にする）を決めてから、両 backend を揃える |

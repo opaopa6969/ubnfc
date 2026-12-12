@@ -641,3 +641,49 @@ fn i_unmapped_entry_values_agree_across_backends() {
         );
     }
 }
+
+/// v1 の広い campaign（#158、2026-12-12）の seed 40・47 は `@predictiveChoice` の表示候補の差
+/// （`diff:/diagnostics/*/farthestExpected`、`farthestOffset`。#243）。D-162 で、外した候補を試さず
+/// 表示にも載せない Classic の PredictiveChoice に両 backend を揃えた。文法と入力を固定した試験は
+/// `tests/predictive_choice_display.rs`。
+#[test]
+fn j_predictive_choice_display_agrees_across_backends() {
+    ubnfc_fuzz::tune_generated_builds();
+    for seed in [40, 47] {
+        let scratch = scratch();
+        let summary = campaign::run(&Config {
+            start_seed: seed,
+            seeds: 1,
+            inputs: 16,
+            jobs: 1,
+            budget: Some(Duration::from_secs(600)),
+            findings: None,
+            shrink_builds: 0,
+            driver_timeout: Duration::from_secs(120),
+            timeout_retries: 2,
+            workdir: scratch.0.clone(),
+        });
+        assert_eq!(
+            summary.discarded, 0,
+            "discard の詳細: {:#?}",
+            summary.discard_details
+        );
+        assert_eq!(summary.compiled, 1, "seed {seed} が build できていない");
+        assert!(
+            summary.comparisons >= 10 && summary.driver_errors == 0,
+            "seed {seed}: 比較 {} / error {}",
+            summary.comparisons,
+            summary.driver_errors
+        );
+        assert!(summary.accepted_all > 0, "seed {seed}: 受理が 0 件");
+        let unknown: Vec<_> = summary
+            .findings
+            .iter()
+            .map(|finding| format!("{} ({})", finding.signature, finding.slug))
+            .collect();
+        assert!(
+            unknown.is_empty(),
+            "seed {seed} の未登録の差分: {unknown:#?}"
+        );
+    }
+}
