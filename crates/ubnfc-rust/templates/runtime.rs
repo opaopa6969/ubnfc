@@ -976,13 +976,15 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         self.effects.truncate(mark.effects);
         self.owned = mark.owned;
     }
-    pub fn bind_owned<const MATCH: bool>(&mut self, name: &'static str, start: usize, state: State, events: EventId) {
+    /// `span`: 子が消費せずに成功したとき、先読みした原文（matched の範囲）を値にするか（D-164、
+    /// 生成器の `owned_result_span`）。偽なら consumed の範囲（空）を値にする。
+    pub fn bind_owned<const MATCH: bool>(&mut self, name: &'static str, start: usize, state: State, events: EventId, span: bool) {
         if self.owned_bindings.len() >= self.options.limits.effect_entries {
             self.resource_failure.get_or_insert((start, "owned capture budget exceeded"));
             return;
         }
         let mut end = state.position::<MATCH>().max(start);
-        if !MATCH && end == start {
+        if !MATCH && end == start && span {
             end = state.matched.max(start);
         }
         // #166: 子の結果が投影・生成 source なら、その text を束縛する（Classic は子が返す結果の原文）。

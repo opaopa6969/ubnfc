@@ -1785,12 +1785,16 @@ public final class Session {
         if (result == null) { restore(mark); f.c = c0; f.m = m0; }
         return result;
     }
-    public Match ownedCapture(Frame f, String name, Call child) {
+    /**
+     * {@code span}: 子が消費せずに成功したとき、先読みした原文（matched の範囲）を値にするか（D-164、生成器の
+     * {@code ownedResultSpan}）。偽なら consumed の範囲（空）を値にする。
+     */
+    public Match ownedCapture(Frame f, String name, boolean span, Call child) {
         int start = f.position(), c0 = f.c, effects0 = effects.size();
         Match result = child.parse(this, f);
         if (result != null) {
             int end = Math.max(start, f.position());
-            if (!f.matched && end == start) end = Math.max(start, f.m);
+            if (!f.matched && end == start && span) end = Math.max(start, f.m);
             owned = new OwnedBinding(name, start, end, owned, sourced ? resultSource(effects0, c0, f.c) : null);
         }
         return result;
