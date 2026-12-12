@@ -597,11 +597,13 @@ fn h_text_group_captures_agree_across_backends() {
 /// D-160 の記録済みの差で、比較が同じとみなす）。
 /// seed 17 は `diff:/ast` と `diff:/mappingError/present`（D-160: 写像の無い根が node を 2 個通したとき、
 /// Java だけ先頭を採っていた）。
+/// seed 26 は `diff:/mappingError/present`（D-160: 写像の無い文法の根が字句を 3 つ通したとき、Rust だけ
+/// mapping 失敗にしていた。seed 17 と同じ signature なので、seed 17 を直すまで隠れていた）。
 /// 文法と入力を固定した試験は `tests/entry_ast_values.rs`。
 #[test]
 fn i_unmapped_entry_values_agree_across_backends() {
     ubnfc_fuzz::tune_generated_builds();
-    for seed in [10, 17] {
+    for seed in [10, 17, 26] {
         let scratch = scratch();
         let summary = campaign::run(&Config {
             start_seed: seed,

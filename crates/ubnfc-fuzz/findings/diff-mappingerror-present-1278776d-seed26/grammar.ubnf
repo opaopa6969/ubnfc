@@ -1,0 +1,9 @@
+grammar Fuzz {
+  token T0 = UNTIL('#')
+  L0 ::= 'あ'?;
+  L1 ::= '-'? @v1;
+  L2 ::= L1 L1{2,3} | { '+' 'b'{2,} } { '\n' }+;
+  @mapping(C0, params=[v2, v3, v5, v4, v8, v6, v7]) @recovery(sync=';') M0 ::= ':' '😀' { '+' } | 'b' '\n' @v2 { 'ab' @v3 L0+ % 'b' }+ | ( 'x'{1,} | L1+ ERROR('fuzz error') @v4 ':'{0,} ) @v5 [ { L1+ @v6 '('? @v7 T0 }{0,} @v8 ];
+  @recovery(SKIP) @scopeTree(mode=dynamic) M1 ::= ERROR('fuzz error')+ ( '\n' ){2,} | T0 | ':' @v9;
+  @root @eval(kind='binary', strategy='manual') Root ::= L2 @head { M1? % ';' 'a' @v10 } @head ( ',' @tail [ 'ab' M1+ '😀' @v11 ] )* @tail;
+}

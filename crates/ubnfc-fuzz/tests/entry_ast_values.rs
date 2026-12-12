@@ -10,6 +10,9 @@
 //! 通し、java=`ast: Bin0`（先頭を採る）、rust=mapping 失敗を返した（`diff:/mappingError/present`）。
 //! seed 10 は写像の無い文法の根 `Root ::= T0 @head ( … ) @head` が入力 `0` で字句 1 つだけを通し、
 //! java=`ast: null`、rust=`ast: "0"` を返した（`diff:/ast`）。後者は記録済みの差。
+//! seed 26 は写像の無い文法の根 `Root ::= L2 @head …`（`L2 ::= L1 L1{2,3} | …`、`L1 ::= '-'? @v1`）が
+//! 入力 `---` で字句を 3 つ通し、java=`ast: null`、rust=mapping 失敗を返した（`diff:/mappingError/present`）。
+//! node が無く字句が 2 つ以上なら、両方とも AST なしの成功（D-028 (a)・D-156）。
 //!
 //! 前提ツールは `campaign.rs` と同じ（`javac` / `java` / mvn 済みの ubnfc-java / `ubnfc-rust`）。
 
@@ -50,7 +53,7 @@ fn captured(mut element: Element, name: &str) -> Element {
     element
 }
 
-/// `@enum E ::= 'alpha'`、写像 `M ::= 'm' E @v`、写像の無い根 `Root ::= <root>`。
+/// `@enum E ::= 'alpha'`、写像 `M ::= 'm' E @v`、字句だけの `L ::= '-'? @v`、写像の無い根 `Root ::= <root>`。
 fn grammar(name: &str, root: Seq) -> Grammar {
     Grammar {
         name: name.to_owned(),
@@ -67,6 +70,11 @@ fn grammar(name: &str, root: Seq) -> Grammar {
                 vec!["@mapping(A, params=[v])".to_owned()],
                 "M".into(),
                 Body::single(vec![lit("m"), captured(reference("E"), "v")]),
+            ),
+            Rule::plain(
+                Vec::new(),
+                "L".into(),
+                Body::single(vec![captured(quantified(lit("-"), Quant::Question), "v")]),
             ),
             Rule::plain(vec!["@root".to_owned()], "Root".into(), Body::single(root)),
         ],
@@ -132,6 +140,16 @@ fn unmapped_entries_count_only_nodes_on_both_backends() {
             ],
             &["a", "ab"],
             vec![(json!(null), false), (json!(null), false)],
+        ),
+        (
+            // seed 26 の形: node が無く字句が 2 つ以上なら AST なしの成功（Rust は mapping 失敗にしていた）。
+            "EntryTexts",
+            vec![
+                reference("L"),
+                quantified(reference("L"), Quant::Bounded(2, Some(3))),
+            ],
+            &["---"],
+            vec![(json!(null), false)],
         ),
         (
             // node 1 個と字句: 字句は数えないので、その node が AST。
