@@ -174,3 +174,409 @@ fn list_field_inner_choice_values_follow_classic() {
         assert_eq!(agree(&mut engine, &grammar, &inputs), want, "{name}");
     }
 }
+
+/// 値の境界（D-168）の近い形。どこで一致範囲を 1 つの字句値に畳み、どこで内側の選択の値を残すかを
+/// Classic の観測（上と同じ pin・同じ方法、2026-12-13）と比べる。畳むのは scalar の site（選択の site も）、
+/// 写像の無い helper 規則の参照、反復・省略の項目。畳まないのは list の field の内側で選択の候補になった
+/// 連接・群（`Prefix`・`ExtraGroup`・`NestedMixedDeeper`・`ListTwoAltsGroups`）。
+#[test]
+fn value_boundaries_follow_classic() {
+    ubnfc_fuzz::tune_generated_builds();
+    let scratch = scratch();
+    let mut engine = Engine::new(scratch.0.clone());
+    let cases: Vec<(&str, &[&str], Vec<(&str, Value)>)> = vec![
+        (
+            "RepeatList",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= {('x' 'y' | R1) '界'} @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": ["xy界"]}}]),
+                ),
+                (
+                    "a界",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}]}}]),
+                ),
+                (
+                    "xy界a界",
+                    json!([true, 5, null, null, {"type": "N0", "span": [0, 5], "fields": {"f2": ["xy界", {"type": "N1", "span": [3, 4], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "Optional",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= [('x' 'y' | R1) '界'] @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": "xy界"}}]),
+                ),
+                (
+                    "a界",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": {"type": "N1", "span": [0, 1], "fields": {}}}}]),
+                ),
+                (
+                    "",
+                    json!([true, 0, null, null, {"type": "N0", "span": [0, 0], "fields": {"f2": null}}]),
+                ),
+            ],
+        ),
+        (
+            "ExtraGroup",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | (('x' 'y' | R1) '界')) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": ["xy"]}}]),
+                ),
+                (
+                    "a界",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "Prefix",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | 'p' ('x' 'y' | R1)) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "pxy",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": ["xy"]}}]),
+                ),
+                (
+                    "pa",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [1, 2], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "TwoInner",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 R1 | ('x' | R1) ('y' | R1)) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": ["x", "y"]}}]),
+                ),
+                (
+                    "ay",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}, "y"]}}]),
+                ),
+                (
+                    "xa",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": ["x", {"type": "N1", "span": [1, 2], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "TwoInnerScalarAlt",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (('x' | R1) ('y' | R1)) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": ["x", "y"]}}]),
+                ),
+                (
+                    "ay",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}, "y"]}}]),
+                ),
+            ],
+        ),
+        (
+            "ListTextAlt",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | 'x' 'y' '界') @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": ["xy界"]}}]),
+                ),
+                (
+                    "aa",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}, {"type": "N1", "span": [1, 2], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "ListRepeatSites",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= ('x' 'y' | R1) @f2 '界' ('x' 'y' | R1) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界a",
+                    json!([true, 4, null, null, {"type": "N0", "span": [0, 4], "fields": {"f2": ["xy", {"type": "N1", "span": [3, 4], "fields": {}}]}}]),
+                ),
+                (
+                    "a界xy",
+                    json!([true, 4, null, null, {"type": "N0", "span": [0, 4], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}, "xy"]}}]),
+                ),
+            ],
+        ),
+        (
+            "NestedMixedDeeper",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | ((('x' 'y' | R1) '界') '!')) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界!",
+                    json!([true, 4, null, null, {"type": "N0", "span": [0, 4], "fields": {"f2": ["xy"]}}]),
+                ),
+                (
+                    "a界!",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "RepeatItemGroup",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= ( ('x' 'y' | R1) '界' )+ @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": ["xy界"]}}]),
+                ),
+                (
+                    "xy界a界",
+                    json!([true, 5, null, null, {"type": "N0", "span": [0, 5], "fields": {"f2": ["xy界", {"type": "N1", "span": [3, 4], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "HelperList",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | H) @f2 ;",
+                "H ::= ('x' 'y' | R1) '界' ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": ["xy界"]}}]),
+                ),
+                (
+                    "a界",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+        (
+            "HelperScalar",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= H @f2 ;",
+                "H ::= ('x' 'y' | R1) '界' ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": "xy界"}}]),
+                ),
+                (
+                    "a界",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": {"type": "N1", "span": [0, 1], "fields": {}}}}]),
+                ),
+            ],
+        ),
+        (
+            "HelperInAltSeq",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | H '!') @f2 ;",
+                "H ::= ('x' 'y' | R1) '界' ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![(
+                "xy界!",
+                json!([true, 4, null, null, {"type": "N0", "span": [0, 4], "fields": {"f2": ["xy界"]}}]),
+            )],
+        ),
+        (
+            "OptionalItemInAlt",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | [('x' 'y' | R1) '界'] '!') @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界!",
+                    json!([true, 4, null, null, {"type": "N0", "span": [0, 4], "fields": {"f2": ["xy界"]}}]),
+                ),
+                (
+                    "!",
+                    json!([true, 1, null, null, {"type": "N0", "span": [0, 1], "fields": {"f2": []}}]),
+                ),
+            ],
+        ),
+        (
+            "ScalarSiteChoice",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (('x' 'y' | R1) '界' | 'z') @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xy界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": "xy界"}}]),
+                ),
+                (
+                    "a界",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": {"type": "N1", "span": [0, 1], "fields": {}}}}]),
+                ),
+                (
+                    "z",
+                    json!([true, 1, null, null, {"type": "N0", "span": [0, 1], "fields": {"f2": "z"}}]),
+                ),
+            ],
+        ),
+        (
+            "ScalarSiteSeqGroup",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= ('p' (('x' 'y' | R1) '界')) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "pxy界",
+                    json!([true, 4, null, null, {"type": "N0", "span": [0, 4], "fields": {"f2": "pxy界"}}]),
+                ),
+                (
+                    "pa界",
+                    json!([true, 3, null, null, {"type": "N0", "span": [0, 3], "fields": {"f2": {"type": "N1", "span": [1, 2], "fields": {}}}}]),
+                ),
+            ],
+        ),
+        (
+            "ListTwoAltsGroups",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= (R1 R1 | 'p' (('x' 'y' | R1) '界') 'q') @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![(
+                "pxy界q",
+                json!([true, 5, null, null, {"type": "N0", "span": [0, 5], "fields": {"f2": ["xy"]}}]),
+            )],
+        ),
+        (
+            "MappedSiteInList",
+            &[
+                "@whitespace: none",
+                "@root",
+                "@mapping(N0, params=[f2])",
+                "R0 ::= ('x' 'y' | R1) @f2 ('x' 'y' '界' | R1) @f2 ;",
+                "@mapping(N1)",
+                "R1 ::= 'a' ;",
+            ],
+            vec![
+                (
+                    "xyxy界",
+                    json!([true, 5, null, null, {"type": "N0", "span": [0, 5], "fields": {"f2": ["xy", "xy界"]}}]),
+                ),
+                (
+                    "aa",
+                    json!([true, 2, null, null, {"type": "N0", "span": [0, 2], "fields": {"f2": [{"type": "N1", "span": [0, 1], "fields": {}}, {"type": "N1", "span": [1, 2], "fields": {}}]}}]),
+                ),
+            ],
+        ),
+    ];
+    for (name, rules, rows) in cases {
+        let mut lines = vec!["@package: fuzz.generated"];
+        lines.extend_from_slice(rules);
+        let grammar = grammar(name, &lines);
+        let inputs: Vec<&str> = rows.iter().map(|(input, _)| *input).collect();
+        let want: Vec<Value> = rows.into_iter().map(|(_, row)| row).collect();
+        assert_eq!(agree(&mut engine, &grammar, &inputs), want, "{name}");
+    }
+}

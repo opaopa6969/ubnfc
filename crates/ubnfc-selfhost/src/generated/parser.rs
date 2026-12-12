@@ -1592,7 +1592,7 @@ out
 fn e46_c(&mut self,state:State)->Step {
 let mut out=self.b46_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'::='", "'='"]);}
 out
 }
@@ -1622,7 +1622,7 @@ out
 fn e48_c(&mut self,state:State)->Step {
 let mut out=self.b48_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'='"]);}
 out
 }
@@ -1666,7 +1666,7 @@ out
 fn e51_c(&mut self,state:State)->Step {
 let mut out=self.b51_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'::='"]);}
 out
 }
@@ -2285,7 +2285,7 @@ out
 fn e89_c(&mut self,state:State)->Step {
 let mut out=self.b89_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'('", "')'"]);}
 out
 }
@@ -2343,7 +2343,7 @@ out
 fn e93_c(&mut self,state:State)->Step {
 let mut out=self.b93_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'['", "']'"]);}
 out
 }
@@ -2401,7 +2401,7 @@ out
 fn e97_c(&mut self,state:State)->Step {
 let mut out=self.b97_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'", "'}'"]);}
 out
 }
@@ -2459,7 +2459,7 @@ out
 fn e101_c(&mut self,state:State)->Step {
 let mut out=self.b101_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'('", "')'", "'LOOKAHEAD'", "'NEGATIVE_LOOKAHEAD'"]);}
 out
 }
@@ -2573,7 +2573,7 @@ out
 fn e109_c(&mut self,state:State)->Step {
 let mut out=self.b109_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'('", "')'", "','", "'CAPTURE'"]);}
 out
 }
