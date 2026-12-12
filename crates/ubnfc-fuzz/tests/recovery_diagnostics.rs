@@ -211,4 +211,39 @@ fn recovery_diagnostics_and_capture_occurrences_agree_between_backends() {
         ),
         &["+", "a"],
     );
+
+    // 4. 前の候補が先の位置まで進んで失敗した**後**に、回復つき規則が手前で回復する（D-161、
+    //    v2 seed 100014）。回復診断の候補は回復した規則の frame の局所の最遠（`'c'`）と同期文字列
+    //    （AUTO の FOLLOW `')'` / `'*'`）。Rust は解析全体の最遠（前の候補の位置 2）より手前の記録を
+    //    捨てていた（表示候補の floor）ので、候補が空になっていた。
+    let lit = |text: &str| Element::new(Atom::Literal(text.into()));
+    let m1 = || Element::new(Atom::Ref("M1".into()));
+    for (name, first) in [
+        (
+            "RecoveryAfterFartherAlternative",
+            vec![lit("("), lit("c"), lit(")")],
+        ),
+        (
+            "RecoveryAfterFartherRuleAlternative",
+            vec![lit("("), m1(), lit(")")],
+        ),
+    ] {
+        assert_backends_agree(
+            &mut engine,
+            &grammar(
+                name,
+                vec![
+                    rule(&["@recovery(AUTO)"], "M1", Body::single(vec![lit("c")])),
+                    rule(
+                        &["@root"],
+                        "Root",
+                        Body {
+                            alternatives: vec![first, vec![m1(), lit("*")]],
+                        },
+                    ),
+                ],
+            ),
+            &["(c*", "(x*", "c*"],
+        );
+    }
 }

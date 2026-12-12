@@ -794,6 +794,10 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                 caps_pending: vec![],
             },
         };
+        if HAS_RECOVERY {
+            // D-161: 回復診断の候補は回復した規則の frame で決める（D-069）。
+            buffers.display.keep_below_floor();
+        }
         buffers.diag.enable(diag_on);
         buffers.display.enable(diag_on);
         let mut arena = buffers.arena;
@@ -5665,7 +5669,19 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     let mut mapped = false;
     self.nested_roots.clear();
     if ok && self.options.wants_ast() {
-        match self.build_values(step.events).and_then(|nodes| {
+        match self.build_values(step.events).and_then(|mut nodes| {
+            
+            // D-160: 入口の AST 値は node（写像した規則・enum）で数える（Java は入口の node の列、
+            // Classic は投影した node の数で決める）。node が無く、値が字句 1 つだけのときは、その字句を
+            // AST にする（写像の無い入口の単独の text。`docs/harness-driver-protocol.md` の Rust の観測）。
+            // node が無く字句が 2 つ以上なら AST なしの成功（D-028 (a)・D-156。Java も `ast: null`）。
+            if nodes.len() > 1 {
+                if nodes.iter().any(|&node| self.tree.kind(node) != super::ast::tree::KIND_TEXT) {
+                    nodes.retain(|&node| self.tree.kind(node) != super::ast::tree::KIND_TEXT);
+                } else {
+                    nodes.clear();
+                }
+            }
             if nodes.len() == 1 {
                 Ok(Some(nodes[0]))
             } else if nodes.is_empty() {

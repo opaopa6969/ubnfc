@@ -529,6 +529,9 @@ public final class JavaEmitter {
             .append("        if (match.mappingFailure()) throw s.mapping(match.start(), match.end(), \"Recovered input cannot be mapped\", null);\n")
             .append(hidden.isEmpty() ? "        if (match.nodes().isEmpty()) return syntax;\n"
                 : "        if (match.nodes().isEmpty()) {\n            if (hiddenEntry(grammar, entry)) throw s.mapping(match.start(), match.end(), " + q(HIDDEN_ENTRY) + ", null);\n            return syntax;\n        }\n")
+            // D-160: 写像の無い入口が 2 つ以上の node を通したら mapping 失敗（D-028 (a)。Classic も
+            // 投影が 1 node でなければ失敗する）。先頭だけを採らない。位置は Rust と同じ消費の終わり。
+            .append("        if (match.nodes().size() > 1) throw s.mapping(match.end(), match.end(), " + q(MANY_ENTRY_VALUES) + ", null);\n")
             .append("        AstEvent root = match.nodes().get(0);\n")
             .append("        return syntax.withAst((").append(ast).append(") build(root, s), s.spans(), s.valueSpans(root), s.captureBoundaries());\n    }\n");
         if (!hidden.isEmpty()) out.append(hiddenEntry(hidden));
@@ -545,6 +548,8 @@ public final class JavaEmitter {
     }
     /** D-156 の mapping 失敗の本文（Rust は {@code mapping.rs} の {@code HIDDEN_ENTRY}）。 */
     private static final String HIDDEN_ENTRY = "entry AST value is hidden by @skip";
+    /** D-160 の mapping 失敗の本文（Rust は {@code templates/finish.rs}）。 */
+    private static final String MANY_ENTRY_VALUES = "entry produced more than one AST value";
     /** 入口の規則が {@link #hiddenEntries} に入るか（D-156）。 */
     private String hiddenEntry(Set<String> hidden) {
         var out = new StringBuilder("    private static boolean hiddenEntry(String grammar, String entry) {\n        return switch (grammar) {\n");

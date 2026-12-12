@@ -1,0 +1,17 @@
+grammar Fuzz {
+  @whitespace: javaStyle
+  token T0 = org.unlaxer.parser.clang.IdentifierParser
+  token T1 = EMPTY
+  token T2 = EMPTY
+  token DN = NumberParser
+  token DI = org.unlaxer.parser.clang.IdentifierParser
+  token DS = org.unlaxer.parser.elementary.SingleQuotedParser
+  @skip L0 ::= ERROR('fuzz error'){0,} @v1 { T2{2,3} @v2 'c'+ }{0,} @v3 [ T2 @v4 '\n' T2? ] @v5;
+  @mapping(Node.A, params=[w]) VA ::= 'p' @w '-';
+  @mapping(Node.B, params=[w]) VB ::= 'q' @w T2;
+  @mapping(Node) @commonField(w) Node ::= VA | VB;
+  @mapping(C0, params=[v6, v7, v8]) M0 ::= ( 'あ'+ @v6 'ab' 'あ' @v7 | '😀'+ 'c' @v8 ';'* % 'あ' ) ','{0,} % '(';
+  @mapping(Bin0, params=[left, op, right]) @rightAssoc @precedence(level=90) Op0 ::= T0 @left { '*' @op Op0 @right };
+  @mapping(Direct, params=[dn, dg, di, dl, ds]) Direct ::= DN @dn ':' ( DN ) @dg [ DI @di ] { ',' DN @dl } DS @ds;
+  @root @mapping(Top, params=[head, direct]) Root ::= Op0 @head [ ')'{0,} '('+ % ',' ]{1,} @head Direct @direct;
+}

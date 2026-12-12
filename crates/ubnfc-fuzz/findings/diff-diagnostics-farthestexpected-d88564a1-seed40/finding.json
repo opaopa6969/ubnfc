@@ -1,0 +1,212 @@
+{
+  "slug": "diff-diagnostics-farthestexpected-d88564a1-seed40",
+  "signature": "diff:/diagnostics/*/farthestExpected/*",
+  "seed": 40,
+  "grammar": "grammar Fuzz {\n  @whitespace: javaStyle\n  @package: fuzz.generated\n  token T0 = org.unlaxer.parser.elementary.SingleQuotedParser\n  token T1 = NumberParser\n  @skip L0 ::= '*';\n  @mapping(Node.A, params=[w]) VA ::= 'p' @w T1;\n  @mapping(Node.B, params=[w]) VB ::= 'q' @w T0{0,2};\n  @mapping(Node) Node ::= VA | VB;\n  M0 ::= '+' ')' @v1 Node | ')'+ ';' @v2 '(';\n  @mapping(C1, params=[v3, v4, v5]) @recovery(sync=';') @predictiveChoice @scopeTree(mode=dynamic) @backref(name=v5) M1 ::= 'あ' @v3 { '\\n' } | { T1 @v4 '('* @v5 'ab' } L0*;\n  @recovery(AUTO) M2 ::= 'c' { '😀'+ '😀'* @v6 };\n  @root @mapping(Top, params=[head, tail]) Root ::= M1 @head '😀' @head ( ',' @tail [ '😀' T1* ] )* @tail;\n}\n",
+  "imported": null,
+  "input": "",
+  "input_code_points": 0,
+  "differences": [
+    {
+      "path": "/diagnostics/0/farthestExpected/7",
+      "expected": "'😀'",
+      "actual": "'あ'"
+    },
+    {
+      "path": "/diagnostics/0/farthestExpected/8",
+      "expected": "Chain",
+      "actual": "'😀'"
+    },
+    {
+      "path": "/diagnostics/0/farthestExpected/9",
+      "expected": null,
+      "actual": "Chain"
+    }
+  ],
+  "java_violations": [],
+  "rust_violations": [],
+  "java": {
+    "accepted": false,
+    "allConsumed": false,
+    "ast": null,
+    "captures": [],
+    "catalogOccurrences": [],
+    "catalogs": [],
+    "consumed": 0,
+    "declarations": [],
+    "diagnostics": [
+      {
+        "expected": [
+          "' '",
+          "'*'",
+          "'*/'",
+          "'.'",
+          "'/*'",
+          "'//'",
+          "'ab'",
+          "'😀'",
+          "Chain",
+          "DigitParser",
+          "NumberParser",
+          "OneOrMore",
+          "SignParser",
+          "__CaptureSite"
+        ],
+        "farthestExpected": [
+          "' '",
+          "'*'",
+          "'*/'",
+          "'.'",
+          "'/*'",
+          "'//'",
+          "'ab'",
+          "'😀'",
+          "Chain",
+          "DigitParser",
+          "NumberParser",
+          "OneOrMore",
+          "SignParser",
+          "__CaptureSite"
+        ],
+        "farthestOffset": 0,
+        "kind": "syntax",
+        "offset": 0,
+        "origin": "Mapper.diagnose"
+      }
+    ],
+    "fullConsumed": 0,
+    "fullMatched": 0,
+    "id": 0,
+    "lexical": [],
+    "mappingError": null,
+    "matched": 0,
+    "nativeFailure": {
+      "consumed": 0,
+      "expected": [
+        "' '",
+        "'*'",
+        "'*/'",
+        "'.'",
+        "'/*'",
+        "'//'",
+        "'ab'",
+        "'😀'",
+        "Chain",
+        "DigitParser",
+        "NumberParser",
+        "OneOrMore",
+        "SignParser",
+        "__CaptureSite"
+      ],
+      "matched": 0,
+      "offset": 0
+    },
+    "occurrences": [],
+    "parsedStatus": "failed",
+    "prefixCaptures": [],
+    "recoveries": [],
+    "references": [],
+    "scope": {
+      "declarations": [],
+      "depth": 0,
+      "diagnostics": [],
+      "events": [],
+      "mode": [
+        "dynamic"
+      ],
+      "references": [],
+      "resolutions": []
+    },
+    "scopeDepth": 0,
+    "value": null
+  },
+  "rust": {
+    "accepted": false,
+    "allConsumed": false,
+    "ast": null,
+    "captures": [],
+    "catalogOccurrences": [],
+    "catalogs": [],
+    "consumed": 0,
+    "declarations": [],
+    "diagnostics": [
+      {
+        "deepestRule": "Fuzz::L0",
+        "expected": [
+          "あ",
+          "T1",
+          "*",
+          "😀"
+        ],
+        "farthestExpected": [
+          "' '",
+          "'*'",
+          "'*/'",
+          "'.'",
+          "'/*'",
+          "'//'",
+          "'ab'",
+          "'あ'",
+          "'😀'",
+          "Chain",
+          "DigitParser",
+          "NumberParser",
+          "OneOrMore",
+          "SignParser",
+          "__CaptureSite"
+        ],
+        "farthestOffset": 0,
+        "kind": "syntax",
+        "offset": 0,
+        "origin": "Mapper.diagnose",
+        "rulePath": [
+          "Fuzz::Root",
+          "Fuzz::M1",
+          "Fuzz::L0"
+        ]
+      }
+    ],
+    "fullConsumed": 0,
+    "fullMatched": 0,
+    "hints": [
+      {
+        "deepestRule": "Fuzz::L0",
+        "expected": [
+          "あ",
+          "T1",
+          "*",
+          "😀"
+        ],
+        "offset": 0,
+        "rulePath": [
+          "Fuzz::Root",
+          "Fuzz::M1",
+          "Fuzz::L0"
+        ]
+      }
+    ],
+    "id": 0,
+    "lexical": [],
+    "mappingError": null,
+    "matched": 0,
+    "occurrences": [],
+    "parsedStatus": "failed",
+    "prefixCaptures": [],
+    "recoveries": [],
+    "references": [],
+    "scope": {
+      "declarations": [],
+      "depth": 0,
+      "diagnostics": [],
+      "events": [],
+      "mode": [
+        "dynamic"
+      ],
+      "references": [],
+      "resolutions": []
+    },
+    "scopeDepth": 0,
+    "value": null
+  },
+  "shrink_rounds": 0
+}

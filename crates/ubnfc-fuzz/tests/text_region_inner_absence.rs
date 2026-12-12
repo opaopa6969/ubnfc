@@ -1,0 +1,194 @@
+//! text だけの領域の capture は、内側の 0 回の反復・省略があっても、空でない範囲に一致したら
+//! **一致範囲の字句 1 つ**を値にすることを両バックエンドで確かめる（D-159、D-032）。
+//!
+//! 直接 capture の帯の seed 1000017 で、根の `Op0 @head [ ')'{0,} '('+ % ',' ]{1,} @head` が
+//! 入力 `x1*zz * ab*zz(0:  2 x1'😀'` に対して java=`head: [Bin0]`、rust=`head: [Bin0, "("]` を返した
+//! （`diff:/ast/fields/head/*`）。`head` は node と字句が混ざる field で、値の列を読む。Java の
+//! `combine` は 0 回の反復が残す「値なし」（空の values）を連接全体へ伝え、字句の `'('`（plain text）は
+//! 値の列に数えないので、領域の字句が消えていた。text だけの field は字句を読むので差が出ない。
+//! Rust は text だけの領域に値の event を作らず、字句を値にする。D-032 の「site より内側の量指定子は
+//! 意味値だけを増やす（text だけの領域は一致範囲全体で 1 つの値）」に揃え、Java を直した。
+//! 空の一致は両 backend とも値なしのまま（この試験の最後の形）。
+//!
+//! 前提ツールは `campaign.rs` と同じ（`javac` / `java` / mvn 済みの ubnfc-java / `ubnfc-rust`）。
+
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::process::Command;
+use ubnfc_fuzz::engine::Engine;
+use ubnfc_fuzz::model::{Atom, Body, Element, Grammar, Quant, Rule, Seq};
+use ubnfc_fuzz::observe::differences;
+use ubnfc_harness::runner::Backend;
+
+struct Scratch(PathBuf);
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+fn scratch() -> Scratch {
+    let output = Command::new("mktemp").arg("-d").output().unwrap();
+    assert!(output.status.success());
+    Scratch(PathBuf::from(
+        String::from_utf8(output.stdout).unwrap().trim(),
+    ))
+}
+
+fn lit(text: &str) -> Element {
+    Element::new(Atom::Literal(text.into()))
+}
+fn reference(name: &str) -> Element {
+    Element::new(Atom::Ref(name.into()))
+}
+fn quantified(mut element: Element, quant: Quant) -> Element {
+    element.quant = Some(quant);
+    element
+}
+fn captured(mut element: Element, name: &str) -> Element {
+    element.capture = Some(name.into());
+    element
+}
+fn group(items: Seq) -> Element {
+    Element::new(Atom::Group(Body::single(items)))
+}
+/// `')'*`
+fn closers() -> Element {
+    quantified(lit(")"), Quant::Star)
+}
+
+/// `@enum E ::= 'alpha'`、写像 `M ::= 'm' E @v`、text だけの `R ::= ')'* '('`、
+/// 根 `Root ::= M @head <region> @head`（`head` は node と字句が混ざる field）。
+fn grammar(name: &str, region: Element) -> Grammar {
+    Grammar {
+        name: name.to_owned(),
+        settings: vec!["@package: fuzz.generated".to_owned()],
+        templates: Vec::new(),
+        tokens: Vec::new(),
+        rules: vec![
+            Rule::plain(
+                vec!["@enum".to_owned()],
+                "E".into(),
+                Body::single(vec![lit("alpha")]),
+            ),
+            Rule::plain(
+                vec!["@mapping(A, params=[v])".to_owned()],
+                "M".into(),
+                Body::single(vec![lit("m"), captured(reference("E"), "v")]),
+            ),
+            Rule::plain(
+                Vec::new(),
+                "R".into(),
+                Body::single(vec![closers(), lit("(")]),
+            ),
+            Rule::plain(
+                vec![
+                    "@root".to_owned(),
+                    "@mapping(Top, params=[head])".to_owned(),
+                ],
+                "Root".into(),
+                Body::single(vec![
+                    captured(reference("M"), "head"),
+                    captured(region, "head"),
+                ]),
+            ),
+        ],
+        import: None,
+        features: Default::default(),
+    }
+}
+
+/// 両 backend の応答を突き合わせ、全入力受理した応答の `head` を返す（Java 側）。
+fn agree(engine: &mut Engine, grammar: &Grammar, inputs: &[&str]) -> Vec<Value> {
+    let built = engine
+        .prepare(grammar)
+        .unwrap_or_else(|d| panic!("{}: {} {}", grammar.name, d.code, d.message));
+    let inputs: Vec<String> = inputs.iter().map(|s| (*s).to_owned()).collect();
+    let java = engine.run(&built, Backend::Java, &inputs);
+    let rust = engine.run(&built, Backend::Rust, &inputs);
+    let mut values = Vec::new();
+    for (index, input) in inputs.iter().enumerate() {
+        let found = differences(&java[index], &rust[index]);
+        assert!(
+            found.is_empty(),
+            "{} {input:?}: {found:#?}\njava={}\nrust={}",
+            grammar.name,
+            java[index],
+            rust[index]
+        );
+        assert_eq!(
+            java[index]["allConsumed"],
+            Value::Bool(true),
+            "{} {input:?}: {}",
+            grammar.name,
+            java[index]
+        );
+        values.push(java[index]["ast"]["fields"]["head"].clone());
+    }
+    values
+}
+
+#[test]
+fn text_regions_keep_their_lexeme_past_inner_absences_on_both_backends() {
+    ubnfc_fuzz::tune_generated_builds();
+    let scratch = scratch();
+    let mut engine = Engine::new(scratch.0.clone());
+    let a = json!({"type": "A", "span": [0, 6], "fields": {"v": "ALPHA"}});
+
+    // seed 1000017 の形を縮めたもの: 0 回の `')'*` の後ろの `'('`。
+    let cases: Vec<(&str, Element, &[&str], Vec<Value>)> = vec![
+        (
+            "TextRegionGroup",
+            group(vec![closers(), lit("(")]),
+            &["malpha(", "malpha)("],
+            vec![json!([a, "("]), json!([a, ")("])],
+        ),
+        (
+            // site の量指定子は出現の数、項目ごとに字句 1 つ。
+            "TextRegionRepeatedGroup",
+            quantified(group(vec![closers(), lit("(")]), Quant::Plus),
+            &["malpha((", "malpha)(("],
+            vec![json!([a, "(", "("]), json!([a, ")(", "("])],
+        ),
+        (
+            "TextRegionOptionalRepeated",
+            quantified(
+                Element::new(Atom::Optional(Body::single(vec![closers(), lit("(")]))),
+                Quant::Bounded(1, None),
+            ),
+            &["malpha(", "malpha()("],
+            vec![json!([a, "("]), json!([a, "(", ")("])],
+        ),
+        (
+            "TextRegionRule",
+            reference("R"),
+            &["malpha(", "malpha)("],
+            vec![json!([a, "("]), json!([a, ")("])],
+        ),
+        (
+            "TextRegionInnerOptional",
+            quantified(
+                group(vec![quantified(lit(")"), Quant::Question), lit("(")]),
+                Quant::Question,
+            ),
+            &["malpha", "malpha(", "malpha)("],
+            vec![json!([a]), json!([a, "("]), json!([a, ")("])],
+        ),
+        (
+            "TextRegionNested",
+            group(vec![lit("("), group(vec![closers()])]),
+            &["malpha(", "malpha()"],
+            vec![json!([a, "("]), json!([a, "()"])],
+        ),
+        (
+            // 空の一致は値なし（両 backend とも従来どおり）。
+            "TextRegionEmpty",
+            group(vec![closers()]),
+            &["malpha", "malpha)"],
+            vec![json!([a]), json!([a, ")"])],
+        ),
+    ];
+    for (name, region, inputs, expected) in cases {
+        let grammar = grammar(name, region);
+        assert_eq!(agree(&mut engine, &grammar, inputs), expected, "{name}");
+    }
+}

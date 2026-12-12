@@ -183,7 +183,17 @@ pub fn differences(java: &Value, rust: &Value) -> Vec<Difference> {
         }];
     }
     let expected = projection(java);
-    let actual = projection(rust);
+    let mut actual = projection(rust);
+    // 写像の無い入口が字句 1 つだけを通すと、Rust はその字句を AST にし、Java は `ast: null` にする
+    // （`docs/harness-driver-protocol.md`「生成 driver の共通契約」の記録済みの差、D-160）。
+    // 片側が null で他方が文字列、どちらも mapping 失敗でない組だけを同じとみなす。
+    if expected.get("ast") == Some(&Value::Null)
+        && actual.get("ast").is_some_and(Value::is_string)
+        && expected.get("mappingError") == Some(&json!({"present": false}))
+        && actual.get("mappingError") == Some(&json!({"present": false}))
+    {
+        actual.insert("ast".into(), Value::Null);
+    }
     diff_values(&Value::Object(expected), &Value::Object(actual))
 }
 

@@ -352,48 +352,52 @@ fn e_v2_code_point_class_tokens_agree_across_backends() {
 /// 回復診断の候補（`expected` / `farthestExpected`）と `recoveries[].captureOccurrences` が
 /// 食い違っていた。原因はどちらも Rust 側で、契約は `docs/harness-driver-protocol.md` の
 /// D-025（`captureOccurrences`）と D-027（最遠到達の候補）。
-/// この seed は 1 件も差分を出してはならない。
+/// seed 14（= 100014）は #158 で、前の候補が先へ進んで失敗した後に手前で回復した規則の
+/// 回復診断の候補を Rust だけ空にしていた（D-161、`tests/recovery_diagnostics.rs` の 4）。
+/// どちらの seed も 1 件も差分を出してはならない。
 #[test]
 fn f_v2_recovery_diagnostics_agree_across_backends() {
     ubnfc_fuzz::tune_generated_builds();
-    let scratch = scratch();
-    let seed = ubnfc_fuzz::gen::V2_SEED_BASE + 276;
-    let grammar = ubnfc_fuzz::gen::generate(seed);
-    assert!(
-        grammar.features.contains("recovery"),
-        "seed {seed} に recovery が無い: {:?}",
-        grammar.features
-    );
-    let summary = campaign::run(&Config {
-        start_seed: seed,
-        seeds: 1,
-        inputs: 12,
-        jobs: 1,
-        budget: Some(Duration::from_secs(600)),
-        findings: None,
-        shrink_builds: 0,
-        driver_timeout: Duration::from_secs(120),
-        timeout_retries: 2,
-        workdir: scratch.0.clone(),
-    });
-    assert_eq!(
-        summary.discarded, 0,
-        "discard の詳細: {:#?}",
-        summary.discard_details
-    );
-    assert_eq!(summary.compiled, 1, "seed {seed} が build できていない");
-    assert!(
-        summary.comparisons >= 10 && summary.driver_errors == 0,
-        "seed {seed}: 比較 {} / error {}",
-        summary.comparisons,
-        summary.driver_errors
-    );
-    let found: Vec<_> = summary
-        .findings
-        .iter()
-        .map(|finding| format!("{} ({})", finding.signature, finding.slug))
-        .collect();
-    assert!(found.is_empty(), "seed {seed} の差分: {found:#?}");
+    for offset in [276, 14] {
+        let scratch = scratch();
+        let seed = ubnfc_fuzz::gen::V2_SEED_BASE + offset;
+        let grammar = ubnfc_fuzz::gen::generate(seed);
+        assert!(
+            grammar.features.contains("recovery"),
+            "seed {seed} に recovery が無い: {:?}",
+            grammar.features
+        );
+        let summary = campaign::run(&Config {
+            start_seed: seed,
+            seeds: 1,
+            inputs: 12,
+            jobs: 1,
+            budget: Some(Duration::from_secs(600)),
+            findings: None,
+            shrink_builds: 0,
+            driver_timeout: Duration::from_secs(120),
+            timeout_retries: 2,
+            workdir: scratch.0.clone(),
+        });
+        assert_eq!(
+            summary.discarded, 0,
+            "discard の詳細: {:#?}",
+            summary.discard_details
+        );
+        assert_eq!(summary.compiled, 1, "seed {seed} が build できていない");
+        assert!(
+            summary.comparisons >= 10 && summary.driver_errors == 0,
+            "seed {seed}: 比較 {} / error {}",
+            summary.comparisons,
+            summary.driver_errors
+        );
+        let found: Vec<_> = summary
+            .findings
+            .iter()
+            .map(|finding| format!("{} ({})", finding.signature, finding.slug))
+            .collect();
+        assert!(found.is_empty(), "seed {seed} の差分: {found:#?}");
+    }
 }
 
 /// A-1 の回帰試験。seed 269 は `@recovery(AUTO)` の適用範囲が両 backend で食い違い、
@@ -441,13 +445,24 @@ fn b_recovery_auto_keeps_acceptance_identical_across_backends() {
 /// 持っていた。D-078 で Rust を直したので固定帯へ戻した（`tests/mixed_choice_text_value.rs`）。
 /// seed 1000189 は同じ signature を別原因（issue #86: 意味値の領域の中の text だけの規則を
 /// Rust が字句の値にしていた）で出していた。直したので固定帯に加えた（`tests/text_rule_value_region.rs`）。
+/// seed 1000017 は `diff:/ast/fields/head/*`（D-159: node と字句が混ざる field で、内側に 0 回の
+/// 反復を持つ text だけの領域の字句を Java が落としていた）を出していた。直したので固定帯に加えた
+/// （`tests/text_region_inner_absence.rs`）。
 #[test]
 fn g_direct_token_captures_agree_across_backends() {
     ubnfc_fuzz::tune_generated_builds();
     let base = ubnfc_fuzz::gen::DIRECT_CAPTURE_SEED_BASE;
     let v2 = base + ubnfc_fuzz::gen::V2_SEED_BASE;
     let mut accepted = 0usize;
-    for seed in [base + 1, base + 2, base + 3, base + 189, v2 + 1, v2 + 2] {
+    for seed in [
+        base + 1,
+        base + 2,
+        base + 3,
+        base + 17,
+        base + 189,
+        v2 + 1,
+        v2 + 2,
+    ] {
         let grammar = ubnfc_fuzz::gen::generate(seed);
         assert!(
             grammar.features.contains("capture:directToken"),
@@ -574,4 +589,55 @@ fn h_text_group_captures_agree_across_backends() {
     }
     // 全入力受理が無ければ `TextGroup` の AST を比較できていない。
     assert!(accepted > 0, "text group の帯で受理が 0 件");
+}
+
+/// #158 の回帰試験（固定 seed campaign）。v1 帯の広い campaign（seed 1〜40、入力 16）が見つけた
+/// 写像の無い入口の AST の差。入力 16 で差の入力を含む。
+/// seed 10 は `diff:/ast`（写像の無い文法の根が字句 1 つだけを通すと Rust は字句、Java は null。
+/// D-160 の記録済みの差で、比較が同じとみなす）。
+/// seed 17 は `diff:/ast` と `diff:/mappingError/present`（D-160: 写像の無い根が node を 2 個通したとき、
+/// Java だけ先頭を採っていた）。
+/// seed 26 は `diff:/mappingError/present`（D-160: 写像の無い文法の根が字句を 3 つ通したとき、Rust だけ
+/// mapping 失敗にしていた。seed 17 と同じ signature なので、seed 17 を直すまで隠れていた）。
+/// 文法と入力を固定した試験は `tests/entry_ast_values.rs`。
+#[test]
+fn i_unmapped_entry_values_agree_across_backends() {
+    ubnfc_fuzz::tune_generated_builds();
+    for seed in [10, 17, 26] {
+        let scratch = scratch();
+        let summary = campaign::run(&Config {
+            start_seed: seed,
+            seeds: 1,
+            inputs: 16,
+            jobs: 1,
+            budget: Some(Duration::from_secs(600)),
+            findings: None,
+            shrink_builds: 0,
+            driver_timeout: Duration::from_secs(120),
+            timeout_retries: 2,
+            workdir: scratch.0.clone(),
+        });
+        assert_eq!(
+            summary.discarded, 0,
+            "discard の詳細: {:#?}",
+            summary.discard_details
+        );
+        assert_eq!(summary.compiled, 1, "seed {seed} が build できていない");
+        assert!(
+            summary.comparisons >= 10 && summary.driver_errors == 0,
+            "seed {seed}: 比較 {} / error {}",
+            summary.comparisons,
+            summary.driver_errors
+        );
+        assert!(summary.accepted_all > 0, "seed {seed}: 受理が 0 件");
+        let unknown: Vec<_> = summary
+            .findings
+            .iter()
+            .map(|finding| format!("{} ({})", finding.signature, finding.slug))
+            .collect();
+        assert!(
+            unknown.is_empty(),
+            "seed {seed} の未登録の差分: {unknown:#?}"
+        );
+    }
 }
