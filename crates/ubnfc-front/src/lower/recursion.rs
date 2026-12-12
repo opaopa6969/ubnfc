@@ -140,8 +140,9 @@ pub(super) fn check(cx: &mut Context<'_>) {
             .collect();
         while let Some(id) = pending.pop() {
             if id == rule.id {
+                // D-166: code は Classic の生成時検査と同じ E-LEFT-RECURSION（理由は本文に残す）。
                 cx.errors.push(error(
-                    "E-LOWER-INDIRECT-LEFT-RECURSION",
+                    "E-LEFT-RECURSION",
                     format!("{}: 間接左再帰は D-010 で未対応", rule.name),
                 ));
                 break;
@@ -151,7 +152,7 @@ pub(super) fn check(cx: &mut Context<'_>) {
             }
         }
         if graph[&rule.id].contains(&rule.id) && !supported(rule, &n, cx.grammar) {
-            cx.errors.push(error("E-LOWER-D016",format!("{}: D-016 未定義の左再帰形（順序・nullable suffix・capture/mapping/scope/recovery の投影）",rule.name)));
+            cx.errors.push(error("E-LEFT-RECURSION",format!("{}: D-016 未定義の左再帰形（順序・nullable suffix・capture/mapping/scope/recovery の投影）",rule.name)));
         }
     }
 }

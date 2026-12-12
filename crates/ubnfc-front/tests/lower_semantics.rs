@@ -520,14 +520,38 @@ fn d016_rejections_are_explicit() {
         assert!(
             errors
                 .iter()
-                .any(|e| matches!(e,LowerError::Error {code,..} if code=="E-LOWER-D016")),
+                .any(|e| matches!(e,LowerError::Error {code,..} if code=="E-LEFT-RECURSION")),
             "{errors:?}"
         );
     }
     let errors = compile("grammar G { @root E ::= T 'x' | 'a'; T ::= E; }").unwrap_err();
-    assert!(errors.iter().any(
-        |e| matches!(e,LowerError::Error {code,..} if code=="E-LOWER-INDIRECT-LEFT-RECURSION")
-    ));
+    assert!(errors
+        .iter()
+        .any(|e| matches!(e,LowerError::Error {code,..} if code=="E-LEFT-RECURSION")));
+}
+/// D-166（#250）: 書き換えない左再帰の拒否 code は Classic の生成時検査と同じ `E-LEFT-RECURSION`。
+/// unlaxer-parser #1056 の差分テストの 3 例（固定した Classic d3ea73e8 も 3 例とも `E-LEFT-RECURSION`）。
+#[test]
+fn unrewritten_left_recursion_uses_the_classic_code() {
+    for text in [
+        "grammar Pbt { @package: pbt.corpus @whitespace: none @root @mapping(N0) R0 ::= R1 'a' | 'b' ; R1 ::= R0 'c' ; }",
+        "grammar Pbt { @package: pbt.corpus @whitespace: none @root @mapping(N0) R0 ::= R0 'a' | 'b' ; }",
+        "grammar Pbt { @package: pbt.corpus @whitespace: none @root @mapping(N0) R0 ::= CATCH(LABEL(L, 'Z'), R0, L) ; }",
+    ] {
+        let errors = compile(text).unwrap_err();
+        assert!(
+            errors
+                .iter()
+                .all(|e| !matches!(e, LowerError::Error { code, .. } if code.starts_with("E-LOWER-"))),
+            "{text}: {errors:?}"
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|e| matches!(e, LowerError::Error { code, .. } if code == "E-LEFT-RECURSION")),
+            "{text}: {errors:?}"
+        );
+    }
 }
 #[test]
 fn imported_aliases_keep_unique_expr_and_site_ids() {
