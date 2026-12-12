@@ -100,7 +100,8 @@ fn owned_capture_values_exclude_match_only_text_like_classic() {
     let accepted = |consumed: u64| json!([true, consumed, null, null]);
     let trailing = |at: u64| json!([true, at, "trailing_input", at]);
     let syntax = |at: u64| json!([false, 0, "syntax", at]);
-    let cases: Vec<(&str, &[&str], &[&str], Vec<Value>)> = vec![
+    let cases: Vec<(&str, &[&str], &[&str], Vec<Value>)> =
+        vec![
         // regressions.json の 9 例（#248 の表）。
         (
             "GroupLookahead",

@@ -1036,27 +1036,44 @@ fn direct_token_inner(g: &Generator<'_>, id: &ExprId, grouped: bool) -> bool {
 /// 静的に区別しないので、どれか 1 つの候補が届けば先読みの原文にする。Java の
 /// `JavaEmitter.ownedResultSpan` と同じ判定。
 pub(crate) fn owned_result_span(g: &Generator<'_>, child: &ExprId) -> bool {
-    fn walk(g: &Generator<'_>, id: &ExprId, top: bool, seen: &mut std::collections::BTreeSet<usize>) -> bool {
+    fn walk(
+        g: &Generator<'_>,
+        id: &ExprId,
+        top: bool,
+        seen: &mut std::collections::BTreeSet<usize>,
+    ) -> bool {
         let expr = &g.ir.semantics.expressions[g.expr[id.as_str()]];
         if !expr.capture_site_ids.is_empty() {
             return false;
         }
         match &expr.node {
             ExprNode::Seq { items } if top && items.len() == 1 => walk(g, &items[0], false, seen),
-            ExprNode::Choice { alternatives, .. } => {
-                alternatives.iter().any(|alternative| walk(g, alternative, false, seen))
+            ExprNode::Choice { alternatives, .. } => alternatives
+                .iter()
+                .any(|alternative| walk(g, alternative, false, seen)),
+            ExprNode::TokenRef { symbol_id } => {
+                g.tokens.get(symbol_id.as_str()).is_some_and(|&token| {
+                    matches!(
+                        g.ir.semantics.tokens[token].spec,
+                        TokenSpec::Lookahead { .. }
+                    )
+                })
             }
-            ExprNode::TokenRef { symbol_id } => g.tokens.get(symbol_id.as_str()).is_some_and(|&token| {
-                matches!(g.ir.semantics.tokens[token].spec, TokenSpec::Lookahead { .. })
-            }),
             ExprNode::RuleRef { symbol_id } => {
-                if g.ir.semantics.recovery.iter().any(|r| r.application_sites.contains(id)) {
+                if g.ir
+                    .semantics
+                    .recovery
+                    .iter()
+                    .any(|r| r.application_sites.contains(id))
+                {
                     return false;
                 }
                 let body = &g.ir.semantics.rules[g.rules[symbol_id.as_str()]].body;
                 let index = g.expr[body.as_str()];
-                matches!(g.ir.semantics.expressions[index].node, ExprNode::Choice { .. })
-                    && seen.insert(index)
+                matches!(
+                    g.ir.semantics.expressions[index].node,
+                    ExprNode::Choice { .. }
+                ) && seen.insert(index)
                     && walk(g, body, false, seen)
             }
             _ => false,
