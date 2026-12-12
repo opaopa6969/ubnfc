@@ -19,6 +19,6 @@
     {"input":"😀","accepted":true,"allConsumed":true,"diagnostics":[{"expected":["';'","'ok'"],"farthestExpected":["';'","'ok'"],"farthestOffset":0,"kind":"recovery","length":1,"offset":0,"origin":"recovery","recoveryId":0,"ruleId":"Probe::Stmt","severity":"ERROR"}],"recoveries":[{"captureOccurrences":[0],"mode":"SKIP","ruleId":"Probe::Stmt","skippedSpan":[0,1],"span":[0,1],"syncPattern":null,"syncSpan":null}],"rustHints":[{"deepestRule":"Probe::Stmt","expected":["ok"],"offset":1,"rulePath":["Probe::Root","Probe::Stmt"]}]}
   ]},
   {"ir":"lookahead-failure","grammar":"Probe","cases":[
-    {"input":"a","accepted":false,"allConsumed":false,"diagnostics":[{"expected":["'x'"],"farthestExpected":["'x'"],"farthestOffset":1,"kind":"syntax","offset":1,"origin":"Mapper.diagnose"}],"recoveries":[],"rustSyntax":{"offset":0,"expected":["x"]},"rustHints":[{"deepestRule":"Probe::Root","expected":["x"],"offset":0,"rulePath":["Probe::Root"]}]}
+    {"input":"a","accepted":false,"allConsumed":false,"diagnostics":[{"expected":["'x'"],"farthestExpected":["'x'"],"farthestOffset":1,"kind":"syntax","offset":1,"origin":"Mapper.diagnose"}],"recoveries":[],"rustSyntax":{"expected":["x"]},"rustHints":[{"deepestRule":"Probe::Root","expected":["x"],"offset":1,"rulePath":["Probe::Root"]}]}
   ]}
 ]
