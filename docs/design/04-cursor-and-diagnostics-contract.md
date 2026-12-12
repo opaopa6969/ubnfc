@@ -47,12 +47,16 @@
 
 | 種別 | Java | Rust |
 |---|---|---|
-| `syntax` | 失敗 frame 内の `max(maxConsumed, maxMatched)` を候補とする最遠位置（`ParseContext.java:1042,1350`、`MapperGenerator.java:196`） | `fail_at` の最遠失敗位置（`lib.rs:1014,1466`） |
+| `syntax` | 失敗 frame 内の `max(maxConsumed, maxMatched)` を候補とする最遠位置（`ParseContext.java:1042,1350`、`MapperGenerator.java:196`） | 同左（D-165。旧 Classic Rust の `fail_at` の最遠失敗位置（`lib.rs:1014,1466`）は採らない） |
 | `trailing_input` | 採用 prefix の消費末尾 | 同左 |
 | 単位 | code point | byte → code point 変換 |
 
 D-157 から、Rust も規則が失敗したときは、その規則を呼んだ時点の `max(consumed, matched)` を候補にする
-（期待候補は足さない。token stream の字句解析では消費位置）。規則でない式の `fail_at` は上の表のまま。
+（期待候補は足さない。token stream の字句解析では消費位置）。D-165 から、規則でない式（葉）の失敗も、
+現在の cursor での失敗なら `max(consumed, matched)` に置く（Java の `fail(Frame, …)` と同じ）。Classic は
+unlaxer-parser #706 で Rust の grammar 呼び出しも `max(consumed, matched)` で測るように揃えたので
+（`docs/prior-matched-diagnostics.md`「grammar 呼び出しの frontier（#706）」）、旧 Classic Rust の
+`fail_at` を言語別 oracle にする前提はもう無い。
 
 `neg(1e+)` の Java=7 / Rust=5 は単位差ではなく、Java は不完全指数の試行失敗を残し Rust の数値スキャナは記録しない
 （`NumberParser.java:55`、`lib.rs:2244`）。**言語別 oracle として両方守る**。

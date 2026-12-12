@@ -33,9 +33,10 @@ CR、LF、CRLF とサロゲートペアは Java LSP の Positions と同じ規�
 診断は構文・資源等、採用済み回復、scope、注入した意味診断の順。
 回復 ID と範囲は #99 の D-112 の採用済み結果を再利用する。
 trailing_input の表示位置には Java LSP と同じ farthest を使う。
-syntax の主位置は D-014 / D-112 の言語別契約を維持する。
-例えば既存の `lookahead-failure` の `a` は Java が CP 1、Rust が CP 0（最遠位置は両方1）。
-この差を揃えるためにパーサ結果を書き換えない。共通 Stax・回復 fixture の位置は一致する。
+syntax の主位置はパーサ結果をそのまま使い、エディタ側で書き換えない。
+D-165 から、正の先読みの後の失敗も両 backend とも max(consumed, matched) に置く
+（既存の `lookahead-failure` の `a` は両方 CP 1。以前の Rust は CP 0 だった）。
+共通 Stax・回復 fixture の位置は一致する。
 
 semantic tokens と hover は、全文が失敗したら最遠位置以下で単独に解析成功する最長の前半を使う。
 これは Java Analysis の既存契約で、後退探索の費用も同様に掛かる。
