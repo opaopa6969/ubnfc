@@ -43,6 +43,8 @@ pub(crate) struct Generator<'a> {
     pub nested: BTreeMap<usize, u8>,
     /// #189: 候補 snapshot の呼出し位置の深さ（式の id → 深さ）。
     pub call_depths: BTreeMap<&'a str, u64>,
+    /// D-168: 一致範囲を 1 つの字句値に畳んでよい連接・群（`expressions::value_boundaries`）。
+    pub value_boundaries: BTreeSet<usize>,
 }
 impl<'a> Generator<'a> {
     pub fn new(ir: &'a GrammarIr) -> Self {
@@ -98,6 +100,7 @@ impl<'a> Generator<'a> {
             rule_shapes: Vec::new(),
             nested: BTreeMap::new(),
             call_depths: crate::mapped::call_depths(ir),
+            value_boundaries: BTreeSet::new(),
         };
         g.rule_shapes = crate::expressions::rule_shapes(&g);
         g.text_alternatives = crate::expressions::text_alternatives(&g);
@@ -154,6 +157,7 @@ impl<'a> Generator<'a> {
             .iter()
             .map(|r| g.expr[r.body.as_str()])
             .collect();
+        g.value_boundaries = crate::expressions::value_boundaries(&g);
         let mut incoming = vec![0usize; ir.semantics.expressions.len()];
         for rule in &ir.semantics.rules {
             incoming[g.expr[rule.body.as_str()]] += 1;
