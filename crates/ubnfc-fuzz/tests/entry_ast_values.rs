@@ -1,13 +1,15 @@
 //! 写像の無い入口（`@root` に `@mapping` が無い）の AST を両バックエンドで確かめる（D-160、D-028 (a)）。
 //!
-//! 入口の AST 値は **node**（写像した規則・enum）だけで数える。写像の無い入口が通す字句は
-//! AST 値ではない。node が 0 個なら AST なしの成功、1 個ならその node、2 個以上なら mapping 失敗。
+//! 入口の AST 値は **node**（写像した規則・enum）で数える。node が 1 個ならその node、2 個以上なら
+//! mapping 失敗（Java は入口の node の列で決め、Classic も投影した node の数で決める。
+//! `docs/generated-scope-effects.md`）。node と字句が混ざるときは字句を数えない。
+//! node が無く値が字句 1 つだけのときは、Rust はその字句を、Java は `ast: null` を返す。これは
+//! `docs/harness-driver-protocol.md` に記録済みの差で、比較（`observe::differences`）が同じとみなす。
 //!
-//! 差分 fuzz の v1 帯 seed 10 で、写像の無い文法の根 `Root ::= T0 @head ( … ) @head` が入力 `0` に
-//! 対して java=`ast: null`、rust=`ast: "0"` を返した（`diff:/ast`）。Rust は入口の値の数に字句も
-//! 数えていた。seed 17 は根 `Root ::= Op0 @head L1? @head …` が node を 2 個（`Bin0` と enum）通し、
-//! java=`ast: Bin0`（先頭を採る）、rust=mapping 失敗を返した（`diff:/mappingError/present`）。Java は入口の node の列で決め、Classic も投影した node の数で決める
-//! （`docs/generated-scope-effects.md`）。写像の無い文法は D-156 のとおり AST なしの成功。
+//! 差分 fuzz の v1 帯 seed 17 は根 `Root ::= Op0 @head L1? @head …` が node を 2 個（`Bin0` と enum）
+//! 通し、java=`ast: Bin0`（先頭を採る）、rust=mapping 失敗を返した（`diff:/mappingError/present`）。
+//! seed 10 は写像の無い文法の根 `Root ::= T0 @head ( … ) @head` が入力 `0` で字句 1 つだけを通し、
+//! java=`ast: null`、rust=`ast: "0"` を返した（`diff:/ast`）。後者は記録済みの差。
 //!
 //! 前提ツールは `campaign.rs` と同じ（`javac` / `java` / mvn 済みの ubnfc-java / `ubnfc-rust`）。
 
@@ -115,7 +117,8 @@ fn unmapped_entries_count_only_nodes_on_both_backends() {
 
     let cases: Vec<(&str, Seq, &[&str], Vec<(Value, bool)>)> = vec![
         (
-            // seed 10 の形: 写像の無い文法で、根の capture が字句だけを通す。
+            // seed 10 の形: 写像の無い文法で、根の capture が字句だけを通す（記録済みの差。
+            // Rust は字句を AST にし、比較は同じとみなす）。
             "EntryText",
             vec![captured(lit("a"), "head")],
             &["a"],

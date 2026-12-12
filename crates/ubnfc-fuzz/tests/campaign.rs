@@ -593,7 +593,8 @@ fn h_text_group_captures_agree_across_backends() {
 
 /// #158 の回帰試験（固定 seed campaign）。v1 帯の広い campaign（seed 1〜40、入力 16）が見つけた
 /// 写像の無い入口の AST の差。入力 16 で差の入力を含む。
-/// seed 10 は `diff:/ast`（D-160: 写像の無い文法の根が通す字句を Rust だけ AST 値にしていた）。
+/// seed 10 は `diff:/ast`（写像の無い文法の根が字句 1 つだけを通すと Rust は字句、Java は null。
+/// D-160 の記録済みの差で、比較が同じとみなす）。
 /// seed 17 は `diff:/ast` と `diff:/mappingError/present`（D-160: 写像の無い根が node を 2 個通したとき、
 /// Java だけ先頭を採っていた）。
 /// 文法と入力を固定した試験は `tests/entry_ast_values.rs`。
