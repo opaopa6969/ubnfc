@@ -210,6 +210,13 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             let exclusive = plan.is_some_and(|p| {
                 p.strategy == ChoicePlanStrategy::Predict && p.fallback == ChoicePlanFallback::None
             });
+            // D-162: `@predictiveChoice` は Classic の PredictiveChoice と同じく、まず先頭文字で
+            // 外れない候補だけを宣言順に試し（外した候補は呼ばず、診断にも残さない）、それが全滅して
+            // fallback を許すなら全候補を宣言順に試し直す。外す条件は Java の `eligible` と同じ
+            // （IR の mayStart、`JavaEmitter.usesFirstFilter`）。
+            if *selection == ChoiceSelection::Predictive && !longest {
+                s.push_str(&predictive_first_pass(g, expr, order, child_mode, plan, raising));
+            }
             if predict && !longest {
                 s.push_str(&predict_literals(g, order, child_mode, exclusive));
             }
@@ -704,6 +711,80 @@ pub(crate) fn scope_events(
 
 // 失敗位置と効果が静的に確定する literal Choice を分岐する。
 // 複合候補は診断を失わない保守経路。共通接頭辞は full fallback。
+/// 候補が先頭文字で外れないことの条件（`p0` は選択の入口の code point、入力の終わりは -1）。
+/// 外さない候補は `None`。`JavaEmitter.usesFirstFilter` と同じ条件で、mayStart が確かで、
+/// trivia を含み、空で一致せず、各範囲が 256 文字以下のときだけ外す。
+fn first_filter(g: &Generator<'_>, id: &ExprId) -> Option<String> {
+    let start = &g.ir.analysis.expressions.iter().find(|a| a.expr_id == *id)?.may_start;
+    if start.certainty == MayStartCertainty::Unknown
+        || !start.includes_trivia
+        || start.zero_consume_condition != MayStartZeroConsumeCondition::Never
+        || start.ranges.iter().any(|r| r.end - r.start > 256)
+    {
+        return None;
+    }
+    let mut points: Vec<String> = start
+        .ranges
+        .iter()
+        .map(|r| if r.start == r.end { r.start.to_string() } else { format!("{}..={}", r.start, r.end) })
+        .collect();
+    if start.eof {
+        points.push("-1".to_owned());
+    }
+    Some(if points.is_empty() { "false".to_owned() } else { format!("matches!(p0,{})", points.join("|")) })
+}
+
+/// D-162: `@predictiveChoice` の最初の段（Classic の `PredictiveChoiceInterface` の fast path）。
+/// 外れない候補だけを宣言順に試し、成功すればそれを採る。外す候補が無い選択では何も出さない
+/// （後の通常の段がそのまま全候補を試す）。fallback の無い plan では、この段の全滅で選択が失敗する。
+fn predictive_first_pass(
+    g: &Generator<'_>,
+    expr: &Expr,
+    order: &[ExprId],
+    mode: bool,
+    plan: Option<&ChoicePlan>,
+    raising: bool,
+) -> String {
+    let filters: Vec<Option<String>> = order.iter().map(|id| first_filter(g, id)).collect();
+    if filters.iter().all(Option::is_none) {
+        return String::new();
+    }
+    let fallback = plan.is_none_or(|p| p.fallback == ChoicePlanFallback::FullChoice);
+    let lookaheads = crate::emit::returned_lookaheads(g.ir, &expr.id);
+    let alternatives = match &expr.node {
+        ExprNode::Choice { alternatives, .. } => alternatives,
+        _ => unreachable!("predictive first pass on a choice"),
+    };
+    let mut s = format!("{{#[allow(unused_variables)] let p0=self.input.cp_at(out.state.begin().position::<{mode}>()).map_or(-1i64,|(c,_)|i64::from(u32::from(c)));\n");
+    for (index, filter) in filters.iter().enumerate() {
+        let returned = lookaheads.as_ref().map_or(String::new(), |lengths| {
+            let at = alternatives.iter().position(|a| *a == order[index]).expect("choice alternative");
+            match lengths[at] {
+                Some(n) => format!("self.returned=Some({n});"),
+                None => "self.returned=None;".to_owned(),
+            }
+        });
+        let raise = if raising {
+            "if !child.ok && self.raised.is_some() {self.restore(mark);out.ok=false;out.diag=diagnostic;break 'choice out;}"
+        } else {
+            ""
+        };
+        let body = format!(
+            "self.restore(mark);let mut child={};diagnostic=self.diag_join(diagnostic,child.diag);{raise}if child.ok {{{returned}child.state=out.state.commit(child.state);child.diag=diagnostic;break 'choice child;}}",
+            g.call(&order[index], mode, "out.state.begin()")
+        );
+        match filter {
+            Some(condition) => writeln!(s, "if {condition} {{{body}}}").unwrap(),
+            None => writeln!(s, "{body}").unwrap(),
+        }
+    }
+    if !fallback {
+        s.push_str("self.restore(mark);out.ok=false;out.diag=diagnostic;break 'choice out;\n");
+    }
+    s.push_str("}\n");
+    s
+}
+
 fn predict_literals(g: &Generator<'_>, order: &[ExprId], mode: bool, exclusive: bool) -> String {
     let mut literals = Vec::new();
     let mut firsts = std::collections::BTreeSet::new();

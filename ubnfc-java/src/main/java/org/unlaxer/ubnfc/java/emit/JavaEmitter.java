@@ -1128,9 +1128,6 @@ public final class JavaEmitter {
         }
         return "";
     }
-    private boolean nullable(String id) {
-        return ir.analysis().expressions().stream().filter(a -> a.exprId().equals(id)).findFirst().orElseThrow().nullable();
-    }
     private String token(TokenSpec spec, String label) {
         return switch (spec.kind()) {
             case "adapter" -> adapterToken(spec.binding(), label);
@@ -1232,8 +1229,8 @@ public final class JavaEmitter {
                 return "(switch (s.cp(f.reset ? f.c : f.position())) { case " + points.stream().map(Object::toString).collect(Collectors.joining(",")) + " -> true; default -> false; })";
             }).collect(Collectors.joining(",")) + "}";
         }
-        String eofGuard = expr.node().selection().equals("predictive") && expr.node().alternatives().stream().allMatch(id -> !nullable(id))
-            ? "if (s.cp(f.position()) < 0) return null; " : "";
+        // D-162: 入力の終わりでも候補を試す。Classic の PredictiveChoice は外れない候補が無いと全候補を
+        // 宣言順に試し、その失敗を診断に残す（何も試さずに失敗すると期待の一部が消える）。
         String guards = "null";
         if (!predict && !longest && prediction.ordered(expr)) {
             var plans = expr.node().alternatives().stream().map(prediction::guard).toList();
@@ -1258,7 +1255,7 @@ public final class JavaEmitter {
         String alternatives = lookaheads == null ? calls(expr.node().alternatives()) : constant("Call[]", "new Call[]{" + java.util.stream.IntStream.range(0, lookaheads.length)
             .mapToObj(i -> "((Call) (s0, f0) -> { Match r = " + parser + "." + method(expr.node().alternatives().get(i)) + "(s0, f0); if (r != null) s0.returned = " + lookaheads[i] + "; return r; })")
             .collect(Collectors.joining(",")) + "}");
-        return eofGuard + exclusiveMiss(expr, plan) + "return s.choice(f," + alternatives + "," + longest + "," + eligible + "," + (predict && (plan == null || plan.fallback().equals("fullChoice"))) + tail + ");";
+        return exclusiveMiss(expr, plan) + "return s.choice(f," + alternatives + "," + longest + "," + eligible + "," + (predict && (plan == null || plan.fallback().equals("fullChoice"))) + tail + ");";
     }
     /**
      * D-066: front が {@code exclusiveCandidates} を証明した選択（{@code strategy=predict} かつ
