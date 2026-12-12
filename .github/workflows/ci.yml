@@ -85,6 +85,24 @@ jobs:
       - name: build ubnfc-selfhost for wasm32 (--lib)
         run: cargo build --release --target wasm32-unknown-unknown -p ubnfc-selfhost --lib
 
+  # 差の表の未解決・未対応の項目が指す issue が open であることを GitHub で確かめる（issue #241）。
+  # GITHUB_TOKEN の issues:read だけを使い、token を checkout に残さない。fork の PR では動かさない。
+  differences-issues:
+    name: 差の表の未解決項目が open の issue を指す（issue #241）
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, ubnfc-ci]
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 未解決・未対応の項目が指す issue の状態を照合
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/check-differences-ledger.py --check-open-issues
+
   native:
     name: native workspace tests
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
@@ -115,6 +133,12 @@ jobs:
         run: |
           bash -n benchmarks/attribution/prepare.sh benchmarks/attribution/run.sh
           python3 -m unittest discover -s benchmarks/attribution -p 'test_*.py'
+
+      # 通信しない検査（issue #241）。open の issue との照合は differences-issues job が行う。
+      - name: 'Classic との差の表の根拠（issue 番号・D 番号）を検証（issue #241）'
+        run: |
+          python3 -B scripts/check-differences-ledger.py
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
 
       - uses: actions/setup-node@v4
         with:

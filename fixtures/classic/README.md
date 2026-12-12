@@ -13,6 +13,18 @@ Cargo の通常の workspace テストと Maven の通常のテストに含ま�
 
 AST を持つ fixture は型、全 field、CP span を再帰比較する。入力によって Classic が提供する範囲は異なる。引数付き規則と再帰 helper の構文失敗には主位置だけを持つ行がある。common-field の表は accessor の値と span を提供する。family-projection は通常 parse の先頭候補を使い、候補の再選択は #189 で検証する。CST、Classic 固有の反転・MatchOnly、評価器、候補列はこの比較に含めない。
 
+## 差の項目の根拠（#241）
+
+`unresolved`・`unsupported` の項目は `reason` にこの repository の issue 番号（`#N`）を持ち、その issue は open でなければならない。差を解消したら項目を消し、issue を閉じる。`intentional` の項目は `reason` に [D 表](../../docs/design/03-design-v1.md) にある D 番号（`D-NNN`）を持つ。`owner/repo#N` は別の repository の issue なので、照合の対象にしない。
+
+```sh
+python3 scripts/check-differences-ledger.py                        # 通信しない検査（status・番号の有無・D 番号の実在）
+GITHUB_TOKEN=$(gh auth token) python3 scripts/check-differences-ledger.py --check-open-issues
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
+CI は通信しない検査を `native` job で、issue の照合を `differences-issues` job で行う。後者は `GITHUB_TOKEN` の `issues: read` だけを使い、fork の PR では動かない。表を変えなくても issue が閉じれば次の push で落ちるので、閉じる前に項目を片付ける。
+
 ## ゼロ反復と数値 capture
 
 #162 の対象は `zero-repeat/Zero/{first,retry,failure,eof}`、`numeric-captures/IntScalar/0〜18`、
