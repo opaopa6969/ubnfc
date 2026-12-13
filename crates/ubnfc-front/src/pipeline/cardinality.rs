@@ -86,7 +86,26 @@ impl<'a> Values<'a> {
                     .any(Option::is_some)
                     .then(|| counts.into_iter().flatten().fold(Cardinality::Scalar, join))
             }
-            ExprNode::Group { child } => self.count(child, visiting),
+            // D-167（#251）: owned capture などの包みは子の値をそのまま通す（lower::captures::shape_body と
+            // Rust backend の semantic_shape と同じ）。値なしと数えると、`R1 ::= 'a' CAPTURE(w, R0)` を 2 回
+            // 並べた field が list でなく optional になり、recipe との照合が内部エラーになっていた。
+            ExprNode::Group { child }
+            | ExprNode::OwnedCapture { child, .. }
+            | ExprNode::CaptureScope { child }
+            | ExprNode::Commit { child, .. }
+            | ExprNode::Label { child, .. } => self.count(child, visiting),
+            ExprNode::Catch {
+                child, alternative, ..
+            } => {
+                let counts = [
+                    self.count(child, visiting),
+                    self.count(alternative, visiting),
+                ];
+                counts
+                    .iter()
+                    .any(Option::is_some)
+                    .then(|| counts.into_iter().flatten().fold(Cardinality::Scalar, join))
+            }
             ExprNode::Optional { child } => self
                 .count(child, visiting)
                 .map(|c| join(c, Cardinality::Optional)),
