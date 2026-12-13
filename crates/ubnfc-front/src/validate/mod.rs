@@ -5,6 +5,7 @@
 //! @eval の和型拒否は EvaluatorGenerator の例外を E-EVAL-SUM-TYPE に構造化する。
 
 mod annotations;
+pub(crate) mod flat_container;
 mod general;
 mod mapping;
 mod operators;

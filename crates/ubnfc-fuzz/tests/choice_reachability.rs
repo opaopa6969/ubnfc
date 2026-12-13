@@ -70,11 +70,14 @@ fn a_thousand_generated_grammars_terminate_and_replay_the_same_choice_warnings()
 }
 
 /// 実測値（`docs/reports/2026-09-23-choice-reachability.md`）。
+// D-169（#253）: 生成器が拒否される入れ子の container の capture を作らなくなり、seed 92 の
+// `M1 ::= ( ERROR('fuzz error')? )* @v12 | ','?` が capture を持たなくなった。後段の乱数が変わって
+// `@predictiveChoice` が付き、W-CHOICE-NULLABLE-NOT-LAST が 1 件減った（旧 461 / 594）。
 const SWEEP: (usize, usize, &[(&str, usize)]) = (
     1000,
-    461,
+    460,
     &[
-        ("W-CHOICE-NULLABLE-NOT-LAST", 594),
+        ("W-CHOICE-NULLABLE-NOT-LAST", 593),
         ("W-CHOICE-PREFIX", 3),
         ("W-CHOICE-UNREACHABLE", 9),
     ],

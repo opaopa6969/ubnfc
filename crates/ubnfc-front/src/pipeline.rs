@@ -442,6 +442,15 @@ fn prepare_parsed(
     })?;
     {
         let mut issues = issues.borrow_mut();
+        // D-169: 入れ子の container への flat な capture は、引数付き規則の展開より前の構文木で
+        // Classic と同じく判定する（呼び出しは実体の規則への参照）。v2 は Classic が読まない
+        // ubnfc の言語で、`( { Char } ) @text` のような text の capture は一致範囲の字句 1 つとして
+        // 定まっているので対象外。
+        for grammar in &main.ast.grammars {
+            if !crate::escape::declares_v2(&grammar.settings) {
+                issues.extend(crate::validate::flat_container::issues(grammar));
+            }
+        }
         let version = crate::desugar::file(&mut main.ast, &mut issues);
         *language_version.borrow_mut() = version;
     }
