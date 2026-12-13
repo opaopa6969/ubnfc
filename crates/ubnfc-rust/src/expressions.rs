@@ -87,8 +87,15 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         if let Some(count) = semantic_shape_of(g, &expr.id) {
             // The lowered separator/element pair is plumbing, not a source
             // group whose delimiters belong to a scalar text value.
-            let wrap =
-                count != Cardinality::List && !expr.id.as_str().ends_with("/lower/separated/2");
+            // D-168: Classic の `CaptureBindingPlan.markSemanticValues` と同じく、一致範囲を
+            // 字句値に畳む連接・群は値の境界（capture site・規則の本体・省略や反復の項目）だけ。
+            let boundary = matches!(
+                expr.node,
+                ExprNode::Optional { .. } | ExprNode::Repeat { .. }
+            ) || g.value_boundaries.contains(&i);
+            let wrap = count != Cardinality::List
+                && !expr.id.as_str().ends_with("/lower/separated/2")
+                && boundary;
             writeln!(s,"out.events=self.event(Event::Values{{span:[state.consumed,out.state.consumed],child:out.events,wrap:{wrap},text:false}});").unwrap();
         } else if g.text_alternatives.contains(&i) {
             s.push_str(TEXT_ALTERNATIVE_VALUES);
@@ -927,6 +934,44 @@ pub(crate) fn text_alternatives(g: &Generator<'_>) -> std::collections::BTreeSet
         for alt in alternatives {
             if semantic_shape_of(g, alt).is_none() {
                 out.insert(g.expr[alt.as_str()]);
+            }
+        }
+    }
+    out
+}
+
+/// D-168（#252）: 意味値が 1 つの字句なら一致範囲全体を値にする連接・群。Classic の
+/// `CaptureBindingPlan.markSemanticValues` は capture site と、省略・反復・区切り列の項目の本体
+/// （BOUNDARY_BINDING）だけに一致範囲の値を作る。site を持たない規則の参照も、規則の本体の一致範囲を
+/// 値にする。list の field の内側で選択の候補になった連接（`('x' 'y' | R1) '界'`）は境界でないので、
+/// 候補の値（`xy`）だけが残る。項目・本体からは 1 要素の連接と群をたどる。
+pub(crate) fn value_boundaries(g: &Generator<'_>) -> std::collections::BTreeSet<usize> {
+    let mut roots: Vec<&ExprId> = g.ir.semantics.rules.iter().map(|r| &r.body).collect();
+    for expr in &g.ir.semantics.expressions {
+        if !expr.capture_site_ids.is_empty() {
+            roots.push(&expr.id);
+        }
+        match &expr.node {
+            ExprNode::Optional { child } | ExprNode::Repeat { child, .. } => roots.push(child),
+            ExprNode::Separated { element, .. } => roots.push(element),
+            ExprNode::Seq { items } if expr.id.as_str().ends_with("/lower/separated/2") => {
+                roots.extend(items.get(1))
+            }
+            _ => {}
+        }
+    }
+    let mut out = std::collections::BTreeSet::new();
+    for root in roots {
+        let mut id = root;
+        loop {
+            let index = g.expr[id.as_str()];
+            if !out.insert(index) {
+                break;
+            }
+            match &g.ir.semantics.expressions[index].node {
+                ExprNode::Seq { items } if items.len() == 1 => id = &items[0],
+                ExprNode::Group { child } => id = child,
+                _ => break,
             }
         }
     }

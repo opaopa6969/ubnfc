@@ -36,6 +36,14 @@ public final class JavaEmitter {
      * Rust は {@code Generator.text_alternatives}。
      */
     private final Set<String> textAlternatives = new java.util.HashSet<>();
+    /**
+     * D-168（#252）: 意味値が 1 つの字句なら一致範囲全体を値にする連接・群。Classic の
+     * {@code CaptureBindingPlan.markSemanticValues} と同じく、capture site・規則の本体・省略や反復や
+     * 区切り列の項目の本体（1 要素の連接と群をたどる）だけ。list の field の内側で選択の候補になった
+     * 連接（{@code ('x' 'y' | R1) '界'}）は境界でないので、候補の値（{@code xy}）だけが残る。
+     * Rust は {@code expressions::value_boundaries}。
+     */
+    private final Set<String> valueBoundaries = new HashSet<>();
     private final DiagnosticPlan diagnosticPlan;
     private final Prediction prediction;
     private final Factoring factoring;
@@ -112,6 +120,24 @@ public final class JavaEmitter {
             if (!expr.node().kind().equals("choice") || semanticShapes.of(expr.id()).kind().equals("text")) continue;
             for (String alternative : expr.node().alternatives()) {
                 if (semanticShapes.of(alternative).kind().equals("text")) textAlternatives.add(alternative);
+            }
+        }
+        var boundaryRoots = new java.util.ArrayList<String>();
+        for (Rule rule : rules.values()) boundaryRoots.add(rule.body());
+        for (Expr expr : expressions.values()) {
+            var node = expr.node();
+            if (!expr.captureSiteIds().isEmpty()) boundaryRoots.add(expr.id());
+            switch (node.kind()) {
+                case "optional", "repeat" -> boundaryRoots.add(node.child());
+                case "separated" -> boundaryRoots.add(node.element());
+                case "seq" -> { if (expr.id().endsWith("/lower/separated/2") && node.items().size() > 1) boundaryRoots.add(node.items().get(1)); }
+                default -> { }
+            }
+        }
+        for (String root : boundaryRoots) {
+            for (String id = root; id != null && valueBoundaries.add(id); ) {
+                var node = expressions.get(id).node();
+                id = node.kind().equals("seq") && node.items().size() == 1 ? node.items().get(0) : node.kind().equals("group") ? node.child() : null;
             }
         }
         diagnosticPlan = new DiagnosticPlan(ir);
@@ -957,8 +983,17 @@ public final class JavaEmitter {
             + ", " + Set.of("repeat", "optional", "separated").contains(expr.node().kind())
             + ", " + Set.of("literal", "tokenRef", "any", "eof", "empty", "replay").contains(expr.node().kind())
             + ", " + q(sites.stream().anyMatch(c -> nested(c.valueType())) ? "nested" : textAlternatives.contains(expr.id()) ? "textAlternative" : textKind(expr))
-            + ", " + (semanticShapes.of(expr.id()).many() || expr.id().contains("/lower/separated/"))
+            + ", " + unfolded(expr)
             + ", " + kLabels(diagnosticPlan.expression(expr.id()));
+    }
+    /**
+     * mixed の意味値を一致範囲の字句 1 つに畳まない式（{@code Session.capture} の {@code semanticMany}）。
+     * 値が列の式と、D-168 の値の境界でない連接・群（{@link #valueBoundaries}）。
+     */
+    private boolean unfolded(Expr expr) {
+        String kind = expr.node().kind();
+        return semanticShapes.of(expr.id()).many() || expr.id().contains("/lower/separated/")
+            || (kind.equals("seq") || kind.equals("group")) && !valueBoundaries.contains(expr.id());
     }
     /**
      * #164: custom ADAPTER の文法で AST field の site を持つ式。field が投影・生成 source を拾ったかを
@@ -988,7 +1023,7 @@ public final class JavaEmitter {
     /** {@link #treeBypassable} の式が包みの代わりに行う射影（{@code Session.project}）。 */
     private String projectTail(Expr expr) {
         var shape = semanticShapes.of(expr.id());
-        boolean many = shape.many() || expr.id().contains("/lower/separated/");
+        boolean many = unfolded(expr);
         // 認識専用経路（tree=false）では射影そのものが無いので、呼出しを出さずに畳む。
         if (textAlternatives.contains(expr.id())) return "return s.tree ? s.textAlternative(r) : r;";
         return shape.kind().equals("text") ? "return r;"
