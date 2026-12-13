@@ -1270,12 +1270,19 @@ if name.is_empty()
             diag: self.diag_join(a.diag, b.diag),
         }
     }
+    /// 失敗を記録する。現在の cursor での失敗は、Java の `fail(Frame, …)` と同じく max(consumed, matched)
+    /// に置く（D-165。Classic は #706 以後 Java・Rust とも max(consumed, matched)）。
     pub fn fail(&mut self, state: State, offset: usize, label: &'static str) -> Step {
+        let at = if offset == state.consumed {
+            offset.max(state.matched)
+        } else {
+            offset
+        };
         Step {
             ok: false,
             state,
             events: EventId(0),
-            diag: self.diag_fail(offset, label),
+            diag: self.diag_fail(at, label),
         }
     }
     pub fn primitive<const MATCH: bool>(
@@ -1308,8 +1315,11 @@ if name.is_empty()
                 step
             }
             None => {
+                // D-165: Java の `fail(f, label); f.advance(0);` と同じく、matched を戻す前の
+                // max(consumed, matched) に置く。
+                let at = state.consumed.max(state.matched);
                 state.advance::<MATCH>(0);
-                self.fail(state, start, label)
+                self.fail(state, at, label)
             }
         }
     }

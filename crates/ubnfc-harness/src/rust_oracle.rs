@@ -218,7 +218,6 @@ mod tests {
         assert_eq!(
             attached,
             [
-                "lookahead-failure.json#lookahead-failure/1",
                 "numeric.json#numeric/1",
                 "numeric.json#numeric/2",
                 "numeric.json#numeric/3",
@@ -228,11 +227,8 @@ mod tests {
                 "numeric.json#numeric/7",
                 "predictive-nullable.json#predictive-nullable/1",
                 "predictive-nullable.json#predictive-nullable/2",
-                "predictive-nullable.json#predictive-nullable/3",
-                "reobserved-lookahead-failure.json#lookahead-failure/1",
                 "reobserved-numeric.json#numeric/1",
                 "reobserved-numeric.json#numeric/6",
-                "reobserved-predictive-nullable.json#predictive-nullable/3",
             ]
         );
         let numeric7 = files

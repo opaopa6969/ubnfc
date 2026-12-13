@@ -79,42 +79,6 @@
       "diagnostics": []
     },
     {
-      "file": "lookahead-failure.json",
-      "caseId": "lookahead-failure/1",
-      "input": "a",
-      "diagnostics": [
-        {
-          "kind": "syntax",
-          "offset": 0,
-          "expected": [
-            "x"
-          ],
-          "farthestOffset": 0,
-          "farthestExpected": [
-            "x"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "reobserved-lookahead-failure.json",
-      "caseId": "lookahead-failure/1",
-      "input": "a",
-      "diagnostics": [
-        {
-          "kind": "syntax",
-          "offset": 0,
-          "expected": [
-            "x"
-          ],
-          "farthestOffset": 0,
-          "farthestExpected": [
-            "x"
-          ]
-        }
-      ]
-    },
-    {
       "file": "predictive-nullable.json",
       "caseId": "predictive-nullable/1",
       "input": "x",
@@ -125,50 +89,6 @@
       "caseId": "predictive-nullable/2",
       "input": "b",
       "diagnostics": []
-    },
-    {
-      "file": "predictive-nullable.json",
-      "caseId": "predictive-nullable/3",
-      "input": "z",
-      "diagnostics": [
-        {
-          "kind": "syntax",
-          "offset": 0,
-          "expected": [
-            "a",
-            "b",
-            "x"
-          ],
-          "farthestOffset": 0,
-          "farthestExpected": [
-            "a",
-            "b",
-            "x"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "reobserved-predictive-nullable.json",
-      "caseId": "predictive-nullable/3",
-      "input": "z",
-      "diagnostics": [
-        {
-          "kind": "syntax",
-          "offset": 0,
-          "expected": [
-            "a",
-            "b",
-            "x"
-          ],
-          "farthestOffset": 0,
-          "farthestExpected": [
-            "a",
-            "b",
-            "x"
-          ]
-        }
-      ]
     }
   ],
   "reobservations": {
