@@ -56,7 +56,7 @@ Expr ::=
 ```
 
 - `@leftRec` は要らない。**先頭要素が自分自身**の候補があることが唯一の引き金
-  （v1 ではその形は `E-LOWER-D016` で落ちていたので曖昧にならない）。
+  （v1 ではその形は D-016 の範囲外として拒否されていた（今の code は `E-LEFT-RECURSION`、D-166）ので曖昧にならない）。
 - 脱糖先は v1 の正規形。入口は元の名前のまま（最低優先の段）、中間段は `Name__lr{n}`、
   基底段は `Name__lrBase`。
 - **AST は段ごとに 1 ノード**（v1 と同じ `left + op[] + right[]`）。段ごとに別クラスが要る
@@ -407,7 +407,7 @@ Classic の拒否例 25 件のうち 20 件を、ubnfc も同じ趣旨の code �
 - `E-PARAM-NAME-COLLISION`: ubnfc は instance に名前を付けない（その場で展開する）ので起こらない。
 - `E-PARAM-UNDEFINED`（定義本体の未定義の名前）: 展開の後の resolve が `E-RULE-UNDEFINED` として拒否する。
 - `E-PARAM-RESERVED`: 構文エラー（本文の先頭が `E-PARAM-RESERVED:`）。
-- 展開の後の左再帰（CE-002 など）: ubnfc は脱糖できる左再帰（D-039）以外を `E-LOWER-D016` で拒否する。
+- 展開の後の左再帰（CE-002 など）: ubnfc は脱糖できる左再帰（D-039）以外を Classic と同じ `E-LEFT-RECURSION` で拒否する（D-166。以前は `E-LOWER-D016`）。
 - `E-PARAM-LIMIT`: 要素数の上限 65536 は Classic と同じ。入れ子は、展開した本体の入れ子を構文解析と同じ
   数え方で 128 までとする。Classic は instance の本体と呼び出しの連鎖も数えるので、Classic が拒否する 4 例
   （平らな連鎖 128 段など）を ubnfc は受理する。この上限は `<...>` の雛形にも当たる（それまでは上限が無く、

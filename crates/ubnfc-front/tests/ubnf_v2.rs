@@ -286,7 +286,7 @@ fn v1_grammars_are_untouched_by_the_desugaring() {
         "  @root @mapping(Binary, params=[left, op, right])\n  \
          Expr ::= Expr @left AddOp @op Expr @right | NUMBER;\n  AddOp ::= '+' | '-';\n"
     ))
-    .contains(&"E-LOWER-D016".to_owned()));
+    .contains(&"E-LEFT-RECURSION".to_owned()));
 }
 
 #[test]
@@ -348,7 +348,7 @@ fn indirect_left_recursion_stays_rejected_under_v2() {
         Some(2),
         "  @root A ::= B '+' NUMBER | NUMBER;\n  B ::= A '-' NUMBER | NUMBER;\n"
     ))
-    .contains(&"E-LOWER-INDIRECT-LEFT-RECURSION".to_owned()));
+    .contains(&"E-LEFT-RECURSION".to_owned()));
 }
 
 #[test]
