@@ -358,19 +358,29 @@ impl Builder<'_> {
             None
         };
         let capture = if allow_capture && self.rng.chance(35) {
-            self.mark("capture");
             Some(self.capture_name())
         } else {
             None
         };
-        normalize(Element {
+        let mut element = Element {
             lead: Vec::new(),
             typeof_capture: None,
             atom,
             quant,
             separator,
             capture,
-        })
+        };
+        // D-169（#253）: v1 の入れ子の container への flat な capture は front が Classic と同じく
+        // E-NESTED-CONTAINER-CAPTURE で拒否するので、作らない。両 backend が同じ front の拒否を
+        // 返すだけで、backend の比較にならない。この要素の乱数の消費は変えないが、capture の有無を
+        // 見る後段（`@mapping` の params・`@typeof`・`@backref` など）の乱数は変わりうる。
+        if element.capture.is_some() && !self.v2 && nested_container_capture(&element) {
+            element.capture = None;
+        }
+        if element.capture.is_some() {
+            self.mark("capture");
+        }
+        normalize(element)
     }
 
     fn body(&mut self, depth: usize, max_alternatives: usize) -> Body {
@@ -794,14 +804,19 @@ pub fn generate(seed: u64) -> Grammar {
         builder.mark("capture:parallel");
         let atom = builder.atom(1);
         let quant = builder.quantifier();
-        root_elements.push(normalize(Element {
+        let mut element = Element {
             lead: Vec::new(),
             typeof_capture: None,
             atom,
             quant,
             separator: None,
             capture: Some("head".into()),
-        }));
+        };
+        // D-169: 拒否される入れ子の container の capture は作らない（`head` は先頭の要素にもある）。
+        if !builder.v2 && nested_container_capture(&element) {
+            element.capture = None;
+        }
+        root_elements.push(normalize(element));
     }
     if builder.rng.chance(45) {
         builder.mark("capture:nested");
@@ -1069,6 +1084,83 @@ fn normalize(mut element: Element) -> Element {
         (_, quant) => quant,
     };
     element
+}
+
+/// lower 後の要素の形（`ubnfc_front::validate::flat_container` と同じ判定、D-169）。
+enum Shape {
+    /// 葉・選択・2 要素以上の連接・規則の参照。capture は全体を包む。
+    Other,
+    /// 1 要素の連接。
+    Single(Box<Shape>),
+    /// 省略・反復・区切り列と、その要素。
+    Container(Box<Shape>),
+}
+
+/// `@nestedCaptures` の無い v1 の規則で、この要素の capture を front が拒否するか。
+/// 生成器は重ねた suffix を作らないので、`quant` があれば区切りより先に採る（D-015）。
+pub fn nested_container_capture(element: &Element) -> bool {
+    fn rejects(shape: &Shape) -> bool {
+        match shape {
+            Shape::Single(child) => {
+                let mut inner = child.as_ref();
+                while let Shape::Single(nested) = inner {
+                    inner = nested;
+                }
+                matches!(inner, Shape::Container(_))
+            }
+            Shape::Container(child) => rejects(child),
+            Shape::Other => false,
+        }
+    }
+    fn element_shape(element: &Element) -> Shape {
+        match (&element.quant, &element.separator) {
+            (Some(Quant::Plus | Quant::Bounded(..)), _) => {
+                Shape::Container(Box::new(repeated_atom(&element.atom)))
+            }
+            (Some(Quant::Question | Quant::Star), _) => {
+                Shape::Container(Box::new(Shape::Single(Box::new(atom_shape(&element.atom)))))
+            }
+            (None, Some(_)) => Shape::Container(Box::new(atom_shape(&element.atom))),
+            (None, None) => atom_shape(&element.atom),
+        }
+    }
+    fn atom_shape(atom: &Atom) -> Shape {
+        match atom {
+            Atom::Group(body) => body_shape(body),
+            Atom::Optional(body) | Atom::Repeat(body) => {
+                Shape::Container(Box::new(body_shape(body)))
+            }
+            _ => Shape::Other,
+        }
+    }
+    fn body_shape(body: &Body) -> Shape {
+        match body.alternatives.as_slice() {
+            [sequence] if sequence.len() == 1 => {
+                let element = &sequence[0];
+                let child = element_shape(element);
+                Shape::Single(Box::new(if element.capture.is_some() {
+                    captured(child)
+                } else {
+                    child
+                }))
+            }
+            _ => Shape::Other,
+        }
+    }
+    fn captured(shape: Shape) -> Shape {
+        match shape {
+            Shape::Container(child) => Shape::Container(Box::new(captured(*child))),
+            _ => Shape::Other,
+        }
+    }
+    fn repeated_atom(atom: &Atom) -> Shape {
+        match atom_shape(atom) {
+            single @ Shape::Single(_) => single,
+            container @ Shape::Container(_) => Shape::Single(Box::new(container)),
+            Shape::Other => Shape::Other,
+        }
+    }
+    element.capture.is_some() && rejects(&element_shape(element))
 }
 
 /// 本体に現れる capture 名を、重複を除いた出現順で返す。
@@ -1345,6 +1437,7 @@ mod tests {
     /// #93 の新帯（`TEXT_GROUP_SEED_BASE`）を足す前に固定した基準値。既存 4 帯（v1 /
     /// v2 / 直接 capture v1 / v2）の最初の 3 seed は 1 バイトも変わってはならない
     /// （新帯は乱数を追加で引かず、`text_group` が false の経路には触れない）。
+    /// D-169（#253）で v1 の拒否される capture を作らなくなったので、その 2 seed は値を改めた。
     #[test]
     fn existing_bands_are_byte_identical_after_adding_the_text_group_band() {
         use std::collections::hash_map::DefaultHasher;
@@ -1355,7 +1448,8 @@ mod tests {
             (
                 "direct_v1",
                 DIRECT_CAPTURE_SEED_BASE + 1,
-                4722087748666389233,
+                // D-169: `[ ':'{2,3} @v4 ';' ]{1,} @v5` の `@v5` を作らなくなった（旧 4722087748666389233）。
+                11524529217587128028,
             ),
             (
                 "direct_v2",
@@ -1366,7 +1460,8 @@ mod tests {
         // 2 番目・3 番目の seed のハッシュ（基準値は `docs/reports/2026-09-25-fuzz-93.md`）。
         let extra: &[(&str, u64, u64)] = &[
             ("v1", 2, 3475429925919466428),
-            ("v1", 3, 12357343032048492943),
+            // D-169: 入れ子の container への capture を作らなくなった（旧 12357343032048492943）。
+            ("v1", 3, 1796972045255950389),
             ("v2", V2_SEED_BASE + 2, 2771283491683961510),
             ("v2", V2_SEED_BASE + 3, 18334198890524835990),
             (
@@ -1390,15 +1485,18 @@ mod tests {
                 814492594228250534,
             ),
         ];
+        let mut changed = Vec::new();
         for (label, seed, expected) in bands.iter().copied().chain(extra.iter().copied()) {
             let text = generate(seed).render();
             let mut hasher = DefaultHasher::new();
             text.hash(&mut hasher);
-            assert_eq!(
-                hasher.finish(),
-                expected,
-                "{label} seed={seed} の生成物が変わった:\n{text}"
-            );
+            let actual = hasher.finish();
+            if actual != expected {
+                changed.push(format!(
+                    "{label} seed={seed} hash={actual} の生成物が変わった:\n{text}"
+                ));
+            }
         }
+        assert!(changed.is_empty(), "{}", changed.join("\n"));
     }
 }
