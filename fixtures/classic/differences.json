@@ -62,6 +62,54 @@
       "observed": {
         "ast": {"fields": {"value": [{"fields": {"text": "1"}, "span": [0, 1], "type": "Leaf"}, {"fields": {"text": "-2"}, "span": [2, 4], "type": "Leaf"}]}, "span": [0, 4], "type": "Container"}
       }
+    },
+    "rule-trivia/p4-explicit-none/string": {
+      "status": "intentional",
+      "reason": "D-170 単一引用符の値の剥がし（Classic mapper の stripQuotes）は写さず、D-074 の原文の値を保つ",
+      "observed": {
+        "ast": {
+          "fields": {
+            "value": "' /* // 😀 */ '"
+          },
+          "span": [
+            0,
+            14
+          ],
+          "type": "Root"
+        }
+      }
+    },
+    "rule-trivia/p4-java-style-baseline/string": {
+      "status": "intentional",
+      "reason": "D-170 単一引用符の値の剥がし（Classic mapper の stripQuotes）は写さず、D-074 の原文の値を保つ",
+      "observed": {
+        "ast": {
+          "fields": {
+            "value": "' /* // 😀 */ '"
+          },
+          "span": [
+            0,
+            14
+          ],
+          "type": "Root"
+        }
+      }
+    },
+    "rule-trivia/p4-standard-layout/string": {
+      "status": "intentional",
+      "reason": "D-170 単一引用符の値の剥がし（Classic mapper の stripQuotes）は写さず、D-074 の原文の値を保つ",
+      "observed": {
+        "ast": {
+          "fields": {
+            "value": "' /* // 😀 */ '"
+          },
+          "span": [
+            0,
+            14
+          ],
+          "type": "Root"
+        }
+      }
     }
   },
   "rust": {

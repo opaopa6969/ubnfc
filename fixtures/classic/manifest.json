@@ -205,6 +205,10 @@
       "path": "spec-corpus/recursive-helpers/generated-cases.json",
       "sha256": "0393036f55b8827ad6ca0fb82cc80be132c5886847d067f1af8d0ea06667f9c1"
     },
+    "rule-trivia/corpus.json": {
+      "path": "unlaxer-dsl/src/test/resources/rule-trivia/corpus.json",
+      "sha256": "d00d44d13ac8062907e3d89ca7d6dd3e8bea0ddf990a979fee246be26814dd68"
+    },
     "simple-annotations/corpus.json": {
       "path": "spec-corpus/simple-annotations/corpus.json",
       "sha256": "875add739146c724caa36ed723adbd2aea3a30b62854704e081b8731423a9712"
@@ -441,6 +445,9 @@
     },
     "semantic-rules/model-oracle.rs": {
       "basis": "scripts/semantic-model-oracle.py が固定 Classic の loader・生成 parser・runtime と組み合わせてコンパイルする採取用の本体"
+    },
+    "rule-trivia/tinyexpression-p4-layout.json": {
+      "basis": "opaopa6969/tinyexpression c736c2c66e4569ebc5e22f1f0c5125a045679d35（scripts/external-pins.env の TINYEXPRESSION_COMMIT。master d339c0cd でも同じ bytes）の src/test/resources/p4-layout/corpus.json をそのまま写したもの（sha256 ff8e2f8d7ab7d7722505f560cbf16de2dedfe30ccfb196a840f0d5f1d08b3510）。実 P4 の lexical module（文字列・fence）と pkg:std/layout・旧 javaStyle・局所 none の 3 文法 29 入力。期待値は tinyexpression #250 が Classic の Java・Java 経由 Rust・native Rust の生成 parser で照合した独立の値（ubnfc の観測ではない）。"
     }
   },
   "tokenAdapters": {

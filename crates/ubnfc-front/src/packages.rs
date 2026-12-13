@@ -737,6 +737,30 @@ mod tests {
         );
     }
 
+    /// 文法を開く・compile する経路は通信しない（tinyexpression #249）: `https:` の source でも
+    /// cache が無ければ取得せず、`deps resolve` を促す診断で止まる。cache があればそれだけを読む。
+    #[test]
+    fn https_source_never_fetches_and_reads_only_the_cache() {
+        let source = "https://packages.invalid/std-layout-1.0.0.json";
+        let fs = files(&[
+            ("/g/ubnf.json", manifest(source)),
+            ("/g/ubnf.lock.json", lock(STD_SHA)),
+        ]);
+        assert!(run(&fs)
+            .unwrap_err()
+            .to_string()
+            .starts_with("E-PACKAGE: missing artifact; run unlaxer deps resolve"));
+        let fs = files(&[
+            ("/g/ubnf.json", manifest(source)),
+            ("/g/ubnf.lock.json", lock(STD_SHA)),
+            (
+                &format!("/g/.ubnf-cache/packages/{STD_SHA}.json"),
+                BUILTIN[0].2.to_owned(),
+            ),
+        ]);
+        assert!(run(&fs).unwrap().contains("StandardLayout"));
+    }
+
     #[test]
     fn missing_lock_stale_lock_and_bad_ids_are_rejected() {
         let fs = files(&[("/g/ubnf.json", manifest("builtin:std/layout@1.0.0"))]);

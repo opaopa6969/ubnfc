@@ -95,6 +95,18 @@ Rust 生成器で作った parser と mapper の canonical JSON。構文失敗�
 既決差は再帰の上限の既定値（`direct-node/4`）・enum の JSON（`enum-node-recursion/0`）・
 数値の直接 capture（`integer-node-list/0`）の 3 件。
 
+## 名前付き空白と固定 package（tinyexpression #249）
+
+D-170 の対象は Classic の `rule-trivia/corpus.json`（`unlaxer-dsl/src/test/resources/` の原本、38 文法）と、
+補足の `rule-trivia/tinyexpression-p4-layout.json`（tinyexpression の `src/test/resources/p4-layout/corpus.json`、
+3 文法 29 入力）。どちらも全体の受理と AST の期待値を持ち、package を使う文法は `manifest`・`modules`
+から `ubnf.json`・lock・cache を作業場所に作ってファイルから compile する（取得はこの準備だけで、
+compile・parse・生成は lock と cache だけを読む）。既決差は補足の `string` 入力の 3 件だけで、Classic の
+mapper が単一引用符を剥がす（`stripQuotes`）値と、ubnfc の原文の字句（D-074）の違い。空白とは無関係で、
+旧 javaStyle の文法にも同じく出る。実 P4 文法は `tinyexpression_p4_layout_matches_classic` が
+`TINYEXPRESSION_DIR` から読み、`p4-layout/actual-p4.json` の 14 入力と、旧 javaStyle の綴りに戻した文法との
+応答全体の一致を両 backend で確かめる。
+
 ## COMMIT / LABEL
 
 #168 の対象は `cut-labeled-failure/cases.json` の `CATCH` と値渡し引数を使わない 17 文法と、
