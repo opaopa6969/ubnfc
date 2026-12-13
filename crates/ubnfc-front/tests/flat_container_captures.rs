@@ -122,3 +122,17 @@ fn v2_grammars_and_d015_suffix_stacks_are_not_rejected() {
         }
     }
 }
+
+/// Classic は引数付き規則の呼び出しを実体の規則（`Many_…`）への参照にするので、capture の対象は
+/// 規則の参照になり受理する（Classic の `parameterized-rules/nullable-repeat-after-expansion`）。
+/// ubnfc はその場に展開するが、判定は展開前の構文木で行う（引数の中の capture は E-PARAM-CAPTURE）。
+#[test]
+fn parameterized_rule_calls_are_rule_references() {
+    let text = "grammar G { @package: g @whitespace: none @root @mapping(N0, params=[text]) Root ::= Many(Opt('a')) @text 'b' ; Many(x) ::= { x } ; Opt(x) ::= [ x ] ; }";
+    if let Some(issues) = rejection(text) {
+        assert!(
+            issues.iter().all(|(code, _)| code != CODE),
+            "{text}: {issues:?}"
+        );
+    }
+}
