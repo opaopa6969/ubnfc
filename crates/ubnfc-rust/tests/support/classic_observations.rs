@@ -289,7 +289,7 @@ pub fn compare(
             }
             cmp.check("outcome", &expected, &observed);
         }
-        "global-comment" => {
+        "global-comment" | "rule-trivia" => {
             cmp.check("allConsumed", &row["accepted"], &actual["allConsumed"]);
         }
         "recovery" => {

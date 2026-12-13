@@ -118,6 +118,36 @@ fn compile_with(source: &str, modules: &Value, strict: bool) -> Result<pipeline:
         },
         strict,
     );
+    compiled_or_diagnostics(source, result)
+}
+
+/// `manifest`（`ubnf.json`）を持つ fixture の文法。grammar・modules・manifest を `folder` に書き、
+/// `unlaxer deps resolve` と同じ lock・cache（[`resolve_packages`]）を作ってから、ディスクの
+/// grammar として読む（Classic の `RuleTriviaConformanceTest` の package の行と同じ手順）。
+fn compile_package(folder: &Path, group: &Value) -> Result<GrammarIr, Value> {
+    let source = group["grammar"].as_str().unwrap();
+    fs::create_dir_all(folder).unwrap();
+    let grammar = folder.join("classic.ubnf");
+    fs::write(&grammar, source).unwrap();
+    for (name, text) in group["modules"].as_object().into_iter().flatten() {
+        let path = folder.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text.as_str().unwrap()).unwrap();
+    }
+    fs::write(folder.join("ubnf.json"), group["manifest"].to_string()).unwrap();
+    let standard = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../ubnfc-front/packages/std-layout-1.0.0.json"),
+    )
+    .unwrap();
+    resolve_packages(folder, &standard);
+    let result = pipeline::compile_with_strict(&grammar, &|path| fs::read_to_string(path), false);
+    compiled_or_diagnostics(source, result).map(|compiled| compiled.ir)
+}
+
+fn compiled_or_diagnostics(
+    source: &str,
+    result: Result<pipeline::Compiled, PipelineError>,
+) -> Result<pipeline::Compiled, Value> {
     let (stage, diagnostics) = match result {
         Ok(compiled) => return Ok(compiled),
         Err(PipelineError::Syntax { error, .. }) => {
@@ -337,7 +367,12 @@ fn observe(scratch: &Path, java: Option<&Path>, corpus: &str, group: &Value) -> 
         return observe_invalid(family, label, group);
     }
     let mut differences = Differences::new();
-    let ir = match compile_modules(source, &group["modules"]) {
+    let compiled = if group["manifest"].is_object() {
+        compile_package(&scratch.join("package"), group)
+    } else {
+        compile_modules(source, &group["modules"])
+    };
+    let ir = match compiled {
         Ok(ir) => ir,
         Err(actual) => {
             let classic = observations::expected_front(group);
@@ -2342,4 +2377,122 @@ fn token_stream_import_does_not_change_plain_entry_diagnostics() {
         if let Some(expected) = &baseline { assert_eq!(expected, &diagnostics); }
         else { baseline = Some(diagnostics); }
     }
+}
+
+/// tinyexpression #249: 実 P4 文法（`pkg:std/layout` の `SPACES_AND_COMMENTS` と lexical module）を
+/// `TINYEXPRESSION_DIR`（`scripts/external-pins.env` の pin）から読み、
+/// `src/test/resources/p4-layout/actual-p4.json` の 14 入力（空白・TAB・LF・CRLF・行／block comment・
+/// 未閉鎖 comment・文字列・Java fence・import・宣言）の全入力の受理と、prefix の受理・消費位置・照合位置を、
+/// この構成の backend の生成 parser の全モードで比べる。期待値は tinyexpression #250 が Classic の
+/// Java 生成 parser（旧 javaStyle と新 layout の両方）で確かめた独立の値で、ubnfc の観測ではない。
+/// 同じ文法を旧 javaStyle の綴り（`@whitespace: javaStyle`・規則の `@interleave(profile=javaStyle)`、
+/// package なし）に戻した文法とも、応答全体（AST の全 field・span、診断を含む）を比べる。
+#[test]
+fn tinyexpression_p4_layout_matches_classic() {
+    let root = std::env::var_os("TINYEXPRESSION_DIR").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tinyexpression"),
+        PathBuf::from,
+    );
+    assert!(
+        root.is_dir(),
+        "fixture がありません: {} (TINYEXPRESSION_DIR)",
+        root.display()
+    );
+    let grammar = root.join("tools/tinyexpression-p4-lsp-vscode/grammar/tinyexpression-p4.ubnf");
+    let cases: Vec<Value> = serde_json::from_slice(
+        &fs::read(root.join("src/test/resources/p4-layout/actual-p4.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(cases.len(), 14, "tinyexpression の fixture 数");
+    let layout = pipeline::compile(&grammar, &|path| fs::read_to_string(path))
+        .unwrap_or_else(|error| panic!("P4: {error}"))
+        .ir;
+    // 旧 javaStyle の綴り（tinyexpression の scripts/prepare-ubnfc-layout.py が戻す形と同じ置換）。
+    let source = fs::read_to_string(&grammar).unwrap();
+    let legacy = source
+        .replace("  @import layout from 'pkg:std/layout'\n", "")
+        .replace(
+            "@whitespace: layout.SPACES_AND_COMMENTS",
+            "@whitespace: javaStyle",
+        )
+        .replace(
+            "@whitespace(layout.SPACES_AND_COMMENTS)",
+            "@interleave(profile=javaStyle)",
+        );
+    assert!(
+        !legacy.contains("layout.")
+            && legacy.matches("@interleave(profile=javaStyle)").count() == 3,
+        "P4 の layout の綴りが想定と違います"
+    );
+    let legacy_path = grammar.with_file_name("tinyexpression-p4-legacy.ubnf");
+    let legacy_ir = pipeline::compile(&legacy_path, &|path| {
+        if path == legacy_path {
+            Ok(legacy.clone())
+        } else {
+            fs::read_to_string(path)
+        }
+    })
+    .unwrap_or_else(|error| panic!("P4 の旧 javaStyle 版: {error}"))
+    .ir;
+    let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
+    let scratch = Scratch::new().unwrap();
+    let run = |label: &str, ir: &GrammarIr| {
+        let path = scratch.0.join(label);
+        fs::create_dir(&path).unwrap();
+        let executable = generate(&to_canonical_json(ir), &path, java.as_deref())
+            .unwrap_or_else(|error| panic!("{label}: 生成: {error}"));
+        let grammar = &ir
+            .grammar_units
+            .iter()
+            .find(|u| u.id == ir.entry.grammar_id)
+            .unwrap()
+            .name;
+        let mut requests = Vec::new();
+        for case in &cases {
+            for (_, flags) in MODES {
+                let mut options = json!({"lexical": false, "scope": true});
+                for (name, value) in flags {
+                    options[name] = json!(value);
+                }
+                requests.push(json!({
+                    "id": requests.len(), "grammar": grammar, "entry": case["entry"],
+                    "input": case["input"], "options": options,
+                }));
+            }
+        }
+        let responses = runner::exchange(&executable.program, &executable.args, &requests)
+            .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
+        assert_eq!(responses.len(), requests.len(), "{label}: 応答数");
+        responses
+    };
+    let actual = run("layout", &layout);
+    let baseline = run("legacy", &legacy_ir);
+    let mut mismatches = Vec::new();
+    for (index, case) in cases.iter().enumerate() {
+        let id = case["id"].as_str().unwrap();
+        for (mode, (mode_name, _)) in MODES.iter().enumerate() {
+            let response = &actual[&(index * MODES.len() + mode)];
+            assert!(
+                response.get("error").is_none(),
+                "{id}/{mode_name}: {response}"
+            );
+            let observed = json!({
+                "ok": response["allConsumed"],
+                "prefix": [response["accepted"], response["consumed"], response["matched"]],
+            });
+            let expected = json!({"ok": case["ok"], "prefix": case["prefix"]});
+            if observed != expected {
+                mismatches.push(format!(
+                    "{id}/{mode_name}: 期待 {expected} / 実際 {observed}"
+                ));
+            }
+            if response != &baseline[&(index * MODES.len() + mode)] {
+                mismatches.push(format!(
+                    "{id}/{mode_name}: 旧 javaStyle 版と応答が違います\nlayout={response}\nlegacy={}",
+                    baseline[&(index * MODES.len() + mode)]
+                ));
+            }
+        }
+    }
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
