@@ -354,7 +354,8 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             }
         }
         ExprNode::OwnedCapture { name, child } => {
-            writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state,out.events);}}", g.call(child, child_mode, "out.state")).unwrap();
+            let span = owned_result_span(g, child);
+            writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state,out.events,{span});}}", g.call(child, child_mode, "out.state")).unwrap();
         }
         ExprNode::CaptureScope { child } => {
             writeln!(s, "let owned=self.owned;out={};self.owned=owned;", g.call(child, child_mode, "out.state")).unwrap();
@@ -1024,4 +1025,59 @@ fn direct_token_inner(g: &Generator<'_>, id: &ExprId, grouped: bool) -> bool {
         ExprNode::Literal { .. } | ExprNode::TokenRef { .. } | ExprNode::Any {} => true,
         _ => false,
     }
+}
+
+/// D-164（#248）: owned capture の子が消費せずに成功したとき、値を先読みした原文（matched の範囲）に
+/// するか。Classic は子が返した結果の root の原文を値にする（`docs/owned-capture-replay.md`）。結果の
+/// root が正の LOOKAHEAD token になるのは、CAPTURE の引数そのもの・括弧なしの choice の候補・本体が
+/// 括弧なしの choice の規則の参照をたどって LOOKAHEAD token に届くときだけ。連接（規則本体の単一要素を
+/// 含む）・明示の群・Optional・反復・回復・`@f`・LABEL・CATCH・入れ子の CAPTURE は consumed の原文を
+/// 返すので、先読みした原文は値に入らない（EMPTY・UNTIL の先読みも入らない）。choice は採った候補を
+/// 静的に区別しないので、どれか 1 つの候補が届けば先読みの原文にする。Java の
+/// `JavaEmitter.ownedResultSpan` と同じ判定。
+pub(crate) fn owned_result_span(g: &Generator<'_>, child: &ExprId) -> bool {
+    fn walk(
+        g: &Generator<'_>,
+        id: &ExprId,
+        top: bool,
+        seen: &mut std::collections::BTreeSet<usize>,
+    ) -> bool {
+        let expr = &g.ir.semantics.expressions[g.expr[id.as_str()]];
+        if !expr.capture_site_ids.is_empty() {
+            return false;
+        }
+        match &expr.node {
+            ExprNode::Seq { items } if top && items.len() == 1 => walk(g, &items[0], false, seen),
+            ExprNode::Choice { alternatives, .. } => alternatives
+                .iter()
+                .any(|alternative| walk(g, alternative, false, seen)),
+            ExprNode::TokenRef { symbol_id } => {
+                g.tokens.get(symbol_id.as_str()).is_some_and(|&token| {
+                    matches!(
+                        g.ir.semantics.tokens[token].spec,
+                        TokenSpec::Lookahead { .. }
+                    )
+                })
+            }
+            ExprNode::RuleRef { symbol_id } => {
+                if g.ir
+                    .semantics
+                    .recovery
+                    .iter()
+                    .any(|r| r.application_sites.contains(id))
+                {
+                    return false;
+                }
+                let body = &g.ir.semantics.rules[g.rules[symbol_id.as_str()]].body;
+                let index = g.expr[body.as_str()];
+                matches!(
+                    g.ir.semantics.expressions[index].node,
+                    ExprNode::Choice { .. }
+                ) && seen.insert(index)
+                    && walk(g, body, false, seen)
+            }
+            _ => false,
+        }
+    }
+    walk(g, child, true, &mut std::collections::BTreeSet::new())
 }

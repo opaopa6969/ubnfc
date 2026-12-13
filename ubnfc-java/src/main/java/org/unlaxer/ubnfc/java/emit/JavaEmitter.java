@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -843,6 +844,32 @@ public final class JavaEmitter {
         }
         return any ? lengths : null;
     }
+    /**
+     * D-164（#248）: owned capture の子が消費せずに成功したとき、値を先読みした原文（matched の範囲）にするか。
+     * Classic は子が返した結果の root の原文を値にするので、CAPTURE の引数そのもの・括弧なしの choice の候補・本体が
+     * 括弧なしの choice の規則の参照をたどって正の LOOKAHEAD token に届くときだけ真。連接（規則本体の単一要素を
+     * 含む）・群・Optional・反復・回復・{@code @f}・LABEL・CATCH・入れ子の CAPTURE は偽（Rust expressions.rs の
+     * owned_result_span と同じ）。
+     */
+    private boolean ownedResultSpan(String child) {
+        return ownedResultSpan(child, true, new HashSet<>());
+    }
+    private boolean ownedResultSpan(String id, boolean top, Set<String> seen) {
+        Expr expr = expressions.get(id);
+        if (!expr.captureSiteIds().isEmpty()) return false;
+        ExprNode n = expr.node();
+        return switch (n.kind()) {
+            case "seq" -> top && n.items().size() == 1 && ownedResultSpan(n.items().get(0), false, seen);
+            case "choice" -> n.alternatives().stream().anyMatch(a -> ownedResultSpan(a, false, seen));
+            case "tokenRef" -> tokens.containsKey(n.symbolId()) && tokens.get(n.symbolId()).spec().kind().equals("lookahead");
+            case "ruleRef" -> {
+                if (ir.semantics().recovery().stream().anyMatch(r -> r.applicationSites().contains(id))) yield false;
+                String body = rules.get(n.symbolId()).body();
+                yield expressions.get(body).node().kind().equals("choice") && seen.add(body) && ownedResultSpan(body, false, seen);
+            }
+            default -> false;
+        };
+    }
     private static GrammarIr.Annotation namePredicate(Rule rule) {
         return rule.annotations().stream().filter(a -> a.name().equals("namePredicate")).findFirst().orElse(null);
     }
@@ -1008,7 +1035,7 @@ public final class JavaEmitter {
         ExprNode n = expr.node();
         return switch (n.kind()) {
             case "seq" -> "return s.sequence(f, " + calls(n.items()) + ", " + boundary + ");";
-            case "ownedCapture" -> "return s.ownedCapture(f, " + q(n.name()) + ", " + call(n.child()) + ");";
+            case "ownedCapture" -> "return s.ownedCapture(f, " + q(n.name()) + ", " + ownedResultSpan(n.child()) + ", " + call(n.child()) + ");";
             case "captureScope" -> "return s.captureScope(f, " + call(n.child()) + ");";
             case "commit" -> "return s.commit(f, " + call(n.child()) + ", " + q(n.message()) + ");";
             case "label" -> "return s.label(f, " + call(n.child()) + ", " + q(n.label()) + ");";
