@@ -5,6 +5,7 @@
 //! @eval の和型拒否は EvaluatorGenerator の例外を E-EVAL-SUM-TYPE に構造化する。
 
 mod annotations;
+mod flat_container;
 mod general;
 mod mapping;
 mod operators;
@@ -72,7 +73,9 @@ impl std::fmt::Display for ValidationIssue {
 
 pub fn validate(resolved: &ResolvedGrammar) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    for grammar in &resolved.grammars {
+    // D-169: 入れ子の container の判定は、lower と同じく suffix の優先順位（D-015）を当てた形で見る。
+    let normalized = crate::lower::suffix_normalized(resolved);
+    for (index, grammar) in resolved.grammars.iter().enumerate() {
         let mut context = Context {
             grammar,
             issues: &mut issues,
@@ -96,6 +99,13 @@ pub fn validate(resolved: &ResolvedGrammar) -> Vec<ValidationIssue> {
             mapping::validate_mapping(rule, &mut context);
             operators::validate_rule(rule, &mut context);
             annotations::validate(rule, scope, v2, &mut context);
+        }
+        // D-169: Classic の綴り（v1）の文法だけ。v2 は Classic が読まない ubnfc の言語で、
+        // `( { Char } ) @text` のような text の capture は一致範囲の字句 1 つとして定まっている。
+        if !v2 {
+            for rule in &normalized.grammars[index].rules {
+                flat_container::validate(rule, &mut context);
+            }
         }
         operators::validate_topology(&mut context);
         operators::left_recursion(&mut context);

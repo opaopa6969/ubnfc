@@ -41,6 +41,12 @@ pub(crate) fn source_grammar(grammar: &ResolvedGrammar) -> ResolvedGrammar {
     captures::expand_nested_aliases(&mut grammar);
     grammar
 }
+/// D-169: suffix の優先順位（D-015）だけを当てた文法。validate が lower と同じ量指定子の形を見るため。
+pub(crate) fn suffix_normalized(grammar: &ResolvedGrammar) -> ResolvedGrammar {
+    let mut grammar = grammar.clone();
+    normalize::normalize(&mut grammar);
+    grammar
+}
 pub use source::SourceInput;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
