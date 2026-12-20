@@ -66,5 +66,13 @@ git fetch --quiet origin master
 settings=${MAVEN_SETTINGS:-$HOME/.m2/settings-central.xml}
 [[ -f "$settings" ]] || refuse "設定ファイルがありません: $settings"
 
+# 公開の前に流す試験は、scripts/external-pins.env に固定した fixture を読む（docs/ci-external-fixtures.md）。
+fixtures=$(mktemp -d)
+trap 'rm -rf -- "$fixtures"' EXIT
+pinned=$(scripts/fetch-external-fixtures.sh "$fixtures")
+while IFS='=' read -r key value; do
+  export "$key=$value"
+done <<<"$pinned"
+
 echo "org.unlaxer:ubnfc-java と org.unlaxer:ubnfc-lsp の $version を公開します"
 mvn -s "$settings" -B -Plsp,release -pl ubnfc-java,ubnfc-lsp clean deploy -DskipPublishing=false
