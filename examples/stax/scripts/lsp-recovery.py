@@ -56,7 +56,7 @@ def main():
             (work / (name + '.stax')).write_text(source_text)
         (work / 'RecoveryProbe.java').write_text(PROBE)
         ubnfc = ROOT / 'target/debug/ubnfc'
-        emitter = ROOT / 'ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar'
+        emitter = ROOT / 'ubnfc-java/target/ubnfc-java-0.1.0.jar'
         for variant, rule in [('original', None), ('word', 'WordDef'), ('top', 'TopLevel')]:
             grammar = source if rule is None else source.replace(
                 '  ' + rule + ' ::=', "  @recovery(sync=';')\n  " + rule + ' ::=')
@@ -82,7 +82,7 @@ def main():
                 report[variant][name] = json.loads(output.stdout)
             if variant == 'top':
                 # 同じ IR から LSP も生成し、回復領域が診断へ写るかを調べる。
-                jars = ':'.join(str(ROOT / f'{m}/target/{m}-0.1.0-SNAPSHOT.jar')
+                jars = ':'.join(str(ROOT / f'{m}/target/{m}-0.1.0.jar')
                                 for m in ('ubnfc-lsp', 'ubnfc-java'))
                 run('java', '-cp', jars, 'org.unlaxer.ubnfc.lsp.Main', '--emit-lsp',
                     '--ir', ir, '--out', generated, '--package', 'org.example.stax.lsp',

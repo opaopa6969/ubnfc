@@ -17,7 +17,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 mvn_bin=${MVN:-mvn}
 mvn_flags=${MAVEN_FLAGS--o}
-version=0.1.0-SNAPSHOT
+version=0.1.0
 with_dap=0
 positional=()
 for argument in "$@"; do

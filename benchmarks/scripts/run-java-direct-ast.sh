@@ -9,11 +9,11 @@ case "${1:?prepare または time}" in
 prepare)
   mkdir -p "$work/classes" "$work/generated" "$work/rust/src"
   mvn -q -f "$repo/ubnfc-java/pom.xml" -DskipTests package
-  UBNFC_GENERATOR_JAR="$repo/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar" bash "$repo/examples/p4-java/scripts/generate.sh" --check
+  UBNFC_GENERATOR_JAR="$repo/ubnfc-java/target/ubnfc-java-0.1.0.jar" bash "$repo/examples/p4-java/scripts/generate.sh" --check
   mvn -q -f "$repo/examples/p4-java/pom.xml" -DskipTests package
   for grammar in operators power; do
     case "$grammar" in operators) ir_name=associative__Operators ;; power) ir_name=right-associative__Power ;; esac
-    java -cp "$repo/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar" org.unlaxer.ubnfc.java.Main \
+    java -cp "$repo/ubnfc-java/target/ubnfc-java-0.1.0.jar" org.unlaxer.ubnfc.java.Main \
       --ir "$repo/ir/fixtures/unlaxer-dsl__src__test__resources__$ir_name.ubnf.ir.json" --out "$work/generated" --package "gen.$grammar"
   done
   rg --files "$work/generated" -g '*.java' > "$work/sources"

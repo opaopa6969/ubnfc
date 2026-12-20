@@ -35,7 +35,7 @@ cargo build --offline --bin ubnfc --bin ubnfc-rust
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.23s
 ```
 
-`ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar` ができる。`ubnfc gen --target java` は
+`ubnfc-java/target/ubnfc-java-0.1.0.jar` ができる。`ubnfc gen --target java` は
 これを自動で探す（`UBNFC_JAVA_JAR` で明示指定も可能）。
 `ubnfc gen --target java` は生成 Java を package `target` に置く。jar を直接
 `java -cp … org.unlaxer.ubnfc.java.Main --ir … --out … [--package x.y]` で呼ぶ場合、`--package` を省くと

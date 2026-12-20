@@ -391,13 +391,28 @@ v2 の表層機能は front が v1 の正規形へ脱糖するので、backend �
 
 前提: Rust 1.85 以上（実測 1.98.1）、JDK 21 以上、Maven。すべてオフラインで動く。
 
+### 5.0 公開版を使う
+
+[GitHub Release](https://github.com/opaopa6969/ubnfc/releases) の `ubnfc-linux-x86_64.tar.gz` に `ubnfc` と
+`ubnfc-rust` が入っている。Rust パーサはこれだけで作れる。Java パーサには、同じ版の生成器を Maven Central から取る（Java 21 以上）。
+
+```sh
+mvn dependency:copy -Dartifact=org.unlaxer:ubnfc-java:0.1.0 -DoutputDirectory=.
+export UBNFC_JAVA_JAR="$PWD/ubnfc-java-0.1.0.jar"
+./ubnfc gen --grammar X.ubnf --target java --out out-java
+./ubnfc gen --grammar X.ubnf --target rust --out out-rust
+```
+
+`org.unlaxer:ubnfc-lsp` は LSP / DAP サーバと TextMate 文法の生成器。`ubnfc` と `ubnfc-java` は必ず同じ版を使う。
+Rust の crate は crates.io に公開していない。
+
 ### 5.1 ジェネレータを建てる
 
 ```sh
 # Rust 側（front CLI と Rust backend）→ target/debug/{ubnfc,ubnfc-rust}
 cargo build --offline --bin ubnfc --bin ubnfc-rust
 
-# Java backend の jar → ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar
+# Java backend の jar → ubnfc-java/target/ubnfc-java-0.1.0.jar
 (cd ubnfc-java && mvn -o -q -DskipTests package)
 
 export PATH="$PWD/target/debug:$PATH"   # 以下 `ubnfc` を直に呼ぶ

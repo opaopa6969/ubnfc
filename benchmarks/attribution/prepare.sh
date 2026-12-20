@@ -46,7 +46,7 @@ gen-json = { path = "$work/json" }
 debug = 1
 TOML
 cargo build --offline --release --manifest-path "$work/bench/Cargo.toml"
-java -cp "$work/java-generator/target/ubnfc-java-0.1.0-SNAPSHOT.jar" org.unlaxer.ubnfc.java.Main \
+java -cp "$work/java-generator/target/ubnfc-java-0.1.0.jar" org.unlaxer.ubnfc.java.Main \
     --ir "$work/ir/json.ir.json" --out "$work/java" --package gen.json --no-emit-driver
 find "$work/java" examples/p4-java/src/main/java/org/unlaxer/ubnfc/examples/p4/generated -name '*.java' > "$work/java-sources"
 printf '%s\n' "$repo/examples/p4-java/src/main/java/org/unlaxer/ubnfc/examples/p4/P4Scanners.java" "$here/Attribution.java" >> "$work/java-sources"

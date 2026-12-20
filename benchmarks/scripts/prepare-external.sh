@@ -54,7 +54,7 @@ build_ts power "$ubnfc/examples/arith/treesitter/power"
 #    Operators / Power は既存の速度比較（family B）と同じ IR fixture を使う。
 (cd "$ubnfc" && cargo build --offline --release --bin ubnfc --bin ubnfc-rust)
 (cd "$ubnfc/ubnfc-java" && mvn -o -q -DskipTests package)
-jar=$ubnfc/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar
+jar=$ubnfc/ubnfc-java/target/ubnfc-java-0.1.0.jar
 rm -rf "$work/ubnfc"; mkdir -p "$work/ubnfc/ir" "$work/ubnfc/rust" "$work/ubnfc/java/src" "$work/ubnfc/java/classes"
 "$ubnfc/target/release/ubnfc" ir --grammar "$ubnfc/examples/json/json.ubnf" --out "$work/ubnfc/ir/json.ir.json"
 cp "$ubnfc/ir/fixtures/unlaxer-dsl__src__test__resources__associative__Operators.ubnf.ir.json" "$work/ubnfc/ir/operators.ir.json"

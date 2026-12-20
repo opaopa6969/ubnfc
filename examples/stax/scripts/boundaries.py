@@ -26,7 +26,7 @@ def main():
     try:
         ubnfc = ROOT / 'target/debug/ubnfc'
         rust = ROOT / 'target/debug/ubnfc-rust'
-        java = ROOT / 'ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar'
+        java = ROOT / 'ubnfc-java/target/ubnfc-java-0.1.0.jar'
         generated = {}
         for grammar in ('word-stream', 'vocabulary'):
             source = MODULE / 'boundaries' / (grammar + '.ubnf')

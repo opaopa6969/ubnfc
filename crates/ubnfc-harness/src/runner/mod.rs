@@ -321,7 +321,7 @@ impl Runner {
                 }
                 let ir_path = ir_path.canonicalize()?;
                 let default_jar = Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar");
+                    .join("../../ubnfc-java/target/ubnfc-java-0.1.0.jar");
                 let generator = java_generator.unwrap_or(&default_jar);
                 if !generator.exists() {
                     return Err(Error(format!(

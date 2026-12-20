@@ -15,7 +15,7 @@ else
   cp -R "$repo/ubnfc-java/runtime-template/src" "$scratch/ubnfc-java/runtime-template/src"
   cp -R "$repo/ir/schema" "$scratch/ir/schema"
   mvn -o -q -f "$scratch/ubnfc-java/pom.xml" -Dmaven.test.skip=true package
-  jar="$scratch/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar"
+  jar="$scratch/ubnfc-java/target/ubnfc-java-0.1.0.jar"
 fi
 java -cp "$jar" org.unlaxer.ubnfc.java.Main \
   --ir "$repo/ir/frozen/tinyexpression-p4-f86ce8a5.ir.json" \
