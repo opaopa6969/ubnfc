@@ -7,7 +7,7 @@ json=ir/examples/json-v2.ir.json
 p4=ir/frozen/tinyexpression-p4-f86ce8a5.ir.json
 p4_root=examples/p4-java/src
 p4_input=$repo/$p4_root/test/resources/fixtures/complex-x64.tiny
-jar=ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar
+jar=ubnfc-java/target/ubnfc-java-0.1.0.jar
 
 case "${1:?prepare または time を指定してください}" in
 prepare)

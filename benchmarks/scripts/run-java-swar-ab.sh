@@ -3,7 +3,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=${WORK:?WORK を指定してください}
-jar=ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar
+jar=ubnfc-java/target/ubnfc-java-0.1.0.jar
 json=ir/examples/json-v2.ir.json
 operators=ir/fixtures/unlaxer-dsl__src__test__resources__associative__Operators.ubnf.ir.json
 p4=ir/frozen/tinyexpression-p4-f86ce8a5.ir.json

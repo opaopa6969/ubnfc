@@ -45,7 +45,7 @@ rm -rf "$work/tinyexpression"; mkdir -p "$work/tinyexpression"
 
 # 4. Operators / Power を Rust と Java へ生成する。
 mkdir -p "$work/gen" "$work/genjava/src" "$work/genjava/classes" "$work/benchjava"
-jar=$ubnfc/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar
+jar=$ubnfc/ubnfc-java/target/ubnfc-java-0.1.0.jar
 for pair in operators:associative__Operators power:right-associative__Power; do
   name=${pair%%:*}; file=${pair##*:}
   ir=$ubnfc/ir/fixtures/unlaxer-dsl__src__test__resources__${file}.ubnf.ir.json

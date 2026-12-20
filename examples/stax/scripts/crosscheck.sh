@@ -19,7 +19,7 @@ echo "== 生成器を build =="
 (cd "$root/ubnfc-java" && mvn -o -q -DskipTests package)
 ubnfc="$root/target/debug/ubnfc"
 export UBNFC_RUST_BIN="$root/target/debug/ubnfc-rust"
-export UBNFC_JAVA_JAR="$root/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar"
+export UBNFC_JAVA_JAR="$root/ubnfc-java/target/ubnfc-java-0.1.0.jar"
 
 echo "== 文法を検証（--strict） =="
 "$ubnfc" validate --grammar "$module/stax.ubnf" --strict

@@ -5,10 +5,29 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.unlaxer</groupId>
   <artifactId>ubnfc-lsp</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
   <name>ubnfc-lsp</name>
-  <description>Grammar IR (JSON) to an LSP server that wraps the generated parser (opt-in feature)</description>
+  <description>Generates LSP and DAP servers and TextMate grammars from ubnfc Grammar IR (UBNF grammars)</description>
+  <url>https://github.com/opaopa6969/ubnfc</url>
+  <licenses>
+    <license>
+      <name>MIT</name>
+      <url>https://opensource.org/licenses/MIT</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>opaopa6969</id>
+      <name>opaopa6969</name>
+      <email>opaopa6969@gmail.com</email>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/opaopa6969/ubnfc.git</connection>
+    <developerConnection>scm:git:git@github.com:opaopa6969/ubnfc.git</developerConnection>
+    <url>https://github.com/opaopa6969/ubnfc</url>
+  </scm>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -20,7 +39,7 @@
     <dependency>
       <groupId>org.unlaxer</groupId>
       <artifactId>ubnfc-java</artifactId>
-      <version>0.1.0-SNAPSHOT</version>
+      <version>0.1.0</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -44,6 +63,7 @@
         <directory>src/main/resources</directory>
         <filtering>false</filtering>
       </resource>
+      <resource><directory>..</directory><includes><include>LICENSE</include><include>NOTICE</include></includes><targetPath>META-INF</targetPath></resource>
     </resources>
     <plugins>
       <plugin>
@@ -61,4 +81,51 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!-- Maven Central への公開だけで使う（scripts/release-central.sh）。既定では何も送らない。 -->
+    <profile>
+      <id>release</id>
+      <properties>
+        <skipPublishing>true</skipPublishing>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId><artifactId>maven-source-plugin</artifactId><version>3.3.1</version>
+            <executions>
+              <execution><id>attach-sources</id><goals><goal>jar-no-fork</goal></goals></execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId><artifactId>maven-javadoc-plugin</artifactId><version>3.11.2</version>
+            <configuration><doclint>none</doclint><quiet>true</quiet></configuration>
+            <executions>
+              <execution><id>attach-javadocs</id><goals><goal>jar</goal></goals></execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId><artifactId>maven-gpg-plugin</artifactId><version>3.0.1</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id><phase>verify</phase><goals><goal>sign</goal></goals>
+                <configuration>
+                  <gpgArguments><arg>--pinentry-mode</arg><arg>loopback</arg></gpgArguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId><artifactId>central-publishing-maven-plugin</artifactId><version>0.11.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+              <waitUntil>published</waitUntil>
+              <skipPublishing>${skipPublishing}</skipPublishing>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

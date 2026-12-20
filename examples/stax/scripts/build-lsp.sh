@@ -22,7 +22,7 @@ generated="$example/server/target/generated-sources/ubnfc"
 rm -rf "$generated"
 mkdir -p "$generated" "$example/syntaxes" "$example/server-dist"
 "$ubnfc" ir --grammar "$module/stax.ubnf" --out "$work/stax.ir.json"
-java -cp "$root/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar" org.unlaxer.ubnfc.java.Main \
+java -cp "$root/ubnfc-java/target/ubnfc-java-0.1.0.jar" org.unlaxer.ubnfc.java.Main \
   --ir "$work/stax.ir.json" --out "$generated" --package org.example.stax --no-emit-driver
 python3 - "$generated" "$work/parser.json" <<'PY'
 import hashlib, json, pathlib, sys
@@ -30,7 +30,7 @@ directory = pathlib.Path(sys.argv[1])
 pathlib.Path(sys.argv[2]).write_text(json.dumps({str(p.relative_to(directory)):
     hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.rglob('*.java')}))
 PY
-java -cp "$root/ubnfc-lsp/target/ubnfc-lsp-0.1.0-SNAPSHOT.jar:$root/ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar" \
+java -cp "$root/ubnfc-lsp/target/ubnfc-lsp-0.1.0.jar:$root/ubnfc-java/target/ubnfc-java-0.1.0.jar" \
   org.unlaxer.ubnfc.lsp.Main --emit-lsp --ir "$work/stax.ir.json" --out "$generated" \
   --package org.example.stax.lsp --parser-package org.example.stax --language-id stax \
   --server-name 'stax (ubnfc)' --server-version 0.1.0 \

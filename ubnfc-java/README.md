@@ -7,7 +7,7 @@ Grammar IR v1 から、JDK 17 以上だけでコンパイル・実行できる J
 cd ubnfc-java
 mvn -o -q test
 mvn -o -q package
-java -cp target/ubnfc-java-0.1.0-SNAPSHOT.jar org.unlaxer.ubnfc.java.Main \
+java -cp target/ubnfc-java-0.1.0.jar org.unlaxer.ubnfc.java.Main \
   --ir ../ir/examples/tinycalc.ir.json --out /path/to/output --package example.calc
 ```
 
@@ -108,7 +108,7 @@ cargo run -p ubnfc-harness -- run --backend java \
 
 runner の `Artifact::FromIr { ir_path, backend: Backend::Java }` は生成パッケージを `target` に
 固定して既存の `target.driver.Driver` 起動と接続する。jar は
-`ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar` を使い、runner は Maven を起動しない。
+`ubnfc-java/target/ubnfc-java-0.1.0.jar` を使い、runner は Maven を起動しない。
 `Artifact::Prebuilt { dir }` と従来の `runner.build(path)` も利用できる。
 `build_with_java_generator(artifact, classpath)` で生成器の jar/classes を明示できる。
 生成ソースと classes は build ごとに分離し、失敗時も生成ソースを削除する。

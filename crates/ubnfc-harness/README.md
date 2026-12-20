@@ -75,7 +75,7 @@ inline-ast,token,rule,external-grammar,operations,oracle で対象を絞れる�
 upstream corpus の参照先。UBNFC_BIN と UBNFC_JAVA_GENERATOR には
 front バイナリと Java 生成器の jar/classes のパスを指定できる。
 既定はこの checkout の target/debug/ubnfc と
-ubnfc-java/target/ubnfc-java-0.1.0-SNAPSHOT.jar。自動インストールは行わない。
+ubnfc-java/target/ubnfc-java-0.1.0.jar。自動インストールは行わない。
 
 文法合成は既存 loader を使う。token は RustConformanceTest.tokenCorpus の
 T / END / @mapping(Value, params=[value])、semantic-cardinality は
