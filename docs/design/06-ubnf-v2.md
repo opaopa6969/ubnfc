@@ -23,6 +23,47 @@ grammar 設定 `@ubnf: 1|2`（既定 **1**、grammar ごとに 1 回）。
   `ubnfc-java/.../ir/Validation.java`。
 - v2 の表層機能は front が v1 の正規形へ脱糖するので、**backend の実装は門しか増えない**。
 
+### 文法の制限を宣言する `@limit`
+
+v1・v2 ともに、規則の前に複数の制限を書ける。次の文法は
+`ubnfc validate --strict --grammar switch.ubnf` で警告なく通る。
+
+```ubnf
+grammar Switch {
+  @ubnf: 2
+  @limit: {
+    id: 'flat'
+    check: 'acyclic-rules'
+    why: '入れ子の深さを固定する'
+    decision: 'ADR-001'
+  }
+  @limit: {
+    id: 'words'
+    check: 'literals'
+    why: '既存の機器が読める語彙に限る'
+    allow: 'on'
+    allow: 'off'
+  }
+  @root Start ::= 'on' | 'off' ;
+}
+```
+
+`id` は文法内で一意の名前、`check` は下表の検査名、`why` は制限の理由。
+この3項目は必須で、空白だけの値も拒む。`decision` には任意で設計判断の参照先を書ける。
+設定の不足や未知の検査名、識別子の重複は `E-LIMIT-CONFIG` になる。
+
+| 検査名 | Rust フロントの validate が調べる範囲 | 違反の例 |
+|---|---|---|
+| `acyclic-rules` | `@root` から参照をたどって届く規則。自己参照も含み、循環のある強連結成分ごとに実際の経路を一つ示す。 | `Start` を `'on' [ Start ]` にすると `E-LIMIT-ACYCLIC-RULES` に規則の位置、`Start -> Start` と「入れ子の深さを固定する」が出る。 |
+| `literals` | 到達しない規則を含む全規則のリテラル。許す綴りごとに `allow` を一つ書く（最低一つ）。エスケープ展開後の文字列を空白や大小文字も含めて完全一致で比べる。 | `'auto'` を加えると `E-LIMIT-LITERALS` に `Start`、引用符を含む原文のバイト範囲、`"auto"` と「既存の機器が読める語彙に限る」が出る。 |
+
+どちらも通常の validate でエラーになる。検査対象は文法の形だけで、token の内部や
+評価器の動作には踏み込まない。停止性や言語が Turing 完全でないことの証明はできない。
+任意の検査式は書けない。制限を守る文法の入力の受理や AST に影響はない。
+
+Classic は [GlobalSetting の構文](https://github.com/opaopa6969/unlaxer-parser/blob/84e3e65c2b142fb03ab9bd810cc1784850474e0c/unlaxer-dsl/grammar/ubnf.ubnf) で `@limit` ブロックを受理し、[未知の設定を許す](https://github.com/opaopa6969/unlaxer-parser/blob/84e3e65c2b142fb03ab9bd810cc1784850474e0c/unlaxer-dsl/src/test/java/org/unlaxer/dsl/codegen/GrammarValidatorTest.java)。
+Classic は今は `@limit` を検査しない。同じ検査を入れるかは unlaxer-parser の issue で扱う。
+
 ## 1. 左再帰 — **実装済み（D-039）**
 
 ### 問題

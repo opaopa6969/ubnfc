@@ -11,6 +11,7 @@ mod cursor;
 mod facts;
 mod follow;
 mod graph;
+pub(crate) use graph::scc;
 mod ll1;
 mod operators;
 mod planning;

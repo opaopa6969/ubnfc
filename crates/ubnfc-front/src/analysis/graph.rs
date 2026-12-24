@@ -3,7 +3,7 @@
 /// 明示スタックで書く。規則参照グラフは規則数ぶんの深さになりうる
 /// （`A ::= B; B ::= C; …` の連鎖）ので、再帰では 16,000 段で stack overflow した。
 /// 走査順・`low`/`index` の更新順は再帰版と同じなので、出力は完全に一致する。
-pub(super) fn scc(graph: &[Vec<usize>]) -> Vec<Vec<usize>> {
+pub(crate) fn scc(graph: &[Vec<usize>]) -> Vec<Vec<usize>> {
     let n = graph.len();
     let mut index: Vec<Option<usize>> = vec![None; n];
     let mut low = vec![0usize; n];
