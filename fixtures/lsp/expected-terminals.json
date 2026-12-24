@@ -319,6 +319,51 @@
                   }
                 },
                 "severity": 1,
+                "code": "Doc",
+                "source": "ubnfc",
+                "message": "構文エラー: ';' | 'and' を期待しました",
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "uri": "file:///expected-3.demo",
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 12
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 12
+                        }
+                      }
+                    },
+                    "message": "最深規則: Doc"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "javaExpected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///expected-3.demo",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 12
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 12
+                  }
+                },
+                "severity": 1,
                 "code": "Item",
                 "source": "ubnfc",
                 "message": "構文エラー: ';' | 'and' を期待しました",
@@ -344,7 +389,8 @@
             ]
           }
         }
-      ]
+      ],
+      "difference": "D-020: 最深規則の選び方の既存差。書ける終端と文は共通。"
     },
     {
       "request": {
