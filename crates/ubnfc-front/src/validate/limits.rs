@@ -80,9 +80,16 @@ fn literals(cx: &mut Context<'_>, id: &str, why: &str, allow: &BTreeSet<&str>) {
         visit(&rule.body, &mut |a| {
             if let Atom::Literal { value, span, .. } = a {
                 if !allow.contains(value.as_str()) {
-                    cx.rule_at(rule,*span,"E-LIMIT-LITERALS",
-                        format!("@limit {id}: {} の byte {}..{} に許可されていない綴り {value:?} があります。理由: {why}",rule.name,span.start,span.end),
-                        "allow にある綴りを使ってください。");
+                    cx.rule_at(
+                        rule,
+                        *span,
+                        "E-LIMIT-LITERALS",
+                        format!(
+                            "@limit {id}: {} の byte {}..{} に許可されていない綴り {value:?} があります。理由: {why}",
+                            rule.name, span.start, span.end
+                        ),
+                        "allow にある綴りを使ってください。",
+                    );
                 }
             }
         });
