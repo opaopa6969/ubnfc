@@ -403,6 +403,7 @@ pub(super) const KNOWN_SETTINGS: &[&str] = &[
     "embedding",
     "embedded",
     "tokenStream",
+    "limit",
 ];
 
 fn key(setting: &GlobalSetting) -> &str {
