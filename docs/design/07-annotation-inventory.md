@@ -81,6 +81,7 @@
 
 | 設定 | 意味 | 決定行 | front | Rust | Java | 実言語 | corpus |
 |---|---|---|---|---|---|---|---|
+| [`@limit: { … }`](06-ubnf-v2.md#文法の制限を宣言する-limit) | 理由付きで参照の循環や綴りを制限 | #264 | validate で検査 | 生成時の処理なし | 生成時の処理なし | 集計後に追加 | 同左 |
 | `@package: …` | 生成 package 名 | — | `grammarUnits[].package` | 該当なし | 実装 | 18/18 | 104/104 |
 | `@whitespace: javaStyle\|none` | 既定 trivia | D-030 | `trivia.policies` | 実装 | 実装 | 17/17 | 17/14 |
 | `@comment: { line: … blockOpen/blockClose: … }` | コメント区切りの追加 | D-018, D-030 | `effectiveDelimiterSet` | 実装 | 実装 | 2/2 | 20/7 |
