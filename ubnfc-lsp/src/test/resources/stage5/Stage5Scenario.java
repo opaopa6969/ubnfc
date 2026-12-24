@@ -27,6 +27,7 @@ public final class Stage5Scenario {
 
     public static Map<String, String> run(Path work) throws Exception {
         var out = new TreeMap<String, String>();
+        assertDoesNotThrow(() -> new LanguageServerImpl(Map.of()).setTrace(new SetTraceParams("off")));
         try (var wire = new Wire(new LanguageServerImpl(Map.of()))) {
             var server = wire.lsp.getTextDocumentService();
             var caps = wire.lsp.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS).getCapabilities();

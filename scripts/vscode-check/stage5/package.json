@@ -1,0 +1,30 @@
+{
+  "name": "ubnfc-stage5-check",
+  "displayName": "Stage5 (ubnfc 実機確認)",
+  "description": "examples/stage5-debug の文法と試験用の差し込み部品を VS Code につなぐ確認用クライアント。配布しない。",
+  "version": "0.0.0",
+  "publisher": "ubnfc-local",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:stage5", "onDebugResolve:stage5"],
+  "contributes": {
+    "languages": [{ "id": "stage5", "aliases": ["Stage5"], "extensions": [".demo"] }],
+    "breakpoints": [{ "language": "stage5" }],
+    "debuggers": [{
+      "type": "stage5",
+      "label": "Stage5 grammar debugger",
+      "languages": ["stage5"],
+      "configurationAttributes": {
+        "launch": {
+          "required": ["program"],
+          "properties": {
+            "program": { "type": "string" },
+            "stopOnEntry": { "type": "boolean" },
+            "evaluator": { "type": "string", "description": "EvaluatorBridge の実装クラス。空なら NOOP" }
+          }
+        }
+      }
+    }]
+  }
+}

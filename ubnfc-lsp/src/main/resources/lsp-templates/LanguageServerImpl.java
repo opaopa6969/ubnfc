@@ -129,6 +129,9 @@ public final class LanguageServerImpl implements LanguageServer, LanguageClientA
         }
     }
 
+    private final CompletableFuture<Integer> exited = new CompletableFuture<>();
+    private volatile boolean shutdown;
+
     @Override public void connect(LanguageClient client) { this.client = client; }
 
     @Override public CompletableFuture<InitializeResult> initialize(InitializeParams params) {
@@ -168,9 +171,22 @@ public final class LanguageServerImpl implements LanguageServer, LanguageClientA
         return CompletableFuture.completedFuture(result);
     }
 
-    @Override public CompletableFuture<Object> shutdown() { return CompletableFuture.completedFuture(null); }
+    /** VS Code は起動直後に必ず送る。lsp4j の既定は例外を投げ、出力チャネルに stack trace を残す。 */
+    @Override public void setTrace(org.eclipse.lsp4j.SetTraceParams params) { }
 
-    @Override public void exit() { }
+    @Override public CompletableFuture<Object> shutdown() {
+        shutdown = true;
+        return CompletableFuture.completedFuture(null);
+    }
+
+    /** プロセスを畳むのは {@link ServerMain} の仕事。ここでは終わったことだけを知らせる。 */
+    @Override public void exit() { exited.complete(exitCode()); }
+
+    /** {@code exit} 通知が来たら終了コードで完了する。 */
+    public CompletableFuture<Integer> exited() { return exited; }
+
+    /** LSP の規約: shutdown の後なら 0、それ以外は 1。 */
+    public int exitCode() { return shutdown ? 0 : 1; }
 
     @Override public TextDocumentService getTextDocumentService() { return this; }
 

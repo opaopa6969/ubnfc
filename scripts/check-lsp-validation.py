@@ -80,10 +80,7 @@ for session in data['sessions']:
                     assert external_rows(row.get('javaExpected',row['expected']))==external_rows(row['expected'])
                     assert actual==replace(expected,root),(mode,request,actual,replace(expected,root))
             process.stdin.close()
-            # Java の LSP4J executor は shutdown 後も待機するため既存 stdio テストと同様に終了する。
-            if a.backend=='java':process.terminate()
-            else:assert process.wait(timeout=20)==0
-            process.wait(timeout=20)
+            assert process.wait(timeout=20)==0
             reader.join(timeout=5);assert not reader.is_alive() and messages.empty()
             for name,content in session.get('unchanged',{}).items():assert (root/name).read_text()==content
         finally:

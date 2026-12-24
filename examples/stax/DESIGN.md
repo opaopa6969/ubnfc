@@ -576,5 +576,5 @@ TopLevel 回復の評価用コピーでは、複数の壊れた定義の後も a
 正常前半を索引化する。部分解析である旨を診断 data と補完 detail に記し、古い版の宣言は使わない。
 失敗時には複数回再解析するが、parser の rollback / memo / AST は変えない。
 通常 CI は修正・空文書・close・再 open と、正常前半の folding 維持も検証する。
-このマシンには実機 VS Code が無い（`which code` は exit 1）ため、実機確認のみ #48 に残す。
+実機の VS Code での確認は 2026-12-25 に行い、結果を [`vscode/README.md`](vscode/README.md) に記した（#48）。
 VSIX のローカル生成・内容照合は成功しており、公開・配布範囲は変更しない。

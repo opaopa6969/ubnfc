@@ -16,6 +16,8 @@ public final class ServerMain {
         String quickFixClass = null;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
+            // vscode-languageclient は TransportKind.stdio のとき必ずこれを足す。転送は常に stdio。
+            if (option.equals("--stdio")) continue;
             if (++i == args.length) throw new IllegalArgumentException(option + " の値が必要です");
             switch (option) {
                 case "--scanners" -> scannerClass = args[i];
@@ -37,7 +39,11 @@ public final class ServerMain {
             loadProvider(quickFixClass, SyntaxQuickFix.class));
         var launcher = LSPLauncher.createServerLauncher(server, in, out);
         server.connect(launcher.getRemoteProxy());
-        launcher.startListening().get();
+        // lsp4j の実行スレッドは入力が閉じても約 60 秒残る。exit 通知と入力の終わりで確実に畳む。
+        var listening = launcher.startListening();
+        server.exited().thenAccept(System::exit);
+        listening.get();
+        System.exit(server.exitCode());
     }
 
     static <T> T loadProvider(String className, Class<T> type) {

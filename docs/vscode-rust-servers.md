@@ -6,7 +6,7 @@ Rust の実行物は利用 OS 向けに別途ビルドする。既存 VSIX の n
 
 プロトコルの互換性は `fixtures/lsp` と `fixtures/dap` の共通 fixture を使い、
 `RustParityTest` / `RustDapParityTest` と Rust の `lsp` / `dap` 統合テストで検証する。
-実機の拡張起動・表示・操作は #28 で確認する。
+実機の拡張起動・表示・操作の結果は [実機確認の報告](vscode-manual-check-2026-12.md) にある（#28）。
 
 ## 生成と設定
 
@@ -73,4 +73,5 @@ P4 は D-008 の既存 scanner 登録方式を維持し、生成後に
 `prepare-p4-rust-server.py` で既存 `scanners/rust/scanners.rs` を標準入口へ結線する。
 Java の共通 fixture 検査も既存 P4Scanners を登録する。生成器の既定動作は変更しない。
 
-画面上の表示・操作、実機拡張ホストからの起動、OS ごとの確認は #28 に記録する。
+画面上の表示・操作と、実機の拡張ホストからの起動は [Linux x64 で確認済み](vscode-manual-check-2026-12.md)。
+macOS / Windows は未確認。stax の Rust 版に残る差は #276。
