@@ -17,6 +17,12 @@
 - Rust の生成 parser で `ParseOptions` / `Diagnostic` を全フィールド指定で組み立てているコードは、新しいフィールドの追加が要る
   （`..Default::default()` を使う `ParseOptions` はそのままでよい）。Java は従来の引数のコンストラクタを残した。
 
+### 直したもの
+
+- 生成した LSP サーバー（Java・Rust）が `--stdio` を拒否し、`vscode-languageclient` から起動できなかった。
+- 生成した Java の LSP サーバーが `exit` 通知で終了せず、エディターを閉じた後も残っていた。
+- 生成した Java の LSP サーバーが `$/setTrace` を受けるたびに、例外を出力していた。
+
 ## [0.1.0] - 2026-12-20
 
 最初の公開版。

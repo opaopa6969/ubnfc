@@ -122,13 +122,44 @@ strict 文法の編集を支援できるため。回復付き IR の LSP を生�
 公開契約は不要。rollback / memo / canonical AST の契約を維持する。
 [#50](https://github.com/opaopa6969/ubnfc/issues/50) の回復診断と正常前半保持は通常 CI で検証する。
 
-## 実機で試す手順と未確認部分
+## 実機での確認結果（2026-12-25）
 
-このマシンでは `which code` が終了コード1、出力無しだった。
-生成・build・stdio protocol・TextMate golden・VSIX 内容検査は成功したが、
-実機 VS Code の画面・拡張ホストの確認は未実施。手動確認は #48 に切り出した。
-README と既存 LICENSE / NOTICE を含む最終 VSIX は、vsce 表示で213ファイル・約1.38 MB。
-生成サーバの同梱と設定は `check-vsix.py` で照合した。
+VS Code 1.151.1（linux-x64）、Ubuntu 22.04.3 LTS（WSL2 + WSLg）、Oracle JDK 21.0.9 で確かめた。
+生成 commit は `7e3aa8bd61eacea2dc0aa5109cce2f3a26fc1f8d`。VSIX は 213 ファイル。
+専用の user-data / extensions に導入し、[`scripts/vscode-check`](../../../scripts/vscode-check/) の台本で画面を操作した。
+[画像](../../../docs/reports/evidence/2026-12-25-vscode/stax.png)と
+[観測値](../../../docs/reports/evidence/2026-12-25-vscode/results.json)（`stax-java`）を残してある。
+
+```sh
+bash examples/stax/scripts/build-lsp.sh --vsix
+"$APP/bin/code" --user-data-dir "$W/user" --extensions-dir "$W/ext" \
+  --install-extension "$PWD/examples/stax/vscode/target/ubnfc-stax-0.1.0.vsix"
+UBNFC_CHECK_EXT="$W/ext" bash scripts/vscode-check/run.sh "$APP" "$W/b/stax" "$W/out" stax stax-java
+```
+
+| 項目 | 結果 |
+|---|---|
+| LSP の起動 | `.stax` を開くと同梱の jar が 1 プロセス動く |
+| 未定義語 | `missing`（11:3-11:10）に Warning の波線。問題パネルにも出る |
+| 定義ジャンプ（F12） | 語 `square`→5:3、型 `Count`→2:15、`Point`→3:8、局所束縛 `local`→7:19、`.x`→3:16 |
+| `use` の `imported` | 同じ文書の 4:22 へ跳ぶ。`library.stax` を開いていても別ファイルへは跳ばない |
+| 同名フィールド | `fields.stax` の `.x` は 2 候補で、一覧が開く。診断は空 |
+| 同名の局所束縛 | 同じ語の中の宣言へ跳ぶ |
+| `@doc` の hover | 語の宣言・`dup`・語の参照の 3 つで表示 |
+| 補完 | 型位置は型だけ（`Int`・`Count` など）、本体位置は語だけ（`dup` など） |
+| 不完全な入力 | `: broken ( ` で Error の波線。前半の `before` の定義は保つ。続きを打つと診断が消え、定義も戻る |
+| references / rename | 文書内の綴り単位（`square` は 2 か所） |
+| 閉じる | 診断が消える |
+
+上の制約の記述と実機の動きは一致した。
+
+**問題**: 直す前は `--stdio` を拒否してサーバーが起動しなかった。`$/setTrace` の例外と、終了後に JVM が残る問題も
+含めて直した（[報告書](../../../docs/vscode-manual-check-2026-12.md)）。直した後の Java 版に残る問題はない。
+Rust 版は、同名フィールドの候補と補完の種別分けが Java 版と違う（[#276](https://github.com/opaopa6969/ubnfc/issues/276)）。
+
+macOS と Windows は未確認。公開・配布の範囲は変えていない。
+
+## 実機で試す手順
 
 ```sh
 stax_code_work=$(mktemp -d)
@@ -142,5 +173,5 @@ code --password-store=basic --user-data-dir "$stax_code_work/user" \
 問題パネルで missing の警告、F12 で語・型・局所名の移動、hover、型/本体位置の補完、
 壊した文書を修正後の復帰を確認する。Java は JDK 21 以上。
 必要なら `ubnfcStax.java.path` / `ubnfcStax.server.jarPath` / `ubnfcStax.server.jvmArgs` を設定する。
-終了後に専用ディレクトリを削除し、版・OS・結果をこの文書へ記録する。
+終了後に専用ディレクトリを削除する。
 Marketplace 等への公開は含めない。

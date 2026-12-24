@@ -137,8 +137,12 @@ module.exports = async lib => {
       const widget = await visible('.breakpoint-widget');
       await shot('condition-noop-widget');
       await key('Escape');
-      return { ok: registered(from).some(b => !b.verified && /EvaluatorBridge/.test(b.message || '')) && hover.length > 0,
-        observed: { 登録: registered(from), 印の説明: hover, icon, capability: lib.responses('initialize').at(-1).body.supportsConditionalBreakpoints, 条件の入力欄: widget } };
+      // もう一度登録してから続行し、その位置で止まらず終わることを見る。
+      breakpoint(uri, 1, 1, { condition: 'n > 0' });
+      await sleep(400);
+      const reason = await settle(() => run('workbench.action.debug.continue'));
+      return { ok: registered(from).every(b => !b.verified && /EvaluatorBridge/.test(b.message || '')) && hover.length > 0 && reason === 'terminated',
+        observed: { 続行の結果: reason,  登録: registered(from), 印の説明: hover, icon, capability: lib.responses('initialize').at(-1).body.supportsConditionalBreakpoints, 条件の入力欄: widget } };
     });
     const hits = lib.write('hits.demo', 'let a = 1; let b = 2; let c = 3;\n');
     await check('#77 ヒット回数 3 は 3 番目の候補 let b で止まり、再 launch で数え直す', async () => {
