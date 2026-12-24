@@ -21,8 +21,7 @@ module.exports = async lib => {
   ]) await check(`signature help: ${title}`, async () => {
     await key('Escape');
     await texts(editor, before + after);
-    caret(editor, editor.document.positionAt(before.length));
-    await sleep(300);
+    await lib.place(editor, editor.document.positionAt(before.length));
     await run('workbench.action.focusActiveEditorGroup');
     await type(typed);
     await until('署名の表示', async () => (await shown()).署名);
@@ -90,8 +89,7 @@ module.exports = async lib => {
     const found = await until('診断', () => { const d = diagnostics(e.document.uri); return d.length && d; });
     const end = e.document.lineAt(0).range.end;
     const actions = await run('vscode.executeCodeActionProvider', e.document.uri, new vscode.Range(end, end));
-    caret(e, end);
-    await sleep(300);
+    await lib.place(e, end);
     await run('editor.action.quickFix');
     await sleep(700);
     const message = await visible('.monaco-editor-overlaymessage');

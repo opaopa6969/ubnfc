@@ -59,12 +59,7 @@ module.exports = async lib => {
     return { ok: answer.success === false && console_.some(t => t.includes('EvaluatorBridge')), observed: { console: console_.slice(-3), response: answer.message || answer.body } };
   });
   await check('NOOP の Watch は未対応を表示し、逆実行のボタンは出ない', async () => {
-    await run('workbench.view.debug');
-    await run('workbench.debug.viewlet.action.addWatchExpression');
-    await until('入力欄', () => lib.dom(`!!document.querySelector('.debug-watch input')`));
-    await type('total');
-    await key('Enter');
-    await sleep(900);
+    await lib.addWatch('total');
     const watch = await visible('.debug-watch .monaco-list-row');
     const buttons = await lib.dom(`[...document.querySelectorAll('.debug-toolbar .action-label')].map(e => e.getAttribute('aria-label'))`);
     const answer = lib.responses('evaluate').filter(m => m.success === false).at(-1);

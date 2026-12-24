@@ -262,17 +262,38 @@ function breakpoint(uri, line, column, { condition, hit, log } = {}) {
   return item;
 }
 
-/** 位置を選んでから F12 などを押す。選択が画面へ届くのを待つ。 */
-async function pressAt(uri, position, name, modifiers = 0) {
-  const editor = await open(uri);
+/** Watch に式を足す。焦点が他へ移ることがあるので、入力欄を押してから打ち、入った文字を照合する。 */
+async function addWatch(text) {
+  await run('workbench.view.debug');
+  await sleep(500);
+  await run('workbench.debug.viewlet.action.addWatchExpression');
+  const at = await until('入力欄', () => box(`document.querySelector('.debug-watch input')`));
+  await mouse(at.x, at.y);
+  await type(text);
+  await until('式の入力', () => dom(`document.querySelector('.debug-watch input')?.value === ${JSON.stringify(text)}`));
+  await key('Enter');
+  await until('Watch の行', async () => (await visible('.debug-watch .monaco-list-row')).some(row => row.includes(text)));
+  await sleep(700);
+}
+
+/** カーソルを置き、画面（ステータスバー）に反映されるまで待つ。 */
+async function place(editor, position) {
   caret(editor, position);
+  // 桁の表示は VS Code が全角や tab を数えるので、行だけを必ず照合し、桁は同じ選択を待つ。
+  await until(`カーソル ${p(position)}`, async () => editor.selection.active.isEqual(position)
+    && (await visible('#status\\.editor\\.selection')).some(s => s.includes(`Ln ${position.line + 1},`)));
   await sleep(300);
+}
+
+/** 位置を選んでから F12 などを押す。 */
+async function pressAt(uri, position, name, modifiers = 0) {
+  await place(await open(uri), position);
   await key(name, modifiers);
   await sleep(500);
   return vscode.window.activeTextEditor;
 }
 
-module.exports = { pressAt, vscode, fs, path, env, OUT, WORK, TAG, results, sleep, say, record, check, until, connect, cdp, shot, dom,
+module.exports = { addWatch, place, pressAt, vscode, fs, path, env, OUT, WORK, TAG, results, sleep, say, record, check, until, connect, cdp, shot, dom,
   visible, key, type, mouse, box, file, write, open, at, caret, replaceAll, p, r, run, diagnostics, hoverText, label,
   definitions, servers, channel, wire, watchDebug, events, responses, settle, stack, top, scopes, request, launch,
   stopDebug, clearBreakpoints, breakpoint };

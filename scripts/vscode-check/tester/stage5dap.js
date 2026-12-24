@@ -1,7 +1,7 @@
 'use strict';
 // #27 / #76 / #77 / #78 / #79 / #80: bridge を差した Stage5 の DAP。
 module.exports = async lib => {
-  const { vscode, check, open, run, until, shot, visible, key, type, mouse, box, sleep, settle, top, request, launch, breakpoint } = lib;
+  const { vscode, addWatch, check, open, run, until, shot, visible, key, type, mouse, box, sleep, settle, top, request, launch, breakpoint } = lib;
   const SUM = 'org.unlaxer.ubnfc.examples.stage5.SumEvaluatorBridge';
   const part = lib.env.UBNFC_CHECK_PART;
   const start = async (uri, evaluator, stopOnEntry = true) => {
@@ -16,18 +16,11 @@ module.exports = async lib => {
   const watchValue = async () => ((await watchRows()).find(t => t.includes('total')) || '').replace(/\s+/g, ' ').trim();
   const buttons = () => lib.dom(`[...document.querySelectorAll('.debug-toolbar .action-label')].map(e => ({ name: e.getAttribute('aria-label'), disabled: e.classList.contains('disabled') }))`);
   const press = async word => {
+    await until(`有効なボタン: ${word}`, async () => (await buttons()).some(b => (b.name || "").startsWith(word) && !b.disabled));
     const at = await box(`[...document.querySelectorAll('.debug-toolbar .action-label')].find(e => (e.getAttribute('aria-label') || '').startsWith(${JSON.stringify(word)}))`);
     if (!at) throw new Error(`ボタンがない: ${word}`);
     await mouse(at.x, at.y);
   };
-  async function addWatch(text) {
-    await run('workbench.view.debug');
-    await run('workbench.debug.viewlet.action.addWatchExpression');
-    await until('入力欄', () => lib.dom(`!!document.querySelector('.debug-watch input')`));
-    await type(text);
-    await key('Enter');
-    await sleep(700);
-  }
   /** breakpoint の印に重ねた説明（未検証の理由）。 */
   async function breakpointHover() {
     const at = await box(`document.querySelector('.glyph-margin-widgets [class*="codicon-debug-breakpoint"], .glyph-margin-widgets .codicon-debug-hint')`);

@@ -20,7 +20,7 @@ base = {
     "extensions.autoCheckUpdates": False, "workbench.startupEditor": "none", "chat.disableAIFeatures": True,
     "workbench.enableExperiments": False, "security.workspace.trust.enabled": False, "window.restoreWindows": "none",
     "workbench.secondarySideBar.defaultVisibility": "hidden", "editor.minimap.enabled": False,
-    "editor.fontSize": 15, "files.autoSave": "off", "window.dialogStyle": "custom",
+    "editor.fontSize": 15, "workbench.colorTheme": "Default Light Modern", "files.autoSave": "off", "window.dialogStyle": "custom",
     "debug.internalConsoleOptions": "openOnSessionStart", "git.enabled": False,
 }
 base.update(json.loads(sys.argv[2]))

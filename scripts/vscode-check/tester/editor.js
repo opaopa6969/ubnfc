@@ -74,8 +74,7 @@ module.exports = async lib => {
     const e = await open(doc.uri);
     const before = doc.getText();
     const problems = diagnostics(doc.uri).length;
-    caret(e, at(doc, input.symbol, 0, 1));
-    await sleep(300);
+    await lib.place(e, at(doc, input.symbol, 0, 1));
     await key('F2');
     await until('入力欄', async () => (await visible('.rename-box')).length);
     await key('a', 2);
@@ -120,8 +119,7 @@ module.exports = async lib => {
     const e = await open(lib.file(input.partial[0] + ext));
     await sleep(500);
     const position = at(e.document, input.partial[1], input.partial[3], input.partial[2]);
-    caret(e, position);
-    await sleep(300);
+    await lib.place(e, position);
     await run('editor.action.triggerSuggest');
     await until('一覧', async () => (await visible('.suggest-widget .monaco-list-row')).length);
     await sleep(500);
@@ -136,9 +134,8 @@ module.exports = async lib => {
   await check('hover の表示', async () => {
     const e = await open(doc.uri);
     const seen = {};
-    for (const [name, needle, n, d] of [['宣言', input.symbol, 0, 1], ['参照', input.symbol, 1, 1]]) {
-      caret(e, at(doc, needle, n, d));
-      await sleep(300);
+    for (const [name, needle, n, d] of [['宣言', p4 ? input.symbol : 'Item ::=', 0, 1], ['参照', input.symbol, 1, 1]]) {
+      await lib.place(e, at(doc, needle, n, d));
       await run('editor.action.showHover');
       await until('hover', async () => (await visible('.monaco-hover-content')).some(t => t.trim()));
       seen[name] = (await visible('.monaco-hover-content')).join('|').trim();

@@ -79,6 +79,7 @@ async function main() {
         seen[t.name] = { active: extension.isActive, error, servers: lib.servers(new RegExp(`rust servers/${t.name}/|ubnfc-${t.name}-lsp-server`)).length };
       }
       const notice = await visible('.notification-toast .notification-list-item-message');
+      await run('workbench.action.closePanel');
       await shot('no-path');
       return { ok: targets.every(t => /絶対パス/.test(seen[t.name].error) && seen[t.name].servers === 0), observed: { ...seen, 画面の通知: notice } };
     });
