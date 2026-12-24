@@ -4,6 +4,6 @@
     "severity": "Error",
     "source": "ubnfc",
     "code": "SinFunction",
-    "message": "構文エラー: ' ' | '$' | '(' | ')' | '*/' | ',' | '.' | '.length' ほか 36 件 を期待しました（正常な前半だけを索引化）"
+    "message": "構文エラー: '$' | '(' | 'abs' | 'call' | 'ceil' | 'cos' | 'exp' | 'external' ほか 17 件 を期待しました（正常な前半だけを索引化）"
   }
 ]

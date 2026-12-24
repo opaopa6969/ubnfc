@@ -2,6 +2,7 @@ package __PACKAGE__;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticRelatedInformation;
@@ -14,7 +15,7 @@ import __RT_PACKAGE__.Severity;
  *
  * <p>構文・回復・scope・前半だけの scope 診断を区別する。
  * <ul>
- *   <li>構文エラー — 主位置・{@code expected} 表示ラベル・最深規則</li>
+ *   <li>構文エラー — 主位置・書ける終端・最深規則</li>
  *   <li>採用済み回復領域 — primary 成功時にも Error として通知する</li>
  *   <li>scope 診断 — 未定義参照など（WARNING）</li>
  *   <li>前半だけの scope 診断 — 全文が通らない文書で、単独で成功する正常前半を解析し直して得たもの。
@@ -106,7 +107,7 @@ public final class Diagnostics {
         data.put("origin", "recovery");
         data.put("ruleId", info.ruleId());
         data.put("mode", info.mode());
-        data.put("expected", info.diagnostic() == null ? List.of() : info.diagnostic().expected());
+        data.put("expected", info.diagnostic() == null ? List.of() : written(info.diagnostic()));
         data.put("skippedRange", positions.rangeOf(info.skippedSpan().start(), info.skippedSpan().end()));
         diagnostic.setData(data);
         diagnostic.setRelatedInformation(List.of(new DiagnosticRelatedInformation(
@@ -134,14 +135,32 @@ public final class Diagnostics {
         };
     }
 
-    /** 期待ラベルからメッセージを組む。ラベルは IR の {@code diagnostics.expectedDisplay} の Java 表示。 */
+    /**
+     * 編集者に見せる期待値（D-171）。構文の失敗では、実際に書ける終端と、終端ではないが人向けに書かれた文を並べる。
+     * パーサーの部品の名前は出さない。COMMIT や名前の失敗などは {@code expected} 自体が人向けの文なので、そのまま使う。
+     */
+    static List<String> written(__API_PACKAGE__.Diagnostic info) {
+        if (!List.of("syntax", "trailing_input", "recovery").contains(info.kind())) return info.expected();
+        var result = new LinkedHashSet<String>(info.expectedTerminals());
+        for (String label : "trailing_input".equals(info.kind()) ? info.farthestExpected() : info.expected())
+            if (note(label)) result.add(label);
+        return List.copyOf(result);
+    }
+
+    /** 終端ではないが人向けの文か（{@code ERROR('…')}、述語、名前の snapshot、深さの上限）。 */
+    private static boolean note(String label) {
+        return Meta.MESSAGES.contains(label) || label.startsWith("predicate ") || label.contains(" name in snapshot ")
+            || label.startsWith("maximum parse depth exceeded");
+    }
+
+    /** 期待値（{@link #written}）からメッセージを組む。 */
     static String message(__API_PACKAGE__.Diagnostic info) {
         if (info == null) return "構文エラー";
         boolean trailing = "trailing_input".equals(info.kind());
-        List<String> expected = trailing ? info.farthestExpected() : info.expected();
-        if (trailing && (expected == null || expected.isEmpty()))
+        List<String> expected = written(info);
+        if (trailing && expected.isEmpty())
             return "構文エラー: 入力の終わりを期待しました（余分な入力）";
-        if (expected == null || expected.isEmpty()) return "構文エラー: ここでは解析できません";
+        if (expected.isEmpty()) return "構文エラー: ここでは解析できません";
         var text = new StringBuilder(trailing ? "構文エラー（余分な入力）: " : "構文エラー: ");
         int shown = Math.min(MAX_EXPECTED, expected.size());
         for (int i = 0; i < shown; i++) {

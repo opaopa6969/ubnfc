@@ -97,7 +97,7 @@
                   "analysis": "prefix",
                   "indexedThroughCp": 17
                 },
-                "message": "構文エラー（余分な入力）: ' ' | '*/' | '/*' | '//' | ';' | AlphabetUnderScoreParser | IdentifierParser | RefParser ほか 1 件 を期待しました（正常な前半だけを索引化）",
+                "message": "構文エラー（余分な入力）: ID を期待しました（正常な前半だけを索引化）",
                 "range": {
                   "end": {
                     "character": 7,
@@ -195,7 +195,7 @@
                   "analysis": "prefix",
                   "indexedThroughCp": 10
                 },
-                "message": "構文エラー（余分な入力）: ' ' | '*/' | '/*' | '//' | ';' | AlphabetUnderScoreParser | IdentifierParser | RefParser ほか 1 件 を期待しました（正常な前半だけを索引化）",
+                "message": "構文エラー（余分な入力）: ID を期待しました（正常な前半だけを索引化）",
                 "range": {
                   "end": {
                     "character": 0,

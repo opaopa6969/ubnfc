@@ -55,6 +55,9 @@ public final class Meta {
     /** trivia（コメント）の区切り。補完候補からは外す。 */
     public static final Set<String> TRIVIA_LITERALS = Set.of(__TRIVIA_LITERALS__);
 
+    /** 文法の作者が {@code ERROR('…')} に書いた文。人向けなので診断にそのまま出す。 */
+    public static final Set<String> MESSAGES = Set.of(__MESSAGES__);
+
     /** {@code Grammar::Rule} から {@code Rule} だけを取り出す。 */
     public static String localName(String symbolId) {
         if (symbolId == null) return null;

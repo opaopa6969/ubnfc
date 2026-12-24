@@ -373,6 +373,11 @@ diagnostic Syntax at 6 expected ["+", "-", ")"]
 `expected` は文法に書かれた終端の表示文字列。位置 6（入力の末尾）で
 「`+` か `-` で式を続けるか `)` で閉じるか」を要求している。
 
+`expected` は表示用の値で、言語ごとに語彙が違う（3.3）。補完やエラー文に使うなら、その位置で実際に書ける終端を頼む。
+Rust は `ParseOptions { expected_terminals: true, ..Default::default() }` で解析して `d.expected_terminals`、
+Java は `ParseOptions` の `withExpectedTerminals()` を付けて `d.expectedTerminals()` を読む。
+値は両方で同じで、綴りは引用符付き（`'+'`）、token は宣言の名前（`NUMBER`）になる（決定 D-171）。
+
 ---
 
 ## 3. Java パーサを生成して動かす

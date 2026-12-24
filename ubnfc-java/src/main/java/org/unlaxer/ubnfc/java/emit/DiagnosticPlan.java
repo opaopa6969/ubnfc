@@ -160,6 +160,22 @@ final class DiagnosticPlan {
         if (!e.captureSiteIds().isEmpty()) result.addAll(hints(nodes.get(id)));
         return result.stream().distinct().toList();
     }
+    /**
+     * D-171: 式が実際に書ける終端なら、その表記（literal と大文字小文字を区別しない token は引用符付きの綴り、
+     * ほかの token は宣言の名前）。終端でない式と、書く字が無い終端（入力の終わり・空・否定先読み）は null。
+     */
+    String terminal(String id) {
+        ExprNode n = expressions.get(id).node();
+        if (n.kind().equals("literal")) return n.value().isEmpty() ? null : "'" + n.value() + "'";
+        if (!n.kind().equals("tokenRef")) return null;
+        TokenSpec s = tokens.get(n.symbolId()).spec();
+        return switch (s.kind()) {
+            case "caseInsensitive" -> "'" + s.word() + "'";
+            case "lookahead" -> "'" + s.pattern() + "'";
+            case "eof", "empty", "negativeLookahead" -> null;
+            default -> "EndOfSource".equals(s.which()) ? null : names.get(n.symbolId());
+        };
+    }
     String tokenLabel(String id) {
         Expr e = expressions.get(id);
         if (tokenRules.contains(e.ruleId()) && e.node().kind().equals("tokenRef")) return names.get(e.node().symbolId());

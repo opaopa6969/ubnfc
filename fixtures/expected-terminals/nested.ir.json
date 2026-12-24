@@ -1,0 +1,4869 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:438:451:body/0/repeat",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:440:449:body/0/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 7,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:452:457:body/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 101,
+              "start": 101
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "preserve",
+          "failure": "restore",
+          "flagEffect": "contextual",
+          "matchedMode": "preserve",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:458:461:body/2/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [],
+          "zeroConsumeCondition": "atEof"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 7,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:480:485:body/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 13,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:488:492:body/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 7,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 13,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:507:513:body/0/tokenRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 6,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:514:520:body/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 44,
+              "start": 44
+            },
+            {
+              "end": 47,
+              "start": 47
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 44,
+              "start": 44
+            },
+            {
+              "end": 47,
+              "start": 47
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:523:526:body/2/0/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 44,
+              "start": 44
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:527:533:body/2/0/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:536:542:body/3/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 102,
+              "start": 102
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 4,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:543:547:body/4/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:548:551:body/5/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 7,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:565:570:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:571:575:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:576:579:body/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 61,
+              "start": 61
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:580:586:body/3/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 43,
+              "start": 42
+            },
+            {
+              "end": 45,
+              "start": 45
+            },
+            {
+              "end": 47,
+              "start": 47
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 43,
+              "start": 42
+            },
+            {
+              "end": 45,
+              "start": 45
+            },
+            {
+              "end": 47,
+              "start": 47
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:589:591:body/4/0/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 43,
+              "start": 42
+            },
+            {
+              "end": 45,
+              "start": 45
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:592:598:body/4/0/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:601:604:body/5/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 43,
+              "start": 42
+            },
+            {
+              "end": 45,
+              "start": 45
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": "trie:expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice"
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 43,
+              "start": 43
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 45,
+              "start": 45
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 42,
+              "start": 42
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:703:709:body/0/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 43,
+              "start": 43
+            },
+            {
+              "end": 46,
+              "start": 45
+            },
+            {
+              "end": 57,
+              "start": 48
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:712:716:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 39,
+              "start": 39
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 40,
+              "start": 40
+            },
+            {
+              "end": 47,
+              "start": 47
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:719:722:body/2/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 40,
+              "start": 40
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:723:727:body/2/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:728:731:body/2/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 41,
+              "start": 41
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "preserve",
+          "failure": "restore",
+          "flagEffect": "contextual",
+          "matchedMode": "preserve",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:734:741:body/3/0/tokenRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "predicate"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:742:746:body/3/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [
+      {
+        "id": "trie:expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice",
+        "maxDepth": 1,
+        "nodes": [
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+              "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+              "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal"
+            ],
+            "completedCandidateExprIds": [],
+            "edges": [
+              {
+                "codePoint": 42,
+                "target": 3
+              },
+              {
+                "codePoint": 43,
+                "target": 1
+              },
+              {
+                "codePoint": 45,
+                "target": 2
+              }
+            ],
+            "index": 0,
+            "unknownCandidateExprIds": []
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal"
+            ],
+            "edges": [],
+            "index": 1,
+            "unknownCandidateExprIds": []
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal"
+            ],
+            "edges": [],
+            "index": 2,
+            "unknownCandidateExprIds": []
+          },
+          {
+            "acceptsEof": false,
+            "candidateExprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal"
+            ],
+            "completedCandidateExprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal"
+            ],
+            "edges": [],
+            "index": 3,
+            "unknownCandidateExprIds": []
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Doc",
+        "sccId": "scc:0"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Statement",
+        "sccId": "scc:1"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Query",
+        "sccId": "scc:2"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Calc",
+        "sccId": "scc:3"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Op",
+        "sccId": "scc:4"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Column",
+        "sccId": "scc:5"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Expr",
+        "sccId": "scc:6"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "NestedTerminals::Term",
+        "sccId": "scc:6"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "NestedTerminals::Doc"
+        ]
+      },
+      {
+        "id": "scc:1",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "NestedTerminals::Statement"
+        ]
+      },
+      {
+        "id": "scc:2",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "NestedTerminals::Query"
+        ]
+      },
+      {
+        "id": "scc:3",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "NestedTerminals::Calc"
+        ]
+      },
+      {
+        "id": "scc:4",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "NestedTerminals::Op"
+        ]
+      },
+      {
+        "id": "scc:5",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "NestedTerminals::Column"
+        ]
+      },
+      {
+        "id": "scc:6",
+        "memoPolicy": "provedOmissions",
+        "recursive": true,
+        "ruleIds": [
+          "NestedTerminals::Expr",
+          "NestedTerminals::Term"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:NestedTerminals",
+    "ruleId": "NestedTerminals::Doc"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:NestedTerminals",
+      "name": "NestedTerminals",
+      "package": "demo.nested",
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": "javaStyle"
+      },
+      "source": {
+        "end": 750,
+        "sourceId": "fixtures/expected-terminals/nested.ubnf",
+        "start": 62
+      },
+      "sourceId": "fixtures/expected-terminals/nested.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [
+      {
+        "candidateOrder": [
+          "expr:fixtures/expected-terminals/nested.ubnf:480:485:body/0/ruleRef",
+          "expr:fixtures/expected-terminals/nested.ubnf:488:492:body/1/ruleRef"
+        ],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice",
+        "fallback": "none",
+        "proof": null,
+        "strategy": "ordered",
+        "trieId": null
+      },
+      {
+        "candidateOrder": [
+          "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+          "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+          "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal"
+        ],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice",
+        "fallback": "fullChoice",
+        "proof": {
+          "explanation": "mayStart は必要条件の上界。nullable/unknown 候補を残し、候補なし・全失敗時は元順の完全選択を再試行する。除外候補の診断は semantics.diagnostics に従って保持する。",
+          "exprIds": [
+            "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal"
+          ],
+          "kind": "diagnosticEquivalent"
+        },
+        "strategy": "predict",
+        "trieId": "trie:expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice"
+      },
+      {
+        "candidateOrder": [
+          "expr:fixtures/expected-terminals/nested.ubnf:703:709:body/0/tokenRef",
+          "expr:fixtures/expected-terminals/nested.ubnf:712:716:body/1/tokenRef",
+          "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+          "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq"
+        ],
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+        "fallback": "none",
+        "proof": null,
+        "strategy": "ordered",
+        "trieId": null
+      }
+    ],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "NestedTerminals::NAME"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "NestedTerminals::END"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "NestedTerminals::NUMBER"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "NestedTerminals::TEXT"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "NestedTerminals::SELECT"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "NestedTerminals::NOT_END"
+      }
+    ],
+    "ll1": [
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:452:457:body/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "end",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:458:461:body/2/tokenRef",
+        "operation": {
+          "kind": "eof"
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:523:526:body/2/0/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ",",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:536:542:body/3/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "from",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:548:551:body/5/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:565:570:body/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "let",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:576:579:body/2/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "=",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:589:591:body/4/0/0/ruleRef",
+        "operation": {
+          "kind": "call",
+          "target": 9
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:601:604:body/5/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice",
+        "operation": {
+          "kind": "choice",
+          "transitions": [
+            {
+              "ranges": [
+                {
+                  "end": 43,
+                  "start": 43
+                }
+              ],
+              "target": 10
+            },
+            {
+              "ranges": [
+                {
+                  "end": 45,
+                  "start": 45
+                }
+              ],
+              "target": 11
+            },
+            {
+              "ranges": [
+                {
+                  "end": 42,
+                  "start": 42
+                }
+              ],
+              "target": 12
+            }
+          ]
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "+",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "-",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "*",
+          "wordBoundary": false
+        },
+        "root": false
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:719:722:body/2/0/literal",
+        "operation": {
+          "kind": "literal",
+          "value": "(",
+          "wordBoundary": false
+        },
+        "root": true
+      },
+      {
+        "exprId": "expr:fixtures/expected-terminals/nested.ubnf:728:731:body/2/2/literal",
+        "operation": {
+          "kind": "literal",
+          "value": ")",
+          "wordBoundary": false
+        },
+        "root": true
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:438:451:body/0/repeat",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:438:451:body/0/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:440:449:body/0/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:438:451:body/0/repeat",
+              "expr:fixtures/expected-terminals/nested.ubnf:440:449:body/0/0/ruleRef"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:452:457:body/1/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:452:457:body/1/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:458:461:body/2/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:458:461:body/2/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:480:485:body/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:480:485:body/0/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:488:492:body/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:488:492:body/1/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:507:513:body/0/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:507:513:body/0/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:514:520:body/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:514:520:body/1/ruleRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat",
+              "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:523:526:body/2/0/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat",
+              "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:523:526:body/2/0/0/literal"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:527:533:body/2/0/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat",
+              "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:527:533:body/2/0/1/ruleRef"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:536:542:body/3/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:536:542:body/3/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:543:547:body/4/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:543:547:body/4/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:548:551:body/5/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:548:551:body/5/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:565:570:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:565:570:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:571:575:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:571:575:body/1/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:576:579:body/2/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:576:579:body/2/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:580:586:body/3/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:580:586:body/3/ruleRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat",
+              "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:589:591:body/4/0/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat",
+              "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:589:591:body/4/0/0/ruleRef"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:592:598:body/4/0/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat",
+              "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:592:598:body/4/0/1/ruleRef"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:601:604:body/5/literal",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:601:604:body/5/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/0/ruleRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/0/ruleRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:703:709:body/0/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:703:709:body/0/tokenRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:712:716:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:712:716:body/1/tokenRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:719:722:body/2/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:719:722:body/2/0/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:723:727:body/2/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:723:727:body/2/1/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:728:731:body/2/2/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:728:731:body/2/2/literal"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:734:741:body/3/0/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:734:741:body/3/0/tokenRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:742:746:body/3/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+              "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq",
+              "expr:fixtures/expected-terminals/nested.ubnf:742:746:body/3/1/tokenRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "cursorFrameFlag",
+    "dualCursor",
+    "memoReplay",
+    "orderedChoice",
+    "predictiveChoice",
+    "structuredOccurrences",
+    "triviaInsertion"
+  ],
+  "semantics": {
+    "astTypes": [],
+    "captures": [],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "emptySuccessWithoutChildOrTerminator",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:452:457:body/1/literal",
+          "java": "'end'",
+          "rust": "end"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:523:526:body/2/0/0/literal",
+          "java": "','",
+          "rust": ","
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:536:542:body/3/literal",
+          "java": "'from'",
+          "rust": "from"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:548:551:body/5/literal",
+          "java": "';'",
+          "rust": ";"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:565:570:body/0/literal",
+          "java": "'let'",
+          "rust": "let"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:576:579:body/2/literal",
+          "java": "'='",
+          "rust": "="
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:601:604:body/5/literal",
+          "java": "';'",
+          "rust": ";"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+          "java": "'+'",
+          "rust": "+"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+          "java": "'-'",
+          "rust": "-"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal",
+          "java": "'*'",
+          "rust": "*"
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:719:722:body/2/0/literal",
+          "java": "'('",
+          "rust": "("
+        },
+        {
+          "exprId": "expr:fixtures/expected-terminals/nested.ubnf:728:731:body/2/2/literal",
+          "java": "')'",
+          "rust": ")"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:438:451:body/0/repeat",
+            "expr:fixtures/expected-terminals/nested.ubnf:452:457:body/1/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:458:461:body/2/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Doc",
+        "source": {
+          "end": 461,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 438
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:438:451:body/0/repeat",
+        "node": {
+          "child": "expr:fixtures/expected-terminals/nested.ubnf:440:449:body/0/0/ruleRef",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "NestedTerminals::Doc",
+        "source": {
+          "end": 451,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 438
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:440:449:body/0/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Statement"
+        },
+        "ruleId": "NestedTerminals::Doc",
+        "source": {
+          "end": 449,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 440
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'end'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:452:457:body/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "end",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Doc",
+        "source": {
+          "end": 457,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 452
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:458:461:body/2/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::END"
+        },
+        "ruleId": "NestedTerminals::Doc",
+        "source": {
+          "end": 461,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 458
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/expected-terminals/nested.ubnf:480:485:body/0/ruleRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:488:492:body/1/ruleRef"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "NestedTerminals::Statement",
+        "source": {
+          "end": 492,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 480
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:480:485:body/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Query"
+        },
+        "ruleId": "NestedTerminals::Statement",
+        "source": {
+          "end": 485,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 480
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:488:492:body/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Calc"
+        },
+        "ruleId": "NestedTerminals::Statement",
+        "source": {
+          "end": 492,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 488
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:507:513:body/0/tokenRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:514:520:body/1/ruleRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat",
+            "expr:fixtures/expected-terminals/nested.ubnf:536:542:body/3/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:543:547:body/4/tokenRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:548:551:body/5/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 551,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 507
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:507:513:body/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::SELECT"
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 513,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 507
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:514:520:body/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Column"
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 520,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 514
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:521:535:body/2/repeat",
+        "node": {
+          "child": "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 535,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 521
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:523:526:body/2/0/0/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:527:533:body/2/0/1/ruleRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 533,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 523
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "','",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:523:526:body/2/0/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ",",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 526,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 523
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:527:533:body/2/0/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Column"
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 533,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 527
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'from'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:536:542:body/3/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "from",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 542,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 536
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:543:547:body/4/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::NAME"
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 547,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 543
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:548:551:body/5/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Query",
+        "source": {
+          "end": 551,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 548
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:565:570:body/0/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:571:575:body/1/tokenRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:576:579:body/2/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:580:586:body/3/ruleRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat",
+            "expr:fixtures/expected-terminals/nested.ubnf:601:604:body/5/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 604,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 565
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'let'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:565:570:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "let",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 570,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 565
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:571:575:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::NAME"
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 575,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 571
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'='",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:576:579:body/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "=",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 579,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 576
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:580:586:body/3/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Column"
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 586,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 580
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:587:600:body/4/repeat",
+        "node": {
+          "child": "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 600,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 587
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:589:591:body/4/0/0/ruleRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:592:598:body/4/0/1/ruleRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 598,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 589
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:589:591:body/4/0/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Op"
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 591,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 589
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:592:598:body/4/0/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Column"
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 598,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 592
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:601:604:body/5/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Calc",
+        "source": {
+          "end": 604,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 601
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal"
+          ],
+          "kind": "choice",
+          "selection": "predictive",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "NestedTerminals::Op",
+        "source": {
+          "end": 651,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 636
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'+'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:636:639:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "+",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Op",
+        "source": {
+          "end": 639,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 636
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'-'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:642:645:body/1/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "-",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Op",
+        "source": {
+          "end": 645,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 642
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'*'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:648:651:body/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "*",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Op",
+        "source": {
+          "end": 651,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 648
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/0/ruleRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Column",
+        "source": {
+          "end": 671,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 667
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Expr"
+        },
+        "ruleId": "NestedTerminals::Column",
+        "source": {
+          "end": 671,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 667
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/0/ruleRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Expr",
+        "source": {
+          "end": 689,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 685
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Term"
+        },
+        "ruleId": "NestedTerminals::Expr",
+        "source": {
+          "end": 689,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 685
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/expected-terminals/nested.ubnf:703:709:body/0/tokenRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:712:716:body/1/tokenRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+            "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 746,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 703
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:703:709:body/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::NUMBER"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 709,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 703
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:712:716:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::TEXT"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 716,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 712
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:719:722:body/2/0/literal",
+            "expr:fixtures/expected-terminals/nested.ubnf:723:727:body/2/1/ruleRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:728:731:body/2/2/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 731,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 719
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'('",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:719:722:body/2/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "(",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 722,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 719
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:723:727:body/2/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "NestedTerminals::Expr"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 727,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 723
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "')'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:728:731:body/2/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ")",
+          "wordBoundary": false
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 731,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 728
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/expected-terminals/nested.ubnf:734:741:body/3/0/tokenRef",
+            "expr:fixtures/expected-terminals/nested.ubnf:742:746:body/3/1/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 746,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 734
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:734:741:body/3/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::NOT_END"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 741,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 734
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/expected-terminals/nested.ubnf:742:746:body/3/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "NestedTerminals::NAME"
+        },
+        "ruleId": "NestedTerminals::Term",
+        "source": {
+          "end": 746,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 742
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 427,
+              "sourceId": "fixtures/expected-terminals/nested.ubnf",
+              "start": 422
+            }
+          }
+        ],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Doc",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:480:492:body/choice",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Statement",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Query",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Calc",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "predictiveChoice",
+            "source": {
+              "end": 626,
+              "sourceId": "fixtures/expected-terminals/nested.ubnf",
+              "start": 609
+            }
+          }
+        ],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:636:651:body/choice",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Op",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Column",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Expr",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [],
+        "body": "expr:fixtures/expected-terminals/nested.ubnf:703:746:body/choice",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "NestedTerminals::Term",
+        "triviaPolicyId": "trivia:javaStyle"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::NAME",
+        "kind": "token",
+        "name": "NAME",
+        "originalName": "NAME",
+        "qualifiedSymbolId": "NestedTerminals::NAME",
+        "source": {
+          "end": 197,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 140
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::END",
+        "kind": "token",
+        "name": "END",
+        "originalName": "END",
+        "qualifiedSymbolId": "NestedTerminals::END",
+        "source": {
+          "end": 215,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 200
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::NUMBER",
+        "kind": "token",
+        "name": "NUMBER",
+        "originalName": "NUMBER",
+        "qualifiedSymbolId": "NestedTerminals::NUMBER",
+        "source": {
+          "end": 276,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 218
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::TEXT",
+        "kind": "token",
+        "name": "TEXT",
+        "originalName": "TEXT",
+        "qualifiedSymbolId": "NestedTerminals::TEXT",
+        "source": {
+          "end": 343,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 279
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::SELECT",
+        "kind": "token",
+        "name": "SELECT",
+        "originalName": "SELECT",
+        "qualifiedSymbolId": "NestedTerminals::SELECT",
+        "source": {
+          "end": 374,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 346
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::NOT_END",
+        "kind": "token",
+        "name": "NOT_END",
+        "originalName": "NOT_END",
+        "qualifiedSymbolId": "NestedTerminals::NOT_END",
+        "source": {
+          "end": 418,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 377
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Doc",
+        "kind": "rule",
+        "name": "Doc",
+        "originalName": "Doc",
+        "qualifiedSymbolId": "NestedTerminals::Doc",
+        "source": {
+          "end": 463,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 430
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Statement",
+        "kind": "rule",
+        "name": "Statement",
+        "originalName": "Statement",
+        "qualifiedSymbolId": "NestedTerminals::Statement",
+        "source": {
+          "end": 494,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 466
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Query",
+        "kind": "rule",
+        "name": "Query",
+        "originalName": "Query",
+        "qualifiedSymbolId": "NestedTerminals::Query",
+        "source": {
+          "end": 553,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 497
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Calc",
+        "kind": "rule",
+        "name": "Calc",
+        "originalName": "Calc",
+        "qualifiedSymbolId": "NestedTerminals::Calc",
+        "source": {
+          "end": 606,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 556
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Op",
+        "kind": "rule",
+        "name": "Op",
+        "originalName": "Op",
+        "qualifiedSymbolId": "NestedTerminals::Op",
+        "source": {
+          "end": 653,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 629
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Column",
+        "kind": "rule",
+        "name": "Column",
+        "originalName": "Column",
+        "qualifiedSymbolId": "NestedTerminals::Column",
+        "source": {
+          "end": 673,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 656
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Expr",
+        "kind": "rule",
+        "name": "Expr",
+        "originalName": "Expr",
+        "qualifiedSymbolId": "NestedTerminals::Expr",
+        "source": {
+          "end": 691,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 676
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      },
+      {
+        "grammarId": "grammar:NestedTerminals",
+        "id": "NestedTerminals::Term",
+        "kind": "rule",
+        "name": "Term",
+        "originalName": "Term",
+        "qualifiedSymbolId": "NestedTerminals::Term",
+        "source": {
+          "end": 748,
+          "sourceId": "fixtures/expected-terminals/nested.ubnf",
+          "start": 694
+        },
+        "sourceId": "fixtures/expected-terminals/nested.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaIdentifier",
+          "rust": "legacyRustIdentifier"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token NAME    = org.unlaxer.parser.clang.IdentifierParser",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "既知の org.unlaxer.parser.clang.IdentifierParser の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "Identifier"
+        },
+        "symbolId": "NestedTerminals::NAME"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token END = EOF",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "kind": "eof"
+        },
+        "symbolId": "NestedTerminals::END"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaNumber",
+          "rust": "legacyRustNumber"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token NUMBER  = org.unlaxer.parser.elementary.NumberParser",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "既知の org.unlaxer.parser.elementary.NumberParser の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "Number"
+        },
+        "symbolId": "NestedTerminals::NUMBER"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaSingleQuoted",
+          "rust": "legacyRustSingleQuoted"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token TEXT    = org.unlaxer.parser.elementary.SingleQuotedParser",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "既知の org.unlaxer.parser.elementary.SingleQuotedParser の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "SingleQuoted"
+        },
+        "symbolId": "NestedTerminals::TEXT"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token SELECT  = CI('select')",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "comparison": "javaEqualsIgnoreCase",
+          "kind": "caseInsensitive",
+          "word": "select",
+          "wordBoundary": false
+        },
+        "symbolId": "NestedTerminals::SELECT"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token NOT_END = NEGATIVE_LOOKAHEAD('end')",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "kind": "negativeLookahead",
+          "pattern": "end"
+        },
+        "symbolId": "NestedTerminals::NOT_END"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:438:461:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 3,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 4,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 5,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:507:551:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:523:533:body/2/0/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 3,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 4,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 5,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:565:604:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:589:598:body/4/0/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:667:671:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:685:689:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:719:731:body/2/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/expected-terminals/nested.ubnf:734:746:body/3/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        }
+      ],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [
+            {
+              "codePoints": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                32
+              ],
+              "kind": "characters"
+            },
+            {
+              "kind": "lineComment",
+              "lineEndProfile": "legacyLineTerminator",
+              "open": "//"
+            },
+            {
+              "close": "*/",
+              "kind": "blockComment",
+              "open": "/*"
+            }
+          ],
+          "id": "trivia:javaStyle",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": "javaStyle"
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 751,
+      "id": "fixtures/expected-terminals/nested.ubnf",
+      "path": "fixtures/expected-terminals/nested.ubnf",
+      "sha256": "77180772fecee55e4d9f085f2e4c09ec335ef0393f97a3d32cc1139db4a775af"
+    }
+  ],
+  "version": 1
+}

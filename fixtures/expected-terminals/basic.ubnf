@@ -1,0 +1,14 @@
+// #266: issue の表の文法。書ける終端だけを返す（表示用の expected は変えない）。
+grammar ExpectedTerminals {
+  @package: demo.terminals
+  @whitespace: javaStyle
+
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token END = EOF
+
+  @root
+  @mapping(Doc, params=[items])
+  Doc ::= Item @items { 'and' Item @items } ';' END ;
+  @mapping(Item, params=[name, value])
+  Item ::= NAME @name 'is' ( 'missing' | 'true' | 'false' ) @value ;
+}

@@ -306,32 +306,7 @@
           "id": 9,
           "result": [
             {
-              "label": "#",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "[",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "]",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "d",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "r",
               "kind": 14,
               "detail": "ここに書ける終端"
             }
@@ -361,11 +336,6 @@
           "result": [
             {
               "label": "#",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ";",
               "kind": 24,
               "detail": "ここに書ける終端"
             },
@@ -404,11 +374,6 @@
           "id": 11,
           "result": [
             {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "d",
               "kind": 14,
               "detail": "ここに書ける終端"
@@ -442,11 +407,6 @@
           "jsonrpc": "2.0",
           "id": 12,
           "result": [
-            {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
             {
               "label": "r",
               "kind": 14,
@@ -487,11 +447,6 @@
           "id": 13,
           "result": [
             {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "r",
               "kind": 14,
               "detail": "ここに書ける終端"
@@ -528,21 +483,6 @@
             {
               "label": "!",
               "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "#",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "r",
-              "kind": 14,
               "detail": "ここに書ける終端"
             },
             {
@@ -615,21 +555,6 @@
             {
               "label": "!",
               "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "#",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "r",
-              "kind": 14,
               "detail": "ここに書ける終端"
             },
             {
@@ -712,32 +637,7 @@
           "id": 18,
           "result": [
             {
-              "label": "#",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "[",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "]",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "d",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "r",
               "kind": 14,
               "detail": "ここに書ける終端"
             }

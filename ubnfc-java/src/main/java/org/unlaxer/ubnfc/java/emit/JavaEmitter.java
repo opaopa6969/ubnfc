@@ -920,6 +920,8 @@ public final class JavaEmitter {
     private void emitExpr(StringBuilder out, Expr expr) {
         String method = method(expr.id());
         out.append("    private static Match ").append(method).append("(Session s, Frame f) {\n");
+        String terminal = diagnosticPlan.terminal(expr.id());
+        if (terminal != null) out.append("        if (s.terminals) return s.terminal(f, ").append(q(terminal)).append(", ").append(call(expr.id())).append(");\n");
         var memo = ir.plan().memo().entries().stream().filter(e -> e.exprId().equals(expr.id())).findFirst().orElse(null);
         // A rule body is memoized by Session.rule with the same key and flags; wrapping it again only doubles the table.
         boolean ruleBody = rules.values().stream().anyMatch(r -> r.body().equals(expr.id()));

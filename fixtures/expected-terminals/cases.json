@@ -1,0 +1,22 @@
+[
+  {"grammar": "basic", "rows": [
+    {"input": "a is ", "farthest": 5, "terminals": ["'false'", "'missing'", "'true'"]},
+    {"input": "", "farthest": 0, "terminals": ["NAME"]},
+    {"input": "a is missing and ", "farthest": 17, "terminals": ["NAME"]},
+    {"input": "a is missing", "farthest": 12, "terminals": ["';'", "'and'"]},
+    {"input": "a is missing /* c */ x", "farthest": 21, "terminals": ["';'", "'and'"]},
+    {"input": "a is missing ; x", "farthest": 15, "terminals": []},
+    {"input": "a is missing;", "farthest": 13, "terminals": []}
+  ]},
+  {"grammar": "nested", "rows": [
+    {"input": "", "farthest": 0, "terminals": ["'end'", "'let'", "'select'"]},
+    {"input": "SELECT ", "farthest": 7, "terminals": ["'('", "NAME", "NUMBER", "TEXT"]},
+    {"input": "select end", "farthest": 7, "terminals": ["'('", "NUMBER", "TEXT"]},
+    {"input": "select ((a", "farthest": 10, "terminals": ["')'"]},
+    {"input": "select 'ab", "farthest": 10, "terminals": ["TEXT"]},
+    {"input": "select a ", "farthest": 9, "terminals": ["','", "'from'"]},
+    {"input": "let x = 1 ", "farthest": 10, "terminals": ["'*'", "'+'", "'-'", "';'"]},
+    {"input": "let x = 1 / 2;", "farthest": 10, "terminals": ["'*'", "'+'", "'-'", "';'"]},
+    {"input": "let x = 1 + ", "farthest": 12, "terminals": ["'('", "NAME", "NUMBER", "TEXT"]}
+  ]}
+]

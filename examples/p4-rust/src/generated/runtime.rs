@@ -474,6 +474,8 @@ impl Buffers {
                 * std::mem::size_of::<Cap>()
     }
 }
+/// 回復した規則の frame の公開候補（最遠位置 byte, label, 書ける終端）。
+type RecoveryHint = (usize, Vec<&'static str>, Vec<&'static str>);
 /// COMMIT / LABEL が通常失敗から変えた失敗（D-127）。失敗が伝播する間だけ session に載り、
 /// 捕捉した構造（recovery・CATCH）が消す。offset は raise した演算子の開始 byte 位置。
 #[derive(Clone, Copy, Debug)]
@@ -571,8 +573,12 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     /// #86: いま値を組み立てている意味値の領域（`Values{text:false}`）の入れ子の深さ。
     /// 写像される規則の本体に入るたびに 0 から数え直す。
     value_region: u32,
-    /// 回復ごとの公開候補（最遠位置 byte, label）。`Event::Recovery::hints` が索く。
-    recovery_hints: Vec<Option<(usize, Vec<&'static str>)>>,
+    /// 回復ごとの公開候補（最遠位置 byte, label, 書ける終端）。`Event::Recovery::hints` が索く。
+    recovery_hints: Vec<Option<RecoveryHint>>,
+    /// 終端の中を読んでいるか（D-171。その間は書ける終端を記録しない）。
+    in_terminal: bool,
+    /// 書ける終端を記録する解析で、否定先読みの中にいる深さ。中の終端は書けない側なので数えない。
+    muted: usize,
 }
 impl<'a, const DIAG: bool> Session<'a, DIAG> {
     // 診断の配管は `const DIAG` で単相化する（D-036）。fast mode（`ParseOptions::diagnostics ==
@@ -656,21 +662,44 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             self.display.leave();
         }
     }
+    /// D-171: 書ける終端を今の位置で記録するか。診断を記録しない解析では定数 false になる。
+    #[inline(always)]
+    pub fn wants_terminals(&self) -> bool {
+        DIAG && self.options.expected_terminals && !self.in_terminal && self.muted == 0
+    }
+    /// D-171: 終端 `text` を読み、失敗したら、その終端の中で最も進んだ失敗位置に印を残す。
+    /// 印は記録済みの失敗と同じ位置だけに置くので、最遠位置と表示の候補は変わらない。
+    #[inline(never)]
+    pub fn terminal(&mut self, state: State, text: &'static str, parse: fn(&mut Self, State) -> Step) -> Step {
+        self.in_terminal = true;
+        self.display.enter(state.consumed.max(state.matched));
+        let out = parse(self, state);
+        let far = self.display.local_far();
+        self.display.leave();
+        self.in_terminal = false;
+        if let (false, false, Some(far)) = (out.ok, state.invert, far) {
+            self.display.terminal(far, text);
+        }
+        out
+    }
     #[inline(always)]
     pub fn display_enter_guard(&mut self, reached: usize) {
         if DIAG {
+            self.muted += usize::from(self.options.expected_terminals);
             self.display.enter_guard(reached);
         }
     }
     #[inline(always)]
     pub fn display_leave_guard(&mut self) {
         if DIAG {
+            self.muted -= usize::from(self.options.expected_terminals);
             self.display.leave_guard();
         }
     }
     #[inline(always)]
     pub fn display_discard(&mut self) {
         if DIAG {
+            self.muted -= usize::from(self.options.expected_terminals);
             self.display.discard();
         }
     }
@@ -699,6 +728,11 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         if options.lexing_mode.is_tokens() {
             options.scan = false;
             options.ll1 = false;
+        }
+        if options.expected_terminals && DIAG {
+            // 候補の失敗を静的に再生する経路は終端を呼ばないので、参照経路で走る（結果は同じ）。
+            options.predict = false;
+            options.factor = false;
         }
         let text = if rejected { "" } else { text };
         // D-071: 既定値のときだけ入力長に応じて引き上げる（明示的に設定した値はそのまま使う）。
@@ -853,6 +887,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             mapping_anchor: None,
             value_region: 0,
             recovery_hints: Vec::new(),
+            in_terminal: false,
+            muted: 0,
             recovery_events: Vec::new(),
             sources: Vec::new(),
         }
@@ -1154,8 +1190,12 @@ if name.is_empty()
         });
     }
     #[inline(always)]
-    pub fn memo_key(&self, key: Key) -> Option<PreparedKey> {
+    pub fn memo_key(&self, mut key: Key) -> Option<PreparedKey> {
         if self.options.memo {
+            // 否定先読みの中の結果は書ける終端を持たないので、外の結果と分ける（D-171）。
+            if DIAG && self.muted > 0 {
+                key.version |= 1 << 31;
+            }
             key.prepare()
         } else {
             None
@@ -2092,8 +2132,16 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
         // D-027: 公開候補は表示語彙で、回復した規則の frame に属するものだけ
         // （生成側が回復つき規則の本体を `display_enter` / `display_leave` で囲う）。
         let hints = u32::try_from(self.recovery_hints.len()).unwrap_or(u32::MAX);
-        self.recovery_hints
-            .push(if DIAG { self.display.local_summary() } else { None });
+        self.recovery_hints.push(if DIAG {
+            let terminals = if self.options.expected_terminals {
+                self.display.local_terminals()
+            } else {
+                vec![]
+            };
+            self.display.local_summary().map(|(at, labels)| (at, labels, terminals))
+        } else {
+            None
+        });
         let detail = u32::try_from(self.recovery_events.len()).unwrap_or(u32::MAX);
         self.recovery_events.push(RecoveryEvent {
             rule,
@@ -5492,11 +5540,11 @@ fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>
                 // 範囲は回復した規則の frame。主診断 DAG の label は Rust 内部の語彙
                 // なので候補には使わず、規則経路の復元にだけ使う（D-020）。
                 let path = self.diag.summary(diag).map_or(vec![], |(_, _, path)| path);
-                let (far, expected) = self
+                let (far, expected, expected_terminals) = self
                     .recovery_hints
                     .get(hints as usize)
                     .and_then(Clone::clone)
-                    .unwrap_or((span[0], vec![]));
+                    .unwrap_or((span[0], vec![], vec![]));
                 let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
                 let span = self.span(span);
                 diagnostics.push(Diagnostic {
@@ -5506,6 +5554,7 @@ fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>
                     farthest_cp: self.cp(far),
                     expected: expected.clone(),
                     farthest_expected: expected,
+                    expected_terminals,
                     deepest_rule: rule_path.last().copied(),
                     rule_path,
                     message: Some("recovered input".into()),
@@ -5566,6 +5615,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             farthest_cp: self.cp(offset),
             expected: vec![label],
             farthest_expected: vec![label],
+            expected_terminals: vec![],
             deepest_rule: None,
             rule_path: vec![],
             message: Some(label.into()),
@@ -5587,6 +5637,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             farthest_cp: offset,
             expected: vec![raised.message],
             farthest_expected: vec![raised.message],
+            expected_terminals: vec![],
             deepest_rule: None,
             rule_path: vec![],
             message: Some(raised.message.into()),
@@ -5608,6 +5659,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             offset_cp: self.cp(pos),
             farthest_cp: self.cp(pos),
             farthest_expected: expected.clone(),
+            expected_terminals: vec![],
             expected,
             deepest_rule: rule_path.last().copied(),
             rule_path,
@@ -5623,6 +5675,19 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             diagnostic.farthest_cp = self.cp(display_pos);
             diagnostic.farthest_expected = display_expected.clone();
         }
+    }
+    // D-171: 頼まれたときだけ、同じ最遠位置で実際に書ける終端を添える。
+    let terminals = if DIAG
+        && self.options.expected_terminals
+        && self.resource_failure.is_none()
+        && self.depth_failure.is_none()
+    {
+        self.display.terminals()
+    } else {
+        vec![]
+    };
+    for diagnostic in &mut diagnostics {
+        diagnostic.expected_terminals.clone_from(&terminals);
     }
     let hints = diagnostics
         .iter()
@@ -5652,6 +5717,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             offset_cp: consumed_cp,
             farthest_cp,
             farthest_expected,
+            expected_terminals: terminals,
             expected: vec!["end of input"],
             deepest_rule,
             rule_path,
@@ -5721,6 +5787,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
                     farthest_cp: start,
                     expected: vec![],
                     farthest_expected: vec![],
+                    expected_terminals: vec![],
                     deepest_rule: None,
                     rule_path: vec![],
                     message: Some(failure.message),

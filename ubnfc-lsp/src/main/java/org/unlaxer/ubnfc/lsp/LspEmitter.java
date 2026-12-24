@@ -156,6 +156,7 @@ public final class LspEmitter {
             .replace("__USE_SITES__", list(useSites()))
             .replace("__KEYWORDS__", list(keywords()))
             .replace("__TRIVIA_LITERALS__", list(triviaLiterals()))
+            .replace("__MESSAGES__", list(messages()))
             .replace("__COMMENT_DELIMITERS__", commentDelimiters());
     }
 
@@ -296,6 +297,14 @@ public final class LspEmitter {
                 if (delimiter.open() != null) result.add(delimiter.open());
                 if (delimiter.close() != null) result.add(delimiter.close());
             }
+        return result;
+    }
+
+    /** {@code ERROR('…')} の文。終端ではないが、文法の作者が編集者に向けて書いたものなので診断に残す。 */
+    private Set<String> messages() {
+        var result = new LinkedHashSet<String>();
+        for (var expression : ir.semantics().expressions())
+            if ("error".equals(expression.node().kind())) result.add(expression.node().message());
         return result;
     }
 

@@ -12,6 +12,7 @@ fn unchanged_bytes_without_limit() {
             == include_bytes!("../../../ir/examples/json-v2.ir.json")
     );
     let generated = emit(&compiled.ir, &EmitOptions::default()).unwrap();
+    // 基準は #266 で実行時の API（expected_terminals）を足した後の値。@limit の導入では変わっていない。
     // ファイル名順に名前と内容を長さ付きで連結する。
     let mut bytes = Vec::new();
     for (name, source) in generated.files {
@@ -22,6 +23,6 @@ fn unchanged_bytes_without_limit() {
     }
     assert_eq!(
         sha256(&bytes),
-        "453e55bd470f368f5703a377791e5c34c13492e55006a56606898ba7d2dc0e65"
+        "c818147c4de97b9cbd581d1190affabfba8ea6e03bcb0163c900e11c25ff728e"
     );
 }

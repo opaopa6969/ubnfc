@@ -55,8 +55,8 @@
 設定すると `codeActionProvider` に `quickfix` が含まれる。
 
 `forDiagnostic(Analysis document, Diagnostic diagnostic)` は、生成パーサーが出した
-主構文診断の種類 `kind`、最深規則 `deepestRule`、期待ラベル `expected`、code point
-座標などを使って判定する。挿入が一意に決まる場合は編集の表示名と挿入文字列を
+主構文診断の種類 `kind`、最深規則 `deepestRule`、期待ラベル `expected`、
+その位置で実際に書ける終端 `expectedTerminals`（D-171）、code point 座標などを使って判定する。挿入が一意に決まる場合は編集の表示名と挿入文字列を
 `Insertion` で返し、候補がない場合や複数ある場合は `null` を返す。
 
 クライアントは通知された診断の `data.quickFixDiagnosticId` を code action の

@@ -266,11 +266,11 @@ fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>
                 // 範囲は回復した規則の frame。主診断 DAG の label は Rust 内部の語彙
                 // なので候補には使わず、規則経路の復元にだけ使う（D-020）。
                 let path = self.diag.summary(diag).map_or(vec![], |(_, _, path)| path);
-                let (far, expected) = self
+                let (far, expected, expected_terminals) = self
                     .recovery_hints
                     .get(hints as usize)
                     .and_then(Clone::clone)
-                    .unwrap_or((span[0], vec![]));
+                    .unwrap_or((span[0], vec![], vec![]));
                 let rule_path: Vec<_> = path.into_iter().map(|r| RULES[r]).collect();
                 let span = self.span(span);
                 diagnostics.push(Diagnostic {
@@ -280,6 +280,7 @@ fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>
                     farthest_cp: self.cp(far),
                     expected: expected.clone(),
                     farthest_expected: expected,
+                    expected_terminals,
                     deepest_rule: rule_path.last().copied(),
                     rule_path,
                     message: Some("recovered input".into()),
@@ -340,6 +341,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             farthest_cp: self.cp(offset),
             expected: vec![label],
             farthest_expected: vec![label],
+            expected_terminals: vec![],
             deepest_rule: None,
             rule_path: vec![],
             message: Some(label.into()),
@@ -361,6 +363,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             farthest_cp: offset,
             expected: vec![raised.message],
             farthest_expected: vec![raised.message],
+            expected_terminals: vec![],
             deepest_rule: None,
             rule_path: vec![],
             message: Some(raised.message.into()),
@@ -382,6 +385,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             offset_cp: self.cp(pos),
             farthest_cp: self.cp(pos),
             farthest_expected: expected.clone(),
+            expected_terminals: vec![],
             expected,
             deepest_rule: rule_path.last().copied(),
             rule_path,
@@ -397,6 +401,19 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             diagnostic.farthest_cp = self.cp(display_pos);
             diagnostic.farthest_expected = display_expected.clone();
         }
+    }
+    // D-171: 頼まれたときだけ、同じ最遠位置で実際に書ける終端を添える。
+    let terminals = if DIAG
+        && self.options.expected_terminals
+        && self.resource_failure.is_none()
+        && self.depth_failure.is_none()
+    {
+        self.display.terminals()
+    } else {
+        vec![]
+    };
+    for diagnostic in &mut diagnostics {
+        diagnostic.expected_terminals.clone_from(&terminals);
     }
     let hints = diagnostics
         .iter()
@@ -426,6 +443,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
             offset_cp: consumed_cp,
             farthest_cp,
             farthest_expected,
+            expected_terminals: terminals,
             expected: vec!["end of input"],
             deepest_rule,
             rule_path,
@@ -495,6 +513,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
                     farthest_cp: start,
                     expected: vec![],
                     farthest_expected: vec![],
+                    expected_terminals: vec![],
                     deepest_rule: None,
                     rule_path: vec![],
                     message: Some(failure.message),

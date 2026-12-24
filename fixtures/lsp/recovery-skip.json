@@ -51,7 +51,6 @@
                 "code": "recovery",
                 "data": {
                   "expected": [
-                    "';'",
                     "'ok'"
                   ],
                   "mode": "SKIP",
@@ -68,7 +67,7 @@
                     }
                   }
                 },
-                "message": "回復した領域: 構文エラー: ';' | 'ok' を期待しました",
+                "message": "回復した領域: 構文エラー: 'ok' を期待しました",
                 "range": {
                   "end": {
                     "character": 3,
@@ -132,7 +131,6 @@
                 "code": "recovery",
                 "data": {
                   "expected": [
-                    "';'",
                     "'ok'"
                   ],
                   "mode": "SKIP",
@@ -149,7 +147,7 @@
                     }
                   }
                 },
-                "message": "回復した領域: 構文エラー: ';' | 'ok' を期待しました",
+                "message": "回復した領域: 構文エラー: 'ok' を期待しました",
                 "range": {
                   "end": {
                     "character": 8,
@@ -239,52 +237,6 @@
               {
                 "code": "Stmt",
                 "message": "構文エラー: 'ok' を期待しました",
-                "range": {
-                  "end": {
-                    "character": 0,
-                    "line": 0
-                  },
-                  "start": {
-                    "character": 0,
-                    "line": 0
-                  }
-                },
-                "relatedInformation": [
-                  {
-                    "location": {
-                      "range": {
-                        "end": {
-                          "character": 0,
-                          "line": 0
-                        },
-                        "start": {
-                          "character": 0,
-                          "line": 0
-                        }
-                      },
-                      "uri": "file:///parity.demo"
-                    },
-                    "message": "最深規則: Stmt"
-                  }
-                ],
-                "severity": 1,
-                "source": "ubnfc"
-              }
-            ],
-            "uri": "file:///parity.demo"
-          }
-        }
-      ],
-      "difference": "D-014 / D-027 / D-112: Java は失敗枝の parser label も保持し、Rust は主診断 DAG の期待を返す。",
-      "javaExpected": [
-        {
-          "jsonrpc": "2.0",
-          "method": "textDocument/publishDiagnostics",
-          "params": {
-            "diagnostics": [
-              {
-                "code": "Stmt",
-                "message": "構文エラー: ';' | 'ok' | RootParser | __CaptureSite を期待しました",
                 "range": {
                   "end": {
                     "character": 0,

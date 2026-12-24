@@ -288,7 +288,7 @@
                 "diagnostics": [
                   {
                     "code": "OwnedCaptureElement",
-                    "message": "構文エラー（余分な入力）: ' ' | '%' | '(' | ')' | '*' | '*/' | '+' | ',' ほか 25 件 を期待しました",
+                    "message": "構文エラー（余分な入力）: '%' | '(' | '*' | '+' | ';' | '?' | '@' | '@typeof' ほか 12 件 を期待しました",
                     "range": {
                       "end": {
                         "character": 21,
@@ -362,7 +362,7 @@
                     "severity": 1,
                     "code": "TerminalElement",
                     "source": "ubnfc",
-                    "message": "構文エラー（余分な入力）: ' ' | '%' | '(' | ')' | '*' | '*/' | '+' | ',' ほか 25 件 を期待しました",
+                    "message": "構文エラー（余分な入力）: '%' | '(' | '*' | '+' | ';' | '?' | '@' | '@typeof' ほか 12 件 を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -402,7 +402,7 @@
               }
             }
           ],
-          "difference": "D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。front の診断は共通。"
+          "difference": "D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。外部診断は共通。"
         },
         {
           "request": {
@@ -564,7 +564,7 @@
                 "diagnostics": [
                   {
                     "code": "ImportDecl",
-                    "message": "構文エラー（余分な入力）: ' ' | '*/' | '/*' | '//' | STRINGParser | __CaptureSite を期待しました",
+                    "message": "構文エラー（余分な入力）: STRING を期待しました",
                     "range": {
                       "end": {
                         "character": 32,

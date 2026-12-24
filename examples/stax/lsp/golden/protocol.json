@@ -38,11 +38,6 @@
     {
       "detail": "ここに書ける終端",
       "kind": 24,
-      "label": "\""
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
       "label": "*"
     },
     {
@@ -104,11 +99,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     },
     {
       "detail": "ここに書ける終端",
@@ -255,11 +245,6 @@
     {
       "detail": "ここに書ける終端",
       "kind": 24,
-      "label": "\""
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
       "label": "*"
     },
     {
@@ -321,11 +306,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     },
     {
       "detail": "ここに書ける終端",
@@ -475,11 +455,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     }
   ],
   "context-field": [
@@ -494,11 +469,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "!"
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "\""
     },
     {
       "detail": "ここに書ける終端",
@@ -569,11 +539,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     },
     {
       "detail": "ここに書ける終端",
@@ -736,11 +701,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     }
   ],
   "context-word": [
@@ -748,11 +708,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "!"
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "\""
     },
     {
       "detail": "ここに書ける終端",
@@ -823,11 +778,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     },
     {
       "detail": "ここに書ける終端",
@@ -1060,7 +1010,7 @@
         "analysis": "prefix",
         "indexedThroughCp": 18
       },
-      "message": "構文エラー: ' ' | '*/' | '--' | '/*' | '//' | 'Bool' | 'Float' | 'Int' ほか 8 件 を期待しました（正常な前半だけを索引化）",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
       "range": {
         "end": {
           "character": 11,
@@ -1226,11 +1176,6 @@
     {
       "detail": "ここに書ける終端",
       "kind": 24,
-      "label": "\""
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
       "label": "*"
     },
     {
@@ -1292,11 +1237,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     },
     {
       "detail": "ここに書ける終端",
@@ -1426,7 +1366,7 @@
         "analysis": "prefix",
         "indexedThroughCp": 42
       },
-      "message": "構文エラー: ' ' | '!' | '\"' | '*' | '*/' | '+' | '-' | '.' ほか 47 件 を期待しました（正常な前半だけを索引化）",
+      "message": "構文エラー: '!' | '*' | '+' | '-' | '.' | '/' | ';' | '<' ほか 31 件 を期待しました（正常な前半だけを索引化）",
       "range": {
         "end": {
           "character": 16,
@@ -1489,11 +1429,6 @@
       "detail": "ここに書ける終端",
       "kind": 24,
       "label": "["
-    },
-    {
-      "detail": "ここに書ける終端",
-      "kind": 24,
-      "label": "]"
     }
   ],
   "prefix-reference-definition": [
@@ -1518,7 +1453,7 @@
         "analysis": "prefix",
         "indexedThroughCp": 34
       },
-      "message": "構文エラー: ' ' | '*/' | '--' | '/*' | '//' | 'Bool' | 'Float' | 'Int' ほか 8 件 を期待しました（正常な前半だけを索引化）",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
       "range": {
         "end": {
           "character": 11,

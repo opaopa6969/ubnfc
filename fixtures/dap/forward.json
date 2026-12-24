@@ -115,7 +115,7 @@
       "expected": [
         {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": false, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
         {"type": "event", "seq": 2, "event": "initialized"},
-        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stderr", "output": "<program>:3:1: Error: 構文エラー（余分な入力）: ' ' | '%' | '(' | ')' | '*' | '*/' | '+' | ',' ほか 25 件 を期待しました\n"}},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stderr", "output": "<program>:3:1: Error: 構文エラー（余分な入力）: '%' | '(' | '*' | '+' | ';' | '?' | '@' | '@typeof' ほか 12 件 を期待しました\n"}},
         {"type": "event", "seq": 4, "event": "output", "body": {"category": "stdout", "output": "Completed: <program>\n"}},
         {"type": "event", "seq": 5, "event": "terminated", "body": {}},
         {"type": "event", "seq": 6, "event": "exited", "body": {"exitCode": 0}},

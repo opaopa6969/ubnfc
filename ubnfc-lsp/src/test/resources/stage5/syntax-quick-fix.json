@@ -19,7 +19,7 @@
       "severity": 1,
       "code": "Let",
       "source": "ubnfc",
-      "message": "構文エラー: \u0027 \u0027 | \u0027*/\u0027 | \u0027.\u0027 | \u0027/*\u0027 | \u0027//\u0027 | \u0027;\u0027 | DigitParser | EParser ほか 1 件 を期待しました",
+      "message": "構文エラー: \u0027;\u0027 を期待しました",
       "relatedInformation": [
         {
           "location": {
@@ -61,7 +61,7 @@
         "severity": 1,
         "code": "Let",
         "source": "ubnfc",
-        "message": "構文エラー: \u0027 \u0027 | \u0027*/\u0027 | \u0027.\u0027 | \u0027/*\u0027 | \u0027//\u0027 | \u0027;\u0027 | DigitParser | EParser ほか 1 件 を期待しました",
+        "message": "構文エラー: \u0027;\u0027 を期待しました",
         "relatedInformation": [
           {
             "location": {
@@ -139,7 +139,7 @@
         "severity": 1,
         "code": "Let",
         "source": "ubnfc",
-        "message": "構文エラー: \u0027 \u0027 | \u0027*/\u0027 | \u0027.\u0027 | \u0027/*\u0027 | \u0027//\u0027 | \u0027;\u0027 | DigitParser | EParser ほか 1 件 を期待しました（正常な前半だけを索引化）",
+        "message": "構文エラー: \u0027;\u0027 を期待しました（正常な前半だけを索引化）",
         "relatedInformation": [
           {
             "location": {
