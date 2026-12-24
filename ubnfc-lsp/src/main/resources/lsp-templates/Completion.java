@@ -23,6 +23,9 @@ import __API_PACKAGE__.TokenScanner;
 public final class Completion {
     private Completion() {}
 
+    /** 規則が名前を受けるかを確かめるための仮の識別子。 */
+    private static final String PROBE = "ubnfc_completion_probe";
+
     /** 識別子の一部として扱う code point。 */
     static boolean identifier(int codePoint) {
         return Character.isLetterOrDigit(codePoint) || codePoint == '_';
@@ -99,11 +102,12 @@ public final class Completion {
             var diagnostic = result.diagnostics();
             if (diagnostic == null) return new Expectation(List.of(), java.util.Set.of());
             var contexts = new java.util.LinkedHashSet<String>();
-            // 診断の規則名はローカル名、IR の catalog は修飾名。その位置で始めて失敗した規則も照合する。
+            // 診断の規則名はローカル名、IR の catalog は修飾名。その位置で始めて失敗した規則も照合するが、
+            // 先に別の字が要る規則（field の '.' など）では、ここに名前を書けないので除く。
             for (var entry : Meta.RULE_CONTEXTS.entrySet()) {
                 String rule = Meta.localName(entry.getKey());
                 if (rule.equals(diagnostic.deepestRule()) || diagnostic.ruleStack().contains(rule)
-                    || diagnostic.expectedRules().contains(rule)) contexts.add(entry.getValue());
+                    || diagnostic.expectedRules().contains(rule) && startsWithName(rule, scanners)) contexts.add(entry.getValue());
             }
             // 同じ最遠位置に NumLit と FieldGet などが失敗すると、deepestRule は一方だけ。
             // 直前の記号 + 仮の識別子を catalog 規則自身で解析して参照規則を確かめる。
@@ -111,14 +115,13 @@ public final class Completion {
             int begin = points.length;
             while (begin > 0 && !Character.isWhitespace(points[begin - 1]) && !identifier(points[begin - 1])) begin--;
             if (begin < points.length) {
-                String marker = "ubnfc_completion_probe";
-                String candidate = new String(points, begin, points.length - begin) + marker;
+                String candidate = new String(points, begin, points.length - begin) + PROBE;
                 var probed = new java.util.LinkedHashSet<String>();
                 for (var entry : Meta.RULE_CONTEXTS.entrySet()) {
                     var probe = __PARSER_CLASS__.parseEntry(LanguageServerImpl.GRAMMAR, Meta.localName(entry.getKey()), candidate,
                         new ParseOptions(false, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, false));
                     if (probe.ok() && probe.recoveries().isEmpty()
-                        && probe.scope().references().stream().anyMatch(reference -> marker.equals(reference.name())))
+                        && probe.scope().references().stream().anyMatch(reference -> PROBE.equals(reference.name())))
                         probed.add(entry.getValue());
                 }
                 if (!probed.isEmpty()) { contexts.clear(); contexts.addAll(probed); }
@@ -127,6 +130,13 @@ public final class Completion {
         } catch (RuntimeException error) {
             return new Expectation(List.of(), java.util.Set.of());
         }
+    }
+
+    /** 規則が名前（識別子）から始められるか。仮の識別子を規則自身で解析し、その途中か終わりまで進めば真。 */
+    private static boolean startsWithName(String rule, Map<String, TokenScanner> scanners) {
+        var probe = __PARSER_CLASS__.parseEntry(LanguageServerImpl.GRAMMAR, rule, PROBE,
+            new ParseOptions(false, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, false));
+        return probe.ok() || probe.diagnostics() != null && probe.diagnostics().farthestCp() > 0;
     }
 
     /** {@code 'import'} のような綴りの終端から中身を取り出す。token の名前（NUMBER 等）は候補にしない。 */

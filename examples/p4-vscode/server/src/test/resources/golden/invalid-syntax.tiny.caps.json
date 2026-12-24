@@ -6,6 +6,6 @@
     {"line": 0, "char": 0, "length": 1, "type": "number"}
   ],
   "probes": [
-    {"at": [0, 3], "definition": [], "references": [], "referencesOnly": [], "hover": null, "completion": ["$", "(", ")", ",", ".", ".length", ":", "?", "abs", "call", "ceil", "cos", "else", "exp", "external", "floor", "if", "internal", "len", "length"], "completionCount": 33}
+    {"at": [0, 3], "definition": [], "references": [], "referencesOnly": [], "hover": null, "completion": ["$", "(", "abs", "call", "ceil", "cos", "exp", "external", "floor", "if", "internal", "len", "length", "log", "match", "max", "min", "pow", "random", "round"], "completionCount": 24}
   ]
 }
