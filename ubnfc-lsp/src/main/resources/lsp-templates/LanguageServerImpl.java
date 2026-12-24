@@ -168,6 +168,9 @@ public final class LanguageServerImpl implements LanguageServer, LanguageClientA
         return CompletableFuture.completedFuture(result);
     }
 
+    /** VS Code は起動直後に必ず送る。lsp4j の既定は例外を投げ、出力チャネルに stack trace を残す。 */
+    @Override public void setTrace(org.eclipse.lsp4j.SetTraceParams params) { }
+
     @Override public CompletableFuture<Object> shutdown() { return CompletableFuture.completedFuture(null); }
 
     @Override public void exit() { }
