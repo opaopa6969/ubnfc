@@ -25,8 +25,8 @@ CR、LF、CRLF とサロゲートペアは Java LSP の Positions と同じ規�
 
 | 関数 | JSON の形 |
 |---|---|
-| `diagnostics(text)` | 配列。`kind`, `message`, `severity`（1〜4）, `rangeCp`, `range`。構文診断には `expected`、回復には `recoveryId`, `mode`, `skippedRangeCp`, `skippedRange`、同期終端があれば `syncRangeCp`, `syncRange` |
-| `completions(text, cursor_cp)` | `label`, `kind`, `detail` の配列。最遠の expected から literal を選び、識別子の前半で絞る。kind は keyword=14、operator=24、variable=6。重複を除いて UTF-16 のラベル順 |
+| `diagnostics(text)` | 配列。`kind`, `message`, `severity`（1〜4）, `rangeCp`, `range`。構文診断には `expected`（書ける終端。D-171）、回復には `recoveryId`, `mode`, `skippedRangeCp`, `skippedRange`、同期終端があれば `syncRangeCp`, `syncRange` |
+| `completions(text, cursor_cp)` | `label`, `kind`, `detail` の配列。最遠位置で書ける終端（`expected_terminals`）から綴りを選び、識別子の前半で絞る。kind は keyword=14、operator=24、variable=6。重複を除いて UTF-16 のラベル順 |
 | `semantic_tokens(text)` | `tokenTypes: ["keyword","operator","string","number","variable"]` と `data`。data は LSP の deltaLine / deltaStart / UTF-16 length / type index / modifiers=0 の5つ組。複数行の終端は改行を除いて分割 |
 | `hover(text, cursor_cp)` | `contents: {kind:"markdown", value:...}`, `rangeCp`, `range`、または null。終端の綴り、規則名、規則の `@doc` |
 
@@ -40,8 +40,10 @@ D-165 から、正の先読みの後の失敗も両 backend とも max(consumed,
 
 semantic tokens と hover は、全文が失敗したら最遠位置以下で単独に解析成功する最長の前半を使う。
 これは Java Analysis の既存契約で、後退探索の費用も同様に掛かる。
-補完は推測した全キーワード一覧を足さず、解析器が公開した expected を使う。
-最遠診断には周辺終端も含まれるため、候補は直後に必ず構文成功する語の保証ではない。
+補完は推測した全キーワード一覧を足さず、解析器が公開した `expected_terminals`（D-171）を使う。
+候補はその位置に書けるが、1 語足しただけで全文の解析が成功するとは限らない。
+`diagnostics_from_parse` に自分の解析結果を渡すときは、`ParseOptions { expected_terminals: true, .. }` で解析する。
+頼まない結果では期待値が空になり、「ここでは解析できません」とだけ出る。
 
 ## 意味側の差し込み口
 

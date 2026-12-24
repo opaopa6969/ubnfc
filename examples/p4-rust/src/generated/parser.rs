@@ -1678,6 +1678,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e14_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"CODE_START",Self::e14_c);}
 let mut out=self.b14_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,14,1);
@@ -1690,6 +1691,7 @@ out=self.token_3::<false>(out.state,"CODE_START","CodeStartParser");
 out
 }
 fn e15_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"CODE_BODY",Self::e15_c);}
 let mut out=self.b15_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,15,1);
@@ -1702,6 +1704,7 @@ out=self.token_4::<false>(out.state,"CODE_BODY","WildCardStringTerminatorParser"
 out
 }
 fn e16_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"CODE_END",Self::e16_c);}
 let mut out=self.b16_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,16,1);
@@ -1741,6 +1744,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e18_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'import'",Self::e18_c);}
 let mut out=self.b18_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,18,2);
@@ -1804,6 +1808,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e22_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'#'",Self::e22_c);}
 let mut out=self.b22_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,22,2);
@@ -1817,6 +1822,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'#'");}
 out
 }
 fn e23_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e23_c);}
 let mut out=self.b23_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,23,2);
@@ -1830,6 +1836,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e24_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e24_c);}
 let mut out=self.b24_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,24,2);
@@ -1843,6 +1850,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'as'");}
 out
 }
 fn e25_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e25_c);}
 let mut out=self.b25_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,25,2);
@@ -1856,6 +1864,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e26_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"';'",Self::e26_c);}
 let mut out=self.b26_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,26,2);
@@ -1887,6 +1896,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e28_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e28_c);}
 let mut out=self.b28_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,28,3);
@@ -1937,6 +1947,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e31_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.'",Self::e31_c);}
 let mut out=self.b31_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,31,3);
@@ -1950,6 +1961,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.'");}
 out
 }
 fn e32_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e32_c);}
 let mut out=self.b32_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,32,3);
@@ -2092,6 +2104,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e41_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'variable'",Self::e41_c);}
 let mut out=self.b41_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,41,5);
@@ -2105,6 +2118,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'variable'");}
 out
 }
 fn e42_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'var'",Self::e42_c);}
 let mut out=self.b42_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,42,5);
@@ -2118,6 +2132,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'var'");}
 out
 }
 fn e43_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e43_c);}
 let mut out=self.b43_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,43,5);
@@ -2131,6 +2146,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e44_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e44_c);}
 let mut out=self.b44_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,44,5);
@@ -2217,6 +2233,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e49_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'set'",Self::e49_c);}
 let mut out=self.b49_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,49,5);
@@ -2307,6 +2324,7 @@ out=self.r15_c(out.state);
 out
 }
 fn e55_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"';'",Self::e55_c);}
 let mut out=self.b55_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,55,5);
@@ -2380,6 +2398,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e59_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'variable'",Self::e59_c);}
 let mut out=self.b59_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,59,6);
@@ -2393,6 +2412,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'variable'");}
 out
 }
 fn e60_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'var'",Self::e60_c);}
 let mut out=self.b60_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,60,6);
@@ -2406,6 +2426,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'var'");}
 out
 }
 fn e61_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e61_c);}
 let mut out=self.b61_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,61,6);
@@ -2419,6 +2440,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e62_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e62_c);}
 let mut out=self.b62_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,62,6);
@@ -2505,6 +2527,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e67_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'set'",Self::e67_c);}
 let mut out=self.b67_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,67,6);
@@ -2595,6 +2618,7 @@ out=self.r15_c(out.state);
 out
 }
 fn e73_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"';'",Self::e73_c);}
 let mut out=self.b73_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,73,6);
@@ -2668,6 +2692,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e77_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'variable'",Self::e77_c);}
 let mut out=self.b77_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,77,7);
@@ -2681,6 +2706,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'variable'");}
 out
 }
 fn e78_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'var'",Self::e78_c);}
 let mut out=self.b78_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,78,7);
@@ -2694,6 +2720,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'var'");}
 out
 }
 fn e79_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e79_c);}
 let mut out=self.b79_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,79,7);
@@ -2707,6 +2734,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e80_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e80_c);}
 let mut out=self.b80_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,80,7);
@@ -2793,6 +2821,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e85_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'set'",Self::e85_c);}
 let mut out=self.b85_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,85,7);
@@ -2883,6 +2912,7 @@ out=self.r15_c(out.state);
 out
 }
 fn e91_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"';'",Self::e91_c);}
 let mut out=self.b91_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,91,7);
@@ -2956,6 +2986,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e95_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'variable'",Self::e95_c);}
 let mut out=self.b95_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,95,8);
@@ -2969,6 +3000,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'variable'");}
 out
 }
 fn e96_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'var'",Self::e96_c);}
 let mut out=self.b96_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,96,8);
@@ -2982,6 +3014,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'var'");}
 out
 }
 fn e97_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e97_c);}
 let mut out=self.b97_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,97,8);
@@ -2995,6 +3028,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e98_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e98_c);}
 let mut out=self.b98_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,98,8);
@@ -3081,6 +3115,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e103_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'set'",Self::e103_c);}
 let mut out=self.b103_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,103,8);
@@ -3171,6 +3206,7 @@ out=self.r15_c(out.state);
 out
 }
 fn e109_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"';'",Self::e109_c);}
 let mut out=self.b109_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,109,8);
@@ -3222,6 +3258,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e112_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e112_c);}
 let mut out=self.b112_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,112,9);
@@ -3275,6 +3312,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e115_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'number'",Self::e115_c);}
 let mut out=self.b115_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,115,9);
@@ -3288,6 +3326,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'number'");}
 out
 }
 fn e116_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Number'",Self::e116_c);}
 let mut out=self.b116_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,116,9);
@@ -3301,6 +3340,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Number'");}
 out
 }
 fn e117_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'string'",Self::e117_c);}
 let mut out=self.b117_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,117,9);
@@ -3314,6 +3354,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'string'");}
 out
 }
 fn e118_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'String'",Self::e118_c);}
 let mut out=self.b118_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,118,9);
@@ -3327,6 +3368,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'String'");}
 out
 }
 fn e119_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'boolean'",Self::e119_c);}
 let mut out=self.b119_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,119,9);
@@ -3340,6 +3382,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'boolean'");}
 out
 }
 fn e120_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Boolean'",Self::e120_c);}
 let mut out=self.b120_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,120,9);
@@ -3353,6 +3396,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Boolean'");}
 out
 }
 fn e121_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'object'",Self::e121_c);}
 let mut out=self.b121_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,121,9);
@@ -3366,6 +3410,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'object'");}
 out
 }
 fn e122_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Object'",Self::e122_c);}
 let mut out=self.b122_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,122,9);
@@ -3417,6 +3462,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e125_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e125_c);}
 let mut out=self.b125_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,125,10);
@@ -3462,6 +3508,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e128_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'number'",Self::e128_c);}
 let mut out=self.b128_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,128,10);
@@ -3475,6 +3522,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'number'");}
 out
 }
 fn e129_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Number'",Self::e129_c);}
 let mut out=self.b129_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,129,10);
@@ -3488,6 +3536,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Number'");}
 out
 }
 fn e130_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'float'",Self::e130_c);}
 let mut out=self.b130_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,130,10);
@@ -3501,6 +3550,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'float'");}
 out
 }
 fn e131_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Float'",Self::e131_c);}
 let mut out=self.b131_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,131,10);
@@ -3552,6 +3602,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e134_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e134_c);}
 let mut out=self.b134_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,134,11);
@@ -3593,6 +3644,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e137_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'string'",Self::e137_c);}
 let mut out=self.b137_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,137,11);
@@ -3606,6 +3658,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'string'");}
 out
 }
 fn e138_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'String'",Self::e138_c);}
 let mut out=self.b138_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,138,11);
@@ -3657,6 +3710,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e141_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e141_c);}
 let mut out=self.b141_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,141,12);
@@ -3698,6 +3752,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e144_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'boolean'",Self::e144_c);}
 let mut out=self.b144_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,144,12);
@@ -3711,6 +3766,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'boolean'");}
 out
 }
 fn e145_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Boolean'",Self::e145_c);}
 let mut out=self.b145_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,145,12);
@@ -3762,6 +3818,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e148_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e148_c);}
 let mut out=self.b148_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,148,13);
@@ -3803,6 +3860,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e151_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'object'",Self::e151_c);}
 let mut out=self.b151_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,151,13);
@@ -3816,6 +3874,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'object'");}
 out
 }
 fn e152_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Object'",Self::e152_c);}
 let mut out=self.b152_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,152,13);
@@ -3849,6 +3908,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e154_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'if'",Self::e154_c);}
 let mut out=self.b154_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,154,14);
@@ -3862,6 +3922,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'if'");}
 out
 }
 fn e155_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'not'",Self::e155_c);}
 let mut out=self.b155_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,155,14);
@@ -3875,6 +3936,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'not'");}
 out
 }
 fn e156_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'exists'",Self::e156_c);}
 let mut out=self.b156_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,156,14);
@@ -3911,6 +3973,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e158_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'description'",Self::e158_c);}
 let mut out=self.b158_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,158,15);
@@ -3924,6 +3987,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'description'")
 out
 }
 fn e159_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'='",Self::e159_c);}
 let mut out=self.b159_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,159,15);
@@ -3937,6 +4001,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'='");}
 out
 }
 fn e160_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"STRING",Self::e160_c);}
 let mut out=self.b160_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,160,15);
@@ -3977,6 +4042,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e162_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'@'",Self::e162_c);}
 let mut out=self.b162_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,162,16);
@@ -3990,6 +4056,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'@'");}
 out
 }
 fn e163_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e163_c);}
 let mut out=self.b163_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,163,16);
@@ -4002,6 +4069,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e164_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e164_c);}
 let mut out=self.b164_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,164,16);
@@ -4047,6 +4115,7 @@ out=self.r17_c(out.state);
 out
 }
 fn e167_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e167_c);}
 let mut out=self.b167_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,167,16);
@@ -4132,6 +4201,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e172_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e172_c);}
 let mut out=self.b172_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,172,17);
@@ -4180,6 +4250,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e175_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e175_c);}
 let mut out=self.b175_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,175,18);
@@ -4192,6 +4263,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e176_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'='",Self::e176_c);}
 let mut out=self.b176_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,176,18);
@@ -4329,6 +4401,7 @@ out=self.r26_c(out.state);
 out
 }
 fn e185_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e185_c);}
 let mut out=self.b185_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,185,20);
@@ -4342,6 +4415,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e186_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e186_c);}
 let mut out=self.b186_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,186,20);
@@ -4388,6 +4462,7 @@ out=self.r24_c(out.state);
 out
 }
 fn e189_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e189_c);}
 let mut out=self.b189_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,189,20);
@@ -4401,6 +4476,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e190_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e190_c);}
 let mut out=self.b190_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,190,20);
@@ -4426,6 +4502,7 @@ out=self.r40_c(out.state);
 out
 }
 fn e192_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e192_c);}
 let mut out=self.b192_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,192,20);
@@ -4484,6 +4561,7 @@ out=self.r27_c(out.state);
 out
 }
 fn e195_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e195_c);}
 let mut out=self.b195_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,195,21);
@@ -4497,6 +4575,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e196_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e196_c);}
 let mut out=self.b196_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,196,21);
@@ -4543,6 +4622,7 @@ out=self.r24_c(out.state);
 out
 }
 fn e199_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e199_c);}
 let mut out=self.b199_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,199,21);
@@ -4556,6 +4636,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e200_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e200_c);}
 let mut out=self.b200_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,200,21);
@@ -4581,6 +4662,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e202_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e202_c);}
 let mut out=self.b202_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,202,21);
@@ -4639,6 +4721,7 @@ out=self.r28_c(out.state);
 out
 }
 fn e205_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e205_c);}
 let mut out=self.b205_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,205,22);
@@ -4652,6 +4735,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e206_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e206_c);}
 let mut out=self.b206_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,206,22);
@@ -4698,6 +4782,7 @@ out=self.r24_c(out.state);
 out
 }
 fn e209_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e209_c);}
 let mut out=self.b209_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,209,22);
@@ -4711,6 +4796,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e210_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e210_c);}
 let mut out=self.b210_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,210,22);
@@ -4736,6 +4822,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e212_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e212_c);}
 let mut out=self.b212_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,212,22);
@@ -4794,6 +4881,7 @@ out=self.r29_c(out.state);
 out
 }
 fn e215_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e215_c);}
 let mut out=self.b215_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,215,23);
@@ -4807,6 +4895,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e216_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e216_c);}
 let mut out=self.b216_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,216,23);
@@ -4853,6 +4942,7 @@ out=self.r24_c(out.state);
 out
 }
 fn e219_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e219_c);}
 let mut out=self.b219_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,219,23);
@@ -4866,6 +4956,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e220_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e220_c);}
 let mut out=self.b220_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,220,23);
@@ -4891,6 +4982,7 @@ out=self.r105_c(out.state);
 out
 }
 fn e222_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e222_c);}
 let mut out=self.b222_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,222,23);
@@ -4977,6 +5069,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e227_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e227_c);}
 let mut out=self.b227_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,227,24);
@@ -5025,6 +5118,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e230_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e230_c);}
 let mut out=self.b230_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,230,25);
@@ -5038,6 +5132,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e231_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e231_c);}
 let mut out=self.b231_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,231,25);
@@ -5089,6 +5184,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e234_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e234_c);}
 let mut out=self.b234_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,234,25);
@@ -5131,6 +5227,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e237_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'number'",Self::e237_c);}
 let mut out=self.b237_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,237,26);
@@ -5144,6 +5241,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'number'");}
 out
 }
 fn e238_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'float'",Self::e238_c);}
 let mut out=self.b238_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,238,26);
@@ -5173,6 +5271,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e240_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'string'",Self::e240_c);}
 let mut out=self.b240_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,240,27);
@@ -5202,6 +5301,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e242_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'boolean'",Self::e242_c);}
 let mut out=self.b242_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,242,28);
@@ -5231,6 +5331,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e244_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'object'",Self::e244_c);}
 let mut out=self.b244_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,244,29);
@@ -5348,6 +5449,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e251_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'external'",Self::e251_c);}
 let mut out=self.b251_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,251,31);
@@ -5399,6 +5501,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e254_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'returning'",Self::e254_c);}
 let mut out=self.b254_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,254,31);
@@ -5432,6 +5535,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e256_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e256_c);}
 let mut out=self.b256_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,256,31);
@@ -5476,6 +5580,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e259_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e259_c);}
 let mut out=self.b259_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,259,31);
@@ -5552,6 +5657,7 @@ out=self.r3_c(out.state);
 out
 }
 fn e264_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'#'",Self::e264_c);}
 let mut out=self.b264_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,264,31);
@@ -5565,6 +5671,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'#'");}
 out
 }
 fn e265_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e265_c);}
 let mut out=self.b265_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,265,31);
@@ -5578,6 +5685,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e266_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e266_c);}
 let mut out=self.b266_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,266,31);
@@ -5592,6 +5700,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e267_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e267_c);}
 let mut out=self.b267_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,267,31);
@@ -5638,6 +5747,7 @@ out=self.r39_c(out.state);
 out
 }
 fn e270_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e270_c);}
 let mut out=self.b270_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,270,31);
@@ -5681,6 +5791,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e272_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'external'",Self::e272_c);}
 let mut out=self.b272_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,272,32);
@@ -5780,6 +5891,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e278_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'returning'",Self::e278_c);}
 let mut out=self.b278_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,278,32);
@@ -5813,6 +5925,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e280_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e280_c);}
 let mut out=self.b280_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,280,32);
@@ -5857,6 +5970,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e283_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e283_c);}
 let mut out=self.b283_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,283,32);
@@ -5890,6 +6004,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e285_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e285_c);}
 let mut out=self.b285_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,285,32);
@@ -5966,6 +6081,7 @@ out=self.r3_c(out.state);
 out
 }
 fn e290_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'#'",Self::e290_c);}
 let mut out=self.b290_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,290,32);
@@ -5979,6 +6095,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'#'");}
 out
 }
 fn e291_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e291_c);}
 let mut out=self.b291_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,291,32);
@@ -5992,6 +6109,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e292_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e292_c);}
 let mut out=self.b292_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,292,32);
@@ -6006,6 +6124,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e293_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e293_c);}
 let mut out=self.b293_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,293,32);
@@ -6052,6 +6171,7 @@ out=self.r39_c(out.state);
 out
 }
 fn e296_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e296_c);}
 let mut out=self.b296_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,296,32);
@@ -6099,6 +6219,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e298_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'external'",Self::e298_c);}
 let mut out=self.b298_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,298,33);
@@ -6150,6 +6271,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e301_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'returning'",Self::e301_c);}
 let mut out=self.b301_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,301,33);
@@ -6183,6 +6305,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e303_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e303_c);}
 let mut out=self.b303_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,303,33);
@@ -6227,6 +6350,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e306_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e306_c);}
 let mut out=self.b306_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,306,33);
@@ -6303,6 +6427,7 @@ out=self.r3_c(out.state);
 out
 }
 fn e311_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'#'",Self::e311_c);}
 let mut out=self.b311_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,311,33);
@@ -6316,6 +6441,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'#'");}
 out
 }
 fn e312_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e312_c);}
 let mut out=self.b312_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,312,33);
@@ -6329,6 +6455,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e313_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e313_c);}
 let mut out=self.b313_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,313,33);
@@ -6343,6 +6470,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e314_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e314_c);}
 let mut out=self.b314_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,314,33);
@@ -6389,6 +6517,7 @@ out=self.r39_c(out.state);
 out
 }
 fn e317_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e317_c);}
 let mut out=self.b317_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,317,33);
@@ -6436,6 +6565,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e319_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'external'",Self::e319_c);}
 let mut out=self.b319_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,319,34);
@@ -6487,6 +6617,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e322_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'returning'",Self::e322_c);}
 let mut out=self.b322_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,322,34);
@@ -6520,6 +6651,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e324_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e324_c);}
 let mut out=self.b324_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,324,34);
@@ -6564,6 +6696,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e327_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e327_c);}
 let mut out=self.b327_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,327,34);
@@ -6640,6 +6773,7 @@ out=self.r3_c(out.state);
 out
 }
 fn e332_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'#'",Self::e332_c);}
 let mut out=self.b332_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,332,34);
@@ -6653,6 +6787,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'#'");}
 out
 }
 fn e333_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e333_c);}
 let mut out=self.b333_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,333,34);
@@ -6666,6 +6801,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e334_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e334_c);}
 let mut out=self.b334_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,334,34);
@@ -6680,6 +6816,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e335_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e335_c);}
 let mut out=self.b335_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,335,34);
@@ -6726,6 +6863,7 @@ out=self.r39_c(out.state);
 out
 }
 fn e338_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e338_c);}
 let mut out=self.b338_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,338,34);
@@ -6775,6 +6913,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e341_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'call'",Self::e341_c);}
 let mut out=self.b341_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,341,35);
@@ -6808,6 +6947,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e343_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'internal'",Self::e343_c);}
 let mut out=self.b343_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,343,35);
@@ -6821,6 +6961,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'internal'");}
 out
 }
 fn e344_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'internal'",Self::e344_c);}
 let mut out=self.b344_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,344,35);
@@ -6873,6 +7014,7 @@ out=self.r35_c(out.state);
 out
 }
 fn e347_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e347_c);}
 let mut out=self.b347_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,347,36);
@@ -6886,6 +7028,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e348_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e348_c);}
 let mut out=self.b348_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,348,36);
@@ -6932,6 +7075,7 @@ out=self.r39_c(out.state);
 out
 }
 fn e351_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e351_c);}
 let mut out=self.b351_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,351,36);
@@ -6985,6 +7129,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e354_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'?'",Self::e354_c);}
 let mut out=self.b354_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,354,37);
@@ -7010,6 +7155,7 @@ out=self.r107_c(out.state);
 out
 }
 fn e356_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e356_c);}
 let mut out=self.b356_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,356,37);
@@ -7181,6 +7327,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e367_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e367_c);}
 let mut out=self.b367_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,367,39);
@@ -7429,6 +7576,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e382_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'+'",Self::e382_c);}
 let mut out=self.b382_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,382,42);
@@ -7442,6 +7590,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'+'");}
 out
 }
 fn e383_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'-'",Self::e383_c);}
 let mut out=self.b383_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,383,42);
@@ -7484,6 +7633,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e385_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'*'",Self::e385_c);}
 let mut out=self.b385_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,385,43);
@@ -7497,6 +7647,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'*'");}
 out
 }
 fn e386_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'/'",Self::e386_c);}
 let mut out=self.b386_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,386,43);
@@ -7735,6 +7886,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e403_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'sin'",Self::e403_c);}
 let mut out=self.b403_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,403,45);
@@ -7748,6 +7900,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'sin'");}
 out
 }
 fn e404_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e404_c);}
 let mut out=self.b404_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,404,45);
@@ -7773,6 +7926,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e406_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e406_c);}
 let mut out=self.b406_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,406,45);
@@ -7812,6 +7966,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e408_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'cos'",Self::e408_c);}
 let mut out=self.b408_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,408,46);
@@ -7825,6 +7980,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'cos'");}
 out
 }
 fn e409_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e409_c);}
 let mut out=self.b409_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,409,46);
@@ -7850,6 +8006,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e411_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e411_c);}
 let mut out=self.b411_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,411,46);
@@ -7889,6 +8046,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e413_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'tan'",Self::e413_c);}
 let mut out=self.b413_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,413,47);
@@ -7902,6 +8060,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'tan'");}
 out
 }
 fn e414_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e414_c);}
 let mut out=self.b414_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,414,47);
@@ -7927,6 +8086,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e416_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e416_c);}
 let mut out=self.b416_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,416,47);
@@ -7966,6 +8126,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e418_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'sqrt'",Self::e418_c);}
 let mut out=self.b418_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,418,48);
@@ -7979,6 +8140,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'sqrt'");}
 out
 }
 fn e419_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e419_c);}
 let mut out=self.b419_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,419,48);
@@ -8004,6 +8166,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e421_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e421_c);}
 let mut out=self.b421_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,421,48);
@@ -8045,6 +8208,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e423_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'min'",Self::e423_c);}
 let mut out=self.b423_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,423,49);
@@ -8058,6 +8222,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'min'");}
 out
 }
 fn e424_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e424_c);}
 let mut out=self.b424_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,424,49);
@@ -8122,6 +8287,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e428_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e428_c);}
 let mut out=self.b428_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,428,49);
@@ -8147,6 +8313,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e430_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e430_c);}
 let mut out=self.b430_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,430,49);
@@ -8188,6 +8355,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e432_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'max'",Self::e432_c);}
 let mut out=self.b432_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,432,50);
@@ -8201,6 +8369,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'max'");}
 out
 }
 fn e433_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e433_c);}
 let mut out=self.b433_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,433,50);
@@ -8265,6 +8434,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e437_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e437_c);}
 let mut out=self.b437_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,437,50);
@@ -8290,6 +8460,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e439_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e439_c);}
 let mut out=self.b439_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,439,50);
@@ -8323,6 +8494,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e441_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'random'",Self::e441_c);}
 let mut out=self.b441_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,441,51);
@@ -8336,6 +8508,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'random'");}
 out
 }
 fn e442_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e442_c);}
 let mut out=self.b442_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,442,51);
@@ -8349,6 +8522,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'('");}
 out
 }
 fn e443_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e443_c);}
 let mut out=self.b443_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,443,51);
@@ -8388,6 +8562,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e445_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'abs'",Self::e445_c);}
 let mut out=self.b445_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,445,52);
@@ -8401,6 +8576,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'abs'");}
 out
 }
 fn e446_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e446_c);}
 let mut out=self.b446_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,446,52);
@@ -8426,6 +8602,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e448_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e448_c);}
 let mut out=self.b448_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,448,52);
@@ -8465,6 +8642,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e450_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'round'",Self::e450_c);}
 let mut out=self.b450_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,450,53);
@@ -8478,6 +8656,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'round'");}
 out
 }
 fn e451_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e451_c);}
 let mut out=self.b451_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,451,53);
@@ -8503,6 +8682,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e453_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e453_c);}
 let mut out=self.b453_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,453,53);
@@ -8542,6 +8722,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e455_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'ceil'",Self::e455_c);}
 let mut out=self.b455_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,455,54);
@@ -8555,6 +8736,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'ceil'");}
 out
 }
 fn e456_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e456_c);}
 let mut out=self.b456_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,456,54);
@@ -8580,6 +8762,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e458_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e458_c);}
 let mut out=self.b458_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,458,54);
@@ -8619,6 +8802,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e460_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'floor'",Self::e460_c);}
 let mut out=self.b460_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,460,55);
@@ -8632,6 +8816,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'floor'");}
 out
 }
 fn e461_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e461_c);}
 let mut out=self.b461_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,461,55);
@@ -8657,6 +8842,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e463_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e463_c);}
 let mut out=self.b463_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,463,55);
@@ -8700,6 +8886,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e465_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'pow'",Self::e465_c);}
 let mut out=self.b465_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,465,56);
@@ -8713,6 +8900,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'pow'");}
 out
 }
 fn e466_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e466_c);}
 let mut out=self.b466_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,466,56);
@@ -8738,6 +8926,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e468_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e468_c);}
 let mut out=self.b468_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,468,56);
@@ -8763,6 +8952,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e470_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e470_c);}
 let mut out=self.b470_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,470,56);
@@ -8802,6 +8992,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e472_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'log'",Self::e472_c);}
 let mut out=self.b472_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,472,57);
@@ -8815,6 +9006,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'log'");}
 out
 }
 fn e473_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e473_c);}
 let mut out=self.b473_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,473,57);
@@ -8840,6 +9032,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e475_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e475_c);}
 let mut out=self.b475_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,475,57);
@@ -8879,6 +9072,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e477_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'exp'",Self::e477_c);}
 let mut out=self.b477_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,477,58);
@@ -8892,6 +9086,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'exp'");}
 out
 }
 fn e478_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e478_c);}
 let mut out=self.b478_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,478,58);
@@ -8917,6 +9112,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e480_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e480_c);}
 let mut out=self.b480_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,480,58);
@@ -8960,6 +9156,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e482_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'toNum'",Self::e482_c);}
 let mut out=self.b482_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,482,59);
@@ -8973,6 +9170,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'toNum'");}
 out
 }
 fn e483_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e483_c);}
 let mut out=self.b483_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,483,59);
@@ -8998,6 +9196,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e485_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e485_c);}
 let mut out=self.b485_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,485,59);
@@ -9023,6 +9222,7 @@ out=self.r38_c(out.state);
 out
 }
 fn e487_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e487_c);}
 let mut out=self.b487_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,487,59);
@@ -9178,6 +9378,7 @@ out=self.r32_c(out.state);
 out
 }
 fn e498_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"NUMBER",Self::e498_c);}
 let mut out=self.b498_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,498,60);
@@ -9234,6 +9435,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e502_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e502_c);}
 let mut out=self.b502_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,502,60);
@@ -9258,6 +9460,7 @@ out=self.r40_c(out.state);
 out
 }
 fn e504_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e504_c);}
 let mut out=self.b504_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,504,60);
@@ -9297,6 +9500,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e506_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'toUpperCase'",Self::e506_c);}
 let mut out=self.b506_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,506,61);
@@ -9310,6 +9514,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'toUpperCase'")
 out
 }
 fn e507_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e507_c);}
 let mut out=self.b507_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,507,61);
@@ -9335,6 +9540,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e509_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e509_c);}
 let mut out=self.b509_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,509,61);
@@ -9374,6 +9580,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e511_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'toLowerCase'",Self::e511_c);}
 let mut out=self.b511_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,511,62);
@@ -9387,6 +9594,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'toLowerCase'")
 out
 }
 fn e512_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e512_c);}
 let mut out=self.b512_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,512,62);
@@ -9412,6 +9620,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e514_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e514_c);}
 let mut out=self.b514_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,514,62);
@@ -9451,6 +9660,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e516_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'trim'",Self::e516_c);}
 let mut out=self.b516_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,516,63);
@@ -9464,6 +9674,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'trim'");}
 out
 }
 fn e517_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e517_c);}
 let mut out=self.b517_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,517,63);
@@ -9489,6 +9700,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e519_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e519_c);}
 let mut out=self.b519_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,519,63);
@@ -9528,6 +9740,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e521_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'length'",Self::e521_c);}
 let mut out=self.b521_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,521,64);
@@ -9541,6 +9754,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'length'");}
 out
 }
 fn e522_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e522_c);}
 let mut out=self.b522_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,522,64);
@@ -9566,6 +9780,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e524_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e524_c);}
 let mut out=self.b524_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,524,64);
@@ -9605,6 +9820,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e526_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'len'",Self::e526_c);}
 let mut out=self.b526_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,526,65);
@@ -9618,6 +9834,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'len'");}
 out
 }
 fn e527_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e527_c);}
 let mut out=self.b527_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,527,65);
@@ -9643,6 +9860,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e529_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e529_c);}
 let mut out=self.b529_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,529,65);
@@ -9694,6 +9912,7 @@ out=self.r121_c(out.state);
 out
 }
 fn e532_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.toUpperCase'",Self::e532_c);}
 let mut out=self.b532_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,532,66);
@@ -9707,6 +9926,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.toUpperCase'"
 out
 }
 fn e533_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e533_c);}
 let mut out=self.b533_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,533,66);
@@ -9720,6 +9940,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'('");}
 out
 }
 fn e534_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e534_c);}
 let mut out=self.b534_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,534,66);
@@ -9771,6 +9992,7 @@ out=self.r121_c(out.state);
 out
 }
 fn e537_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.toLowerCase'",Self::e537_c);}
 let mut out=self.b537_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,537,67);
@@ -9784,6 +10006,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.toLowerCase'"
 out
 }
 fn e538_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e538_c);}
 let mut out=self.b538_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,538,67);
@@ -9797,6 +10020,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'('");}
 out
 }
 fn e539_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e539_c);}
 let mut out=self.b539_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,539,67);
@@ -9848,6 +10072,7 @@ out=self.r121_c(out.state);
 out
 }
 fn e542_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.trim'",Self::e542_c);}
 let mut out=self.b542_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,542,68);
@@ -9861,6 +10086,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.trim'");}
 out
 }
 fn e543_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e543_c);}
 let mut out=self.b543_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,543,68);
@@ -9874,6 +10100,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'('");}
 out
 }
 fn e544_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e544_c);}
 let mut out=self.b544_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,544,68);
@@ -9925,6 +10152,7 @@ out=self.r121_c(out.state);
 out
 }
 fn e547_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.length'",Self::e547_c);}
 let mut out=self.b547_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,547,69);
@@ -9938,6 +10166,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.length'");}
 out
 }
 fn e548_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e548_c);}
 let mut out=self.b548_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,548,69);
@@ -9951,6 +10180,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'('");}
 out
 }
 fn e549_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e549_c);}
 let mut out=self.b549_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,549,69);
@@ -9996,6 +10226,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e551_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'startsWith'",Self::e551_c);}
 let mut out=self.b551_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,551,70);
@@ -10009,6 +10240,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'startsWith'");
 out
 }
 fn e552_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e552_c);}
 let mut out=self.b552_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,552,70);
@@ -10034,6 +10266,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e554_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e554_c);}
 let mut out=self.b554_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,554,70);
@@ -10098,6 +10331,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e558_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e558_c);}
 let mut out=self.b558_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,558,70);
@@ -10123,6 +10357,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e560_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e560_c);}
 let mut out=self.b560_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,560,70);
@@ -10168,6 +10403,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e562_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'endsWith'",Self::e562_c);}
 let mut out=self.b562_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,562,71);
@@ -10181,6 +10417,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'endsWith'");}
 out
 }
 fn e563_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e563_c);}
 let mut out=self.b563_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,563,71);
@@ -10206,6 +10443,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e565_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e565_c);}
 let mut out=self.b565_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,565,71);
@@ -10270,6 +10508,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e569_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e569_c);}
 let mut out=self.b569_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,569,71);
@@ -10295,6 +10534,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e571_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e571_c);}
 let mut out=self.b571_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,571,71);
@@ -10340,6 +10580,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e573_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'contains'",Self::e573_c);}
 let mut out=self.b573_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,573,72);
@@ -10353,6 +10594,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'contains'");}
 out
 }
 fn e574_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e574_c);}
 let mut out=self.b574_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,574,72);
@@ -10378,6 +10620,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e576_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e576_c);}
 let mut out=self.b576_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,576,72);
@@ -10442,6 +10685,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e580_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e580_c);}
 let mut out=self.b580_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,580,72);
@@ -10467,6 +10711,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e582_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e582_c);}
 let mut out=self.b582_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,582,72);
@@ -10522,6 +10767,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e585_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.in'",Self::e585_c);}
 let mut out=self.b585_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,585,73);
@@ -10535,6 +10781,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.in'");}
 out
 }
 fn e586_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e586_c);}
 let mut out=self.b586_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,586,73);
@@ -10599,6 +10846,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e590_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e590_c);}
 let mut out=self.b590_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,590,73);
@@ -10624,6 +10872,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e592_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e592_c);}
 let mut out=self.b592_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,592,73);
@@ -10679,6 +10928,7 @@ out=self.r77_c(out.state);
 out
 }
 fn e595_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.startsWith'",Self::e595_c);}
 let mut out=self.b595_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,595,74);
@@ -10692,6 +10942,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.startsWith'")
 out
 }
 fn e596_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e596_c);}
 let mut out=self.b596_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,596,74);
@@ -10756,6 +11007,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e600_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e600_c);}
 let mut out=self.b600_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,600,74);
@@ -10781,6 +11033,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e602_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e602_c);}
 let mut out=self.b602_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,602,74);
@@ -10836,6 +11089,7 @@ out=self.r77_c(out.state);
 out
 }
 fn e605_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.endsWith'",Self::e605_c);}
 let mut out=self.b605_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,605,75);
@@ -10849,6 +11103,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.endsWith'");}
 out
 }
 fn e606_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e606_c);}
 let mut out=self.b606_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,606,75);
@@ -10913,6 +11168,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e610_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e610_c);}
 let mut out=self.b610_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,610,75);
@@ -10938,6 +11194,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e612_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e612_c);}
 let mut out=self.b612_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,612,75);
@@ -10993,6 +11250,7 @@ out=self.r77_c(out.state);
 out
 }
 fn e615_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'.contains'",Self::e615_c);}
 let mut out=self.b615_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,615,76);
@@ -11006,6 +11264,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'.contains'");}
 out
 }
 fn e616_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e616_c);}
 let mut out=self.b616_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,616,76);
@@ -11070,6 +11329,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e620_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e620_c);}
 let mut out=self.b620_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,620,76);
@@ -11095,6 +11355,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e622_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e622_c);}
 let mut out=self.b622_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,622,76);
@@ -11203,6 +11464,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e629_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'isPresent'",Self::e629_c);}
 let mut out=self.b629_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,629,78);
@@ -11216,6 +11478,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'isPresent'");}
 out
 }
 fn e630_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e630_c);}
 let mut out=self.b630_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,630,78);
@@ -11241,6 +11504,7 @@ out=self.r121_c(out.state);
 out
 }
 fn e632_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e632_c);}
 let mut out=self.b632_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,632,78);
@@ -11284,6 +11548,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e634_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'inTimeRange'",Self::e634_c);}
 let mut out=self.b634_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,634,79);
@@ -11297,6 +11562,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'inTimeRange'")
 out
 }
 fn e635_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e635_c);}
 let mut out=self.b635_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,635,79);
@@ -11322,6 +11588,7 @@ out=self.r40_c(out.state);
 out
 }
 fn e637_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e637_c);}
 let mut out=self.b637_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,637,79);
@@ -11347,6 +11614,7 @@ out=self.r40_c(out.state);
 out
 }
 fn e639_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e639_c);}
 let mut out=self.b639_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,639,79);
@@ -11398,6 +11666,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e641_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'inDayTimeRange'",Self::e641_c);}
 let mut out=self.b641_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,641,80);
@@ -11411,6 +11680,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'inDayTimeRange
 out
 }
 fn e642_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e642_c);}
 let mut out=self.b642_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,642,80);
@@ -11436,6 +11706,7 @@ out=self.r81_c(out.state);
 out
 }
 fn e644_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e644_c);}
 let mut out=self.b644_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,644,80);
@@ -11461,6 +11732,7 @@ out=self.r40_c(out.state);
 out
 }
 fn e646_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e646_c);}
 let mut out=self.b646_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,646,80);
@@ -11486,6 +11758,7 @@ out=self.r81_c(out.state);
 out
 }
 fn e648_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e648_c);}
 let mut out=self.b648_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,648,80);
@@ -11511,6 +11784,7 @@ out=self.r40_c(out.state);
 out
 }
 fn e650_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e650_c);}
 let mut out=self.b650_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,650,80);
@@ -11551,6 +11825,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e652_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'MONDAY'",Self::e652_c);}
 let mut out=self.b652_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,652,81);
@@ -11564,6 +11839,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'MONDAY'");}
 out
 }
 fn e653_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'TUESDAY'",Self::e653_c);}
 let mut out=self.b653_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,653,81);
@@ -11577,6 +11853,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'TUESDAY'");}
 out
 }
 fn e654_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'WEDNESDAY'",Self::e654_c);}
 let mut out=self.b654_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,654,81);
@@ -11590,6 +11867,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'WEDNESDAY'");}
 out
 }
 fn e655_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'THURSDAY'",Self::e655_c);}
 let mut out=self.b655_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,655,81);
@@ -11603,6 +11881,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'THURSDAY'");}
 out
 }
 fn e656_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'FRIDAY'",Self::e656_c);}
 let mut out=self.b656_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,656,81);
@@ -11616,6 +11895,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'FRIDAY'");}
 out
 }
 fn e657_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'SATURDAY'",Self::e657_c);}
 let mut out=self.b657_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,657,81);
@@ -11629,6 +11909,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'SATURDAY'");}
 out
 }
 fn e658_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'SUNDAY'",Self::e658_c);}
 let mut out=self.b658_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,658,81);
@@ -11715,6 +11996,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e662_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e662_c);}
 let mut out=self.b662_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,662,82);
@@ -11739,6 +12021,7 @@ out=self.r121_c(out.state);
 out
 }
 fn e664_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e664_c);}
 let mut out=self.b664_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,664,82);
@@ -11829,6 +12112,7 @@ out=self.r68_c(out.state);
 out
 }
 fn e672_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"STRING",Self::e672_c);}
 let mut out=self.b672_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,672,82);
@@ -12235,6 +12519,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e684_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e684_c);}
 let mut out=self.b684_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,684,86);
@@ -12260,6 +12545,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e686_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e686_c);}
 let mut out=self.b686_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,686,86);
@@ -12285,6 +12571,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e688_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e688_c);}
 let mut out=self.b688_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,688,86);
@@ -12310,6 +12597,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e690_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e690_c);}
 let mut out=self.b690_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,690,86);
@@ -12362,6 +12650,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e693_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e693_c);}
 let mut out=self.b693_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,693,86);
@@ -12387,6 +12676,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e695_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e695_c);}
 let mut out=self.b695_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,695,86);
@@ -12412,6 +12702,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e697_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e697_c);}
 let mut out=self.b697_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,697,86);
@@ -12466,6 +12757,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e700_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e700_c);}
 let mut out=self.b700_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,700,86);
@@ -12491,6 +12783,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e702_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e702_c);}
 let mut out=self.b702_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,702,86);
@@ -12504,6 +12797,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e703_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e703_c);}
 let mut out=self.b703_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,703,86);
@@ -12529,6 +12823,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e705_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e705_c);}
 let mut out=self.b705_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,705,86);
@@ -12579,6 +12874,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e708_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e708_c);}
 let mut out=self.b708_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,708,86);
@@ -12604,6 +12900,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e710_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e710_c);}
 let mut out=self.b710_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,710,86);
@@ -12617,6 +12914,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e711_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e711_c);}
 let mut out=self.b711_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,711,86);
@@ -12671,6 +12969,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e714_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e714_c);}
 let mut out=self.b714_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,714,86);
@@ -12684,6 +12983,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e715_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e715_c);}
 let mut out=self.b715_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,715,86);
@@ -12709,6 +13009,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e717_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e717_c);}
 let mut out=self.b717_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,717,86);
@@ -12734,6 +13035,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e719_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e719_c);}
 let mut out=self.b719_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,719,86);
@@ -12784,6 +13086,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e722_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e722_c);}
 let mut out=self.b722_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,722,86);
@@ -12797,6 +13100,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e723_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e723_c);}
 let mut out=self.b723_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,723,86);
@@ -12822,6 +13126,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e725_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e725_c);}
 let mut out=self.b725_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,725,86);
@@ -12874,6 +13179,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e728_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e728_c);}
 let mut out=self.b728_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,728,86);
@@ -12887,6 +13193,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e729_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e729_c);}
 let mut out=self.b729_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,729,86);
@@ -12900,6 +13207,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e730_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e730_c);}
 let mut out=self.b730_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,730,86);
@@ -12925,6 +13233,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e732_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e732_c);}
 let mut out=self.b732_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,732,86);
@@ -12973,6 +13282,7 @@ out=self.r82_c(out.state);
 out
 }
 fn e735_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e735_c);}
 let mut out=self.b735_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,735,86);
@@ -12986,6 +13296,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e736_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e736_c);}
 let mut out=self.b736_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,736,86);
@@ -12999,6 +13310,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e737_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e737_c);}
 let mut out=self.b737_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,737,86);
@@ -13289,6 +13601,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e741_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e741_c);}
 let mut out=self.b741_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,741,87);
@@ -13314,6 +13627,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e743_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e743_c);}
 let mut out=self.b743_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,743,87);
@@ -13339,6 +13653,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e745_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e745_c);}
 let mut out=self.b745_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,745,87);
@@ -13364,6 +13679,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e747_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e747_c);}
 let mut out=self.b747_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,747,87);
@@ -13416,6 +13732,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e750_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e750_c);}
 let mut out=self.b750_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,750,87);
@@ -13441,6 +13758,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e752_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e752_c);}
 let mut out=self.b752_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,752,87);
@@ -13466,6 +13784,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e754_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e754_c);}
 let mut out=self.b754_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,754,87);
@@ -13520,6 +13839,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e757_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e757_c);}
 let mut out=self.b757_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,757,87);
@@ -13545,6 +13865,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e759_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e759_c);}
 let mut out=self.b759_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,759,87);
@@ -13558,6 +13879,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e760_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e760_c);}
 let mut out=self.b760_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,760,87);
@@ -13583,6 +13905,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e762_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e762_c);}
 let mut out=self.b762_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,762,87);
@@ -13633,6 +13956,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e765_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e765_c);}
 let mut out=self.b765_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,765,87);
@@ -13658,6 +13982,7 @@ out=self.r83_c(out.state);
 out
 }
 fn e767_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e767_c);}
 let mut out=self.b767_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,767,87);
@@ -13671,6 +13996,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e768_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e768_c);}
 let mut out=self.b768_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,768,87);
@@ -13725,6 +14051,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e771_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e771_c);}
 let mut out=self.b771_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,771,87);
@@ -13738,6 +14065,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e772_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e772_c);}
 let mut out=self.b772_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,772,87);
@@ -13763,6 +14091,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e774_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e774_c);}
 let mut out=self.b774_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,774,87);
@@ -13788,6 +14117,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e776_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e776_c);}
 let mut out=self.b776_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,776,87);
@@ -13838,6 +14168,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e779_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e779_c);}
 let mut out=self.b779_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,779,87);
@@ -13851,6 +14182,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e780_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e780_c);}
 let mut out=self.b780_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,780,87);
@@ -13876,6 +14208,7 @@ out=self.r84_c(out.state);
 out
 }
 fn e782_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e782_c);}
 let mut out=self.b782_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,782,87);
@@ -13928,6 +14261,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e785_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e785_c);}
 let mut out=self.b785_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,785,87);
@@ -13941,6 +14275,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e786_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e786_c);}
 let mut out=self.b786_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,786,87);
@@ -13954,6 +14289,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e787_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e787_c);}
 let mut out=self.b787_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,787,87);
@@ -13979,6 +14315,7 @@ out=self.r85_c(out.state);
 out
 }
 fn e789_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e789_c);}
 let mut out=self.b789_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,789,87);
@@ -14027,6 +14364,7 @@ out=self.r86_c(out.state);
 out
 }
 fn e792_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'['",Self::e792_c);}
 let mut out=self.b792_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,792,87);
@@ -14040,6 +14378,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'['");}
 out
 }
 fn e793_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e793_c);}
 let mut out=self.b793_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,793,87);
@@ -14053,6 +14392,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"':'");}
 out
 }
 fn e794_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"']'",Self::e794_c);}
 let mut out=self.b794_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,794,87);
@@ -14181,6 +14521,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e802_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'+'",Self::e802_c);}
 let mut out=self.b802_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,802,89);
@@ -14231,6 +14572,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e805_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e805_c);}
 let mut out=self.b805_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,805,90);
@@ -14255,6 +14597,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e807_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e807_c);}
 let mut out=self.b807_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,807,90);
@@ -14460,6 +14803,7 @@ out=self.r68_c(out.state);
 out
 }
 fn e822_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"STRING",Self::e822_c);}
 let mut out=self.b822_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,822,91);
@@ -14519,6 +14863,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e826_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e826_c);}
 let mut out=self.b826_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,826,92);
@@ -14560,6 +14905,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e829_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'string'",Self::e829_c);}
 let mut out=self.b829_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,829,92);
@@ -14573,6 +14919,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'string'");}
 out
 }
 fn e830_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'String'",Self::e830_c);}
 let mut out=self.b830_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,830,92);
@@ -14586,6 +14933,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'String'");}
 out
 }
 fn e831_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e831_c);}
 let mut out=self.b831_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,831,92);
@@ -14599,6 +14947,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e832_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e832_c);}
 let mut out=self.b832_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,832,92);
@@ -14612,6 +14961,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e833_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e833_c);}
 let mut out=self.b833_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,833,92);
@@ -14647,6 +14997,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e835_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e835_c);}
 let mut out=self.b835_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,835,93);
@@ -14660,6 +15011,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e836_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e836_c);}
 let mut out=self.b836_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,836,93);
@@ -14673,6 +15025,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e837_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e837_c);}
 let mut out=self.b837_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,837,93);
@@ -14714,6 +15067,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e840_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'string'",Self::e840_c);}
 let mut out=self.b840_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,840,93);
@@ -14727,6 +15081,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'string'");}
 out
 }
 fn e841_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'String'",Self::e841_c);}
 let mut out=self.b841_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,841,93);
@@ -14813,6 +15168,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e846_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'|'",Self::e846_c);}
 let mut out=self.b846_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,846,94);
@@ -14912,6 +15268,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e852_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'&'",Self::e852_c);}
 let mut out=self.b852_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,852,95);
@@ -15011,6 +15368,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e858_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'^'",Self::e858_c);}
 let mut out=self.b858_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,858,96);
@@ -15063,6 +15421,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e861_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'not'",Self::e861_c);}
 let mut out=self.b861_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,861,97);
@@ -15076,6 +15435,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'not'");}
 out
 }
 fn e862_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e862_c);}
 let mut out=self.b862_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,862,97);
@@ -15101,6 +15461,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e864_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e864_c);}
 let mut out=self.b864_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,864,97);
@@ -15323,6 +15684,7 @@ out=self.r80_c(out.state);
 out
 }
 fn e880_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'true'",Self::e880_c);}
 let mut out=self.b880_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,880,98);
@@ -15337,6 +15699,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'true'");}
 out
 }
 fn e881_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'false'",Self::e881_c);}
 let mut out=self.b881_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,881,98);
@@ -15394,6 +15757,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e885_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e885_c);}
 let mut out=self.b885_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,885,98);
@@ -15418,6 +15782,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e887_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e887_c);}
 let mut out=self.b887_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,887,98);
@@ -15641,6 +16006,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e902_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'=='",Self::e902_c);}
 let mut out=self.b902_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,902,102);
@@ -15654,6 +16020,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'=='");}
 out
 }
 fn e903_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'!='",Self::e903_c);}
 let mut out=self.b903_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,903,102);
@@ -15752,6 +16119,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e909_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'=='",Self::e909_c);}
 let mut out=self.b909_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,909,104);
@@ -15765,6 +16133,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'=='");}
 out
 }
 fn e910_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'!='",Self::e910_c);}
 let mut out=self.b910_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,910,104);
@@ -15778,6 +16147,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'!='");}
 out
 }
 fn e911_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'<='",Self::e911_c);}
 let mut out=self.b911_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,911,104);
@@ -15791,6 +16161,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'<='");}
 out
 }
 fn e912_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'>='",Self::e912_c);}
 let mut out=self.b912_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,912,104);
@@ -15804,6 +16175,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'>='");}
 out
 }
 fn e913_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'<'",Self::e913_c);}
 let mut out=self.b913_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,913,104);
@@ -15817,6 +16189,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'<'");}
 out
 }
 fn e914_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'>'",Self::e914_c);}
 let mut out=self.b914_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,914,104);
@@ -15971,6 +16344,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e923_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'if'",Self::e923_c);}
 let mut out=self.b923_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,923,106);
@@ -15984,6 +16358,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'if'");}
 out
 }
 fn e924_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e924_c);}
 let mut out=self.b924_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,924,106);
@@ -16009,6 +16384,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e926_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e926_c);}
 let mut out=self.b926_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,926,106);
@@ -16022,6 +16398,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e927_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e927_c);}
 let mut out=self.b927_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,927,106);
@@ -16047,6 +16424,7 @@ out=self.r107_c(out.state);
 out
 }
 fn e929_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e929_c);}
 let mut out=self.b929_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,929,106);
@@ -16060,6 +16438,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'}'");}
 out
 }
 fn e930_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'else'",Self::e930_c);}
 let mut out=self.b930_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,930,106);
@@ -16073,6 +16452,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'else'");}
 out
 }
 fn e931_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e931_c);}
 let mut out=self.b931_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,931,106);
@@ -16098,6 +16478,7 @@ out=self.r107_c(out.state);
 out
 }
 fn e933_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e933_c);}
 let mut out=self.b933_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,933,106);
@@ -16272,6 +16653,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e944_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e944_c);}
 let mut out=self.b944_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,944,108);
@@ -16297,6 +16679,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e946_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'?'",Self::e946_c);}
 let mut out=self.b946_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,946,108);
@@ -16322,6 +16705,7 @@ out=self.r107_c(out.state);
 out
 }
 fn e948_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"':'",Self::e948_c);}
 let mut out=self.b948_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,948,108);
@@ -16347,6 +16731,7 @@ out=self.r107_c(out.state);
 out
 }
 fn e950_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e950_c);}
 let mut out=self.b950_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,950,108);
@@ -16392,6 +16777,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e952_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'match'",Self::e952_c);}
 let mut out=self.b952_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,952,109);
@@ -16405,6 +16791,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'match'");}
 out
 }
 fn e953_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e953_c);}
 let mut out=self.b953_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,953,109);
@@ -16469,6 +16856,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e957_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e957_c);}
 let mut out=self.b957_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,957,109);
@@ -16494,6 +16882,7 @@ out=self.r110_c(out.state);
 out
 }
 fn e959_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e959_c);}
 let mut out=self.b959_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,959,109);
@@ -16519,6 +16908,7 @@ out=self.r111_c(out.state);
 out
 }
 fn e961_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e961_c);}
 let mut out=self.b961_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,961,109);
@@ -16568,6 +16958,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e964_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'->'",Self::e964_c);}
 let mut out=self.b964_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,964,110);
@@ -16617,6 +17008,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e967_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'default'",Self::e967_c);}
 let mut out=self.b967_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,967,111);
@@ -16630,6 +17022,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'default'");}
 out
 }
 fn e968_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'->'",Self::e968_c);}
 let mut out=self.b968_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,968,111);
@@ -16719,6 +17112,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e973_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'match'",Self::e973_c);}
 let mut out=self.b973_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,973,113);
@@ -16732,6 +17126,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'match'");}
 out
 }
 fn e974_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e974_c);}
 let mut out=self.b974_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,974,113);
@@ -16796,6 +17191,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e978_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e978_c);}
 let mut out=self.b978_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,978,113);
@@ -16821,6 +17217,7 @@ out=self.r114_c(out.state);
 out
 }
 fn e980_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e980_c);}
 let mut out=self.b980_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,980,113);
@@ -16846,6 +17243,7 @@ out=self.r115_c(out.state);
 out
 }
 fn e982_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e982_c);}
 let mut out=self.b982_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,982,113);
@@ -16895,6 +17293,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e985_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'->'",Self::e985_c);}
 let mut out=self.b985_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,985,114);
@@ -16944,6 +17343,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e988_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'default'",Self::e988_c);}
 let mut out=self.b988_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,988,115);
@@ -16957,6 +17357,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'default'");}
 out
 }
 fn e989_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'->'",Self::e989_c);}
 let mut out=self.b989_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,989,115);
@@ -17046,6 +17447,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e994_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'match'",Self::e994_c);}
 let mut out=self.b994_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,994,117);
@@ -17059,6 +17461,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'match'");}
 out
 }
 fn e995_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'{'",Self::e995_c);}
 let mut out=self.b995_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,995,117);
@@ -17123,6 +17526,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e999_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e999_c);}
 let mut out=self.b999_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,999,117);
@@ -17148,6 +17552,7 @@ out=self.r118_c(out.state);
 out
 }
 fn e1001_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"','",Self::e1001_c);}
 let mut out=self.b1001_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1001,117);
@@ -17173,6 +17578,7 @@ out=self.r119_c(out.state);
 out
 }
 fn e1003_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'}'",Self::e1003_c);}
 let mut out=self.b1003_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1003,117);
@@ -17222,6 +17628,7 @@ out=self.r94_c(out.state);
 out
 }
 fn e1006_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'->'",Self::e1006_c);}
 let mut out=self.b1006_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1006,118);
@@ -17271,6 +17678,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e1009_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'default'",Self::e1009_c);}
 let mut out=self.b1009_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1009,119);
@@ -17284,6 +17692,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'default'");}
 out
 }
 fn e1010_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'->'",Self::e1010_c);}
 let mut out=self.b1010_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1010,119);
@@ -17364,6 +17773,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e1015_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'$'",Self::e1015_c);}
 let mut out=self.b1015_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1015,121);
@@ -17377,6 +17787,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'$'");}
 out
 }
 fn e1016_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"IDENTIFIER",Self::e1016_c);}
 let mut out=self.b1016_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1016,121);
@@ -17448,6 +17859,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e1020_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'as'",Self::e1020_c);}
 let mut out=self.b1020_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1020,121);
@@ -17506,6 +17918,7 @@ self.restore(mark);break 'choice if let Some((mut child,effects))=best {self.rep
 out
 }
 fn e1023_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'number'",Self::e1023_c);}
 let mut out=self.b1023_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1023,122);
@@ -17519,6 +17932,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'number'");}
 out
 }
 fn e1024_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Number'",Self::e1024_c);}
 let mut out=self.b1024_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1024,122);
@@ -17532,6 +17946,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Number'");}
 out
 }
 fn e1025_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'float'",Self::e1025_c);}
 let mut out=self.b1025_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1025,122);
@@ -17545,6 +17960,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'float'");}
 out
 }
 fn e1026_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Float'",Self::e1026_c);}
 let mut out=self.b1026_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1026,122);
@@ -17558,6 +17974,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Float'");}
 out
 }
 fn e1027_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'string'",Self::e1027_c);}
 let mut out=self.b1027_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1027,122);
@@ -17571,6 +17988,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'string'");}
 out
 }
 fn e1028_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'String'",Self::e1028_c);}
 let mut out=self.b1028_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1028,122);
@@ -17584,6 +18002,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'String'");}
 out
 }
 fn e1029_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'boolean'",Self::e1029_c);}
 let mut out=self.b1029_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1029,122);
@@ -17597,6 +18016,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'boolean'");}
 out
 }
 fn e1030_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Boolean'",Self::e1030_c);}
 let mut out=self.b1030_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1030,122);
@@ -17610,6 +18030,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Boolean'");}
 out
 }
 fn e1031_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'object'",Self::e1031_c);}
 let mut out=self.b1031_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1031,122);
@@ -17623,6 +18044,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'object'");}
 out
 }
 fn e1032_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'Object'",Self::e1032_c);}
 let mut out=self.b1032_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1032,122);
@@ -17746,6 +18168,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e1040_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"'('",Self::e1040_c);}
 let mut out=self.b1040_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1040,123);
@@ -17771,6 +18194,7 @@ out=self.r123_c(out.state);
 out
 }
 fn e1042_c(&mut self,state:State)->Step {
+if self.wants_terminals() {return self.terminal(state,"')'",Self::e1042_c);}
 let mut out=self.b1042_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1042,123);

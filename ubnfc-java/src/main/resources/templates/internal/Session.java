@@ -37,7 +37,23 @@ public final class Session {
         public final String text; public final int id;
         /** A group label stands for several expected hints registered at one position (trivia delimiter sets); expanded on output. */
         final Label[] members;
-        private Label(String text, int id, Label[] members) { this.text = text; this.id = id; this.members = members; }
+        /** 0 は表示の候補、1 は書ける終端、2 はそこから始まる規則（D-171）。1 と 2 は表示に出さない。 */
+        final int kind;
+        private Label(String text, int id, Label[] members) { this(text, id, members, 0); }
+        private Label(String text, int id, Label[] members, int kind) { this.text = text; this.id = id; this.members = members; this.kind = kind; }
+        static Label marker(int kind, String text) {
+            String key = "\u0000marker" + kind + text;
+            Label label = REGISTRY.get(key);
+            if (label != null) return label;
+            synchronized (Label.class) {
+                label = REGISTRY.get(key);
+                if (label == null) {
+                    if (count == texts.length) texts = Arrays.copyOf(texts, count * 2);
+                    texts[count] = key; label = new Label(text, count++, null, kind); REGISTRY.put(key, label);
+                }
+                return label;
+            }
+        }
         public static Label of(String text) {
             Label label = REGISTRY.get(text);
             if (label != null) return label;
@@ -68,11 +84,13 @@ public final class Session {
         }
         static int count() { return count; }
         /** Expand ids into sorted distinct hint texts (group members flattened). */
-        static List<String> texts(int[] ids) {
+        static List<String> texts(int[] ids) { return texts(ids, 0); }
+        static List<String> texts(int[] ids, int kind) {
             if (ids.length == 0) return List.of();
             var result = new java.util.TreeSet<String>();
             for (int id : ids) {
                 Label label = REGISTRY.get(texts[id]);
+                if (label.kind != kind) continue;
                 if (label.members == null) result.add(label.text); else for (Label member : label.members) result.add(member.text);
             }
             return List.copyOf(result);
@@ -412,6 +430,13 @@ public final class Session {
      */
     public final boolean tree, diag, occ;
     /**
+     * D-171: 書ける終端を記録するか。{@code terminalsWanted} は解析の要求、{@code terminals} は今の位置で記録するか
+     * （終端の中と否定先読みの中では偽）。否定先読みの中の memo は {@code muted} で外と分ける。
+     */
+    private final boolean terminalsWanted;
+    public boolean terminals;
+    private int muted;
+    /**
      * D-075: 認識専用経路の成功値が情報を持たなくてよい解析。{@code tree} が false で、かつ
      * 文法が {@code @scope} 効果を 1 つも持たない（生成側が {@code plainRecognition} で渡す）とき、
      * 終端も結合子も {@link #OK} 1 個を返す。この条件下で {@code Match} の区間を読む経路は
@@ -472,6 +497,7 @@ public final class Session {
         this.tree = !twoMode || options.buildAst() || options.lexical() || options.occurrences();
         this.occ = !twoMode || options.occurrences();
         this.diag = !twoMode || options.diagnostics();
+        this.terminalsWanted = this.terminals = this.diag && options.expectedTerminals();
         this.bypassCapture = !this.tree && !this.diag;
         // 認識専用経路（!tree）の迂回は D-059 のまま常に有効。toggle は AST 経路だけを戻す。
         this.bypassWrap = !this.occ && !this.diag && !options.lexical() && (astBypass || !this.tree);
@@ -880,7 +906,7 @@ public final class Session {
     public Match rule(Frame f, int id, int memoId, boolean successMemo, boolean failureMemo, Call body,
                       String recipe, String fallback, String recipeKind, Fields fields, Effect[] scopeEffects, boolean skip, Label[] recoveryHints, boolean rightAssociative, Label[] failureHints) {
         int c = f.c, m = f.m, state = scope.stateVersion();
-        int mode = (f.matched ? 1 : 0) | (f.invert ? 2 : 0) | (f.reset ? 4 : 0);
+        int mode = (f.matched ? 1 : 0) | (f.invert ? 2 : 0) | (f.reset ? 4 : 0) | muted;
         boolean cache = options.memo() && (successMemo || failureMemo);
         if (cache) {
             int slot = memo.get(memoId, c, m, mode, state);
@@ -958,6 +984,7 @@ public final class Session {
                 int localFarthest = diagnostics.localFarthest();
                 if (localFarthest == Math.max(c, m)) for (Label hint : recoveryHints) fail(localFarthest, hint);
                 for (Label hint : failureHints) fail(Math.max(c, m), hint);
+                if (terminals) fail(Math.max(c, m), Label.marker(2, ruleNames[id]));
             }
             restore(mark); f.c = c; f.m = m;
         }
@@ -974,10 +1001,24 @@ public final class Session {
         for (String candidate : sites) if (candidate == site || candidate.equals(site)) return true;
         return false;
     }
+    /**
+     * D-171: 終端 {@code text} を読み、失敗したら、その終端の中で最も進んだ失敗位置に「書ける終端」の印を残す。
+     * 印は既に記録した失敗と同じ位置だけに置くので、最遠位置と表示の候補は変わらない。{@code call} は終端の式
+     * 自身で、{@code terminals} を下ろして呼ぶ。
+     */
+    public Match terminal(Frame f, String text, Call call) {
+        terminals = false; diagnostics.enterExpression();
+        boolean inverted = f.invert;
+        Match result = call.parse(this, f);
+        int at = diagnostics.localFarthest();
+        diagnostics.leaveRule(false); terminals = true;
+        if (result == null && at >= 0 && !inverted) fail(at, Label.marker(1, text));
+        return result;
+    }
     public Match expression(Frame f, int id, boolean successMemo, boolean failureMemo, Call body) {
         if (!options.memo() || !successMemo && !failureMemo) return body.parse(this, f);
         int c = f.c, m = f.m, state = scope.stateVersion();
-        int mode = (f.matched ? 1 : 0) | (f.invert ? 2 : 0) | (f.reset ? 4 : 0);
+        int mode = (f.matched ? 1 : 0) | (f.invert ? 2 : 0) | (f.reset ? 4 : 0) | muted;
         int slot = memo.get(id, c, m, mode, state);
         if (slot >= 0) {
             int payload = memo.payload(slot);
@@ -1478,7 +1519,7 @@ public final class Session {
         Match best = null; int bestC = 0, bestM = 0; List<TokenScanner.Effect> bestEffects = null; OwnedBinding bestOwned = null;
         int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
         // 候補除外は「記録位置 max(c,m) と読み取り位置 position() が一致し、否定先読みの中でない」ときだけ。
-        int probe = predict && guards != null && !f.invert && (reset0 || c0 == m0) ? c0 : -1;
+        int probe = predict && !terminalsWanted && guards != null && !f.invert && (reset0 || c0 == m0) ? c0 : -1;
         int probed = probe < 0 ? -2 : cp(probe);
         for (int pass = 0; pass < (fallback ? 2 : 1); pass++) {
             for (int i = 0; i < alternatives.length; i++) {
@@ -1615,7 +1656,7 @@ public final class Session {
     public Match choice(Frame f, Call[] alternatives, boolean longest, boolean[] eligible, boolean fallback, Guard[] guards, Group[] groups) {
         if (!factor || f.invert || longest || eligible != null) return choice(f, alternatives, longest, eligible, fallback, guards);
         int c0 = f.c, m0 = f.m; boolean reset0 = f.reset;
-        int probe = predict && guards != null && (reset0 || c0 == m0) ? c0 : -1;
+        int probe = predict && !terminalsWanted && guards != null && (reset0 || c0 == m0) ? c0 : -1;
         int probed = probe < 0 ? -2 : cp(probe);
         int next = 0;
         for (int i = 0; i < alternatives.length; i++) {
@@ -1746,10 +1787,12 @@ public final class Session {
         if (reset0) f.m = f.c;
         f.matched = true;
         var diagnosticMark = negative && diag ? diagnostics.checkpoint() : null;
-        int priorReached = reached;
+        int priorReached = reached, muted0 = muted; boolean terminals0 = terminals;
+        // 否定先読みの中の終端は「書けない」側なので、書ける終端に数えない。
+        if (negative && terminalsWanted) { terminals = false; muted = 8; }
         Match result;
         try { result = child.parse(this, f); }
-        finally { restore(mark); f.matched = matched0; f.reset = reset0; }
+        finally { muted = muted0; terminals = terminals0; restore(mark); f.matched = matched0; f.reset = reset0; }
         if (negative) {
             f.c = c0; f.m = m0;
             if (result != null) { fail(f, label); return null; }
@@ -2111,7 +2154,8 @@ public final class Session {
         var hints = Label.texts(failure.expected());
         var diagnostic = new Diagnostic("recovery", input.cpIndex(start), failure.farthest() < 0 ? input.cpIndex(start) : input.cpIndex(failure.farthest()),
             hints, failure.deepestRule() < 0 ? null : ruleNames[failure.deepestRule()],
-            Arrays.stream(failure.ruleStack()).mapToObj(i -> ruleNames[i]).toList(), hints, "ERROR", input.cpLength(start, end), "recovery");
+            Arrays.stream(failure.ruleStack()).mapToObj(i -> ruleNames[i]).toList(), hints, "ERROR", input.cpLength(start, end), "recovery",
+            terminalsWanted ? Label.texts(failure.expected(), 1) : List.of(), terminalsWanted ? Label.texts(failure.expected(), 2) : List.of());
         String id = projection.equals("explicitRecipe") ? recipe : "#recovery";
         AstEvent marker = leafEvent(id, start, end);
         var recovery = new RecoveryEvent(rule, mode, start, end, selected, syncStart, syncStart < 0 ? -1 : syncStart + syncLength, diagnostic, marker);
@@ -2178,6 +2222,9 @@ public final class Session {
             kind.equals("trailing_input") ? List.of("end of input") : farthestExpected,
             diagnostics.deepestRule() < 0 ? null : ruleNames[diagnostics.deepestRule()],
             ruleNames(diagnostics.ruleStack()), farthestExpected);
+        if (terminalsWanted) diagnostic = new Diagnostic(diagnostic.kind(), diagnostic.offset(), diagnostic.farthestCp(), diagnostic.expected(),
+            diagnostic.deepestRule(), diagnostic.ruleStack(), diagnostic.farthestExpected(), diagnostic.severity(), diagnostic.length(), diagnostic.origin(),
+            Label.texts(diagnostics.expected(), 1), Label.texts(diagnostics.expected(), 2));
         List<ParseResult.Recovery> recoveryList = List.of();
         if (match != null && !match.recoveries().isEmpty()) {
         var recoveries = new ArrayList<ParseResult.Recovery>(match.recoveries().size()); recoveryList = recoveries;

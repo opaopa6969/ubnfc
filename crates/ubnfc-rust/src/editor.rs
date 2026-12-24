@@ -20,7 +20,21 @@ pub(crate) fn generate(
     for (rust, java) in labels {
         writeln!(support, "{rust:?} => {java:?},").unwrap();
     }
-    support.push_str("other => other }}\npub fn rule_name(id: &str) -> &str { match id {\n");
+    support.push_str("other => other }}\n");
+    // D-171: ERROR('…') の文は終端ではないが、文法の作者が編集者に向けて書いたものなので診断に残す。
+    let messages: Vec<_> = ir
+        .semantics
+        .expressions
+        .iter()
+        .filter_map(|e| match &e.node {
+            ubnfc_front::ir::ExprNode::Error { message, .. } => Some(message.as_str()),
+            _ => None,
+        })
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    writeln!(support, "const MESSAGES: &[&str] = &{messages:?};").unwrap();
+    support.push_str("pub fn rule_name(id: &str) -> &str { match id {\n");
     for symbol in &ir.semantics.symbols {
         writeln!(support, "{:?} => {:?},", symbol.id, symbol.name).unwrap();
     }
@@ -261,17 +275,14 @@ pub(crate) fn generate(
                 .unwrap();
             }
         }
-        let mut literals = BTreeMap::new();
-        for e in semantics["expressions"].as_array().unwrap() {
-            if e["node"]["kind"] == "literal" {
-                if let Some(v) = e["node"]["value"].as_str() {
-                    literals.insert(v.to_owned(), v);
-                    literals.insert(format!("'{v}'"), v);
-                }
-            }
-        }
-        let keywords: std::collections::BTreeSet<_> =
-            literals.values().filter(|v| is_word(v)).copied().collect();
+        let keywords: std::collections::BTreeSet<_> = semantics["expressions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["node"]["kind"] == "literal")
+            .filter_map(|e| e["node"]["value"].as_str())
+            .filter(|v| is_word(v))
+            .collect();
         support.push_str("_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn keyword_literal(value: &str) -> bool { match value {\n");
         for keyword in keywords {
             writeln!(support, "{keyword:?} => true,").unwrap();
@@ -298,11 +309,7 @@ pub(crate) fn generate(
         for value in trivia {
             writeln!(support, "{value:?} => true,").unwrap();
         }
-        support.push_str("_ => false }}\n#[allow(clippy::match_single_binding)]\npub fn literal(label: &str) -> Option<&'static str> { match label {\n");
-        for (label, value) in literals {
-            writeln!(support, "{label:?} => Some({value:?}),").unwrap();
-        }
-        support.push_str("_ => None }}\n");
+        support.push_str("_ => false }}\n");
         files.insert(
             "editor.rs".into(),
             include_str!("../templates/editor.rs").into(),

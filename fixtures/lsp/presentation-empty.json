@@ -28,8 +28,8 @@
                   ],
                   "tokenModifiers": []
                 },
-                "full": true,
-                "range": false
+                "range": false,
+                "full": true
               }
             }
           }

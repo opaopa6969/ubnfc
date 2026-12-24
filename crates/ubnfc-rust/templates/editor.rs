@@ -71,12 +71,14 @@ impl Editor<'_> {
             text,
             ParseOptions {
                 build_ast: self.validator.is_some(),
+                expected_terminals: true,
                 ..Default::default()
             },
         );
         self.diagnostics_from_parse(text, &parsed)
     }
     /// 既存の解析結果を使う。LSP でも診断の座標・回復範囲を共用する。
+    /// 期待値は `ParseOptions::expected_terminals` を頼んだ解析でだけ付く（D-171）。
     pub fn diagnostics_from_parse(&self, text: &str, parsed: &ParseResult) -> Json {
         let mut rows = Vec::new();
         for d in parsed
@@ -86,11 +88,7 @@ impl Editor<'_> {
         {
             let trailing = d.kind == DiagnosticKind::TrailingInput;
             let start = if trailing { d.farthest_cp } else { d.offset_cp };
-            let expected = if trailing {
-                &d.farthest_expected
-            } else {
-                &d.expected
-            };
+            let expected = written(d);
             let kind = match d.kind {
                 DiagnosticKind::Syntax => "syntax",
                 DiagnosticKind::TrailingInput => "trailing_input",
@@ -109,11 +107,7 @@ impl Editor<'_> {
                 } else {
                     format!(
                         "構文エラー: {} を期待しました",
-                        expected
-                            .iter()
-                            .map(|s| display(s))
-                            .collect::<Vec<_>>()
-                            .join(" | ")
+                        expected.join(" | ")
                     )
                 }
             });
@@ -127,12 +121,7 @@ impl Editor<'_> {
             );
             row.insert(
                 "expected".into(),
-                expected
-                    .iter()
-                    .map(|s| display(s))
-                    .collect::<Vec<_>>()
-                    .as_slice()
-                    .to_json(),
+                expected.as_slice().to_json(),
             );
             rows.push(Json::Object(row));
         }
@@ -204,6 +193,7 @@ impl Editor<'_> {
             ParseOptions {
                 build_ast: false,
                 diagnostics: true,
+                expected_terminals: true,
                 ..Default::default()
             },
         );
@@ -214,13 +204,12 @@ impl Editor<'_> {
             .into_iter()
             .filter(|d| d.farthest_cp == farthest)
         {
-            let labels = if d.farthest_expected.is_empty() {
-                &d.expected
-            } else {
-                &d.farthest_expected
-            };
-            for label in labels {
-                if let Some(value) = completion_literal(label) {
+            // 引用符付きは綴り、ほかは token の名前。名前は書く字ではないので候補にしない。
+            for terminal in &d.expected_terminals {
+                if let Some(value) = terminal
+                    .strip_prefix('\'')
+                    .and_then(|s| s.strip_suffix('\''))
+                {
                     if !value.trim().is_empty() && !trivia_literal(value) {
                         items.insert(
                             value.to_owned(),
@@ -302,13 +291,6 @@ impl Editor<'_> {
             ("rangeCp", cp),
             ("range", utf16),
         ])
-    }
-}
-fn completion_literal(label: &str) -> Option<&str> {
-    if let Some(value) = literal(label) {
-        Some(value)
-    } else {
-        label.strip_prefix('\'').and_then(|s| s.strip_suffix('\''))
     }
 }
 pub(crate) fn word_start(chars: &[char], cursor: usize) -> usize {

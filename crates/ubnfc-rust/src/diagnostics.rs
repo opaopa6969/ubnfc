@@ -430,6 +430,26 @@ impl Plan {
         out.dedup();
         out
     }
+    /// D-171: 式が実際に書ける終端なら、その表記（literal と大文字小文字を区別しない token は引用符付きの
+    /// 綴り、ほかの token は宣言の名前）。書く字が無い終端（入力の終わり・空・否定先読み）は None。
+    pub fn written_terminal(&self, id: &str) -> Option<String> {
+        let n = &self.exprs[id]["node"];
+        if n["kind"] == "literal" {
+            return Some(string(n, "value")).filter(|v| !v.is_empty()).map(|v| format!("'{v}'"));
+        }
+        if n["kind"] != "tokenRef" {
+            return None;
+        }
+        let symbol = string(n, "symbolId");
+        let spec = &self.tokens[&symbol]["spec"];
+        match spec["kind"].as_str().unwrap() {
+            "caseInsensitive" => Some(format!("'{}'", string(spec, "word"))),
+            "lookahead" => Some(format!("'{}'", string(spec, "pattern"))),
+            "eof" | "empty" | "negativeLookahead" => None,
+            _ if spec["which"] == "EndOfSource" => None,
+            _ => Some(self.names[&symbol].clone()),
+        }
+    }
     pub fn token_label(&self, id: &str) -> String {
         let e = &self.exprs[id];
         if self.token_rules.contains(&string(e, "ruleId")) && e["node"]["kind"] == "tokenRef" {

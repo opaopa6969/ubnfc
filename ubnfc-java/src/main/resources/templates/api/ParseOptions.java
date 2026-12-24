@@ -14,7 +14,8 @@ import java.util.Map;
 public record ParseOptions(boolean buildAst, boolean requireFullInput, boolean lexical,
                            boolean memo, Map<String, TokenScanner> scanners, int maxDepth,
                            boolean occurrences, boolean diagnostics, boolean ll1, boolean valueSpans,
-                           Map<String, List<String>> bindings, LexingMode lexingMode, boolean collectLexemes, boolean preserveTrivia) {
+                           Map<String, List<String>> bindings, LexingMode lexingMode, boolean collectLexemes, boolean preserveTrivia,
+                           boolean expectedTerminals) {
     public enum LexingMode { DIRECT, TRIVIA_CACHE, TOKENS_LAZY, TOKENS_EAGER; public boolean isTokens() { return this == TOKENS_LAZY || this == TOKENS_EAGER; } }
     public static final int DEFAULT_MAX_DEPTH = 10_000;
     /**
@@ -40,11 +41,17 @@ public record ParseOptions(boolean buildAst, boolean requireFullInput, boolean l
                         boolean ll1, boolean valueSpans, Map<String, List<String>> bindings, LexingMode lexingMode) {
         this(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, false, true);
     }
+    public ParseOptions(boolean buildAst, boolean requireFullInput, boolean lexical, boolean memo,
+                        Map<String, TokenScanner> scanners, int maxDepth, boolean occurrences, boolean diagnostics,
+                        boolean ll1, boolean valueSpans, Map<String, List<String>> bindings, LexingMode lexingMode,
+                        boolean collectLexemes, boolean preserveTrivia) {
+        this(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, false);
+    }
     public ParseOptions withLexemes(boolean preserveTrivia) {
-        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, true, preserveTrivia);
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, true, preserveTrivia, expectedTerminals);
     }
     public ParseOptions withLexingMode(LexingMode mode) {
-        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, mode, collectLexemes, preserveTrivia);
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, mode, collectLexemes, preserveTrivia, expectedTerminals);
     }
     public ParseOptions(boolean buildAst, boolean requireFullInput, boolean lexical, boolean memo,
                         Map<String, TokenScanner> scanners, int maxDepth, boolean occurrences, boolean diagnostics,
@@ -70,26 +77,33 @@ public record ParseOptions(boolean buildAst, boolean requireFullInput, boolean l
     public ParseOptions(boolean buildAst, boolean requireFullInput) { this(buildAst, requireFullInput, false, true, Map.of()); }
     /** D-023 の再解析用。解析は決定的なので観測は要求して解析し直したものと同一。 */
     public ParseOptions withDiagnostics() {
-        return diagnostics ? this : new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, true, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia);
+        return diagnostics ? this : new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, true, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
+    }
+    /**
+     * 最遠の失敗位置で実際に書ける終端（{@link Diagnostic#expectedTerminals()}）を頼む（D-171）。失敗した解析には必ず付く。
+     * 成功した解析にも要るとき（補完など）は {@code diagnostics} も頼む。{@code expected} などほかの値は変わらない。
+     */
+    public ParseOptions withExpectedTerminals() {
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, true);
     }
     /** A/B 計測用に観測要求だけを差し替える。 */
     public ParseOptions withObservations(boolean occurrences, boolean diagnostics) {
-        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia);
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
     }
     public ParseOptions withMemo(boolean memo) {
-        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia);
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
     }
     /** 認識専用で LL(1) 表を試す。表のない生成物や観測ありの解析にも渡せる。 */
     public ParseOptions withLl1(boolean ll1) {
-        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia);
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
     }
     /** Retain the positions of mapped values when building an AST. The default is off. */
     public ParseOptions withValueSpans(boolean valueSpans) {
-        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia);
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
     }
     /** 解析前に固定する parse bindings を差し替える（#164）。 */
     public ParseOptions withBindings(Map<String, List<String>> bindings) {
-        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia);
+        return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
     }
     /** {@code name} の bindings の値。未登録の key は空列。 */
     public List<String> bindingValues(String name) {

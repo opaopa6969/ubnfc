@@ -389,7 +389,7 @@
                       "analysis": "prefix",
                       "indexedThroughCp": 13
                     },
-                    "message": "構文エラー: '😀' | 'item😀' | IDENT | '#' | EOF を期待しました（正常な前半だけを索引化）",
+                    "message": "構文エラー: '#' | 'item😀' | '😀' | IDENT を期待しました（正常な前半だけを索引化）",
                     "range": {
                       "end": {
                         "character": 9,
@@ -441,73 +441,7 @@
                 "uri": "$ROOT_URI/z.demo"
               }
             }
-          ],
-          "javaExpected": [
-            {
-              "jsonrpc": "2.0",
-              "method": "textDocument/publishDiagnostics",
-              "params": {
-                "uri": "$ROOT_URI/z.demo",
-                "diagnostics": [
-                  {
-                    "range": {
-                      "start": {
-                        "line": 1,
-                        "character": 9
-                      },
-                      "end": {
-                        "line": 1,
-                        "character": 9
-                      }
-                    },
-                    "severity": 1,
-                    "code": "Name",
-                    "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '#' | '*/' | '/*' | '//' | ';' | 'item😀' | '😀' ほか 3 件 を期待しました（正常な前半だけを索引化）",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "$ROOT_URI/z.demo",
-                          "range": {
-                            "start": {
-                              "line": 1,
-                              "character": 9
-                            },
-                            "end": {
-                              "line": 1,
-                              "character": 9
-                            }
-                          }
-                        },
-                        "message": "最深規則: Name"
-                      }
-                    ],
-                    "data": {
-                      "analysis": "prefix",
-                      "indexedThroughCp": 13
-                    }
-                  },
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 0
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 2
-                      }
-                    },
-                    "severity": 2,
-                    "code": "catalog-prefix",
-                    "source": "ubnfc-catalog",
-                    "message": "カタログにない値: 😀（names）（構文エラーより前の範囲だけを見た結果）"
-                  }
-                ]
-              }
-            }
-          ],
-          "difference": "D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。外部診断は共通。"
+          ]
         },
         {
           "request": {
@@ -534,7 +468,7 @@
                 "diagnostics": [
                   {
                     "code": "Name",
-                    "message": "構文エラー: '😀' | 'item😀' | IDENT | '#' | EOF を期待しました",
+                    "message": "構文エラー: '#' | 'item😀' | '😀' | IDENT を期待しました",
                     "range": {
                       "end": {
                         "character": 0,
@@ -570,53 +504,7 @@
                 "uri": "$ROOT_URI/z.demo"
               }
             }
-          ],
-          "javaExpected": [
-            {
-              "jsonrpc": "2.0",
-              "method": "textDocument/publishDiagnostics",
-              "params": {
-                "uri": "$ROOT_URI/z.demo",
-                "diagnostics": [
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 0
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 0
-                      }
-                    },
-                    "severity": 1,
-                    "code": "Name",
-                    "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '#' | '*/' | '/*' | '//' | ';' | 'item😀' | '😀' ほか 4 件 を期待しました",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "$ROOT_URI/z.demo",
-                          "range": {
-                            "start": {
-                              "line": 0,
-                              "character": 0
-                            },
-                            "end": {
-                              "line": 0,
-                              "character": 0
-                            }
-                          }
-                        },
-                        "message": "最深規則: Name"
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ],
-          "difference": "D-014 / D-020 / D-027 / D-112: 生成パーサの主構文診断の既存差。外部診断は共通。"
+          ]
         },
         {
           "request": {

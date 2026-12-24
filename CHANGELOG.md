@@ -2,6 +2,21 @@
 
 利用者に見える変更を版ごとに書く。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従う。
 
+## [Unreleased]
+
+### 追加
+
+- 解析が失敗した位置で実際に書ける終端を返す値。Java は `ParseOptions.withExpectedTerminals()` と `Diagnostic.expectedTerminals()`、
+  Rust は `ParseOptions::expected_terminals` と `Diagnostic::expected_terminals`。頼んだときだけ付き、
+  `expected` / `farthestExpected` は変わらない（#266、D-171）。
+
+### 変更
+
+- 生成 LSP と Rust の editor の補完・構文診断が、この値を使う。`…Parser` のような内部名は出なくなり、
+  その位置で書けない終端は補完の候補から外れる。
+- Rust の生成 parser で `ParseOptions` / `Diagnostic` を全フィールド指定で組み立てているコードは、新しいフィールドの追加が要る
+  （`..Default::default()` を使う `ParseOptions` はそのままでよい）。Java は従来の引数のコンストラクタを残した。
+
 ## [0.1.0] - 2026-12-20
 
 最初の公開版。

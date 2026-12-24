@@ -212,6 +212,7 @@ fn diagnostics_match_shared_java_fixtures() {
     for name in [
         "diagnostics",
         "line-diagnostics",
+        "expected-terminals",
         "recovery-auto",
         "recovery-sync",
         "recovery-skip",

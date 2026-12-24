@@ -20,7 +20,7 @@ import org.example.stax.api.*;
 public class RecoveryProbe {
   public static void main(String[] args) throws Exception {
     String text = Files.readString(Path.of(args[0]));
-    var r = StaxParser.parseEntry("Stax", "Program", text, new ParseOptions(false, true, true, true, Map.of()));
+    var r = StaxParser.parseEntry("Stax", "Program", text, new ParseOptions(false, true, true, true, Map.of()).withExpectedTerminals());
     var out = new LinkedHashMap<String,Object>();
     out.put("ok", r.ok());
     out.put("consumed", r.consumedCp());
@@ -28,7 +28,7 @@ public class RecoveryProbe {
     out.put("recoveries", r.recoveries().stream().map(v -> Map.of(
       "rule", v.ruleId(), "span", List.of(v.span().start(), v.span().end()),
       "skippedSpan", List.of(v.skippedSpan().start(), v.skippedSpan().end()),
-      "mode", v.mode(), "expected", v.diagnostic().expected())).toList());
+      "mode", v.mode(), "expected", v.diagnostic().expectedTerminals())).toList());
     out.put("diagnosticKind", r.diagnostics().kind());
     System.out.println(Json.write(out));
   }

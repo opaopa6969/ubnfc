@@ -69,6 +69,11 @@ pub struct ParseOptions {
     /// `limits.diagnostics` bounds the recording, so in fast mode it is never
     /// consumed and never fails the parse.
     pub diagnostics: bool,
+    /// 最遠の失敗位置で実際に書ける終端（`Diagnostic::expected_terminals`）を返す（D-171）。
+    ///
+    /// 失敗した解析には必ず付く。成功した解析の `hints` にも要るとき（補完など）は
+    /// `diagnostics: true` も指定する。既定は `false` で、何も記録しない。ほかの値は変わらない。
+    pub expected_terminals: bool,
     /// Retain the occurrence tables (`ParseResult::captures`, `lexical`, `tokens`;
     /// design v1 §3.6 calls them optional outputs) (D-035).
     ///
@@ -160,6 +165,7 @@ impl Default for ParseOptions {
             reuse_buffers: true,
             lexical_cache: false,
             diagnostics: false,
+            expected_terminals: false,
             occurrences: false,
             value_spans: false,
             ast_tree: false,
@@ -236,6 +242,11 @@ pub struct Diagnostic {
     pub farthest_cp: usize,
     pub expected: Vec<&'static str>,
     pub farthest_expected: Vec<&'static str>,
+    /// 最遠の失敗位置で実際に書ける終端（D-171）。`ParseOptions::expected_terminals` で頼んだ
+    /// 解析だけが持つ。literal は引用符付きの綴り（`'is'`）、それ以外は token の名前（`NAME`）。
+    /// 空白・コメントと入力の終わりは含まない。回復の診断では、回復した規則の中の最遠位置の値。
+    /// `expected` / `farthest_expected` は人に見せる表示で、規則の内部名を含むことがある。
+    pub expected_terminals: Vec<&'static str>,
     pub deepest_rule: Option<&'static str>,
     pub rule_path: Vec<&'static str>,
     pub message: Option<String>,

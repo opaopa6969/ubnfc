@@ -238,6 +238,8 @@ pub struct DisplaySnapshot {
 #[derive(Clone, Copy)]
 enum Entry {
     One(&'static str),
+    /// 書ける終端（D-171）。表示の候補には出さない。
+    Terminal(&'static str),
     Many(&'static [&'static str]),
 }
 impl Entry {
@@ -245,12 +247,15 @@ impl Entry {
     fn key(self) -> usize {
         match self {
             Entry::One(label) => label.as_ptr() as usize,
+            // 同じ文字列定数が表示の候補にも使われるので、反転して別の key にする。
+            Entry::Terminal(label) => !(label.as_ptr() as usize),
             Entry::Many(labels) => labels.as_ptr() as usize,
         }
     }
     fn labels(&self) -> &[&'static str] {
         match self {
             Entry::One(label) => std::slice::from_ref(label),
+            Entry::Terminal(_) => &[],
             Entry::Many(labels) => labels,
         }
     }
@@ -643,6 +648,54 @@ impl DisplayDiagnostics {
             return;
         }
         self.push(base, generation, Entry::One(label));
+    }
+    /// 書ける終端の印を `pos` に残す（D-171）。`pos` は記録済みの失敗の位置なので、最遠位置は変わらない。
+    pub fn terminal(&mut self, pos: usize, text: &'static str) {
+        if !self.enabled {
+            return;
+        }
+        let Some((base, generation)) = self.open(pos) else {
+            return;
+        };
+        if self.budget() {
+            self.push(base, generation, Entry::Terminal(text));
+        }
+    }
+    fn terminals_in(&self, entries: &[u32], terminals: &mut Vec<&'static str>) {
+        for &entry in entries {
+            if let Entry::Terminal(text) = self.registry.entries[entry as usize] {
+                if !terminals.contains(&text) {
+                    terminals.push(text);
+                }
+            }
+        }
+    }
+    /// 最も内側の frame の書ける終端（回復診断用）。
+    pub fn local_terminals(&self) -> Vec<&'static str> {
+        let mut terminals = Vec::new();
+        self.terminals_in(&self.log[self.current.base..], &mut terminals);
+        terminals.sort_unstable();
+        terminals
+    }
+    /// 解析全体の最遠位置の書ける終端。解析の終了後は global frame だけが残る。
+    pub fn terminals(&self) -> Vec<&'static str> {
+        let mut terminals = Vec::new();
+        let mut end = self.log.len();
+        let mut far = 0;
+        for frame in std::iter::once(&self.current).chain(self.frames.iter().rev()) {
+            if frame.base < end {
+                if frame.far > far {
+                    terminals.clear();
+                    far = frame.far;
+                }
+                if frame.far == far {
+                    self.terminals_in(&self.log[frame.base..end], &mut terminals);
+                }
+            }
+            end = frame.base;
+        }
+        terminals.sort_unstable();
+        terminals
     }
     // 候補の失敗 label 列を 1 回の記録として置く（label が空なら位置の更新だけ）。
     #[inline(always)]

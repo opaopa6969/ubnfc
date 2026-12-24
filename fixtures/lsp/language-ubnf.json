@@ -311,21 +311,6 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": ")",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ",",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "@typeof",
               "kind": 24,
               "detail": "ここに書ける終端"
@@ -376,17 +361,7 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": "]",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "{",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "}",
               "kind": 24,
               "detail": "ここに書ける終端"
             }
@@ -443,21 +418,6 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": ")",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ",",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "@typeof",
               "kind": 24,
               "detail": "ここに書ける終端"
@@ -513,17 +473,7 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": "]",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "{",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "}",
               "kind": 24,
               "detail": "ここに書ける終端"
             }
@@ -580,21 +530,6 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": ")",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ",",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "@typeof",
               "kind": 24,
               "detail": "ここに書ける終端"
@@ -650,17 +585,7 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": "]",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "{",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "}",
               "kind": 24,
               "detail": "ここに書ける終端"
             }
@@ -758,16 +683,6 @@
               "label": "grammar",
               "kind": 14,
               "detail": "ここに書ける終端"
-            },
-            {
-              "label": "{",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "}",
-              "kind": 24,
-              "detail": "ここに書ける終端"
             }
           ]
         }
@@ -846,16 +761,6 @@
             {
               "label": "grammar",
               "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "{",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "}",
-              "kind": 24,
               "detail": "ここに書ける終端"
             }
           ]
