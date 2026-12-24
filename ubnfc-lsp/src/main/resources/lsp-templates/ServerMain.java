@@ -16,6 +16,8 @@ public final class ServerMain {
         String quickFixClass = null;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
+            // vscode-languageclient は TransportKind.stdio のとき必ずこれを足す。転送は常に stdio。
+            if (option.equals("--stdio")) continue;
             if (++i == args.length) throw new IllegalArgumentException(option + " の値が必要です");
             switch (option) {
                 case "--scanners" -> scannerClass = args[i];

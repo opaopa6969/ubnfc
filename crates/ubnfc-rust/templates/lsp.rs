@@ -557,6 +557,10 @@ pub fn main_stdio() -> io::Result<i32> {
     let mut server = Server::default();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
+        // vscode-languageclient は TransportKind.stdio のとき必ずこれを足す。転送は常に stdio。
+        if arg == "--stdio" {
+            continue;
+        }
         if arg != "--validator" {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,

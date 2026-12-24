@@ -91,7 +91,8 @@ class RustParityTest {
             assertTrue(process.waitFor(180, TimeUnit.SECONDS)); assertEquals(0, process.exitValue());
             return;
         }
-        if (fixtureJson.has("exchanges")) exchange(classes,cp,"none",fixtureJson.getAsJsonArray("exchanges"),false);
+        // 実機のクライアントは TransportKind.stdio で --stdio を足して起動する。
+        if (fixtureJson.has("exchanges")) exchange(classes,cp,fixtureName.startsWith("vscode-") ? "stdio" : "none",fixtureJson.getAsJsonArray("exchanges"),false);
         else for (var session:fixtureJson.getAsJsonArray("sessions")) {
             var object=session.getAsJsonObject();
             exchange(classes,cp,object.get("provider").getAsString(),object.getAsJsonArray("exchanges"),true);
@@ -101,7 +102,8 @@ class RustParityTest {
     }
     private static void exchange(Path classes, String cp, String mode, JsonArray rows, boolean extensions) throws Exception {
         var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes+File.pathSeparator+cp,"parity.lsp.ServerMain"));
-        if (mode.startsWith("quickfix")) {
+        if (mode.equals("stdio")) command.add("--stdio");
+        else if (mode.startsWith("quickfix")) {
             String provider = switch (mode) { case "quickfix-invalid" -> "$Invalid"; case "quickfix-empty" -> "$Empty"; case "quickfix-blank" -> "$Blank"; default -> ""; };
             command.addAll(List.of("--syntax-quick-fix", "parity.lsp.TestQuickFix" + provider));
         } else if (!mode.equals("none")) {
