@@ -7,6 +7,7 @@
 mod annotations;
 pub(crate) mod flat_container;
 mod general;
+mod limits;
 mod mapping;
 mod operators;
 mod token_stream;
@@ -81,6 +82,7 @@ pub fn validate(resolved: &ResolvedGrammar) -> Vec<ValidationIssue> {
         };
         let v2 = general::declares_v2(grammar);
         general::validate(&mut context);
+        limits::validate(&mut context);
         token_stream::validate(&mut context);
         if let Some(issue) =
             crate::lexical_contexts::validate(grammar, resolved.units[grammar.unit.0].ast.span)
