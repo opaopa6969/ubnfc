@@ -565,7 +565,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
             include_str!("../templates/protocol_stdio.rs").into(),
         );
         let mut lsp = include_str!("../templates/lsp.rs").to_owned();
-        lsp.push_str("\nuse super::editor_support::{display, rule_name};\n");
+        lsp.push_str("\nuse super::editor_support::{rule_name, written};\n");
         let ubnf = ir
             .grammar_units
             .iter()

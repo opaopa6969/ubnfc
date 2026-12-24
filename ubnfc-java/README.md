@@ -38,6 +38,8 @@ namespace `org.unlaxer` の下に置く）。生成パーサを自分のプロ�
 `{Grammar}Parser.parse(CharSequence[, ParseOptions]) -> ParseResult<{Grammar}AST>`。
 `ParseOptions` で AST 構築、全消費、lexical 出力、memo、Extern scanner、`maxDepth` を指定できる。
 
+`ParseOptions` に `withExpectedTerminals()` を付けると、最遠位置で実際に書ける終端が
+`Diagnostic.expectedTerminals()` に入る（D-171。`expected` は表示用のまま変わらない）。
 `ParseOptions.RECOGNIZE.withLl1(true)` は、検証済みの `plan.ll1` を持つ閉領域で認識表を試す。
 旧 IR や未対応の表、scope / recovery を持つ文法では従来の式評価を使う。
 同じ API で `withLl1(false)` にすると表駆動を切り替えられる。既定は false。

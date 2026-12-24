@@ -39,7 +39,49 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///expected-0.demo",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 5
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 5
+                  }
+                },
+                "severity": 1,
+                "code": "Item",
+                "source": "ubnfc",
+                "message": "構文エラー: 'false' | 'missing' | 'true' を期待しました",
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "uri": "file:///expected-0.demo",
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 5
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 5
+                        }
+                      }
+                    },
+                    "message": "最深規則: Item"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       ]
     },
     {
@@ -58,7 +100,27 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": [
+            {
+              "label": "false",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "missing",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "true",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
       ]
     },
     {
@@ -75,7 +137,49 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///expected-1.demo",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 0
+                  }
+                },
+                "severity": 1,
+                "code": "Item",
+                "source": "ubnfc",
+                "message": "構文エラー: NAME を期待しました",
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "uri": "file:///expected-1.demo",
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 0
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 0
+                        }
+                      }
+                    },
+                    "message": "最深規則: Item"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       ]
     },
     {
@@ -94,7 +198,11 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": []
+        }
       ]
     },
     {
@@ -111,7 +219,49 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///expected-2.demo",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 17
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 17
+                  }
+                },
+                "severity": 1,
+                "code": "Item",
+                "source": "ubnfc",
+                "message": "構文エラー: NAME を期待しました",
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "uri": "file:///expected-2.demo",
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 17
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 17
+                        }
+                      }
+                    },
+                    "message": "最深規則: Item"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       ]
     },
     {
@@ -130,7 +280,11 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": []
+        }
       ]
     },
     {
@@ -147,7 +301,49 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///expected-3.demo",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 12
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 12
+                  }
+                },
+                "severity": 1,
+                "code": "Item",
+                "source": "ubnfc",
+                "message": "構文エラー: ';' | 'and' を期待しました",
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "uri": "file:///expected-3.demo",
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 12
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 12
+                        }
+                      }
+                    },
+                    "message": "最深規則: Item"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       ]
     },
     {
@@ -166,7 +362,17 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": [
+            {
+              "label": "missing",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
       ]
     },
     {
@@ -183,7 +389,53 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///expected-4.demo",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 14
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 14
+                  }
+                },
+                "severity": 1,
+                "code": "Doc",
+                "source": "ubnfc",
+                "message": "構文エラー: ここでは解析できません（正常な前半だけを索引化）",
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "uri": "file:///expected-4.demo",
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 14
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 14
+                        }
+                      }
+                    },
+                    "message": "最深規則: Doc"
+                  }
+                ],
+                "data": {
+                  "analysis": "prefix",
+                  "indexedThroughCp": 14
+                }
+              }
+            ]
+          }
+        }
       ]
     },
     {
@@ -202,7 +454,11 @@
         }
       },
       "expected": [
-        {}
+        {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": []
+        }
       ]
     }
   ]

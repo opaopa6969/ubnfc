@@ -83,6 +83,7 @@ Rust の型名・field 名は IR ID から決定的にエンコードする。`N
 driver の `lexical` は両表を結合して公開する。未 capture の `a b x` も3 tokenになる。
 成功した投機的失敗は `ParseResult.hints` / driver `hints` に保持し、主診断へ混ぜない。
 trailing の主位置・expected と farthest、`deepestRule` / `rulePath` は別フィールド。
+`ParseOptions::expected_terminals` を付けると、最遠位置で実際に書ける終端が `Diagnostic::expected_terminals` に入る（D-171）。
 
 `metadata::CATALOGS` は rule/context/site IDs と重複除去・ソート済み capture 名を公開する。
 context の空白は保存する。enum は IR の名前変換を維持し、同じ名前は一つの variant、

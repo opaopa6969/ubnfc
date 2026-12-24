@@ -7,12 +7,10 @@
     "expected": [
       {
         "expected": [
-          "';'",
-          "'ok'",
-          "__CaptureSite"
+          "'ok'"
         ],
         "kind": "trailing_input",
-        "message": "構文エラー: ';' | 'ok' | __CaptureSite を期待しました",
+        "message": "構文エラー: 'ok' を期待しました",
         "range": {
           "end": {
             "character": 3,

@@ -51,7 +51,6 @@
                 "code": "recovery",
                 "data": {
                   "expected": [
-                    "';'",
                     "'ok'"
                   ],
                   "mode": "SYNC",
@@ -68,7 +67,7 @@
                     }
                   }
                 },
-                "message": "回復した領域: 構文エラー: ';' | 'ok' を期待しました",
+                "message": "回復した領域: 構文エラー: 'ok' を期待しました",
                 "range": {
                   "end": {
                     "character": 3,
@@ -132,7 +131,6 @@
                 "code": "recovery",
                 "data": {
                   "expected": [
-                    "';'",
                     "'ok'"
                   ],
                   "mode": "SYNC",
@@ -149,7 +147,7 @@
                     }
                   }
                 },
-                "message": "回復した領域: 構文エラー: ';' | 'ok' を期待しました",
+                "message": "回復した領域: 構文エラー: 'ok' を期待しました",
                 "range": {
                   "end": {
                     "character": 4,
@@ -185,7 +183,6 @@
                 "code": "recovery",
                 "data": {
                   "expected": [
-                    "';'",
                     "'ok'"
                   ],
                   "mode": "SYNC",
@@ -202,7 +199,7 @@
                     }
                   }
                 },
-                "message": "回復した領域: 構文エラー: ';' | 'ok' を期待しました",
+                "message": "回復した領域: 構文エラー: 'ok' を期待しました",
                 "range": {
                   "end": {
                     "character": 8,
@@ -337,7 +334,7 @@
             "diagnostics": [
               {
                 "code": "Stmt",
-                "message": "構文エラー: ';' | 'ok' | RootParser | __CaptureSite を期待しました",
+                "message": "構文エラー: 'ok' を期待しました",
                 "range": {
                   "end": {
                     "character": 0,

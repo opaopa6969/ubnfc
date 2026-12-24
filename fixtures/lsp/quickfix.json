@@ -123,7 +123,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -313,7 +313,7 @@
                       "severity": 1,
                       "code": "Root",
                       "source": "ubnfc",
-                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "message": "構文エラー: ';' を期待しました",
                       "relatedInformation": [
                         {
                           "location": {
@@ -447,7 +447,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -640,7 +640,7 @@
                       "severity": 1,
                       "code": "Root",
                       "source": "ubnfc",
-                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "message": "構文エラー: ';' を期待しました",
                       "relatedInformation": [
                         {
                           "location": {
@@ -1301,7 +1301,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -1582,7 +1582,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -1842,7 +1842,7 @@
                       "severity": 1,
                       "code": "Root",
                       "source": "ubnfc",
-                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "message": "構文エラー: ';' を期待しました",
                       "relatedInformation": [
                         {
                           "location": {
@@ -1982,7 +1982,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -2242,7 +2242,7 @@
                       "severity": 1,
                       "code": "Root",
                       "source": "ubnfc",
-                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "message": "構文エラー: ';' を期待しました",
                       "relatedInformation": [
                         {
                           "location": {
@@ -2458,7 +2458,7 @@
                       "severity": 1,
                       "code": "Root",
                       "source": "ubnfc",
-                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "message": "構文エラー: ';' を期待しました",
                       "relatedInformation": [
                         {
                           "location": {
@@ -2595,7 +2595,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -2773,7 +2773,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | '2' | '3' を期待しました",
+                    "message": "構文エラー: '2' | '3' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -2957,7 +2957,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -3141,7 +3141,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -3331,7 +3331,7 @@
                       "severity": 1,
                       "code": "Root",
                       "source": "ubnfc",
-                      "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                      "message": "構文エラー: ';' を期待しました",
                       "relatedInformation": [
                         {
                           "location": {
@@ -3559,7 +3559,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -3798,7 +3798,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -4039,7 +4039,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -4286,7 +4286,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -4533,7 +4533,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {
@@ -4780,7 +4780,7 @@
                     "severity": 1,
                     "code": "Root",
                     "source": "ubnfc",
-                    "message": "構文エラー: ' ' | '*/' | '/*' | '//' | ';' を期待しました",
+                    "message": "構文エラー: ';' を期待しました",
                     "relatedInformation": [
                       {
                         "location": {

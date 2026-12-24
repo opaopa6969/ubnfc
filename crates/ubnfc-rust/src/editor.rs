@@ -22,7 +22,7 @@ pub(crate) fn generate(
     }
     support.push_str("other => other }}\n");
     // D-171: ERROR('…') の文は終端ではないが、文法の作者が編集者に向けて書いたものなので診断に残す。
-    let messages: std::collections::BTreeSet<_> = ir
+    let messages: Vec<_> = ir
         .semantics
         .expressions
         .iter()
@@ -30,6 +30,8 @@ pub(crate) fn generate(
             ubnfc_front::ir::ExprNode::Error { message, .. } => Some(message.as_str()),
             _ => None,
         })
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
         .collect();
     writeln!(support, "const MESSAGES: &[&str] = &{messages:?};").unwrap();
     support.push_str("pub fn rule_name(id: &str) -> &str { match id {\n");
