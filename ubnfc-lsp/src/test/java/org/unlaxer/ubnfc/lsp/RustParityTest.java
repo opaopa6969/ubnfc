@@ -143,6 +143,12 @@ class RustParityTest {
                     } else assertEquals(expected,actual,mode+": "+row.get("request"));
                 }
             }
+            // クライアントが入力を閉じなくても、exit 通知だけで終わる。
+            var last=rows.get(rows.size()-1).getAsJsonObject().getAsJsonObject("request");
+            if (last.get("method").getAsString().equals("exit")) {
+                assertTrue(process.waitFor(10,TimeUnit.SECONDS),"exit の後もサーバーが動いている");
+                assertEquals(0,process.exitValue());
+            }
         } finally {
             process.destroyForcibly(); assertTrue(process.waitFor(30,TimeUnit.SECONDS)); pool.shutdownNow();
         }
