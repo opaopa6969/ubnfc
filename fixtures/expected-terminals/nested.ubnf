@@ -1,0 +1,23 @@
+// #266: 2 段より深い規則、大文字小文字を区別しない token、否定先読み、予測分岐でも書ける終端だけを返す。
+grammar NestedTerminals {
+  @package: demo.nested
+  @whitespace: javaStyle
+
+  token NAME    = org.unlaxer.parser.clang.IdentifierParser
+  token END = EOF
+  token NUMBER  = org.unlaxer.parser.elementary.NumberParser
+  token TEXT    = org.unlaxer.parser.elementary.SingleQuotedParser
+  token SELECT  = CI('select')
+  token NOT_END = NEGATIVE_LOOKAHEAD('end')
+
+  @root
+  Doc ::= { Statement } 'end' END ;
+  Statement ::= Query | Calc ;
+  Query ::= SELECT Column { ',' Column } 'from' NAME ';' ;
+  Calc ::= 'let' NAME '=' Column { Op Column } ';' ;
+  @predictiveChoice
+  Op ::= '+' | '-' | '*' ;
+  Column ::= Expr ;
+  Expr ::= Term ;
+  Term ::= NUMBER | TEXT | '(' Expr ')' | NOT_END NAME ;
+}

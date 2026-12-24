@@ -43,6 +43,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             | ExprNode::Replay { .. }
     );
     let mut s = format!("fn e{i}_{suf}(&mut self,state:State)->Step {{\n");
+    if let Some(terminal) = g.display.written_terminal(expr.id.as_str()) {
+        // D-171: 頼まれたときだけ、失敗した終端を書ける終端として残す。
+        writeln!(s, "if self.wants_terminals() {{return self.terminal(state,{terminal:?},Self::e{i}_{suf});}}").unwrap();
+    }
     let owned = g.owned.contains(&expr.id);
     let raising = g.raising.contains(&expr.id);
     if owned {
