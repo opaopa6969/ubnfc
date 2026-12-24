@@ -53,7 +53,7 @@ scripts/ubnf-parity.sh
 |---|---|
 | `package.json` | 言語 id `ubnf`（`.ubnf`）、TextMate 文法、設定（java パス / jar パス / JVM 引数） |
 | `src/extension.ts` | `vscode-languageclient` で `java -jar <server.jar>` を stdio 起動 |
-| `server/pom.xml` | **生成ソースだけ**をコンパイルする。依存は lsp4j 0.23.1 のみ |
+| `server/pom.xml` | **生成ソースだけ**をコンパイルする。サーバ本体に第三者の依存は無い（lsp4j 0.23.1 は試験のクライアントだけが使う） |
 | `server/src/test/**` | 台本 LSP クライアント、診断 golden、capability golden、`Positions` の単体テスト |
 | `server/src/test/java/**/dap/` | 台本 DAP クライアントと 1 セッション golden（`-Pdap` のときだけコンパイル・実行する） |
 | `server/src/test/resources/dap/` | fixture ごとのブレークポイント行（1 起点） |

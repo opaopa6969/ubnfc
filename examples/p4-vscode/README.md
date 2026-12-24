@@ -52,7 +52,7 @@ code --install-extension examples/p4-vscode/target/ubnfc-tinyexpression-p4-0.1.0
 |---|---|
 | `package.json` | 言語 id `tinyexpression-p4`（`.tiny`）、設定（java パス / jar パス / JVM 引数） |
 | `src/extension.ts` | `vscode-languageclient` で `java -jar <server.jar>` を stdio 起動 |
-| `server/pom.xml` | **生成ソースだけ**をコンパイルする（`sourceDirectory` は `target/generated-sources/ubnfc`）。依存は lsp4j 0.23.1 のみ |
+| `server/pom.xml` | **生成ソースだけ**をコンパイルする（`sourceDirectory` は `target/generated-sources/ubnfc`）。サーバ本体に第三者の依存は無い（lsp4j 0.23.1 は試験のクライアントだけが使う） |
 | `server/src/test/**` | 台本 LSP クライアント（`ScriptedClient`）、診断 golden、capability golden（`probes/<fixture>.txt` の位置ごとに definition / references / hover / completion）、`Positions` の単体テスト |
 | `server/src/test/java/**/dap/` | 台本 DAP クライアント（`ScriptedDebugClient`）と 1 セッション golden（`-Pdap` のときだけコンパイル・実行する） |
 | `server/src/test/resources/dap/` | fixture ごとのブレークポイント行（1 起点） |

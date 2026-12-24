@@ -32,7 +32,7 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>5.10.2</junit.version>
-    <!-- 生成される server が使う lsp4j。生成物側の pom にも同じ値が焼き込まれる。 -->
+    <!-- 試験のクライアント役だけに使う。生成される server は標準ライブラリだけで動く（D-172）。 -->
     <lsp4j.version>0.23.1</lsp4j.version>
   </properties>
   <dependencies>
@@ -47,7 +47,7 @@
       <version>${junit.version}</version>
       <scope>test</scope>
     </dependency>
-    <!-- 生成サーバをテスト内でコンパイルして実際の応答を golden 化する。生成器の実行依存にはしない。 -->
+    <!-- 第三者のクライアントから生成サーバを叩く試験に使う。生成器にも生成物にも要らない。 -->
     <dependency>
       <groupId>org.eclipse.lsp4j</groupId><artifactId>org.eclipse.lsp4j</artifactId>
       <version>${lsp4j.version}</version><scope>test</scope>

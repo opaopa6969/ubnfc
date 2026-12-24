@@ -74,7 +74,7 @@ final class ScriptedClient implements AutoCloseable {
         var server = new LanguageServerImpl(P4Scanners.ALL);
         var clientLauncher = LSPLauncher.createClientLauncher(collector, toClient, clientOut);
         var serving = new Thread(() -> {
-            try {
+            try (serverOut) {
                 server.serve(toServer, serverOut);
             } catch (IOException error) {
                 throw new UncheckedIOException(error);

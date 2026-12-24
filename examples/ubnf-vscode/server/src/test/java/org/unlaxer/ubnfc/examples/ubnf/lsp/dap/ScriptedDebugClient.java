@@ -70,7 +70,7 @@ final class ScriptedDebugClient implements AutoCloseable {
         var adapter = new DebugAdapter(java.util.Map.of());
         var clientLauncher = DSPLauncher.createClientLauncher(new Collector(), toClient, clientOut);
         var serving = new Thread(() -> {
-            try {
+            try (serverOut) {
                 adapter.serve(toServer, serverOut);
             } catch (IOException error) {
                 throw new UncheckedIOException(error);

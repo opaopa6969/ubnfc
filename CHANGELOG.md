@@ -12,6 +12,15 @@
 
 ### 変更
 
+- `ubnfc-lsp` が出す Java の LSP / DAP サーバーは、標準ライブラリだけで動く。lsp4j と Gson の依存は要らない（#267、D-172）。
+  応答は lsp4j 版と同じ。移行は次のとおり。
+  - 生成物は LSP が 22 ファイル（`Json`・`StdioFrames`・`JsonRpc`・`Protocol` が増えた）。server の pom から lsp4j を外せる。
+  - `LanguageServerImpl` は lsp4j の interface を実装しない。`LSPLauncher` と `connect` の代わりに
+    `new LanguageServerImpl(…).serve(in, out)` を呼ぶ。`DebugAdapter` も `serve(in, out)` になった。
+  - `Positions`・`Diagnostics`・`Completion`・`Hovers`・`FoldingRanges` が返す値は、lsp4j の型から生成物の `Protocol` の record に変わった
+    （`getLine()` は `line()`）。`SignatureHelpProvider`・`DocumentFormatter`・`SyntaxQuickFix`・`EvaluatorBridge` は変わらない。
+  - `LspEmitter.LSP4J_VERSION` と `DapEmitter.LSP4J_DEBUG_VERSION` は無くなった。
+- 生成 LSP（Java）は `$/cancelRequest` で未応答の要求を取り消し、`exit` を受けると終わる（`shutdown` の後なら終了値 0、そうでなければ 1）。
 - 生成 LSP と Rust の editor の補完・構文診断が、この値を使う。`…Parser` のような内部名は出なくなり、
   その位置で書けない終端は補完の候補から外れる。
 - Rust の生成 parser で `ParseOptions` / `Diagnostic` を全フィールド指定で組み立てているコードは、新しいフィールドの追加が要る
