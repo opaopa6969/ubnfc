@@ -4,33 +4,50 @@ use crate::syntax::ast::GlobalSetting;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn validate(cx: &mut Context<'_>) {
+    let mut ids = BTreeSet::new();
     for setting in &cx.grammar.settings {
-        let GlobalSetting::Block { key, entries, .. } = setting else {
-            continue;
+        let error = |cx: &mut Context<'_>, detail: &str| {
+            cx.add(
+                None,
+                "E-LIMIT-CONFIG",
+                format!("@limit: {detail}"),
+                "id、check、why を指定し、literals には allow を指定してください。",
+            );
         };
-        if key != "limit" {
-            continue;
+        let entries = match setting {
+            GlobalSetting::Block { key, entries, .. } if key == "limit" => entries,
+            GlobalSetting::String { key, .. } if key == "limit" => {
+                error(cx, "設定にはブロックが必要です");
+                continue;
+            }
+            _ => continue,
+        };
+        let mut fields = BTreeMap::new();
+        let mut allow = BTreeSet::new();
+        for entry in entries {
+            let key = entry.key.as_str();
+            let value = entry.value.as_str();
+            if key == "allow" {
+                allow.insert(value);
+            } else if fields.insert(key, value).is_some() {
+                error(cx, &format!("{key} が重複しています"));
+            }
         }
-        let field = |name: &str| {
-            entries
-                .iter()
-                .find(|e| e.key == name)
-                .map(|e| e.value.as_str())
-                .unwrap_or("")
-        };
+        let field = |key: &str| fields.get(key).copied().unwrap_or("").trim();
         let id = field("id");
         let why = field("why");
-        match field("check") {
-            "acyclic-rules" => cycles(cx, id, why),
-            "literals" => {
-                let allow = entries
-                    .iter()
-                    .filter(|e| e.key == "allow")
-                    .map(|e| e.value.as_str())
-                    .collect();
-                literals(cx, id, why, &allow);
+        let check = field("check");
+        if id.is_empty() || why.is_empty() || check.is_empty() {
+            error(cx, "id、check、why は省略できず、空にもできません");
+        } else if !ids.insert(id) {
+            error(cx, &format!("id {id} が重複しています"));
+        } else {
+            match check {
+                "acyclic-rules" => cycles(cx, id, why),
+                "literals" if allow.is_empty() => error(cx, &format!("{id} に allow がありません")),
+                "literals" => literals(cx, id, why, &allow),
+                _ => error(cx, &format!("{id} の check が未知です ({check})")),
             }
-            _ => {}
         }
     }
 }
