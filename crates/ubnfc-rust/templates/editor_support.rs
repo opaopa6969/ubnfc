@@ -48,3 +48,29 @@ pub fn range(text: &str, start: usize, end: usize) -> Json {
         ("end", position(text, end.max(start))),
     ])
 }
+
+/// 編集者に見せる期待値（D-171）。構文の失敗では、実際に書ける終端と、終端ではないが人向けに
+/// 書かれた文を並べる。パーサーの部品の名前は出さない。COMMIT や名前の失敗などは `expected` 自体が
+/// 人向けの文なので、そのまま使う。
+pub fn written(d: &super::api::Diagnostic) -> Vec<&str> {
+    use super::api::DiagnosticKind::{Recovery, Syntax, TrailingInput};
+    let labels = match d.kind {
+        Syntax | Recovery => &d.expected,
+        TrailingInput => &d.farthest_expected,
+        _ => return d.expected.iter().map(|s| display(s)).collect(),
+    };
+    let mut out: Vec<&str> = d.expected_terminals.clone();
+    for label in labels.iter().map(|s| display(s)) {
+        if note(label) && !out.contains(&label) {
+            out.push(label);
+        }
+    }
+    out
+}
+/// 終端ではないが人向けの文か（`ERROR('…')`、述語、名前の snapshot、深さの上限）。
+fn note(label: &str) -> bool {
+    MESSAGES.contains(&label)
+        || label.starts_with("predicate ")
+        || label.contains(" name in snapshot ")
+        || label.starts_with("maximum parse depth exceeded")
+}

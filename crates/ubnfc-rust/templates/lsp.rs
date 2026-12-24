@@ -26,6 +26,7 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
         text,
         super::ParseOptions {
             build_ast: false,
+            expected_terminals: true,
             ..Default::default()
         },
     );
@@ -59,15 +60,7 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
         if let Some(d) = result.diagnostics.first() {
             let trailing = d.kind == super::DiagnosticKind::TrailingInput;
             let offset = if trailing { d.farthest_cp } else { d.offset_cp };
-            let expected = if trailing {
-                &d.farthest_expected
-            } else {
-                &d.expected
-            };
-            let message = expected_message(
-                &expected.iter().map(|s| display(s)).collect::<Vec<_>>(),
-                trailing,
-            );
+            let message = expected_message(&written(d), trailing);
             let r = range(text, offset, offset + d.length_cp);
             let mut row = BTreeMap::from([
                 ("range".into(), r.clone()),
@@ -134,7 +127,7 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
             .diagnostics
             .iter()
             .find(|d| d.recovery_id == Some(id))
-            .map(|d| d.expected.iter().map(|s| display(s)).collect::<Vec<_>>())
+            .map(written)
             .unwrap_or_default();
         let message = expected_message(&expected, false);
         let r = editor.get("range").unwrap().clone();

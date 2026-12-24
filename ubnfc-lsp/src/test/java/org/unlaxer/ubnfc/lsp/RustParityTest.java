@@ -23,7 +23,7 @@ class RustParityTest {
     @Test void navigationLexical(@TempDir Path work) throws Exception { run(work,"navigation-lexical","navigation-lexical"); }
 
     @Test void diagnostics(@TempDir Path work) throws Exception {
-        for (String name : List.of("diagnostics", "line-diagnostics", "recovery-auto", "recovery-sync", "recovery-skip"))
+        for (String name : List.of("diagnostics", "line-diagnostics", "expected-terminals", "recovery-auto", "recovery-sync", "recovery-skip"))
             run(work.resolve(name), name, name);
     }
     @Test void presentation(@TempDir Path work) throws Exception {

@@ -13,10 +13,9 @@ import __API_PACKAGE__.TokenScanner;
 /**
  * カーソル位置の補完候補。
  *
- * <p>生成パーサは「この位置で何が来られるか」を返す API を持たない。<b>契約を変えずに</b>同じものを得るため、
- * <b>カーソル直前の識別子を取り除いた前半だけを 1 つの文書として解析する</b>。
- * 前半の最遠診断の {@code expected} ラベルを「ここに書ける終端」として使う（D-023 の二段構えで、失敗時の診断は生成パーサ自身が
- * 決定的に再解析して返すものと一致する）。
+ * <p><b>カーソル直前の識別子を取り除いた前半だけを 1 つの文書として解析し</b>、最遠位置で実際に書ける終端
+ * （{@code Diagnostic.expectedTerminals()}、D-171）を候補にする。表示用の {@code expected} は
+ * パーサーの部品の名前を含むので使わない。
  *
  * <p>それに、scope event の順序で可視な宣言を取り出し、catalog context が適合する候補を足して、
  * カーソル下の識別子の綴りで絞る。
@@ -79,13 +78,12 @@ public final class Completion {
     }
 
     /**
-     * 前半だけを解析して得た「期待した終端」のラベル。
+     * 前半だけを解析して得た「書ける終端」と、その位置で試した catalog 規則の context。
      *
      * <p>診断観測を明示的に要求する（{@code diagnostics=true}）。認識専用で解析すると、
-     * D-023 のとおり<b>成功した解析の hints は空</b>になるが、補完が欲しいのはまさにその hints だからである。
-     * 主 {@code expected} ではなく {@code farthestExpected}（最遠到達位置で期待していた集合）を優先するのは、
-     * 入口が {@code { X }} のような 0 回以上の繰返しだと前半が「0 件で成功 → 末尾入力」になり、
-     * 主 {@code expected} が {@code end of input} だけになるため。
+     * D-023 のとおり<b>成功した解析の hints は空</b>になるが、補完が欲しいのはまさにその位置の終端だからである。
+     * 終端も規則も最遠到達位置のものなので、入口が {@code { X }} のような 0 回以上の繰返しで前半が
+     * 「0 件で成功 → 末尾入力」になっても、続きに書ける終端が得られる。
      */
     record Expectation(List<String> labels, java.util.Set<String> contexts) {}
 
@@ -97,16 +95,15 @@ public final class Completion {
         String head = Analysis.head(text, cutCp);
         try {
             var result = __PARSER_CLASS__.parseEntry(LanguageServerImpl.GRAMMAR, LanguageServerImpl.ENTRY, head,
-                new ParseOptions(false, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, true));
+                new ParseOptions(false, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, true).withExpectedTerminals());
             var diagnostic = result.diagnostics();
             if (diagnostic == null) return new Expectation(List.of(), java.util.Set.of());
-            var labels = diagnostic.farthestExpected().isEmpty() ? diagnostic.expected() : diagnostic.farthestExpected();
             var contexts = new java.util.LinkedHashSet<String>();
-            // 診断の規則名はローカル名、IR の catalog は修飾名。選択の期待規則も照合する。
+            // 診断の規則名はローカル名、IR の catalog は修飾名。その位置で始めて失敗した規則も照合する。
             for (var entry : Meta.RULE_CONTEXTS.entrySet()) {
                 String rule = Meta.localName(entry.getKey());
                 if (rule.equals(diagnostic.deepestRule()) || diagnostic.ruleStack().contains(rule)
-                    || labels.contains(rule + "Parser")) contexts.add(entry.getValue());
+                    || diagnostic.expectedRules().contains(rule)) contexts.add(entry.getValue());
             }
             // 同じ最遠位置に NumLit と FieldGet などが失敗すると、deepestRule は一方だけ。
             // 直前の記号 + 仮の識別子を catalog 規則自身で解析して参照規則を確かめる。
@@ -126,13 +123,13 @@ public final class Completion {
                 }
                 if (!probed.isEmpty()) { contexts.clear(); contexts.addAll(probed); }
             }
-            return new Expectation(labels, contexts);
+            return new Expectation(diagnostic.expectedTerminals(), contexts);
         } catch (RuntimeException error) {
             return new Expectation(List.of(), java.util.Set.of());
         }
     }
 
-    /** {@code 'import'} のような literal ラベルから中身を取り出す。終端の種別名（NUMBER 等）は候補にしない。 */
+    /** {@code 'import'} のような綴りの終端から中身を取り出す。token の名前（NUMBER 等）は候補にしない。 */
     static String literal(String label) {
         if (label == null || label.length() < 2) return null;
         if (label.charAt(0) != '\'' || label.charAt(label.length() - 1) != '\'') return null;

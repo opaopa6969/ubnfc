@@ -29,9 +29,13 @@ import __API_PACKAGE__.TokenScanner;
  * {@code lexical=true} は Match 木を作らせるので、診断の経路には載せない。
  */
 public final class Analysis {
-    /** 生成パーサへ渡す解析要求。診断を要求しない認識モード（失敗時は生成パーサが自分で解析し直す）。 */
+    /**
+     * 生成パーサへ渡す解析要求。診断を要求しない認識モード（失敗時は生成パーサが自分で解析し直す）。
+     * 診断の文に使う「書ける終端」（D-171）は失敗時の解析し直しの中でだけ集まるので、成功する解析は遅くならない。
+     */
     private static ParseOptions options(Map<String, TokenScanner> scanners, boolean requireFullInput, boolean lexical) {
-        return new ParseOptions(false, requireFullInput, lexical, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, false);
+        return new ParseOptions(false, requireFullInput, lexical, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, false)
+            .withExpectedTerminals();
     }
 
     private final String uri;
