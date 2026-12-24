@@ -38,7 +38,7 @@ jobs:
   wasm32:
     name: wasm32-unknown-unknown build (issue #65 / D-070)
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, ubnfc-ci]
+    runs-on: [self-hosted, Linux, ARM64, mac-linux-trial]
     steps:
       - uses: actions/checkout@v4
       - name: prepare and check stable Rust
@@ -90,7 +90,7 @@ jobs:
   differences-issues:
     name: 差の表の未解決項目が open の issue を指す（issue #241）
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, ubnfc-ci]
+    runs-on: [self-hosted, Linux, ARM64, mac-linux-trial]
     permissions:
       contents: read
       issues: read
@@ -106,7 +106,7 @@ jobs:
   native:
     name: native workspace tests
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, ubnfc-ci]
+    runs-on: [self-hosted, Linux, ARM64, mac-linux-trial]
     steps:
       - uses: actions/checkout@v4
       - name: check for JDK 21
