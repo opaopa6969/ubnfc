@@ -371,7 +371,12 @@ fn vscode_examples_match_shared_java_fixture() {
             &fs::read_to_string(root.join(fixture["ir"].as_str().unwrap())).unwrap(),
             false,
         );
-        exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+        // 実機のクライアントは TransportKind.stdio で --stdio を足して起動する。
+        exchange(
+            &base.join("target/debug/lsp"),
+            &["--stdio"],
+            &fixture["exchanges"],
+        );
         fs::remove_dir_all(base).unwrap();
     }
 }

@@ -1,0 +1,11 @@
+{
+  "name": "ubnfc-vscode-check",
+  "displayName": "ubnfc 実機確認（操作役）",
+  "description": "scripts/vscode-check/run.sh が起動した VS Code を API と CDP で操作し、結果と画像を残す。配布しない。",
+  "version": "0.0.0",
+  "publisher": "ubnfc-local",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./reload.js",
+  "activationEvents": ["onStartupFinished"]
+}

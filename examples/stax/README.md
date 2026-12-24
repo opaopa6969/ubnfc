@@ -146,7 +146,7 @@ Forth 実装そのものはこのマシンで未実行（gforth 不在）。標�
 ## 段階の成果
 
 段階 2 の仕様由来 corpus、段階 3 の Rust インタプリタ、段階 4 の LSP・VSIX 生成と
-headless protocol 検証を実装済み。実機確認と生成 LSP の精度に残る条件は
+headless protocol 検証を実装済み。実機での確認結果と生成 LSP の制約は
 [`vscode/README.md`](vscode/README.md) に分けて記録した。
 段階5の境界レポートと v3 最小提案も文書化した。今回 front の追加は不要と判断し、
 X1 の出所付き初期語彙 API、X2・X3 は未実装の提案として扱う。

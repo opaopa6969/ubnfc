@@ -86,7 +86,8 @@ class RustParityTest {
             assertTrue(process.waitFor(180, TimeUnit.SECONDS)); assertEquals(0, process.exitValue());
             return;
         }
-        if (fixtureJson.has("exchanges")) exchange(classes,"none",fixtureJson.getAsJsonArray("exchanges"),false);
+        // 実機のクライアントは TransportKind.stdio で --stdio を足して起動する。
+        if (fixtureJson.has("exchanges")) exchange(classes,fixtureName.startsWith("vscode-") ? "stdio" : "none",fixtureJson.getAsJsonArray("exchanges"),false);
         else for (var session:fixtureJson.getAsJsonArray("sessions")) {
             var object=session.getAsJsonObject();
             exchange(classes,object.get("provider").getAsString(),object.getAsJsonArray("exchanges"),true);
@@ -96,7 +97,8 @@ class RustParityTest {
     }
     private static void exchange(Path classes, String mode, JsonArray rows, boolean extensions) throws Exception {
         var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes.toString(),"parity.lsp.ServerMain"));
-        if (mode.startsWith("quickfix")) {
+        if (mode.equals("stdio")) command.add("--stdio");
+        else if (mode.startsWith("quickfix")) {
             String provider = switch (mode) { case "quickfix-invalid" -> "$Invalid"; case "quickfix-empty" -> "$Empty"; case "quickfix-blank" -> "$Blank"; default -> ""; };
             command.addAll(List.of("--syntax-quick-fix", "parity.lsp.TestQuickFix" + provider));
         } else if (!mode.equals("none")) {
@@ -135,6 +137,12 @@ class RustParityTest {
                         actual.entrySet().forEach(e -> saved.add(e.getKey(), e.getValue()));
                     } else assertEquals(expected,actual,mode+": "+row.get("request"));
                 }
+            }
+            // クライアントが入力を閉じなくても、exit 通知だけで終わる。
+            var last=rows.get(rows.size()-1).getAsJsonObject().getAsJsonObject("request");
+            if (last.get("method").getAsString().equals("exit")) {
+                assertTrue(process.waitFor(10,TimeUnit.SECONDS),"exit の後もサーバーが動いている");
+                assertEquals(0,process.exitValue());
             }
         } finally {
             process.destroyForcibly(); assertTrue(process.waitFor(30,TimeUnit.SECONDS)); pool.shutdownNow();

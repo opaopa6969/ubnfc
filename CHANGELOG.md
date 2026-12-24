@@ -20,11 +20,17 @@
   - `Positions`・`Diagnostics`・`Completion`・`Hovers`・`FoldingRanges` が返す値は、lsp4j の型から生成物の `Protocol` の record に変わった
     （`getLine()` は `line()`）。`SignatureHelpProvider`・`DocumentFormatter`・`SyntaxQuickFix`・`EvaluatorBridge` は変わらない。
   - `LspEmitter.LSP4J_VERSION` と `DapEmitter.LSP4J_DEBUG_VERSION` は無くなった。
-- 生成 LSP（Java）は `$/cancelRequest` で未応答の要求を取り消し、`exit` を受けると終わる（`shutdown` の後なら終了値 0、そうでなければ 1）。
+- 生成 LSP（Java）は `$/cancelRequest` で未応答の要求を取り消す。
 - 生成 LSP と Rust の editor の補完・構文診断が、この値を使う。`…Parser` のような内部名は出なくなり、
   その位置で書けない終端は補完の候補から外れる。
 - Rust の生成 parser で `ParseOptions` / `Diagnostic` を全フィールド指定で組み立てているコードは、新しいフィールドの追加が要る
   （`..Default::default()` を使う `ParseOptions` はそのままでよい）。Java は従来の引数のコンストラクタを残した。
+
+### 直したもの
+
+- 生成した LSP サーバー（Java・Rust）が `--stdio` を拒否し、`vscode-languageclient` から起動できなかった。
+- 生成した Java の LSP サーバーが `exit` 通知で終了せず、エディターを閉じた後も残っていた。
+- 生成した Java の LSP サーバーが `$/setTrace` を受けるたびに、例外を出力していた。
 
 ## [0.1.0] - 2026-12-20
 
