@@ -17,21 +17,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <!-- 旧スタック（ubnf-vscode / tinyexpression-p4-lsp-vscode）と同じ版に揃える。 -->
-    <lsp4j.version>0.23.1</lsp4j.version>
   </properties>
-  <dependencies>
-    <dependency>
-      <groupId>org.eclipse.lsp4j</groupId>
-      <artifactId>org.eclipse.lsp4j</artifactId>
-      <version>${lsp4j.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.eclipse.lsp4j</groupId>
-      <artifactId>org.eclipse.lsp4j.jsonrpc</artifactId>
-      <version>${lsp4j.version}</version>
-    </dependency>
-  </dependencies>
   <build>
     <finalName>ubnfc-stax-lsp-server</finalName>
     <!-- 生成物だけをコンパイルする。リポジトリに Java ソースは 1 本も置かない。 -->

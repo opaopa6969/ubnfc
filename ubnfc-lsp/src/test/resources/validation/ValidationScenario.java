@@ -17,7 +17,7 @@ public final class ValidationScenario {
         Path document = work.resolve("文法 😀.ubnf");
         Files.writeString(document, valid);
         String uri = document.toUri().toString();
-        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), front), uri)) {
+        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), front)::serve, uri)) {
             wire.initialize(null);
             var answers = new LinkedHashMap<String, Object>();
             answers.put("normal", wire.open(valid));
@@ -49,7 +49,7 @@ public final class ValidationScenario {
         Path library = work.resolve("project/lib.ubnf");
         Files.writeString(library, "grammar Library { Item ::= 'x' ; }");
         String imported = "grammar Demo { @import lib from '../lib.ubnf' @root Start ::= lib.Item ; }";
-        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), front),
+        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), front)::serve,
                 sub.resolve("main.ubnf").toUri().toString())) {
             wire.initialize(null);
             var first = wire.open(imported);
@@ -66,7 +66,7 @@ public final class ValidationScenario {
         Path cache = Files.createDirectories(sub.resolve(".ubnf-cache/packages"));
         Files.copy(fixture.resolve("std-layout-1.0.0.json"),
                 cache.resolve("2701f6884ea6c712d28c76ec3d340c3b27fca4575846239bd0854933205f4b67.json"));
-        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), front),
+        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), front)::serve,
                 sub.resolve("package.ubnf").toUri().toString())) {
             wire.initialize(null);
             var packaged = wire.open("grammar Demo { @import layout from 'pkg:std/layout' @root Start ::= 'x' ; }");
@@ -76,7 +76,7 @@ public final class ValidationScenario {
         // 未指定なら front を起動しない。存在しない実行ファイルは構文診断と共存する明示診断。
         var off = new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of());
         assertTrue(off.analyze(uri, "grammar Demo { Start ::= Missing ; }").isEmpty());
-        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), work.resolve("absent")), uri)) {
+        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), work.resolve("absent"))::serve, uri)) {
             wire.initialize(null);
             var missing = wire.open(valid);
             assertCode(missing, "front-unavailable");
@@ -85,7 +85,7 @@ public final class ValidationScenario {
         Path script = work.resolve("broken-front");
         Files.writeString(script, "#!/bin/sh\nprintf '%s' 'not JSON'\n");
         assertTrue(script.toFile().setExecutable(true, true));
-        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), script), uri)) {
+        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of(), script)::serve, uri)) {
             wire.initialize(null);
             var errors = new LinkedHashMap<String, Object>();
             var badJson = wire.open(valid);
@@ -105,7 +105,7 @@ public final class ValidationScenario {
         assertThrows(IllegalArgumentException.class,
             () -> new org.unlaxer.ubnfc.examples.catalog.lsp.LanguageServerImpl(Map.of(), front));
         assertTrue(local.analyze(uri, "unknown;").isEmpty(), "カタログ無指定では照合しない");
-        try (var wire = new Wire(local, uri)) {
+        try (var wire = new Wire(local::serve, uri)) {
             var filtered = Map.of("catalogs", Map.of("names", Map.of("path", catalog.toString(), "context", "names")));
             wire.initialize(filtered);
             var answers = new LinkedHashMap<String, Object>();
@@ -160,6 +160,9 @@ public final class ValidationScenario {
     }
     private static String json(Object value) { return new GsonBuilder().setPrettyPrinting().create().toJson(value) + "\n"; }
 
+    /** 生成サーバの {@code serve}。文法ごとに別のクラスなので、形だけを借りる。 */
+    private interface Server { int serve(InputStream input, OutputStream output) throws IOException; }
+
     private static final class Wire implements AutoCloseable, LanguageClient {
         final LanguageServer lsp;
         final String uri;
@@ -169,12 +172,11 @@ public final class ValidationScenario {
         final ExecutorService executor = Executors.newCachedThreadPool();
         final Future<?> serverListening, clientListening;
         volatile CompletableFuture<List<Diagnostic>> diagnostic = new CompletableFuture<>();
-        Wire(LanguageServer local, String uri) throws Exception {
+        Wire(Server server, String uri) throws Exception {
             this.uri = uri;
-            var s = LSPLauncher.createServerLauncher(local, serverIn, serverOut, executor, consumer -> consumer);
-            ((LanguageClientAware) local).connect(s.getRemoteProxy());
+            serverListening = executor.submit(() -> server.serve(serverIn, serverOut));
             var c = LSPLauncher.createClientLauncher(this, clientIn, clientOut, executor, consumer -> consumer);
-            serverListening = s.startListening(); clientListening = c.startListening(); lsp = c.getRemoteProxy();
+            clientListening = c.startListening(); lsp = c.getRemoteProxy();
         }
         void initialize(Object options) throws Exception {
             var params = new InitializeParams(); params.setInitializationOptions(options);

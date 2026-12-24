@@ -2,8 +2,8 @@ package org.unlaxer.ubnfc.examples.p4.lsp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.eclipse.lsp4j.Position;
 import org.junit.jupiter.api.Test;
+import org.unlaxer.ubnfc.examples.p4.lsp.Protocol.Position;
 
 /** 生成された {@link Positions} の code point ↔ UTF-16 変換。BMP 外と改行 3 種を固定する。 */
 class PositionsTest {

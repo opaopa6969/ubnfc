@@ -154,6 +154,8 @@ final class JsonRpc {
     private static void announce(Message message, Handler handler) throws IOException {
         try {
             handler.notify(message.method, Json.object(message.params));
+        } catch (Json.ShapeException shape) {
+            System.err.println(message.method + ": " + shape.getMessage());
         } catch (RuntimeException | StackOverflowError failure) {
             // 通知には応答できない。サーバーは続ける。
             failure.printStackTrace();

@@ -1,7 +1,9 @@
 package org.unlaxer.ubnfc.examples.p4.lsp;
 
+import java.io.IOException;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -38,7 +40,7 @@ import org.unlaxer.ubnfc.examples.p4.P4Scanners;
 
 /**
  * 台本どおりに動く LSP クライアント。initialize → didOpen → 各 capability の要求を JSON-RPC で往復する。
- * 実物の lsp4j launcher を両端に置くので、サーバのメソッドを直接呼ぶのとは違い protocol を通る。
+ * クライアントは実物の lsp4j（試験だけの依存）。サーバのメソッドを直接呼ぶのとは違い protocol を通る。
  */
 final class ScriptedClient implements AutoCloseable {
     private static final long TIMEOUT = 120;
@@ -70,10 +72,16 @@ final class ScriptedClient implements AutoCloseable {
         var toClient = new PipedInputStream();
         var serverOut = new PipedOutputStream(toClient);
         var server = new LanguageServerImpl(P4Scanners.ALL);
-        var serverLauncher = LSPLauncher.createServerLauncher(server, toServer, serverOut);
-        server.connect(serverLauncher.getRemoteProxy());
         var clientLauncher = LSPLauncher.createClientLauncher(collector, toClient, clientOut);
-        serverLauncher.startListening();
+        var serving = new Thread(() -> {
+            try {
+                server.serve(toServer, serverOut);
+            } catch (IOException error) {
+                throw new UncheckedIOException(error);
+            }
+        }, "lsp-server");
+        serving.setDaemon(true);
+        serving.start();
         clientLauncher.startListening();
         this.proxy = clientLauncher.getRemoteProxy();
         this.initialized = proxy.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS);

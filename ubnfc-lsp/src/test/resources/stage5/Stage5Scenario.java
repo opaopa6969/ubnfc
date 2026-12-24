@@ -20,14 +20,14 @@ import org.unlaxer.ubnfc.examples.stage5.generated.api.ParseOptions;
 import org.unlaxer.ubnfc.examples.stage5.lsp.LanguageServerImpl;
 import org.unlaxer.ubnfc.examples.stage5.lsp.dap.*;
 
-/** テスト時に生成サーバと一緒にコンパイルする台本。通信も実物の lsp4j を通す。 */
+/** 生成サーバを読み込んでコンパイルする台本。クライアント側だけは実物の lsp4j で、第三者の実装から見た通信を確かめる。 */
 public final class Stage5Scenario {
     private static final String URI = "file:///stage5.demo";
     private static final String TEXT = "/* 😀\r\n説明 😀 */ let alpha = 2;\r\nuse alpha;\r\n{\r\n let beta = 3;\r\n {\r\n  use alpha;\r\n }\r\n}\r\nnote \"/* 偽\r\nコメント */\";\r\n// /* 行コメント内\r\n";
 
     public static Map<String, String> run(Path work) throws Exception {
         var out = new TreeMap<String, String>();
-        try (var wire = new Wire(new LanguageServerImpl(Map.of()))) {
+        try (var wire = new Wire(new LanguageServerImpl(Map.of())::serve)) {
             var server = wire.lsp.getTextDocumentService();
             var caps = wire.lsp.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS).getCapabilities();
             assertTrue(caps.getRenameProvider().getLeft());
@@ -39,7 +39,7 @@ public final class Stage5Scenario {
             assertNull(caps.getDocumentFormattingProvider());
             assertNull(caps.getCodeActionProvider());
             // 直接解析で fixture の成立を検証し、RPC の didOpen 後の要求は診断通知を待って送る。
-            assertTrue(((LanguageServerImpl) wire.local).analysis(URI, TEXT).primary().ok());
+            assertTrue(new LanguageServerImpl(Map.of()).analysis(URI, TEXT).primary().ok());
             wire.open(TEXT);
             assertTrue(format(wire).isEmpty());
             var hints = new LinkedHashMap<String, Object>();
@@ -93,7 +93,7 @@ public final class Stage5Scenario {
             assertTrue(server.foldingRange(new FoldingRangeRequestParams(id())).get(30, TimeUnit.SECONDS).isEmpty());
         }
         // scope 宣言を持たない sameRuleText 文法でも Symbols の lexical fallback から出る。
-        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of()))) {
+        try (var wire = new Wire(new org.unlaxer.ubnfc.examples.ubnf.lsp.LanguageServerImpl(Map.of())::serve)) {
             wire.lsp.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS);
             wire.open("grammar Demo {\n @root\n Expr ::= Word Word ;\n /* 😀 */ Word ::= 'x' ;\n}\n");
             var edit = wire.lsp.getTextDocumentService().rename(rename(2, 11, "Term")).get(30, TimeUnit.SECONDS);
@@ -115,7 +115,7 @@ public final class Stage5Scenario {
 
     private static String signatureHelp() throws Exception {
         var out = new LinkedHashMap<String, Object>();
-        try (var wire = new Wire(new LanguageServerImpl(Map.of(), null, new DemoSignatureHelp()))) {
+        try (var wire = new Wire(new LanguageServerImpl(Map.of(), null, new DemoSignatureHelp())::serve)) {
             var capability = wire.lsp.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS)
                 .getCapabilities().getSignatureHelpProvider();
             assertEquals(List.of("(", ","), capability.getTriggerCharacters());
@@ -152,7 +152,7 @@ public final class Stage5Scenario {
 
     private static String formatting() throws Exception {
         var out = new LinkedHashMap<String, Object>();
-        try (var wire = new Wire(new LanguageServerImpl(Map.of(), null, null, new DemoDocumentFormatter()))) {
+        try (var wire = new Wire(new LanguageServerImpl(Map.of(), null, null, new DemoDocumentFormatter())::serve)) {
             var capability = wire.lsp.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS)
                 .getCapabilities().getDocumentFormattingProvider();
             assertTrue(capability.getLeft());
@@ -169,7 +169,7 @@ public final class Stage5Scenario {
             out.put("invalid", checkFormatting(wire, "let = 5;", null, null));
             assertTrue(format(wire).isEmpty(), "閉じた文書");
         }
-        try (var wire = new Wire(new LanguageServerImpl(Map.of(), null, null, document -> "let total = 6;"))) {
+        try (var wire = new Wire(new LanguageServerImpl(Map.of(), null, null, document -> "let total = 6;")::serve)) {
             wire.lsp.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS);
             out.put("changedToken", checkFormatting(wire, "let  total=5;", null, null));
         }
@@ -230,8 +230,9 @@ public final class Stage5Scenario {
             eval.setExpression("total");
             answer.put("relaunch", dap.evaluate(eval).get(30, TimeUnit.SECONDS));
             dap.disconnect(new DisconnectArguments()).get(30, TimeUnit.SECONDS);
-            var noop = new DebugAdapter(Map.of());
-            answer.put("noop", rejected(() -> noop.evaluate(eval).get(30, TimeUnit.SECONDS)));
+            try (var noop = new DapWire(new DebugAdapter(Map.of()))) {
+                answer.put("noop", rejected(() -> noop.proxy.evaluate(eval).get(30, TimeUnit.SECONDS)));
+            }
             return json(answer);
         }
     }
@@ -860,20 +861,21 @@ public final class Stage5Scenario {
         return new RenameParams(id(), new Position(line, column), name);
     }
 
+    /** 生成サーバの {@code serve}。 */
+    interface Server { Object serve(InputStream input, OutputStream output) throws IOException; }
+
     /** パイプと専用 executor は最後に閉じ、テストが通信スレッドを残さないようにする。 */
     static final class Wire implements AutoCloseable, LanguageClient {
-        final LanguageServer local, lsp;
+        final LanguageServer lsp;
         final PipedInputStream serverIn = new PipedInputStream(), clientIn = new PipedInputStream();
         final PipedOutputStream clientOut = new PipedOutputStream(serverIn), serverOut = new PipedOutputStream(clientIn);
         final ExecutorService executor = Executors.newCachedThreadPool();
         final Future<?> serverListening, clientListening;
         volatile CompletableFuture<PublishDiagnosticsParams> diagnostic = new CompletableFuture<>();
-        Wire(LanguageServer local) throws Exception {
-            this.local = local;
-            var s = LSPLauncher.createServerLauncher(local, serverIn, serverOut, executor, consumer -> consumer);
-            ((LanguageClientAware) local).connect(s.getRemoteProxy());
+        Wire(Server server) throws Exception {
+            serverListening = executor.submit(() -> server.serve(serverIn, serverOut));
             var c = LSPLauncher.createClientLauncher(this, clientIn, clientOut, executor, consumer -> consumer);
-            serverListening = s.startListening(); clientListening = c.startListening(); lsp = c.getRemoteProxy();
+            clientListening = c.startListening(); lsp = c.getRemoteProxy();
         }
         List<Diagnostic> open(String text) throws Exception { return open(URI, text); }
         List<Diagnostic> open(String uri, String text) throws Exception {
@@ -918,8 +920,7 @@ public final class Stage5Scenario {
         final IDebugProtocolServer proxy;
         final List<String> breakpointEvents = new CopyOnWriteArrayList<>();
         DapWire(DebugAdapter adapter) throws Exception {
-            var s = DSPLauncher.createServerLauncher(adapter, serverIn, serverOut, executor, consumer -> consumer);
-            adapter.connect(s.getRemoteProxy());
+            serverListening = executor.submit(() -> { adapter.serve(serverIn, serverOut); return null; });
             var client = new IDebugProtocolClient() {
                 @Override public void stopped(StoppedEventArguments args) {
                     breakpointEvents.add("stopped:" + args.getReason());
@@ -931,7 +932,7 @@ public final class Stage5Scenario {
                 }
             };
             var c = DSPLauncher.createClientLauncher(client, clientIn, clientOut, executor, consumer -> consumer);
-            serverListening = s.startListening(); clientListening = c.startListening(); proxy = c.getRemoteProxy();
+            clientListening = c.startListening(); proxy = c.getRemoteProxy();
         }
         public void close() throws Exception {
             serverListening.cancel(true); clientListening.cancel(true);

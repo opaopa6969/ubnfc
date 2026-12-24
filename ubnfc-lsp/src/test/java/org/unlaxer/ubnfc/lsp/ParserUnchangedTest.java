@@ -66,6 +66,20 @@ class ParserUnchangedTest {
         }
     }
 
+    /** LSP / DAP の包みも標準ライブラリだけで動く（#267）。import できるのは JDK と生成物だけ。 */
+    @Test void generatedServersImportOnlyTheJdk() throws IOException {
+        var lsp = new LspEmitter(org.unlaxer.ubnfc.java.ir.IrReader.read(IR), "org.unlaxer.ubnfc.examples.p4.lsp",
+            "org.unlaxer.ubnfc.examples.p4.generated", "tinyexpression-p4", "org.unlaxer.ubnfc.examples.p4.P4Scanners", null, null);
+        var sources = new LinkedHashMap<>(lsp.sources());
+        sources.putAll(new DapEmitter(lsp, null).sources());
+        for (var entry : sources.entrySet()) {
+            assertFalse(entry.getValue().contains("lsp4j") || entry.getValue().contains("gson"), entry.getKey());
+            entry.getValue().lines().filter(line -> line.startsWith("import ")).forEach(line ->
+                assertTrue(line.startsWith("import java.") || line.startsWith("import org.unlaxer.ubnfc.examples.p4."),
+                    entry.getKey() + ": " + line));
+        }
+    }
+
     @Test void emitLspIsRequired(@TempDir Path out) throws IOException {
         var error = assertThrows(IllegalArgumentException.class, () -> Main.main(new String[]{
             "--ir", IR.toString(), "--out", out.toString()}));
@@ -137,7 +151,7 @@ class ParserUnchangedTest {
         var emitter = new LspEmitter(org.unlaxer.ubnfc.java.ir.IrReader.read(IR), "org.unlaxer.ubnfc.examples.p4.lsp",
             "org.unlaxer.ubnfc.examples.p4.generated", "tinyexpression-p4", "org.unlaxer.ubnfc.examples.p4.P4Scanners", null, null);
         var sources = emitter.sources();
-        assertEquals(18, sources.size());
+        assertEquals(22, sources.size());
         assertEquals("TinyExpressionP4", emitter.grammar());
         assertEquals("Formula", emitter.entry());
         assertEquals("org.unlaxer.ubnfc.examples.p4.lsp.ServerMain", emitter.serverMainClass());

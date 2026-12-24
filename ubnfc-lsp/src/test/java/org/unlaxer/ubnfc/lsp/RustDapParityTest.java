@@ -7,7 +7,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.unlaxer.ubnfc.java.ir.IrReader;
@@ -74,15 +72,9 @@ class RustDapParityTest {
             Files.copy(path.resolveSibling("providers").resolve(fixture.get("provider").getAsString() + ".java"),
                 sources.resolve("Stage5Bridge.java"));
         }
-        String cp = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
-        var compiler = ToolProvider.getSystemJavaCompiler();
-        try (var manager = compiler.getStandardFileManager(null, null, null); var paths = Files.walk(sources)) {
-            var files = paths.filter(p -> p.toString().endsWith(".java")).sorted().toList();
-            var options = List.of("--release", "21", "-encoding", "UTF-8", "-classpath", cp, "-d", classes.toString());
-            assertTrue(compiler.getTask(null, manager, null, options, null, manager.getJavaFileObjectsFromPaths(files)).call());
-        }
+        Generated.compile(sources, classes);
         var command = List.of(Path.of(System.getProperty("java.home"), "bin/java").toString(),
-            "-cp", classes + File.pathSeparator + cp, dap.mainClass());
+            "-cp", classes.toString(), dap.mainClass());
         boolean update = Boolean.getBoolean("ubnfc.golden.update");
         for (var item : fixture.getAsJsonArray("sessions")) {
             var session = item.getAsJsonObject();

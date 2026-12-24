@@ -6,9 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Map;
-import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.unlaxer.ubnfc.java.ir.IrReader;
@@ -22,7 +20,6 @@ class ValidationGoldenTest {
         Path fixture = Path.of("src/test/resources/validation");
         generate(fixture.resolve("catalog-demo.ir.json"), sources, "catalog");
         generate(Path.of("../ir/fixtures/unlaxer-dsl__grammar__ubnf.ubnf.ir.json"), sources, "ubnf");
-        Files.copy(fixture.resolve("ValidationScenario.java"), sources.resolve("ValidationScenario.java"));
         Path front;
         String configured = System.getProperty("ubnfc.validation.command");
         if (configured != null) front = Path.of(configured).toAbsolutePath();
@@ -46,17 +43,8 @@ class ValidationGoldenTest {
             assertNotNull(executable, "Cargo が ubnfc の実行ファイルを報告する");
             front = executable.toAbsolutePath().normalize();
         }
-        var compiler = ToolProvider.getSystemJavaCompiler();
-        assertNotNull(compiler, "JDK が必要です");
-        try (var manager = compiler.getStandardFileManager(null, null, null);
-             var paths = Files.walk(sources)) {
-            var files = paths.filter(p -> p.toString().endsWith(".java")).sorted().toList();
-            var options = new ArrayList<>(java.util.List.of("--release", "21", "-encoding", "UTF-8",
-                "-classpath", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
-                "-d", classes.toString()));
-            assertEquals(true, compiler.getTask(null, manager, null, options, null,
-                manager.getJavaFileObjectsFromPaths(files)).call(), "生成物のコンパイル");
-        }
+        Generated.compile(sources, classes);
+        Generated.compileScenarios(java.util.List.of(fixture.resolve("ValidationScenario.java")), classes);
         try (var loader = new URLClassLoader(new java.net.URL[]{classes.toUri().toURL()}, getClass().getClassLoader())) {
             Object result = loader.loadClass("ValidationScenario").getMethod("run", Path.class, Path.class, Path.class)
                 .invoke(null, work, front, fixture.toAbsolutePath());
