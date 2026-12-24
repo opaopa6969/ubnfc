@@ -536,67 +536,7 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": ")",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ",",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".length",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".toLowerCase",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".toUpperCase",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".trim",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ":",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "?",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "String",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "[",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "]",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "abs",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "as",
               "kind": 14,
               "detail": "ここに書ける終端"
             },
@@ -619,11 +559,6 @@
               "label": "count",
               "kind": 6,
               "detail": "宣言済みの記号（正常前半の部分索引）"
-            },
-            {
-              "label": "else",
-              "kind": 14,
-              "detail": "ここに書ける終端"
             },
             {
               "label": "exp",
@@ -711,11 +646,6 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": "string",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "tan",
               "kind": 14,
               "detail": "ここに書ける終端"
@@ -738,16 +668,6 @@
             {
               "label": "trim",
               "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "{",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "}",
-              "kind": 24,
               "detail": "ここに書ける終端"
             }
           ]
@@ -873,102 +793,12 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": ")",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ",",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".contains",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".endsWith",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".in",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".length",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".startsWith",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".toLowerCase",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".toUpperCase",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ".trim",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ":",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": ";",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "?",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "@",
               "kind": 24,
               "detail": "ここに書ける終端"
             },
             {
-              "label": "String",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "[",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "]",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "abs",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "as",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "boolean",
               "kind": 14,
               "detail": "ここに書ける終端"
             },
@@ -989,11 +819,6 @@
             },
             {
               "label": "cos",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "else",
               "kind": 14,
               "detail": "ここに書ける終端"
             },
@@ -1088,11 +913,6 @@
               "detail": "ここに書ける終端"
             },
             {
-              "label": "object",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
               "label": "pow",
               "kind": 14,
               "detail": "ここに書ける終端"
@@ -1119,11 +939,6 @@
             },
             {
               "label": "startsWith",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "string",
               "kind": 14,
               "detail": "ここに書ける終端"
             },
@@ -1165,16 +980,6 @@
             {
               "label": "variable",
               "kind": 14,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "{",
-              "kind": 24,
-              "detail": "ここに書ける終端"
-            },
-            {
-              "label": "}",
-              "kind": 24,
               "detail": "ここに書ける終端"
             }
           ]

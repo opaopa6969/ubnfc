@@ -460,6 +460,29 @@
           "result": []
         }
       ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "shutdown",
+        "id": 99,
+        "params": {}
+      },
+      "expected": [
+        {
+          "id": 99,
+          "jsonrpc": "2.0",
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
     }
   ]
 }

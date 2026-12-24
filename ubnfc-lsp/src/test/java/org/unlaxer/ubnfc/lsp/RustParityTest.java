@@ -86,6 +86,7 @@ class RustParityTest {
             assertEquals(0, build.waitFor()); assertNotNull(front);
             var command = new ArrayList<>(List.of("python3", "../scripts/check-lsp-validation.py", "--fixture", fixture.resolve(fixtureName+".json").toString(),
                 "--front", front.toString(), "--backend", "java"));
+            if (Boolean.getBoolean("ubnfc.golden.update")) command.add("--record");
             command.addAll(List.of("--", Path.of(System.getProperty("java.home"),"bin/java").toString(), "-cp", classes+File.pathSeparator+cp, "parity.lsp.ServerMain"));
             var process = new ProcessBuilder(command).inheritIO().start();
             assertTrue(process.waitFor(180, TimeUnit.SECONDS)); assertEquals(0, process.exitValue());
