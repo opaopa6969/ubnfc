@@ -1,7 +1,9 @@
 package org.unlaxer.ubnfc.examples.ubnf.lsp.dap;
 
+import java.io.IOException;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,12 +33,12 @@ import org.eclipse.lsp4j.debug.services.IDebugProtocolClient;
 import org.eclipse.lsp4j.debug.services.IDebugProtocolServer;
 
 /**
- * 台本どおりに動く DAP クライアント。生成された {@link DebugAdapter} と実物の lsp4j launcher を
+ * 台本どおりに動く DAP クライアント。生成された {@link DebugAdapter} と実物の lsp4j クライアントを
  * パイプでつないでいるので、LSP の {@code ScriptedClient} と同じく<b>本物の JSON-RPC を通る</b>
  * （アダプタのメソッドを直接呼ぶのとは違う）。
  *
  * <p>イベントは要求の応答より先に届く（アダプタは応答を返す前に {@code stopped} などを書き、
- * lsp4j は受信順に 1 つずつ処理する）ので、要求の {@code get()} が返った時点で
+ * クライアントは受信順に 1 つずつ処理する）ので、要求の {@code get()} が返った時点で
  * そこまでのイベントは {@link #events()} に入っている。
  */
 final class ScriptedDebugClient implements AutoCloseable {
@@ -66,10 +68,16 @@ final class ScriptedDebugClient implements AutoCloseable {
         var toClient = new PipedInputStream();
         var serverOut = new PipedOutputStream(toClient);
         var adapter = new DebugAdapter(java.util.Map.of());
-        var serverLauncher = DSPLauncher.createServerLauncher(adapter, toServer, serverOut);
-        adapter.connect(serverLauncher.getRemoteProxy());
         var clientLauncher = DSPLauncher.createClientLauncher(new Collector(), toClient, clientOut);
-        serverLauncher.startListening();
+        var serving = new Thread(() -> {
+            try (serverOut) {
+                adapter.serve(toServer, serverOut);
+            } catch (IOException error) {
+                throw new UncheckedIOException(error);
+            }
+        }, "dap-server");
+        serving.setDaemon(true);
+        serving.start();
         clientLauncher.startListening();
         this.proxy = clientLauncher.getRemoteProxy();
     }

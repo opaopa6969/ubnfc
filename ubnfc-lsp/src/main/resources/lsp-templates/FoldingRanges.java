@@ -4,8 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import org.eclipse.lsp4j.FoldingRange;
-import org.eclipse.lsp4j.FoldingRangeKind;
+import __PACKAGE__.Protocol.FoldingRange;
 
 /** scope の enter/leave と、終端間にある trivia のブロックコメントを折り畳む。 */
 public final class FoldingRanges {
@@ -48,9 +47,9 @@ public final class FoldingRanges {
             if (end > previous)
                 comments(analysis, previousChar, text.offsetByCodePoints(previousChar, end - previous), previous, out);
         }
-        out.sort(Comparator.comparingInt(FoldingRange::getStartLine)
-            .thenComparingInt(FoldingRange::getStartCharacter)
-            .thenComparingInt(FoldingRange::getEndLine).thenComparingInt(FoldingRange::getEndCharacter));
+        out.sort(Comparator.comparingInt(FoldingRange::startLine)
+            .thenComparingInt(FoldingRange::startCharacter)
+            .thenComparingInt(FoldingRange::endLine).thenComparingInt(FoldingRange::endCharacter));
         return out.stream().distinct().toList();
     }
 
@@ -71,7 +70,7 @@ public final class FoldingRanges {
                     int close = text.indexOf(delimiter.close(), at + delimiter.open().length());
                     if (close < 0 || close + delimiter.close().length() > end) return;
                     next = close + delimiter.close().length();
-                    add(out, analysis.positions(), atCp, atCp + text.codePointCount(at, next), FoldingRangeKind.Comment);
+                    add(out, analysis.positions(), atCp, atCp + text.codePointCount(at, next), "comment");
                 }
                 break;
             }
@@ -86,17 +85,13 @@ public final class FoldingRanges {
         if (end <= start) return;
         var from = positions.positionOf(start);
         var to = positions.positionOf(end);
-        int endLine = to.getLine();
-        int endCharacter = to.getCharacter();
-        if (endCharacter == 0 && endLine > from.getLine()) {
+        int endLine = to.line();
+        int endCharacter = to.character();
+        if (endCharacter == 0 && endLine > from.line()) {
             endLine--;
             endCharacter = positions.columnsOf(endLine);
         }
-        if (endLine <= from.getLine()) return;
-        var range = new FoldingRange(from.getLine(), endLine);
-        range.setStartCharacter(from.getCharacter());
-        range.setEndCharacter(endCharacter);
-        range.setKind(kind);
-        out.add(range);
+        if (endLine <= from.line()) return;
+        out.add(new FoldingRange(from.line(), endLine, from.character(), endCharacter, kind));
     }
 }

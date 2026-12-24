@@ -7,12 +7,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
-import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.unlaxer.ubnfc.java.ir.IrReader;
 
-/** Rust の cargo test と同じ fixture を、生成 Java の実 stdio に流す。 */
+/** Rust の cargo test と同じ fixture を、生成 Java の実 stdio に流す。classpath は生成物だけ（#267）。 */
 class RustParityTest {
     @Test void catalog(@TempDir Path work) throws Exception { run(work,"catalog","catalog"); }
     @Test void validation(@TempDir Path work) throws Exception { run(work,"ubnf","validation"); }
@@ -57,15 +56,10 @@ class RustParityTest {
                 for (Path source:paths.sorted().toList()) Files.copy(source,sources.resolve(source.getFileName()));
             }
         }
-        String cp = System.getProperty("surefire.test.class.path",System.getProperty("java.class.path"));
-        var compiler = ToolProvider.getSystemJavaCompiler();
-        try (var manager=compiler.getStandardFileManager(null,null,null); var paths=Files.walk(sources)) {
-            assertTrue(compiler.getTask(null,manager,null,List.of("--release","21","-encoding","UTF-8","-classpath",cp,"-d",classes.toString()),null,
-                manager.getJavaFileObjectsFromPaths(paths.filter(p->p.toString().endsWith(".java")).sorted().toList())).call());
-        }
+        Generated.compile(sources, classes);
         if (fixtureName.equals("stdio")) {
             var rejected = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin/java").toString(), "-cp",
-                classes+File.pathSeparator+cp, "parity.lsp.ServerMain", "--validator", "/unused-front")
+                classes.toString(), "parity.lsp.ServerMain", "--validator", "/unused-front")
                 .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             assertTrue(rejected.waitFor(20, TimeUnit.SECONDS));
             assertNotEquals(0, rejected.exitValue()); assertEquals(0, rejected.getInputStream().readAllBytes().length);
@@ -87,22 +81,22 @@ class RustParityTest {
             var command = new ArrayList<>(List.of("python3", "../scripts/check-lsp-validation.py", "--fixture", fixture.resolve(fixtureName+".json").toString(),
                 "--front", front.toString(), "--backend", "java"));
             if (Boolean.getBoolean("ubnfc.golden.update")) command.add("--record");
-            command.addAll(List.of("--", Path.of(System.getProperty("java.home"),"bin/java").toString(), "-cp", classes+File.pathSeparator+cp, "parity.lsp.ServerMain"));
+            command.addAll(List.of("--", Path.of(System.getProperty("java.home"),"bin/java").toString(), "-cp", classes.toString(), "parity.lsp.ServerMain"));
             var process = new ProcessBuilder(command).inheritIO().start();
             assertTrue(process.waitFor(180, TimeUnit.SECONDS)); assertEquals(0, process.exitValue());
             return;
         }
         // 実機のクライアントは TransportKind.stdio で --stdio を足して起動する。
-        if (fixtureJson.has("exchanges")) exchange(classes,cp,fixtureName.startsWith("vscode-") ? "stdio" : "none",fixtureJson.getAsJsonArray("exchanges"),false);
+        if (fixtureJson.has("exchanges")) exchange(classes,fixtureName.startsWith("vscode-") ? "stdio" : "none",fixtureJson.getAsJsonArray("exchanges"),false);
         else for (var session:fixtureJson.getAsJsonArray("sessions")) {
             var object=session.getAsJsonObject();
-            exchange(classes,cp,object.get("provider").getAsString(),object.getAsJsonArray("exchanges"),true);
+            exchange(classes,object.get("provider").getAsString(),object.getAsJsonArray("exchanges"),true);
         }
         if (Boolean.getBoolean("ubnfc.golden.update"))
             Files.writeString(fixture.resolve(fixtureName+".json"), new GsonBuilder().serializeNulls().setPrettyPrinting().disableHtmlEscaping().create().toJson(fixtureJson)+"\n");
     }
-    private static void exchange(Path classes, String cp, String mode, JsonArray rows, boolean extensions) throws Exception {
-        var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes+File.pathSeparator+cp,"parity.lsp.ServerMain"));
+    private static void exchange(Path classes, String mode, JsonArray rows, boolean extensions) throws Exception {
+        var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes.toString(),"parity.lsp.ServerMain"));
         if (mode.equals("stdio")) command.add("--stdio");
         else if (mode.startsWith("quickfix")) {
             String provider = switch (mode) { case "quickfix-invalid" -> "$Invalid"; case "quickfix-empty" -> "$Empty"; case "quickfix-blank" -> "$Blank"; default -> ""; };

@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
-import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.unlaxer.ubnfc.java.ir.IrReader;
@@ -24,13 +23,9 @@ class EditorParityTest {
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir",ir.toString(),"--out",sources.toString(),"--package","parity.generated","--no-emit-driver"});
         new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",null,null,null).write(sources);
         Files.copy(Path.of("../fixtures/editor/Probe.java"),sources.resolve("Probe.java"));
-        String cp=System.getProperty("surefire.test.class.path",System.getProperty("java.class.path"));
-        var compiler=ToolProvider.getSystemJavaCompiler();
-        try(var manager=compiler.getStandardFileManager(null,null,null);var paths=Files.walk(sources)) {
-            assertTrue(compiler.getTask(null,manager,null,List.of("--release","21","-encoding","UTF-8","-classpath",cp,"-d",classes.toString()),null,manager.getJavaFileObjectsFromPaths(paths.filter(p->p.toString().endsWith(".java")).sorted().toList())).call());
-        }
+        Generated.compile(sources,classes);
         Path output=work.resolve("actual.jsonl");
-        var process=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes+File.pathSeparator+cp,"parity.lsp.Probe",fixture.toAbsolutePath().toString()).redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(output.toFile()).start();
+        var process=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes.toString(),"parity.lsp.Probe",fixture.toAbsolutePath().toString()).redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(output.toFile()).start();
         try { assertTrue(process.waitFor(60,TimeUnit.SECONDS)); assertEquals(0,process.exitValue()); }
         finally {process.destroyForcibly();process.waitFor(30,TimeUnit.SECONDS);}
         var lines=Files.readAllLines(output,StandardCharsets.UTF_8);

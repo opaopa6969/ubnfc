@@ -4,9 +4,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.eclipse.lsp4j.CompletionItem;
-import org.eclipse.lsp4j.CompletionItemKind;
-import org.eclipse.lsp4j.Position;
+import __PACKAGE__.Protocol.CompletionItem;
+import __PACKAGE__.Protocol.Position;
 import __API_PACKAGE__.ParseOptions;
 import __API_PACKAGE__.TokenScanner;
 
@@ -59,24 +58,20 @@ public final class Completion {
         for (String label : expectation.labels()) {
             String literal = literal(label);
             if (literal == null || literal.isBlank() || Meta.TRIVIA_LITERALS.contains(literal)) continue;
-            var item = new CompletionItem(literal);
-            item.setKind(keyword(literal) ? CompletionItemKind.Keyword : CompletionItemKind.Operator);
-            item.setDetail("ここに書ける終端");
-            items.putIfAbsent(literal, item);
+            items.putIfAbsent(literal, new CompletionItem(literal,
+                keyword(literal) ? CompletionItem.KEYWORD : CompletionItem.OPERATOR, "ここに書ける終端"));
         }
         for (var declaration : symbols.visibleAt(start)) {
             boolean matches = Meta.DECLARATION_CONTEXTS.isEmpty();
             for (String context : contexts) matches |= symbols.inContext(declaration, context);
             if (!matches) continue;
-            var item = new CompletionItem(declaration.name());
-            item.setKind(CompletionItemKind.Variable);
-            item.setDetail(analysis.scopedIsPrefix() ? "宣言済みの記号（正常前半の部分索引）" : "宣言済みの記号");
-            items.put(declaration.name(), item);
+            items.put(declaration.name(), new CompletionItem(declaration.name(), CompletionItem.VARIABLE,
+                analysis.scopedIsPrefix() ? "宣言済みの記号（正常前半の部分索引）" : "宣言済みの記号"));
         }
         var out = new ArrayList<CompletionItem>();
         for (var item : items.values())
-            if (prefix.isEmpty() || item.getLabel().regionMatches(true, 0, prefix, 0, prefix.length())) out.add(item);
-        out.sort(java.util.Comparator.comparing(CompletionItem::getLabel));
+            if (prefix.isEmpty() || item.label().regionMatches(true, 0, prefix, 0, prefix.length())) out.add(item);
+        out.sort(java.util.Comparator.comparing(CompletionItem::label));
         return out;
     }
 

@@ -1,7 +1,5 @@
 package __PACKAGE__;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -10,8 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import org.eclipse.lsp4j.Diagnostic;
-import org.eclipse.lsp4j.DiagnosticSeverity;
+import __PACKAGE__.Protocol.Diagnostic;
+import __PACKAGE__.Protocol.DiagnosticSeverity;
+import __PACKAGE__.Protocol.Range;
 
 /** @catalog の context と明示指定した UTF-8 ファイルを照合する。自動探索や暗黙の既定値はない。 */
 public final class CatalogDiagnostics {
@@ -29,25 +28,13 @@ public final class CatalogDiagnostics {
         var next = new TreeMap<String, Binding>();
         invalid = false;
         try {
-            JsonElement json = new Gson().toJsonTree(settings);
-            if (json != null && !json.isJsonNull()) {
-                var object = json.getAsJsonObject();
-                if (object.has("catalogs"))
-                    for (var entry : object.getAsJsonObject("catalogs").entrySet()) {
-                        var value = entry.getValue();
-                        var pathValue = value.isJsonObject() ? value.getAsJsonObject().get("path") : value;
-                        if (pathValue == null || !pathValue.isJsonPrimitive() || !pathValue.getAsJsonPrimitive().isString())
-                            throw new IllegalArgumentException();
-                        String context = null;
-                        if (value.isJsonObject() && value.getAsJsonObject().has("context")) {
-                            var filter = value.getAsJsonObject().get("context");
-                            if (!filter.isJsonPrimitive() || !filter.getAsJsonPrimitive().isString()) throw new IllegalArgumentException();
-                            context = filter.getAsString();
-                        }
-                        Path path = Path.of(pathValue.getAsString());
-                        if (!path.isAbsolute() || !path.toString().endsWith(".tecatalog")) throw new IllegalArgumentException();
-                        next.put(entry.getKey(), new Binding(path.normalize(), context));
-                    }
+            // null の項目は、無いものとして扱う。
+            for (var entry : Json.object(Json.object(settings).get("catalogs")).entrySet()) {
+                if (entry.getValue() == null) continue;
+                var value = entry.getValue() instanceof String file ? Json.of("path", file) : Json.object(entry.getValue());
+                Path path = Path.of(Json.required(value, "path"));
+                if (!path.isAbsolute() || !path.toString().endsWith(".tecatalog")) throw new IllegalArgumentException();
+                next.put(entry.getKey(), new Binding(path.normalize(), Json.text(value, "context")));
             }
             paths = next;
         } catch (RuntimeException error) {
@@ -79,11 +66,10 @@ public final class CatalogDiagnostics {
                 text = text.substring(text.offsetByCodePoints(0, span.start())).strip();
                 String captured = text;
                 if (names.stream().noneMatch(name -> name.matches(captured))) {
-                    var diagnostic = problem(analysis, analysis.scopedIsPrefix() ? "catalog-prefix" : "catalog-unknown",
+                    out.add(problem(analysis.positions().rangeOf(span.start(), span.end()),
+                        analysis.scopedIsPrefix() ? "catalog-prefix" : "catalog-unknown",
                         "カタログにない値: " + text + "（" + context + "）"
-                        + (analysis.scopedIsPrefix() ? "（構文エラーより前の範囲だけを見た結果）" : ""));
-                    diagnostic.setRange(analysis.positions().rangeOf(span.start(), span.end()));
-                    out.add(diagnostic);
+                        + (analysis.scopedIsPrefix() ? "（構文エラーより前の範囲だけを見た結果）" : "")));
                 }
             }
         }
@@ -113,9 +99,10 @@ public final class CatalogDiagnostics {
     }
 
     private static Diagnostic problem(Analysis analysis, String code, String message) {
-        var diagnostic = FrontValidation.problem(analysis, code, message);
-        diagnostic.setSource("ubnfc-catalog");
-        diagnostic.setSeverity(DiagnosticSeverity.Warning);
-        return diagnostic;
+        return problem(analysis.positions().rangeOf(0, 0), code, message);
+    }
+
+    private static Diagnostic problem(Range range, String code, String message) {
+        return new Diagnostic(range, DiagnosticSeverity.Warning, code, "ubnfc-catalog", message);
     }
 }

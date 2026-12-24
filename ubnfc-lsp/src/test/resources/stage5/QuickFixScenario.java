@@ -25,17 +25,17 @@ final class QuickFixScenario {
         capabilities.setWorkspace(workspace);
         initialize.setCapabilities(capabilities);
 
-        try (var wire = new Stage5Scenario.Wire(new LanguageServerImpl(Map.of()))) {
+        try (var wire = new Stage5Scenario.Wire(new LanguageServerImpl(Map.of())::serve)) {
             assertNull(wire.lsp.initialize(initialize).get(30, TimeUnit.SECONDS).getCapabilities().getCodeActionProvider());
             var errors = wire.open(MISSING);
             assertTrue(actions(wire, errors, point(9), null).isEmpty());
         }
-        try (var wire = new Stage5Scenario.Wire(new LanguageServerImpl(Map.of(), null, null, null, new DemoSyntaxQuickFix()))) {
+        try (var wire = new Stage5Scenario.Wire(new LanguageServerImpl(Map.of(), null, null, null, new DemoSyntaxQuickFix())::serve)) {
             wire.lsp.initialize(new InitializeParams()).get(30, TimeUnit.SECONDS);
             assertTrue(actions(wire, wire.open(MISSING), point(9), null).isEmpty(), "バージョン付き編集が必要");
         }
         var local = new LanguageServerImpl(Map.of(), null, null, null, new DemoSyntaxQuickFix());
-        try (var wire = new Stage5Scenario.Wire(local)) {
+        try (var wire = new Stage5Scenario.Wire(local::serve)) {
             var provider = wire.lsp.initialize(initialize).get(30, TimeUnit.SECONDS).getCapabilities().getCodeActionProvider();
             assertEquals(List.of(CodeActionKind.QuickFix), provider.getRight().getCodeActionKinds());
             out.put("provider", provider.getRight());

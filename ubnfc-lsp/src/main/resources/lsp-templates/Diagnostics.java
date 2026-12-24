@@ -4,10 +4,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import org.eclipse.lsp4j.Diagnostic;
-import org.eclipse.lsp4j.DiagnosticRelatedInformation;
-import org.eclipse.lsp4j.DiagnosticSeverity;
-import org.eclipse.lsp4j.Location;
+import __PACKAGE__.Protocol.Diagnostic;
+import __PACKAGE__.Protocol.DiagnosticSeverity;
+import __PACKAGE__.Protocol.Location;
+import __PACKAGE__.Protocol.Range;
+import __PACKAGE__.Protocol.RelatedInformation;
 import __RT_PACKAGE__.Severity;
 
 /**
@@ -37,8 +38,8 @@ public final class Diagnostics {
         var out = new ArrayList<Diagnostic>();
         var positions = analysis.positions();
         if (analysis.failure() != null) {
-            out.add(simple(positions.rangeOf(0, 0), "解析器の内部エラー: " + analysis.failure(),
-                DiagnosticSeverity.Error, "internal"));
+            out.add(new Diagnostic(positions.rangeOf(0, 0), DiagnosticSeverity.Error, "internal", SOURCE,
+                "解析器の内部エラー: " + analysis.failure()));
             return out;
         }
         var primary = analysis.primary();
@@ -56,73 +57,51 @@ public final class Diagnostics {
     static Diagnostic primarySyntax(Analysis analysis, String diagnosticId) {
         var primary = analysis.primary();
         if (primary == null || primary.ok()) return null;
-        var diagnostic = syntax(analysis.uri(), analysis.positions(), primary.diagnostics());
+        var info = primary.diagnostics();
+        String message = message(info);
         var data = new LinkedHashMap<String, Object>();
         if (analysis.scopedIsPrefix()) {
-            diagnostic.setMessage(diagnostic.getMessage() + "（正常な前半だけを索引化）");
+            message += "（正常な前半だけを索引化）";
             data.put("analysis", "prefix");
             data.put("indexedThroughCp", analysis.cutCp());
         }
         if (diagnosticId != null) data.put(QUICK_FIX_ID, diagnosticId);
-        if (!data.isEmpty()) diagnostic.setData(data);
-        return diagnostic;
+        var range = syntaxRange(analysis.positions(), info);
+        String rule = info == null ? null : info.deepestRule();
+        return new Diagnostic(range, DiagnosticSeverity.Error, rule != null ? rule : info == null ? null : info.kind(),
+            SOURCE, message, rule == null ? null : related(analysis, range, "最深規則: " + rule),
+            data.isEmpty() ? null : data);
     }
 
-    private static Diagnostic simple(org.eclipse.lsp4j.Range range, String message, DiagnosticSeverity severity, String code) {
-        var diagnostic = new Diagnostic(range, message);
-        diagnostic.setSeverity(severity);
-        diagnostic.setSource(SOURCE);
-        diagnostic.setCode(code);
-        return diagnostic;
+    private static List<RelatedInformation> related(Analysis analysis, Range range, String message) {
+        return List.of(new RelatedInformation(new Location(analysis.uri(), range), message));
     }
 
-    private static Diagnostic syntax(String uri, Positions positions, __API_PACKAGE__.Diagnostic info) {
+    private static Range syntaxRange(Positions positions, __API_PACKAGE__.Diagnostic info) {
         // trailing_input の主位置は「採用した prefix の消費末尾」（D-024）。編集者に見せたいのは
         // そこではなく最遠到達位置なので、診断の位置だけ farthest へ寄せる（ParseResult は変えない）。
         boolean trailing = info != null && "trailing_input".equals(info.kind());
         int offset = trailing && info.farthestCp() >= 0 ? info.farthestCp()
             : info == null || info.offset() < 0 ? 0 : info.offset();
         int length = info == null ? 0 : Math.max(0, info.length());
-        var range = positions.rangeOf(offset, offset + length);
-        var diagnostic = new Diagnostic(range, message(info));
-        diagnostic.setSeverity(DiagnosticSeverity.Error);
-        diagnostic.setSource(SOURCE);
-        if (info != null) {
-            String rule = info.deepestRule();
-            diagnostic.setCode(rule == null ? info.kind() : rule);
-            if (rule != null)
-                diagnostic.setRelatedInformation(List.of(new DiagnosticRelatedInformation(
-                    new Location(uri, range), "最深規則: " + rule)));
-        }
-        return diagnostic;
+        return positions.rangeOf(offset, offset + length);
     }
 
     /** 座標・expected は採用済み Recovery から写す。失敗枝や推測したエラーは加えない。 */
     private static Diagnostic recovery(Analysis analysis, __API_PACKAGE__.ParseResult.Recovery info) {
         var positions = analysis.positions();
         var range = positions.rangeOf(info.span().start(), info.span().end());
-        var diagnostic = simple(range, "回復した領域: " + message(info.diagnostic()),
-            DiagnosticSeverity.Error, "recovery");
-        var data = new java.util.LinkedHashMap<String, Object>();
-        data.put("origin", "recovery");
-        data.put("ruleId", info.ruleId());
-        data.put("mode", info.mode());
-        data.put("expected", info.diagnostic() == null ? List.of() : written(info.diagnostic()));
-        data.put("skippedRange", positions.rangeOf(info.skippedSpan().start(), info.skippedSpan().end()));
-        diagnostic.setData(data);
-        diagnostic.setRelatedInformation(List.of(new DiagnosticRelatedInformation(
-            new Location(analysis.uri(), range), "回復規則: " + info.ruleId())));
-        return diagnostic;
+        var data = Json.of("origin", "recovery", "ruleId", info.ruleId(), "mode", info.mode(),
+            "expected", info.diagnostic() == null ? List.of() : written(info.diagnostic()),
+            "skippedRange", positions.rangeOf(info.skippedSpan().start(), info.skippedSpan().end()));
+        return new Diagnostic(range, DiagnosticSeverity.Error, "recovery", SOURCE,
+            "回復した領域: " + message(info.diagnostic()), related(analysis, range, "回復規則: " + info.ruleId()), data);
     }
 
     private static Diagnostic scope(Positions positions, __RT_PACKAGE__.ScopeStore.Diagnostic info, boolean prefix) {
-        var diagnostic = new Diagnostic(
-            positions.rangeOf(info.offset(), info.offset() + Math.max(0, info.len())),
+        return new Diagnostic(positions.rangeOf(info.offset(), info.offset() + Math.max(0, info.len())),
+            severity(info.severity()), prefix ? "scope-prefix" : "scope", SOURCE,
             prefix ? info.msg() + "（構文エラーより前の範囲だけを見た結果）" : info.msg());
-        diagnostic.setSeverity(severity(info.severity()));
-        diagnostic.setSource(SOURCE);
-        diagnostic.setCode(prefix ? "scope-prefix" : "scope");
-        return diagnostic;
     }
 
     static DiagnosticSeverity severity(Severity severity) {

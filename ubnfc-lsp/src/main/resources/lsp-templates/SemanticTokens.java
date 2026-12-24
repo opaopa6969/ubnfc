@@ -2,7 +2,7 @@ package __PACKAGE__;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.eclipse.lsp4j.SemanticTokensLegend;
+import java.util.Map;
 
 /**
  * {@code ParseResult.lexical()} の終端を LSP の semantic tokens に写す。
@@ -16,8 +16,8 @@ import org.eclipse.lsp4j.SemanticTokensLegend;
 public final class SemanticTokens {
     private SemanticTokens() {}
 
-    public static SemanticTokensLegend legend() {
-        return new SemanticTokensLegend(new ArrayList<>(Meta.TOKEN_TYPES), List.of());
+    public static Map<String, Object> legend() {
+        return Json.of("tokenTypes", Meta.TOKEN_TYPES, "tokenModifiers", List.of());
     }
 
     /** legend の索引。未知の種別は -1。 */
@@ -42,14 +42,14 @@ public final class SemanticTokens {
             previousEnd = end;
             var from = positions.positionOf(start);
             var to = positions.positionOf(end);
-            if (from.getLine() == to.getLine()) {
-                items.add(new Item(from.getLine(), from.getCharacter(), to.getCharacter() - from.getCharacter(), type));
+            if (from.line() == to.line()) {
+                items.add(new Item(from.line(), from.character(), to.character() - from.character(), type));
                 continue;
             }
             // 行をまたぐ終端は行ごとに割る。
-            for (int line = from.getLine(); line <= to.getLine(); line++) {
-                int column = line == from.getLine() ? from.getCharacter() : 0;
-                int width = line == to.getLine() ? to.getCharacter() - column : lineWidth(positions, line) - column;
+            for (int line = from.line(); line <= to.line(); line++) {
+                int column = line == from.line() ? from.character() : 0;
+                int width = line == to.line() ? to.character() - column : lineWidth(positions, line) - column;
                 if (width > 0) items.add(new Item(line, column, width, type));
             }
         }

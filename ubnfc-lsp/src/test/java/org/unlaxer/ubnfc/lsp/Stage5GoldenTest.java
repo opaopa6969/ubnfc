@@ -6,15 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.unlaxer.ubnfc.java.ir.IrReader;
 
 /** 生成・コンパイル・JSON-RPC 往復を含む段階 5 の golden。更新後は必ず通常実行でも照合する。 */
 class Stage5GoldenTest {
+    private static final Path SCENARIOS = Path.of("src/test/resources/stage5");
+
     @Test void generatedCapabilitiesAndEvaluator(@TempDir Path work) throws Exception {
         Path sources = work.resolve("sources");
         Path classes = work.resolve("classes");
@@ -23,20 +24,11 @@ class Stage5GoldenTest {
         generate(example.resolve("stage5.ir.json"), sources, "stage5", true);
         generate(Path.of("../ir/fixtures/unlaxer-dsl__grammar__ubnf.ubnf.ir.json"), sources, "ubnf", false);
         Files.copy(example.resolve("src/SumEvaluatorBridge.java"), sources.resolve("SumEvaluatorBridge.java"));
-        for (String file : java.util.List.of("Stage5Scenario.java", "DemoSignatureHelp.java", "DemoDocumentFormatter.java",
-                "QuickFixScenario.java", "DemoSyntaxQuickFix.java"))
-            Files.copy(Path.of("src/test/resources/stage5", file), sources.resolve(file));
-        var compiler = ToolProvider.getSystemJavaCompiler();
-        assertNotNull(compiler, "JDK が必要です");
-        try (var manager = compiler.getStandardFileManager(null, null, null);
-             var paths = Files.walk(sources)) {
-            var files = paths.filter(p -> p.toString().endsWith(".java")).sorted().toList();
-            var options = new ArrayList<>(java.util.List.of("--release", "21", "-encoding", "UTF-8",
-                "-classpath", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
-                "-d", classes.toString()));
-            assertEquals(true, compiler.getTask(null, manager, null, options, null,
-                manager.getJavaFileObjectsFromPaths(files)).call(), "生成物のコンパイル");
-        }
+        for (String file : List.of("DemoSignatureHelp.java", "DemoDocumentFormatter.java", "DemoSyntaxQuickFix.java"))
+            Files.copy(SCENARIOS.resolve(file), sources.resolve(file));
+        Generated.compile(sources, classes);
+        Generated.compileScenarios(List.of(SCENARIOS.resolve("Stage5Scenario.java"),
+            SCENARIOS.resolve("QuickFixScenario.java")), classes);
         try (var loader = new URLClassLoader(new java.net.URL[]{classes.toUri().toURL()}, getClass().getClassLoader())) {
             Object result = loader.loadClass("Stage5Scenario").getMethod("run", Path.class).invoke(null, work);
             assertNotNull(result);
