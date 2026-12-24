@@ -1,10 +1,8 @@
 package __PACKAGE__;
 
 import java.util.ArrayList;
-import org.eclipse.lsp4j.Hover;
-import org.eclipse.lsp4j.MarkupContent;
-import org.eclipse.lsp4j.MarkupKind;
-import org.eclipse.lsp4j.Position;
+import __PACKAGE__.Protocol.Hover;
+import __PACKAGE__.Protocol.Position;
 
 /**
  * カーソル下の記号・終端の説明。
@@ -37,7 +35,7 @@ public final class Hovers {
                 if (declarations.isEmpty()) lines.add("宣言が見つかりません。");
                 else for (var declaration : declarations) {
                     var at = analysis.positions().positionOf(declaration.offsetCp());
-                    lines.add("宣言: " + (at.getLine() + 1) + " 行 " + (at.getCharacter() + 1) + " 桁");
+                    lines.add("宣言: " + (at.line() + 1) + " 行 " + (at.character() + 1) + " 桁");
                     if (ruleId == null) ruleId = symbols.ruleAt(declaration.offsetCp());
                 }
             }
@@ -56,9 +54,7 @@ public final class Hovers {
             String documentation = documentation(terminal.ruleId());
             if (documentation != null) lines.add(documentation);
         }
-        var hover = new Hover(new MarkupContent(MarkupKind.MARKDOWN, String.join("\n\n", lines)));
-        hover.setRange(analysis.positions().rangeOf(startCp, endCp));
-        return hover;
+        return new Hover(String.join("\n\n", lines), analysis.positions().rangeOf(startCp, endCp));
     }
 
     private static String documentation(String ruleId) {

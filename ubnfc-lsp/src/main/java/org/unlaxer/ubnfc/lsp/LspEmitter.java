@@ -33,14 +33,11 @@ import org.unlaxer.ubnfc.java.ir.Validation;
  * 実行時に IR を読まないので、VSIX に IR を同梱しなくてよい。
  */
 public final class LspEmitter {
-    /** 生成される server が使う lsp4j の版。{@code ubnfc-lsp/pom.xml} の {@code lsp4j.version} と揃える。 */
-    public static final String LSP4J_VERSION = "0.23.1";
-
     /** semantic tokens の legend。控えめに 5 種だけ（旧スタックの p4 は AST 型で細かく分けるが、文法から出せるのはここまで）。 */
     public static final List<String> TOKEN_TYPES = List.of("keyword", "operator", "string", "number", "variable");
 
     private static final List<String> TEMPLATES = List.of(
-        "Positions", "Meta", "Analysis", "Symbols", "Diagnostics", "DocumentStore",
+        "Json", "StdioFrames", "JsonRpc", "Protocol", "Positions", "Meta", "Analysis", "Symbols", "Diagnostics", "DocumentStore",
         "Completion", "Hovers", "SemanticTokens", "FoldingRanges", "FrontValidation", "CatalogDiagnostics",
         "SignatureHelpProvider", "DocumentFormatter", "SyntaxQuickFix", "CodeActions",
         "LanguageServerImpl", "ServerMain");

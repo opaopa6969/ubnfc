@@ -1,6 +1,5 @@
 package __PACKAGE__;
 
-import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -9,8 +8,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import org.eclipse.lsp4j.Diagnostic;
-import org.eclipse.lsp4j.DiagnosticSeverity;
+import __PACKAGE__.Protocol.Diagnostic;
+import __PACKAGE__.Protocol.DiagnosticSeverity;
 
 /** 起動時に明示指定した front を呼ぶ。検査規則を JVM 側へ複製しない。 */
 public final class FrontValidation {
@@ -31,18 +30,17 @@ public final class FrontValidation {
             // validate は意味エラーでも JSON を返す（終了値 1）。I/O エラー等は JSON と混ぜない。
             if (process.exitValue() != 0 && process.exitValue() != 1 || Files.size(output) > 1_048_576)
                 return List.of(problem(analysis, "front-failed", "文法の意味検査に失敗しました"));
-            var report = JsonParser.parseString(Files.readString(output)).getAsJsonObject();
+            var report = Json.object(Json.read(Files.readString(output)));
+            if (!(report.get("issues") instanceof List<?> issues)) throw new IllegalArgumentException("issues がありません");
             var out = new ArrayList<Diagnostic>();
-            for (var value : report.getAsJsonArray("issues")) {
-                var issue = value.getAsJsonObject();
-                String message = issue.get("message").getAsString();
-                String hint = issue.get("hint").getAsString();
+            for (var value : issues) {
+                var issue = Json.object(value);
+                String message = Json.required(issue, "message");
+                String hint = Json.required(issue, "hint");
                 if (!hint.isBlank()) message += "（" + hint + "）";
                 // front の公開 JSON には span がない。推測した規則位置を返さず文書先頭に集約する。
-                var diagnostic = problem(analysis, issue.get("code").getAsString(), message);
-                diagnostic.setSeverity("WARNING".equals(issue.get("severity").getAsString())
-                    ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error);
-                out.add(diagnostic);
+                out.add(problem(analysis, "WARNING".equals(Json.required(issue, "severity"))
+                    ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, Json.required(issue, "code"), message));
             }
             return out;
         } catch (InterruptedException error) {
@@ -73,7 +71,7 @@ public final class FrontValidation {
                     && (item.token().startsWith("'") || item.token().startsWith("\"")))
                 .sorted(Comparator.comparingInt((__API_PACKAGE__.ParseResult.Lexical item) -> item.span().start()).reversed()).toList();
             for (var item : imports) {
-                String path = JsonParser.parseString(item.token()).getAsString();
+                String path = Json.unquote(item.token());
                 if (!path.startsWith("pkg:") && Path.of(path).isAbsolute()) continue;
                 String absolute;
                 if (path.startsWith("pkg:")) {
@@ -94,11 +92,11 @@ public final class FrontValidation {
         return source;
     }
 
-    static Diagnostic problem(Analysis analysis, String code, String message) {
-        var diagnostic = new Diagnostic(analysis.positions().rangeOf(0, 0), message);
-        diagnostic.setSource("ubnfc-front");
-        diagnostic.setSeverity(DiagnosticSeverity.Error);
-        diagnostic.setCode(code);
-        return diagnostic;
+    private static Diagnostic problem(Analysis analysis, String code, String message) {
+        return problem(analysis, DiagnosticSeverity.Error, code, message);
+    }
+
+    private static Diagnostic problem(Analysis analysis, DiagnosticSeverity severity, String code, String message) {
+        return new Diagnostic(analysis.positions().rangeOf(0, 0), severity, code, "ubnfc-front", message);
     }
 }

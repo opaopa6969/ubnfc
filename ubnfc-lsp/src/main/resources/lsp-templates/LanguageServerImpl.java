@@ -1,61 +1,20 @@
 package __PACKAGE__;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import org.eclipse.lsp4j.CodeAction;
-import org.eclipse.lsp4j.CodeActionKind;
-import org.eclipse.lsp4j.CodeActionOptions;
-import org.eclipse.lsp4j.CodeActionParams;
-import org.eclipse.lsp4j.Command;
-import org.eclipse.lsp4j.CompletionItem;
-import org.eclipse.lsp4j.CompletionList;
-import org.eclipse.lsp4j.CompletionOptions;
-import org.eclipse.lsp4j.CompletionParams;
-import org.eclipse.lsp4j.DefinitionParams;
-import org.eclipse.lsp4j.FoldingRange;
-import org.eclipse.lsp4j.FoldingRangeRequestParams;
-import org.eclipse.lsp4j.RenameParams;
-import org.eclipse.lsp4j.TextEdit;
-import org.eclipse.lsp4j.WorkspaceEdit;
-import org.eclipse.lsp4j.DidChangeConfigurationParams;
-import org.eclipse.lsp4j.DidChangeTextDocumentParams;
-import org.eclipse.lsp4j.DidChangeWatchedFilesParams;
-import org.eclipse.lsp4j.DidCloseTextDocumentParams;
-import org.eclipse.lsp4j.DidOpenTextDocumentParams;
-import org.eclipse.lsp4j.DidSaveTextDocumentParams;
-import org.eclipse.lsp4j.DocumentFormattingParams;
-import org.eclipse.lsp4j.DocumentSymbol;
-import org.eclipse.lsp4j.DocumentSymbolParams;
-import org.eclipse.lsp4j.HoverParams;
-import org.eclipse.lsp4j.InlayHint;
-import org.eclipse.lsp4j.InlayHintParams;
-import org.eclipse.lsp4j.InitializeParams;
-import org.eclipse.lsp4j.InitializeResult;
-import org.eclipse.lsp4j.Location;
-import org.eclipse.lsp4j.LocationLink;
-import org.eclipse.lsp4j.PublishDiagnosticsParams;
-import org.eclipse.lsp4j.ReferenceParams;
-import org.eclipse.lsp4j.SemanticTokensParams;
-import org.eclipse.lsp4j.SemanticTokensWithRegistrationOptions;
-import org.eclipse.lsp4j.ServerCapabilities;
-import org.eclipse.lsp4j.ServerInfo;
-import org.eclipse.lsp4j.ParameterInformation;
-import org.eclipse.lsp4j.SignatureHelp;
-import org.eclipse.lsp4j.SignatureHelpOptions;
-import org.eclipse.lsp4j.SignatureHelpParams;
-import org.eclipse.lsp4j.SignatureInformation;
-import org.eclipse.lsp4j.SymbolInformation;
-import org.eclipse.lsp4j.SymbolKind;
-import org.eclipse.lsp4j.TextDocumentSyncKind;
-import org.eclipse.lsp4j.jsonrpc.messages.Either;
-import org.eclipse.lsp4j.services.LanguageClient;
-import org.eclipse.lsp4j.services.LanguageClientAware;
-import org.eclipse.lsp4j.services.LanguageServer;
-import org.eclipse.lsp4j.services.TextDocumentService;
-import org.eclipse.lsp4j.services.WorkspaceService;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import __API_PACKAGE__.TokenScanner;
+import __PACKAGE__.Protocol.Diagnostic;
+import __PACKAGE__.Protocol.Location;
+import __PACKAGE__.Protocol.Position;
+import __PACKAGE__.Protocol.Range;
+import __PACKAGE__.Protocol.TextEdit;
 
 /**
  * __GRAMMAR__ 用に生成された LSP サーバ（段階 5）。
@@ -63,14 +22,18 @@ import __API_PACKAGE__.TokenScanner;
  * <p>提供するもの: 診断（構文・scope・前半 scope）/ definition / references / document symbols /
  * semantic tokens / completion / hover / rename / folding range / inlay hints。増分解析は無い（D-060）。
  *
- * <p>生成パーサは依存ゼロのまま。lsp4j に依存するのはこの薄い包み側だけ（opt-in feature）。
+ * <p>生成パーサと同じく、標準ライブラリだけで動く。通信は {@link JsonRpc}、JSON は {@link Json} が受け持ち、
+ * このクラスは要求の振り分けと文書の同期を行う。応答は JSON の値（{@link Protocol} の record か {@code Map}）で返す。
  *
  * <p>増分解析は無い。{@code didOpen} / {@code didChange} のたびに<b>全文を解析し直す</b>。
  * 認識モード（D-023 の二段構え）で解析し、失敗したときだけ生成パーサ自身が診断モードで
  * 決定的に再解析する。lexical（semantic tokens 用）は要求されたときだけ解析し直す。
  */
-public final class LanguageServerImpl implements LanguageServer, LanguageClientAware,
-        TextDocumentService, WorkspaceService {
+public final class LanguageServerImpl {
+    private static final int SYNC_FULL = 1;
+    private static final int SYMBOL_NAMESPACE = 3;
+    private static final int SYMBOL_VARIABLE = 13;
+
     /** 文法が要求する extern token scanner を持つクラス（{@code public static Map<String,TokenScanner> ALL}）。 */
     public static final String SCANNER_CLASS = "__SCANNER_CLASS__";
     public static final String LANGUAGE_ID = "__LANGUAGE_ID__";
@@ -84,8 +47,9 @@ public final class LanguageServerImpl implements LanguageServer, LanguageClientA
     private final SignatureHelpProvider signatures;
     private final DocumentFormatter formatter;
     private final SyntaxQuickFix quickFix;
-    private volatile boolean versionedEdits;
-    private LanguageClient client;
+    private boolean versionedEdits;
+    private boolean shutdown;
+    private JsonRpc client;
 
     public LanguageServerImpl() { this(scanners(SCANNER_CLASS)); }
 
@@ -129,262 +93,260 @@ public final class LanguageServerImpl implements LanguageServer, LanguageClientA
         }
     }
 
-    @Override public void connect(LanguageClient client) { this.client = client; }
+    /**
+     * 1 本の接続を {@code exit} か入力の終わりまで処理する。戻り値はプロセスの終了値
+     * （{@code shutdown} を受けた後なら 0、それ以外は 1）。
+     */
+    public int serve(InputStream input, OutputStream output) throws IOException {
+        client = new JsonRpc(output);
+        client.serve(input, new JsonRpc.Handler() {
+            @Override public Object request(String method, Map<String, Object> params) throws IOException {
+                return LanguageServerImpl.this.request(method, params);
+            }
+            @Override public void notify(String method, Map<String, Object> params) throws IOException {
+                LanguageServerImpl.this.notify(method, params);
+            }
+        });
+        return shutdown ? 0 : 1;
+    }
 
-    @Override public CompletableFuture<InitializeResult> initialize(InitializeParams params) {
-        catalogs.configure(params.getInitializationOptions());
-        var capabilities = new ServerCapabilities();
-        var sync = new org.eclipse.lsp4j.TextDocumentSyncOptions();
-        sync.setOpenClose(true);
-        sync.setChange(TextDocumentSyncKind.Full);
-        sync.setSave(new org.eclipse.lsp4j.SaveOptions(false));
-        capabilities.setTextDocumentSync(sync);
-        capabilities.setDefinitionProvider(true);
-        capabilities.setReferencesProvider(true);
-        capabilities.setRenameProvider(true);
-        capabilities.setFoldingRangeProvider(true);
-        if (!Meta.INLAY_LABELS.isEmpty()) capabilities.setInlayHintProvider(true);
-        if (signatures != null)
-            capabilities.setSignatureHelpProvider(new SignatureHelpOptions(List.copyOf(signatures.triggerCharacters())));
-        if (formatter != null) capabilities.setDocumentFormattingProvider(true);
-        if (quickFix != null) {
-            capabilities.setCodeActionProvider(new CodeActionOptions(List.of(CodeActionKind.QuickFix)));
-            var clientCapabilities = params.getCapabilities();
-            var workspace = clientCapabilities == null ? null : clientCapabilities.getWorkspace();
-            var edit = workspace == null ? null : workspace.getWorkspaceEdit();
-            versionedEdits = edit != null && Boolean.TRUE.equals(edit.getDocumentChanges());
+    private Object request(String method, Map<String, Object> params) {
+        return switch (method) {
+            case "initialize" -> initialize(params);
+            case "shutdown" -> { shutdown = true; yield null; }
+            case "textDocument/definition" -> definition(params);
+            case "textDocument/references" -> references(params);
+            case "textDocument/rename" -> rename(params);
+            case "textDocument/codeAction" -> codeAction(params);
+            case "textDocument/formatting" -> formatting(params);
+            case "textDocument/signatureHelp" -> signatureHelp(params);
+            case "textDocument/inlayHint" -> inlayHint(params);
+            case "textDocument/foldingRange" -> foldingRange(params);
+            case "textDocument/documentSymbol" -> documentSymbol(params);
+            case "textDocument/hover" -> hover(params);
+            case "textDocument/completion" -> completion(params);
+            case "textDocument/semanticTokens/full" -> semanticTokens(params);
+            default -> throw new JsonRpc.UnknownMethod(method);
+        };
+    }
+
+    private void notify(String method, Map<String, Object> params) throws IOException {
+        switch (method) {
+            case "textDocument/didOpen" -> {
+                var document = document(params);
+                update(Json.required(document, "uri"), Json.required(document, "text"), Json.integer(document, "version"));
+            }
+            case "textDocument/didChange" -> {
+                var changes = Json.array(params.get("contentChanges"));
+                if (changes.isEmpty()) return;
+                // full sync: 最後の変更が文書全体。
+                var document = document(params);
+                update(Json.required(document, "uri"), Json.required(Json.object(changes.get(changes.size() - 1)), "text"),
+                    Json.integer(document, "version"));
+            }
+            case "textDocument/didClose" -> {
+                String uri = uri(params);
+                documents.remove(uri);
+                publish(uri, List.of());
+            }
+            case "textDocument/didSave" -> refresh(uri(params));
+            case "workspace/didChangeConfiguration" -> {
+                catalogs.configure(params.get("settings"));
+                refresh();
+            }
+            case "workspace/didChangeWatchedFiles" -> refresh();
+            default -> { /* initialized など、することのない通知。 */ }
         }
-        capabilities.setDocumentSymbolProvider(true);
-        capabilities.setHoverProvider(true);
-        var completion = new CompletionOptions();
-        completion.setResolveProvider(false);
-        capabilities.setCompletionProvider(completion);
-        var semantic = new SemanticTokensWithRegistrationOptions(SemanticTokens.legend());
-        semantic.setFull(true);
-        semantic.setRange(false);
-        capabilities.setSemanticTokensProvider(semantic);
-        var result = new InitializeResult(capabilities);
-        result.setServerInfo(new ServerInfo("__SERVER_NAME__", "__SERVER_VERSION__"));
-        return CompletableFuture.completedFuture(result);
     }
 
-    @Override public CompletableFuture<Object> shutdown() { return CompletableFuture.completedFuture(null); }
-
-    @Override public void exit() { }
-
-    @Override public TextDocumentService getTextDocumentService() { return this; }
-
-    @Override public WorkspaceService getWorkspaceService() { return this; }
-
-    @Override public void didOpen(DidOpenTextDocumentParams params) {
-        var document = params.getTextDocument();
-        update(document.getUri(), document.getText(), document.getVersion());
+    private void refresh() throws IOException {
+        for (String uri : new TreeSet<>(documents.uris())) refresh(uri);
     }
 
-    @Override public void didChange(DidChangeTextDocumentParams params) {
-        var changes = params.getContentChanges();
-        if (changes.isEmpty()) return;
-        // full sync: 最後の変更が文書全体。
-        var document = params.getTextDocument();
-        update(document.getUri(), changes.get(changes.size() - 1).getText(), document.getVersion());
-    }
-
-    @Override public void didClose(DidCloseTextDocumentParams params) {
-        String uri = params.getTextDocument().getUri();
-        documents.remove(uri);
-        publish(uri, List.of());
-    }
-
-    @Override public void didSave(DidSaveTextDocumentParams params) {
-        String uri = params.getTextDocument().getUri();
+    private void refresh(String uri) throws IOException {
         var document = documents.snapshot(uri);
         if (document != null) publish(uri, diagnostics(document));
     }
 
-    @Override public void didChangeConfiguration(DidChangeConfigurationParams params) {
-        catalogs.configure(params.getSettings());
-        refresh();
-    }
+    private static Map<String, Object> document(Map<String, Object> params) { return Json.object(params.get("textDocument")); }
 
-    @Override public void didChangeWatchedFiles(DidChangeWatchedFilesParams params) { refresh(); }
+    private static String uri(Map<String, Object> params) { return Json.required(document(params), "uri"); }
 
-    private void refresh() {
-        for (String uri : new java.util.TreeSet<>(documents.uris())) {
-            var document = documents.snapshot(uri);
-            if (document != null) publish(uri, diagnostics(document));
-        }
-    }
+    /** 開いている文書の解析結果。開いていなければ null。 */
+    private Analysis opened(Map<String, Object> params) { return documents.get(uri(params)); }
 
     // ---- capability -------------------------------------------------------
 
-    @Override public CompletableFuture<Either<List<? extends Location>, List<? extends LocationLink>>>
-            definition(DefinitionParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        var out = new ArrayList<Location>();
-        if (analysis != null) {
-            var symbols = analysis.symbols();
-            var symbol = symbols.at(analysis.positions().offsetOf(params.getPosition()));
-            if (symbol != null)
-                for (var declaration : symbols.definitions(symbol))
-                    out.add(new Location(analysis.uri(),
-                        analysis.positions().rangeOf(declaration.offsetCp(), declaration.endCp())));
-        }
-        return CompletableFuture.completedFuture(Either.forLeft(out));
+    private Map<String, Object> initialize(Map<String, Object> params) {
+        catalogs.configure(params.get("initializationOptions"));
+        var workspace = Json.object(Json.object(params.get("capabilities")).get("workspace"));
+        versionedEdits = Boolean.TRUE.equals(Json.object(workspace.get("workspaceEdit")).get("documentChanges"));
+        // 項目の順は LSP の ServerCapabilities の宣言順。
+        var capabilities = Json.of(
+            "textDocumentSync", Json.of("openClose", true, "change", SYNC_FULL, "save", Json.of("includeText", false)),
+            "hoverProvider", true,
+            "completionProvider", Json.of("resolveProvider", false),
+            "signatureHelpProvider", signatures == null ? null
+                : Json.of("triggerCharacters", List.copyOf(signatures.triggerCharacters())),
+            "definitionProvider", true,
+            "referencesProvider", true,
+            "documentSymbolProvider", true,
+            "codeActionProvider", quickFix == null ? null : Json.of("codeActionKinds", List.of(CodeActions.QUICK_FIX)),
+            "documentFormattingProvider", formatter == null ? null : true,
+            "renameProvider", true,
+            "foldingRangeProvider", true,
+            "semanticTokensProvider", Json.of("legend", SemanticTokens.legend(), "range", false, "full", true),
+            "inlayHintProvider", Meta.INLAY_LABELS.isEmpty() ? null : true);
+        return Json.of("capabilities", capabilities,
+            "serverInfo", Json.of("name", "__SERVER_NAME__", "version", "__SERVER_VERSION__"));
     }
 
-    @Override public CompletableFuture<List<? extends Location>> references(ReferenceParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
+    /** 要求の位置にある記号。無ければ null。 */
+    private static Symbols.Symbol symbolAt(Analysis analysis, Map<String, Object> params) {
+        return analysis.symbols().at(analysis.positions().offsetOf(Position.from(params.get("position"))));
+    }
+
+    private List<Location> definition(Map<String, Object> params) {
+        var analysis = opened(params);
         var out = new ArrayList<Location>();
-        if (analysis != null) {
-            var symbols = analysis.symbols();
-            var symbol = symbols.at(analysis.positions().offsetOf(params.getPosition()));
-            if (symbol != null) {
-                boolean includeDeclaration = params.getContext() != null && params.getContext().isIncludeDeclaration();
-                for (var found : symbols.named(symbol.name()))
-                    if (!found.declaration() || includeDeclaration)
-                        out.add(new Location(analysis.uri(),
-                            analysis.positions().rangeOf(found.offsetCp(), found.endCp())));
-            }
+        var symbol = analysis == null ? null : symbolAt(analysis, params);
+        if (symbol != null)
+            for (var declaration : analysis.symbols().definitions(symbol))
+                out.add(new Location(analysis.uri(),
+                    analysis.positions().rangeOf(declaration.offsetCp(), declaration.endCp())));
+        return out;
+    }
+
+    private List<Location> references(Map<String, Object> params) {
+        var analysis = opened(params);
+        var out = new ArrayList<Location>();
+        var symbol = analysis == null ? null : symbolAt(analysis, params);
+        if (symbol != null) {
+            boolean includeDeclaration = Boolean.TRUE.equals(Json.object(params.get("context")).get("includeDeclaration"));
+            for (var found : analysis.symbols().named(symbol.name()))
+                if (!found.declaration() || includeDeclaration)
+                    out.add(new Location(analysis.uri(), analysis.positions().rangeOf(found.offsetCp(), found.endCp())));
         }
-        return CompletableFuture.completedFuture(out);
+        return out;
     }
 
     /** definition / references と同じ文書内・綴り単位の索引を使う。部分解析では変更を返さない。 */
-    @Override public CompletableFuture<WorkspaceEdit> rename(RenameParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        var changes = new java.util.LinkedHashMap<String, List<TextEdit>>();
-        if (analysis != null && analysis.primary() != null && analysis.primary().ok()
-                && params.getNewName() != null && !params.getNewName().isBlank()) {
-            var symbols = analysis.symbols();
-            var symbol = symbols.at(analysis.positions().offsetOf(params.getPosition()));
+    private Map<String, Object> rename(Map<String, Object> params) {
+        var analysis = opened(params);
+        String name = Json.text(params, "newName");
+        var changes = new LinkedHashMap<String, List<TextEdit>>();
+        if (analysis != null && analysis.primary() != null && analysis.primary().ok() && name != null && !name.isBlank()) {
+            var symbol = symbolAt(analysis, params);
             if (symbol != null) {
-                var ranges = new java.util.TreeMap<Integer, Symbols.Symbol>();
-                for (var found : symbols.named(symbol.name())) ranges.putIfAbsent(found.offsetCp(), found);
+                var ranges = new TreeMap<Integer, Symbols.Symbol>();
+                for (var found : analysis.symbols().named(symbol.name())) ranges.putIfAbsent(found.offsetCp(), found);
                 var edits = new ArrayList<TextEdit>();
                 for (var found : ranges.values())
-                    edits.add(new TextEdit(analysis.positions().rangeOf(found.offsetCp(), found.endCp()), params.getNewName()));
+                    edits.add(new TextEdit(analysis.positions().rangeOf(found.offsetCp(), found.endCp()), name));
                 if (!edits.isEmpty()) changes.put(analysis.uri(), edits);
             }
         }
-        return CompletableFuture.completedFuture(new WorkspaceEdit(changes));
+        return Json.of("changes", changes);
     }
 
-    @Override public CompletableFuture<List<Either<Command, CodeAction>>> codeAction(CodeActionParams params) {
-        if (quickFix == null || !versionedEdits) return CompletableFuture.completedFuture(List.of());
-        String uri = params.getTextDocument().getUri();
-        var document = documents.snapshot(uri);
-        if (document == null || document.version() == null) return CompletableFuture.completedFuture(List.of());
-
+    private List<Map<String, Object>> codeAction(Map<String, Object> params) {
+        var document = quickFix == null || !versionedEdits ? null : documents.snapshot(uri(params));
+        if (document == null || document.version() == null) return List.of();
         var action = CodeActions.at(document, params, quickFix);
-        if (action == null || documents.snapshot(uri) != document) return CompletableFuture.completedFuture(List.of());
-        return CompletableFuture.completedFuture(List.of(Either.forRight(action)));
+        return action == null ? List.of() : List.of(action);
     }
 
-    @Override public CompletableFuture<List<? extends TextEdit>> formatting(DocumentFormattingParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
+    private List<TextEdit> formatting(Map<String, Object> params) {
+        var analysis = opened(params);
         if (formatter == null || analysis == null || analysis.primary() == null || !analysis.primary().ok()
-                || !analysis.primary().recoveries().isEmpty())
-            return CompletableFuture.completedFuture(List.of());
+                || !analysis.primary().recoveries().isEmpty()) return List.of();
 
         String formatted = formatter.format(analysis);
-        if (formatted == null || formatted.equals(analysis.text()) || !analysis.preservesSyntax(formatted))
-            return CompletableFuture.completedFuture(List.of());
+        if (formatted == null || formatted.equals(analysis.text()) || !analysis.preservesSyntax(formatted)) return List.of();
 
         var positions = analysis.positions();
-        return CompletableFuture.completedFuture(List.of(new TextEdit(positions.rangeOf(0, positions.lengthCp()), formatted)));
+        return List.of(new TextEdit(positions.rangeOf(0, positions.lengthCp()), formatted));
     }
 
-    @Override public CompletableFuture<SignatureHelp> signatureHelp(SignatureHelpParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        if (signatures == null || analysis == null) return CompletableFuture.completedFuture(null);
+    private Map<String, Object> signatureHelp(Map<String, Object> params) {
+        var analysis = opened(params);
+        if (signatures == null || analysis == null) return null;
 
-        int cursor = analysis.positions().offsetOf(params.getPosition());
+        int cursor = analysis.positions().offsetOf(Position.from(params.get("position")));
         var call = signatures.at(analysis, cursor);
         if (call == null || cursor < call.startCp() || cursor > call.endCp()
-                || call.startCp() < 0 || call.endCp() > analysis.positions().lengthCp())
-            return CompletableFuture.completedFuture(null);
+                || call.startCp() < 0 || call.endCp() > analysis.positions().lengthCp()) return null;
 
-        var parameters = call.parameters().stream()
-            .map(ParameterInformation::new).toList();
-        var signature = new SignatureInformation(call.label());
-        signature.setParameters(parameters);
+        var parameters = call.parameters().stream().map(label -> Json.of("label", label)).toList();
         int active = call.activeParameter();
-        Integer activeParameter = active >= 0 && active < parameters.size() ? active : null;
-        return CompletableFuture.completedFuture(new SignatureHelp(List.of(signature), 0, activeParameter));
+        return Json.of("signatures", List.of(Json.of("label", call.label(), "parameters", parameters)),
+            "activeSignature", 0, "activeParameter", active >= 0 && active < parameters.size() ? active : null);
     }
 
-    @Override public CompletableFuture<List<InlayHint>> inlayHint(InlayHintParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
+    private List<Map<String, Object>> inlayHint(Map<String, Object> params) {
+        var analysis = opened(params);
         if (Meta.INLAY_LABELS.isEmpty() || analysis == null || analysis.primary() == null
-                || !analysis.primary().ok() || !analysis.primary().recoveries().isEmpty())
-            return CompletableFuture.completedFuture(List.of());
+                || !analysis.primary().ok() || !analysis.primary().recoveries().isEmpty()) return List.of();
 
         var positions = analysis.positions();
-        int start = positions.offsetOf(params.getRange().getStart());
-        int end = positions.offsetOf(params.getRange().getEnd());
-        var hints = new ArrayList<InlayHint>();
+        var range = Range.from(params.get("range"));
+        int start = positions.offsetOf(range.start());
+        int end = positions.offsetOf(range.end());
+        var hints = new ArrayList<Map<String, Object>>();
         for (var token : analysis.lexical()) {
             int offset = token.span().start();
             if (offset < start || offset >= end || token.span().end() <= offset) continue;
             String label = Meta.INLAY_LABELS.get(token.exprId());
-            if (label == null) continue;
-            var hint = new InlayHint(positions.positionOf(offset), Either.forLeft(label));
-            hint.setPaddingRight(true);
-            hints.add(hint);
+            if (label != null)
+                hints.add(Json.of("position", positions.positionOf(offset), "label", label, "paddingRight", true));
         }
-        return CompletableFuture.completedFuture(hints);
+        return hints;
     }
 
-    @Override public CompletableFuture<List<FoldingRange>> foldingRange(FoldingRangeRequestParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        return CompletableFuture.completedFuture(analysis == null ? List.of() : FoldingRanges.of(analysis));
+    private List<Protocol.FoldingRange> foldingRange(Map<String, Object> params) {
+        var analysis = opened(params);
+        return analysis == null ? List.of() : FoldingRanges.of(analysis);
     }
 
-    @Override public CompletableFuture<List<Either<SymbolInformation, DocumentSymbol>>>
-            documentSymbol(DocumentSymbolParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        var out = new ArrayList<Either<SymbolInformation, DocumentSymbol>>();
+    private List<Map<String, Object>> documentSymbol(Map<String, Object> params) {
+        var analysis = opened(params);
+        var out = new ArrayList<Map<String, Object>>();
         if (analysis != null)
-            for (var node : analysis.symbols().documentSymbols())
-                out.add(Either.forRight(symbol(analysis, node)));
-        return CompletableFuture.completedFuture(out);
+            for (var node : analysis.symbols().documentSymbols()) out.add(symbol(analysis, node));
+        return out;
     }
 
-    private static DocumentSymbol symbol(Analysis analysis, Symbols.Node node) {
+    private static Map<String, Object> symbol(Analysis analysis, Symbols.Node node) {
         var positions = analysis.positions();
-        var children = new ArrayList<DocumentSymbol>();
+        var children = new ArrayList<Map<String, Object>>();
         for (var child : node.children()) children.add(symbol(analysis, child));
-        var result = new DocumentSymbol(node.name(),
-            node.container() ? SymbolKind.Namespace : SymbolKind.Variable,
-            positions.rangeOf(node.startCp(), node.endCp()),
-            positions.rangeOf(node.nameStartCp(), node.nameStartCp() + node.nameLengthCp()));
-        result.setDetail(node.detail());
-        if (!children.isEmpty()) result.setChildren(children);
-        return result;
+        return Json.of("name", node.name(),
+            "kind", node.container() ? SYMBOL_NAMESPACE : SYMBOL_VARIABLE,
+            "range", positions.rangeOf(node.startCp(), node.endCp()),
+            "selectionRange", positions.rangeOf(node.nameStartCp(), node.nameStartCp() + node.nameLengthCp()),
+            "detail", node.detail(),
+            "children", children.isEmpty() ? null : children);
     }
 
-    @Override public CompletableFuture<org.eclipse.lsp4j.Hover> hover(HoverParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        return CompletableFuture.completedFuture(analysis == null ? null : Hovers.at(analysis, params.getPosition()));
+    private Protocol.Hover hover(Map<String, Object> params) {
+        var analysis = opened(params);
+        return analysis == null ? null : Hovers.at(analysis, Position.from(params.get("position")));
     }
 
-    @Override public CompletableFuture<Either<List<CompletionItem>, CompletionList>> completion(CompletionParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        List<CompletionItem> items = analysis == null ? List.of()
-            : Completion.at(analysis, params.getPosition(), scanners);
-        return CompletableFuture.completedFuture(Either.forLeft(items));
+    private List<Protocol.CompletionItem> completion(Map<String, Object> params) {
+        var analysis = opened(params);
+        return analysis == null ? List.of() : Completion.at(analysis, Position.from(params.get("position")), scanners);
     }
 
-    @Override public CompletableFuture<org.eclipse.lsp4j.SemanticTokens> semanticTokensFull(SemanticTokensParams params) {
-        var analysis = documents.get(params.getTextDocument().getUri());
-        List<Integer> data = analysis == null ? List.of() : SemanticTokens.data(analysis);
-        return CompletableFuture.completedFuture(new org.eclipse.lsp4j.SemanticTokens(data));
+    private Map<String, Object> semanticTokens(Map<String, Object> params) {
+        var analysis = opened(params);
+        return Json.of("data", analysis == null ? List.of() : SemanticTokens.data(analysis));
     }
 
     // ---- 解析 --------------------------------------------------------------
 
     /** 1 文書を全文解析して診断を返す。テストからも直接呼べるように公開している。 */
-    public List<org.eclipse.lsp4j.Diagnostic> analyze(String uri, String text) {
+    public List<Diagnostic> analyze(String uri, String text) {
         return diagnostics(store(uri, text, null));
     }
 
@@ -397,11 +359,11 @@ public final class LanguageServerImpl implements LanguageServer, LanguageClientA
         return documents.put(uri, Analysis.of(uri, text, scanners), version);
     }
 
-    private void update(String uri, String text, Integer version) {
+    private void update(String uri, String text, Integer version) throws IOException {
         publish(uri, diagnostics(store(uri, text, version)));
     }
 
-    private List<org.eclipse.lsp4j.Diagnostic> diagnostics(DocumentStore.Snapshot document) {
+    private List<Diagnostic> diagnostics(DocumentStore.Snapshot document) {
         var analysis = document.analysis();
         String diagnosticId = quickFix == null || document.version() == null ? null : document.diagnosticId();
         var out = new ArrayList<>(Diagnostics.of(analysis, diagnosticId));
@@ -410,7 +372,7 @@ public final class LanguageServerImpl implements LanguageServer, LanguageClientA
         return out;
     }
 
-    private void publish(String uri, List<org.eclipse.lsp4j.Diagnostic> diagnostics) {
-        if (client != null) client.publishDiagnostics(new PublishDiagnosticsParams(uri, diagnostics));
+    private void publish(String uri, List<Diagnostic> diagnostics) throws IOException {
+        client.send("textDocument/publishDiagnostics", Json.of("uri", uri, "diagnostics", diagnostics));
     }
 }

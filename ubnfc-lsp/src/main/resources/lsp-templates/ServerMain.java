@@ -2,7 +2,6 @@ package __PACKAGE__;
 
 import java.io.InputStream;
 import java.io.OutputStream;
-import org.eclipse.lsp4j.launch.LSPLauncher;
 
 /** stdio で話す LSP サーバの入口。VS Code 拡張は {@code java -jar <このjar>} で起動する。 */
 public final class ServerMain {
@@ -35,9 +34,7 @@ public final class ServerMain {
             loadProvider(signatureHelpClass, SignatureHelpProvider.class),
             loadProvider(formatterClass, DocumentFormatter.class),
             loadProvider(quickFixClass, SyntaxQuickFix.class));
-        var launcher = LSPLauncher.createServerLauncher(server, in, out);
-        server.connect(launcher.getRemoteProxy());
-        launcher.startListening().get();
+        System.exit(server.serve(in, out));
     }
 
     static <T> T loadProvider(String className, Class<T> type) {

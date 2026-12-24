@@ -1,5 +1,11 @@
 package __PACKAGE__;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -10,62 +16,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
-import org.eclipse.lsp4j.debug.Breakpoint;
-import org.eclipse.lsp4j.debug.BreakpointLocation;
-import org.eclipse.lsp4j.debug.BreakpointLocationsArguments;
-import org.eclipse.lsp4j.debug.BreakpointLocationsResponse;
-import org.eclipse.lsp4j.debug.Capabilities;
-import org.eclipse.lsp4j.debug.ConfigurationDoneArguments;
-import org.eclipse.lsp4j.debug.ContinueArguments;
-import org.eclipse.lsp4j.debug.ContinueResponse;
-import org.eclipse.lsp4j.debug.DisconnectArguments;
-import org.eclipse.lsp4j.debug.EvaluateArguments;
-import org.eclipse.lsp4j.debug.EvaluateResponse;
-import org.eclipse.lsp4j.debug.ExitedEventArguments;
-import org.eclipse.lsp4j.debug.InitializeRequestArguments;
-import org.eclipse.lsp4j.debug.NextArguments;
-import org.eclipse.lsp4j.debug.OutputEventArguments;
-import org.eclipse.lsp4j.debug.PauseArguments;
-import org.eclipse.lsp4j.debug.ReverseContinueArguments;
-import org.eclipse.lsp4j.debug.Scope;
-import org.eclipse.lsp4j.debug.ScopesArguments;
-import org.eclipse.lsp4j.debug.ScopesResponse;
-import org.eclipse.lsp4j.debug.SetBreakpointsArguments;
-import org.eclipse.lsp4j.debug.SetBreakpointsResponse;
-import org.eclipse.lsp4j.debug.SetExpressionArguments;
-import org.eclipse.lsp4j.debug.SetExpressionResponse;
-import org.eclipse.lsp4j.debug.SetVariableArguments;
-import org.eclipse.lsp4j.debug.SetVariableResponse;
-import org.eclipse.lsp4j.debug.SourceBreakpoint;
-import org.eclipse.lsp4j.debug.Source;
-import org.eclipse.lsp4j.debug.StackFrame;
-import org.eclipse.lsp4j.debug.StackTraceArguments;
-import org.eclipse.lsp4j.debug.StackTraceResponse;
-import org.eclipse.lsp4j.debug.StepBackArguments;
-import org.eclipse.lsp4j.debug.StepInArguments;
-import org.eclipse.lsp4j.debug.StepOutArguments;
-import org.eclipse.lsp4j.debug.StoppedEventArguments;
-import org.eclipse.lsp4j.debug.TerminatedEventArguments;
-import org.eclipse.lsp4j.debug.ThreadsResponse;
-import org.eclipse.lsp4j.debug.Variable;
-import org.eclipse.lsp4j.debug.VariablesArguments;
-import org.eclipse.lsp4j.debug.VariablesResponse;
-import org.eclipse.lsp4j.debug.services.IDebugProtocolClient;
-import org.eclipse.lsp4j.debug.services.IDebugProtocolServer;
-import org.eclipse.lsp4j.jsonrpc.ResponseErrorException;
-import org.eclipse.lsp4j.jsonrpc.messages.ResponseError;
-import org.eclipse.lsp4j.jsonrpc.messages.ResponseErrorCode;
 import __API_PACKAGE__.ParseOptions;
 import __API_PACKAGE__.ParseResult;
 import __API_PACKAGE__.TokenScanner;
 import __LSP_PACKAGE__.Analysis;
 import __LSP_PACKAGE__.Diagnostics;
+import __LSP_PACKAGE__.Json;
 import __LSP_PACKAGE__.LanguageServerImpl;
 import __LSP_PACKAGE__.Meta;
 import __LSP_PACKAGE__.Positions;
+import __LSP_PACKAGE__.StdioFrames;
 
 /**
  * __GRAMMAR__ 用に生成された<b>文法デバッガ</b>（DAP、opt-in feature）。
@@ -85,7 +47,7 @@ import __LSP_PACKAGE__.Positions;
  * 「入る／出る」を表せなかった。ubnfc は型付き AST を持っているので前順にし、
  * 親の枠が子より外側に来る（＝普通の debugger と同じ見え方になる）ようにした。
  */
-public class DebugAdapter implements IDebugProtocolServer {
+public class DebugAdapter {
     /** variables の値の表示上限（旧 {@code TinyExpressionDapRuntimeBridge.VALUE_LIMIT} と同じ）。 */
     private static final int VALUE_LIMIT = 200;
     private static final int THREAD_ID = 1;
@@ -94,7 +56,14 @@ public class DebugAdapter implements IDebugProtocolServer {
     private final Map<String, TokenScanner> scanners;
     private final EvaluatorBridge bridge;
 
-    private IDebugProtocolClient client;
+    /** 利用者へ返す失敗。文面をそのまま応答の {@code message} にする。 */
+    private static final class RequestFailed extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        RequestFailed(String message) { super(message, null, false, false); }
+    }
+
+    private OutputStream output;
+    private int seq;
     private boolean linesStartAt1 = true;
     private boolean columnsStartAt1 = true;
 
@@ -140,9 +109,7 @@ public class DebugAdapter implements IDebugProtocolServer {
     private boolean terminated;
 
     /** variablesReference → その中身を作る手続き。stop のたびに作り直す。 */
-    private final List<Supplier<List<Variable>>> handles = new ArrayList<>();
-
-    private final CompletableFuture<Void> exit = new CompletableFuture<>();
+    private final List<Supplier<List<Map<String, Object>>>> handles = new ArrayList<>();
 
     public DebugAdapter() { this(LanguageServerImpl.scanners(LanguageServerImpl.SCANNER_CLASS), EvaluatorBridge.NOOP); }
 
@@ -153,41 +120,120 @@ public class DebugAdapter implements IDebugProtocolServer {
         this.bridge = bridge == null ? EvaluatorBridge.NOOP : bridge;
     }
 
-    public void connect(IDebugProtocolClient client) { this.client = client; }
+    /**
+     * 1 本の接続を {@code disconnect} か入力の終わりまで処理する。要求は届いた順に 1 つずつ処理し、
+     * その間に起きたイベントは応答より先に書く。
+     */
+    public void serve(InputStream in, OutputStream out) throws IOException {
+        var input = new BufferedInputStream(in);
+        output = new BufferedOutputStream(out);
+        seq = 0;
+        try {
+            for (String body; (body = StdioFrames.read(input)) != null; ) {
+                Map<String, Object> message;
+                try {
+                    message = Json.object(Json.read(body));
+                } catch (IllegalArgumentException error) {
+                    // seq が分からないので応答できない。
+                    System.err.println("DAP の要求を読めません: " + error.getMessage());
+                    continue;
+                }
+                if (!"request".equals(message.get("type"))) continue;
+                String command = String.valueOf(message.get("command"));
+                respond(message.get("seq"), command, message.get("arguments"));
+                if (command.equals("disconnect")) return;
+            }
+        } catch (UncheckedIOException error) {
+            throw error.getCause();
+        }
+    }
 
-    /** {@code disconnect} が来たら完了する。{@code DapMain} がこれを待つ。 */
-    public CompletableFuture<Void> exited() { return exit; }
+    private void respond(Object request, String command, Object arguments) {
+        Map<String, Object> body = null;
+        String failure = null;
+        try {
+            body = request(command, Json.object(arguments));
+        } catch (RequestFailed | Json.ShapeException error) {
+            failure = error.getMessage();
+        } catch (UncheckedIOException error) {
+            throw error;
+        } catch (RuntimeException | StackOverflowError error) {
+            error.printStackTrace();
+            failure = "Internal error.";
+        }
+        send(Json.of("type", "response", "seq", ++seq, "request_seq", request, "command", command,
+            "success", failure == null, "message", failure, "body", body));
+    }
+
+    /** 応答の {@code body}。返すものが無ければ null。 */
+    private Map<String, Object> request(String command, Map<String, Object> args) {
+        switch (command) {
+            case "initialize": return initialize(args);
+            case "launch": launch(args); return null;
+            case "configurationDone": configurationDone(); return null;
+            case "breakpointLocations": return Json.of("breakpoints", breakpointLocations(args));
+            case "setBreakpoints": return Json.of("breakpoints", setBreakpoints(args));
+            case "continue":
+                if (!terminated) resume();
+                return Json.of("allThreadsContinued", true);
+            case "next": next(); return null;
+            case "stepIn": stepIn(); return null;
+            case "stepOut": stepOut(); return null;
+            case "stepBack": moveBack(command, false); return null;
+            case "reverseContinue": moveBack(command, true); return null;
+            case "pause": pause(); return null;
+            case "disconnect": return null;
+            case "threads":
+                return Json.of("threads", List.of(Json.of("id", THREAD_ID, "name", "__GRAMMAR__ parse")));
+            case "stackTrace": return stackTrace(args);
+            case "scopes": return Json.of("scopes", scopes(args));
+            case "variables": return Json.of("variables", variables(args));
+            case "evaluate": return evaluate(args);
+            case "setVariable": return setVariable(args);
+            case "setExpression":
+                throw new RequestFailed("setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。");
+            default: throw new RequestFailed("Unsupported request method: " + command);
+        }
+    }
+
+    private void send(Map<String, Object> message) {
+        try {
+            StdioFrames.write(output, message);
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+    }
+
+    private void event(String event, Map<String, Object> body) {
+        send(Json.of("type", "event", "seq", ++seq, "event", event, "body", body));
+    }
 
     // ---- 起動 --------------------------------------------------------------
 
-    @Override public CompletableFuture<Capabilities> initialize(InitializeRequestArguments args) {
-        if (args != null) {
-            linesStartAt1 = !Boolean.FALSE.equals(args.getLinesStartAt1());
-            columnsStartAt1 = !Boolean.FALSE.equals(args.getColumnsStartAt1());
-        }
-        var capabilities = new Capabilities();
-        capabilities.setSupportsConfigurationDoneRequest(true);
+    private Map<String, Object> initialize(Map<String, Object> args) {
+        linesStartAt1 = !Boolean.FALSE.equals(args.get("linesStartAt1"));
+        columnsStartAt1 = !Boolean.FALSE.equals(args.get("columnsStartAt1"));
         // watch は停止中の evaluate(context=watch)。DAP に独立した watch capability はない。
-        // hover の自動評価は通知しない。
-        capabilities.setSupportsEvaluateForHovers(false);
-        capabilities.setSupportsSetVariable(false);
-        capabilities.setSupportsConditionalBreakpoints(bridge.supportsConditionalBreakpoints());
-        capabilities.setSupportsHitConditionalBreakpoints(true);
-        capabilities.setSupportsBreakpointLocationsRequest(true);
-        capabilities.setSupportsLogPoints(true);
-        capabilities.setSupportsSetExpression(false);
-        capabilities.setSupportsStepBack(bridge.supportsReverseExecution());
-        capabilities.setSupportsTerminateRequest(false);
-        capabilities.setExceptionBreakpointFilters(new org.eclipse.lsp4j.debug.ExceptionBreakpointsFilter[0]);
-        return CompletableFuture.completedFuture(capabilities);
+        // hover の自動評価は通知しない。項目の順は DAP の Capabilities の宣言順。
+        return Json.of(
+            "supportsConfigurationDoneRequest", true,
+            "supportsConditionalBreakpoints", bridge.supportsConditionalBreakpoints(),
+            "supportsHitConditionalBreakpoints", true,
+            "supportsEvaluateForHovers", false,
+            "exceptionBreakpointFilters", List.of(),
+            "supportsStepBack", bridge.supportsReverseExecution(),
+            "supportsSetVariable", false,
+            "supportsLogPoints", true,
+            "supportsSetExpression", false,
+            "supportsTerminateRequest", false,
+            "supportsBreakpointLocationsRequest", true);
     }
 
-    @Override public CompletableFuture<Void> launch(Map<String, Object> args) {
-        Map<String, Object> arguments = args == null ? Map.of() : new LinkedHashMap<>(args);
+    private void launch(Map<String, Object> arguments) {
         // initialized は launch の中で送る（旧スタックと同じ）。こうすると setBreakpoints が
         // 「解析済みのステップ列」を見られるので、verified をその場で判定できる。
-        // lsp4j は受信スレッド上で 1 要求ずつ処理するので、次の要求はこの launch が返るまで読まれない。
-        if (client != null) client.initialized();
+        // 1 要求ずつ処理するので、次の要求はこの launch が返るまで読まれない。
+        event("initialized", null);
         // 再 launch は失敗で終わった場合も次のセッションから独立する。
         terminated = false;
         cursor = -1;
@@ -199,12 +245,12 @@ public class DebugAdapter implements IDebugProtocolServer {
         program = string(arguments.get("program"));
         stopOnEntry = !Boolean.FALSE.equals(arguments.get("stopOnEntry"));
         launched = true;
-        if (program.isBlank()) { fail("program が指定されていません"); return done(); }
+        if (program.isBlank()) { fail("program が指定されていません"); return; }
         try {
             text = Files.readString(Path.of(program), StandardCharsets.UTF_8);
         } catch (Exception error) {
             fail("入力を読めません: " + program + " (" + error.getClass().getSimpleName() + ")");
-            return done();
+            return;
         }
         positions = new Positions(text);
         try {
@@ -212,13 +258,12 @@ public class DebugAdapter implements IDebugProtocolServer {
                 new ParseOptions(true, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH));
         } catch (RuntimeException error) {
             fail("解析器の内部エラー: " + error);
-            return done();
+            return;
         }
-        if (!result.ok() || result.ast().isEmpty()) { fail(null); return done(); }
+        if (!result.ok() || result.ast().isEmpty()) { fail(null); return; }
         steps = Steps.of(result.ast().get(), result.nodeSpans());
         bridge.onLaunch(program, text, result.ast().get());
         output("stdout", "Parsed " + program + ": " + steps.size() + " AST node step(s)\n");
-        return done();
     }
 
     /** 解析に失敗した。LSP と同じ文面の診断を {@code output} で流してから終了する。 */
@@ -226,9 +271,9 @@ public class DebugAdapter implements IDebugProtocolServer {
         if (message != null) output("stderr", message + "\n");
         else
             for (var diagnostic : Diagnostics.of(Analysis.of(uri(), text, scanners))) {
-                var start = diagnostic.getRange().getStart();
-                output("stderr", program + ":" + (start.getLine() + 1) + ":" + (start.getCharacter() + 1)
-                    + ": " + diagnostic.getSeverity() + ": " + diagnostic.getMessage() + "\n");
+                var start = diagnostic.range().start();
+                output("stderr", program + ":" + (start.line() + 1) + ":" + (start.character() + 1)
+                    + ": " + diagnostic.severity() + ": " + diagnostic.message() + "\n");
             }
         steps = List.of();
         terminate();
@@ -236,58 +281,44 @@ public class DebugAdapter implements IDebugProtocolServer {
 
     private String uri() { return Path.of(program.isBlank() ? "." : program).toUri().toString(); }
 
-    @Override public CompletableFuture<Void> configurationDone(ConfigurationDoneArguments args) {
-        if (terminated || steps.isEmpty()) return done();
-        if (stopOnEntry) { move(0, "entry"); return done(); }
-        resume();
-        return done();
+    private void configurationDone() {
+        if (terminated || steps.isEmpty()) return;
+        if (stopOnEntry) move(0, "entry"); else resume();
     }
 
     // ---- ブレークポイント ---------------------------------------------------
 
-    @Override public CompletableFuture<BreakpointLocationsResponse> breakpointLocations(BreakpointLocationsArguments args) {
-        var response = new BreakpointLocationsResponse();
-        response.setBreakpoints(new BreakpointLocation[0]);
-        if (args == null || terminated || !matchesSource(args.getSource())) return CompletableFuture.completedFuture(response);
+    private List<Map<String, Object>> breakpointLocations(Map<String, Object> args) {
+        if (terminated || !matchesSource(args)) return List.of();
 
-        int firstLine = args.getLine();
-        int lastLine = args.getEndLine() == null ? firstLine : args.getEndLine();
-        int firstColumn = args.getColumn() == null ? column(0) : args.getColumn();
-        int lastColumn = args.getEndColumn() == null ? Integer.MAX_VALUE : args.getEndColumn();
-        if (firstLine < line(0) || lastLine < firstLine || firstColumn < column(0) || lastColumn < column(0))
-            return CompletableFuture.completedFuture(response);
+        int firstLine = Json.integer(args, "line", 0);
+        int lastLine = Json.integer(args, "endLine", firstLine);
+        int firstColumn = Json.integer(args, "column", column(0));
+        int lastColumn = Json.integer(args, "endColumn", Integer.MAX_VALUE);
+        if (firstLine < line(0) || lastLine < firstLine || firstColumn < column(0) || lastColumn < column(0)) return List.of();
 
-        var locations = steps.stream().map(this::siteOf)
+        return steps.stream().map(this::siteOf)
             .filter(site -> site.line() >= firstLine && site.line() <= lastLine)
             .filter(site -> site.line() != firstLine || site.column() >= firstColumn)
             .filter(site -> site.line() != lastLine || site.column() <= lastColumn)
             .distinct().sorted(Comparator.comparingInt(BreakpointSite::line).thenComparingInt(BreakpointSite::column))
-            .map(site -> {
-                var location = new BreakpointLocation();
-                location.setLine(site.line());
-                location.setColumn(site.column());
-                return location;
-            }).toArray(BreakpointLocation[]::new);
-        response.setBreakpoints(locations);
-        return CompletableFuture.completedFuture(response);
+            .map(site -> Json.of("line", site.line(), "column", site.column())).toList();
     }
 
-    @Override public CompletableFuture<SetBreakpointsResponse> setBreakpoints(SetBreakpointsArguments args) {
-        var requested = args == null || args.getBreakpoints() == null ? new SourceBreakpoint[0] : args.getBreakpoints();
-        boolean sameSource = args != null && matchesSource(args.getSource());
+    private List<Map<String, Object>> setBreakpoints(Map<String, Object> args) {
+        boolean sameSource = matchesSource(args);
         if (sameSource) breakpoints.clear();
-        var out = new Breakpoint[requested.length];
-        for (int i = 0; i < requested.length; i++) {
-            var request = requested[i];
-            var target = new BreakpointTarget(request.getLine(), request.getColumn());
-            int hitCondition = parseHitCondition(request.getHitCondition());
-            var breakpoint = new Breakpoint();
-            breakpoint.setLine(target.line());
-            breakpoint.setColumn(target.column());
+        var out = new ArrayList<Map<String, Object>>();
+        for (var item : Json.array(args.get("breakpoints"))) {
+            var request = Json.object(item);
+            var target = new BreakpointTarget(Json.integer(request, "line", 0), Json.integer(request, "column"));
+            String condition = Json.text(request, "condition");
+            String log = Json.text(request, "logMessage");
+            int hitCondition = parseHitCondition(Json.text(request, "hitCondition"));
             String reason = null;
             List<LogPart> logMessage = null;
             if (!sameSource) reason = "このソースは現在の入力ファイルではありません";
-            else if (request.getCondition() != null && !bridge.supportsConditionalBreakpoints())
+            else if (condition != null && !bridge.supportsConditionalBreakpoints())
                 reason = "条件付き breakpoint には対応する EvaluatorBridge が必要です";
             else if (hitCondition < 0)
                 reason = "hit condition には 1〜2147483647 の十進整数を指定してください";
@@ -295,21 +326,16 @@ public class DebugAdapter implements IDebugProtocolServer {
                 reason = target.column() == null
                     ? "この行から始まる AST 節点がありません（文法デバッガは節点の開始行で止まります）"
                     : "この位置から始まる AST 節点がありません";
-            else if (request.getLogMessage() != null) {
-                logMessage = parseLogMessage(request.getLogMessage());
+            else if (log != null) {
+                logMessage = parseLogMessage(log);
                 if (logMessage == null) reason = "logpoint の波括弧または式が不正です";
                 else if (logMessage.stream().anyMatch(LogPart::expression) && !bridge.supportsLogpointExpressions())
                     reason = "式付き logpoint には対応する EvaluatorBridge が必要です";
             }
-            breakpoint.setVerified(reason == null);
-            if (reason == null)
-                breakpoints.add(new RegisteredBreakpoint(target, request.getCondition(), hitCondition, logMessage));
-            else breakpoint.setMessage(reason);
-            out[i] = breakpoint;
+            if (reason == null) breakpoints.add(new RegisteredBreakpoint(target, condition, hitCondition, logMessage));
+            out.add(Json.of("verified", reason == null, "message", reason, "line", target.line(), "column", target.column()));
         }
-        var response = new SetBreakpointsResponse();
-        response.setBreakpoints(out);
-        return CompletableFuture.completedFuture(response);
+        return out;
     }
 
     private static int parseHitCondition(String expression) {
@@ -346,26 +372,21 @@ public class DebugAdapter implements IDebugProtocolServer {
 
     private BreakpointSite siteOf(Steps.Step step) {
         var position = positions.positionOf(step.startCp());
-        return new BreakpointSite(line(position.getLine()), column(position.getCharacter()));
+        return new BreakpointSite(line(position.line()), column(position.character()));
     }
 
-    private boolean matchesSource(Source source) {
-        if (source == null || source.getPath() == null || source.getPath().isBlank() || program.isBlank()) return false;
+    /** 要求の {@code source} が、いま読んでいる入力か。 */
+    private boolean matchesSource(Map<String, Object> args) {
+        String path = Json.text(Json.object(args.get("source")), "path");
+        if (path == null || path.isBlank() || program.isBlank()) return false;
         try {
-            return Path.of(program).toAbsolutePath().normalize().equals(Path.of(source.getPath()).toAbsolutePath().normalize());
+            return Path.of(program).toAbsolutePath().normalize().equals(Path.of(path).toAbsolutePath().normalize());
         } catch (InvalidPathException error) {
             return false;
         }
     }
 
     // ---- 実行 --------------------------------------------------------------
-
-    @Override public CompletableFuture<ContinueResponse> continue_(ContinueArguments args) {
-        if (!terminated) resume();
-        var response = new ContinueResponse();
-        response.setAllThreadsContinued(true);
-        return CompletableFuture.completedFuture(response);
-    }
 
     private void resume() {
         for (int at = cursor + 1; !breakpoints.isEmpty() && at < steps.size(); at++) {
@@ -422,58 +443,48 @@ public class DebugAdapter implements IDebugProtocolServer {
         output("console", message.append('\n').toString());
     }
 
-    @Override public CompletableFuture<Void> next(NextArguments args) {
-        if (terminated) return done();
+    private void next() {
+        if (terminated) return;
         int depth = current() == null ? Integer.MAX_VALUE : current().depth();
         for (int at = cursor + 1; at < steps.size(); at++)
-            if (steps.get(at).depth() <= depth) { move(at, "step"); return done(); }
+            if (steps.get(at).depth() <= depth) { move(at, "step"); return; }
         terminate();
-        return done();
     }
 
-    @Override public CompletableFuture<Void> stepIn(StepInArguments args) {
-        if (terminated) return done();
+    private void stepIn() {
+        if (terminated) return;
         if (cursor + 1 < steps.size()) move(cursor + 1, "step"); else terminate();
-        return done();
     }
 
-    @Override public CompletableFuture<Void> stepBack(StepBackArguments args) {
-        return moveBack("stepBack", false);
-    }
-
-    @Override public CompletableFuture<Void> reverseContinue(ReverseContinueArguments args) {
-        return moveBack("reverseContinue", true);
-    }
-
-    private CompletableFuture<Void> moveBack(String request, boolean toBreakpoint) {
+    private void moveBack(String request, boolean toBreakpoint) {
         if (!bridge.supportsReverseExecution())
-            return requestFailed(request + " は未対応です（評価器の状態を復元する契約がありません）。");
+            throw new RequestFailed(request + " は未対応です（評価器の状態を復元する契約がありません）。");
         int target = stopHistory.size() - 2;
-        if (terminated || target < 0) return requestFailed("復元できる以前の停止点がありません。");
+        if (terminated || target < 0) throw new RequestFailed("復元できる以前の停止点がありません。");
         if (toBreakpoint) {
             while (target > 0 && !"breakpoint".equals(stopHistory.get(target).reason())) target--;
         }
         var snapshot = stopHistory.get(target);
+        boolean restored;
         try {
-            if (!bridge.restore(snapshot.evaluator())) return requestFailed("停止点の状態を復元できませんでした。");
+            restored = bridge.restore(snapshot.evaluator());
         } catch (RuntimeException error) {
-            return requestFailed("停止点の状態を復元できませんでした。");
+            restored = false;
         }
+        if (!restored) throw new RequestFailed("停止点の状態を復元できませんでした。");
 
         cursor = snapshot.cursor();
         for (var breakpoint : breakpoints) breakpoint.hits = snapshot.hits().getOrDefault(breakpoint, 0);
         stopHistory.subList(target + 1, stopHistory.size()).clear();
         stop(toBreakpoint ? snapshot.reason() : "step");
-        return done();
     }
 
-    @Override public CompletableFuture<Void> stepOut(StepOutArguments args) {
-        if (terminated) return done();
+    private void stepOut() {
+        if (terminated) return;
         int depth = current() == null ? 0 : current().depth();
         for (int at = cursor + 1; at < steps.size(); at++)
-            if (steps.get(at).depth() < depth) { move(at, "step"); return done(); }
+            if (steps.get(at).depth() < depth) { move(at, "step"); return; }
         terminate();
-        return done();
     }
 
     /**
@@ -481,16 +492,8 @@ public class DebugAdapter implements IDebugProtocolServer {
      * ただし黙って成功だけ返すと編集者が「一時停止中」のまま待つので、
      * いま止まっている位置で {@code stopped(pause)} を返し直す。状態は変えない。
      */
-    @Override public CompletableFuture<Void> pause(PauseArguments args) {
+    private void pause() {
         if (!terminated && current() != null) stop("pause");
-        return done();
-    }
-
-    @Override public CompletableFuture<Void> disconnect(DisconnectArguments args) {
-        // 旧スタックはここで System.exit(0) していた。テストから叩けなくなるので、
-        // 生成物は「終わったことを知らせる」だけにして、プロセスを畳むのは DapMain の仕事にする。
-        exit.complete(null);
-        return done();
     }
 
     private void move(int at, String reason) {
@@ -521,11 +524,7 @@ public class DebugAdapter implements IDebugProtocolServer {
 
     private void stop(String reason) {
         handles.clear();
-        var stopped = new StoppedEventArguments();
-        stopped.setReason(reason);
-        stopped.setThreadId(THREAD_ID);
-        stopped.setAllThreadsStopped(true);
-        if (client != null) client.stopped(stopped);
+        event("stopped", Json.of("reason", reason, "threadId", THREAD_ID, "allThreadsStopped", true));
     }
 
     private void terminate() {
@@ -534,99 +533,61 @@ public class DebugAdapter implements IDebugProtocolServer {
         cursor = -1;
         stopHistory.clear();
         if (launched && !program.isBlank()) output("stdout", "Completed: " + program + "\n");
-        if (client != null) {
-            client.terminated(new TerminatedEventArguments());
-            var exited = new ExitedEventArguments();
-            exited.setExitCode(0);
-            client.exited(exited);
-        }
+        event("terminated", Json.of());
+        event("exited", Json.of("exitCode", 0));
     }
 
     // ---- 状態の問い合わせ ---------------------------------------------------
 
-    @Override public CompletableFuture<ThreadsResponse> threads() {
-        var thread = new org.eclipse.lsp4j.debug.Thread();
-        thread.setId(THREAD_ID);
-        thread.setName("__GRAMMAR__ parse");
-        var response = new ThreadsResponse();
-        response.setThreads(new org.eclipse.lsp4j.debug.Thread[]{thread});
-        return CompletableFuture.completedFuture(response);
-    }
-
-    @Override public CompletableFuture<StackTraceResponse> stackTrace(StackTraceArguments args) {
-        var response = new StackTraceResponse();
+    private Map<String, Object> stackTrace(Map<String, Object> args) {
         var current = current();
-        if (current == null) {
-            response.setStackFrames(new StackFrame[0]);
-            response.setTotalFrames(0);
-            return CompletableFuture.completedFuture(response);
-        }
+        if (current == null) return Json.of("stackFrames", List.of(), "totalFrames", 0);
         // 根 → 現在の鎖を、DAP の並び（0 が現在）に合わせて反転する。
         var chain = Steps.chain(steps, current.index());
-        var frames = new ArrayList<StackFrame>();
+        var frames = new ArrayList<Map<String, Object>>();
         for (int i = chain.size() - 1; i >= 0; i--) {
             var step = chain.get(i);
-            var frame = new StackFrame();
-            frame.setId(step.index() + 1);
-            frame.setName(step.typeName());
-            frame.setSource(source());
             var start = positions.positionOf(step.startCp());
             var end = positions.positionOf(step.endCp());
-            frame.setLine(line(start.getLine()));
-            frame.setColumn(column(start.getCharacter()));
-            frame.setEndLine(line(end.getLine()));
-            frame.setEndColumn(column(end.getCharacter()));
-            frames.add(frame);
+            frames.add(Json.of("id", step.index() + 1, "name", step.typeName(), "source", source(),
+                "line", line(start.line()), "column", column(start.character()),
+                "endLine", line(end.line()), "endColumn", column(end.character())));
         }
-        int from = Math.min(frames.size(),
-            args == null || args.getStartFrame() == null ? 0 : Math.max(0, args.getStartFrame()));
-        int to = args == null || args.getLevels() == null || args.getLevels() <= 0 ? frames.size()
-            : Math.min(frames.size(), from + args.getLevels());
-        response.setStackFrames(frames.subList(from, Math.max(from, to)).toArray(new StackFrame[0]));
-        response.setTotalFrames(frames.size());
-        return CompletableFuture.completedFuture(response);
+        int from = Math.min(frames.size(), Math.max(0, Json.integer(args, "startFrame", 0)));
+        int levels = Json.integer(args, "levels", 0);
+        int to = levels <= 0 ? frames.size() : from + Math.min(levels, frames.size() - from);
+        return Json.of("stackFrames", frames.subList(from, to), "totalFrames", frames.size());
     }
 
-    @Override public CompletableFuture<ScopesResponse> scopes(ScopesArguments args) {
-        var response = new ScopesResponse();
-        int index = args == null ? -1 : args.getFrameId() - 1;
-        if (index < 0 || index >= steps.size()) { response.setScopes(new Scope[0]); return CompletableFuture.completedFuture(response); }
-        var step = steps.get(index);
-        var out = new ArrayList<Scope>();
+    private List<Map<String, Object>> scopes(Map<String, Object> args) {
+        var step = stepAt(Json.integer(args, "frameId", 0) - 1);
+        if (step == null) return List.of();
+        var out = new ArrayList<Map<String, Object>>();
         out.add(scope("AST node", () -> nodeVariables(step)));
         var symbols = visibleSymbols(step);
         if (!symbols.isEmpty()) out.add(scope("Symbols", () -> symbols));
-        response.setScopes(out.toArray(new Scope[0]));
-        return CompletableFuture.completedFuture(response);
+        return out;
     }
 
-    private Scope scope(String name, Supplier<List<Variable>> contents) {
-        var scope = new Scope();
-        scope.setName(name);
-        scope.setExpensive(false);
-        scope.setVariablesReference(handle(contents));
-        return scope;
+    private Map<String, Object> scope(String name, Supplier<List<Map<String, Object>>> contents) {
+        return Json.of("name", name, "variablesReference", handle(contents), "expensive", false);
     }
 
-    @Override public CompletableFuture<VariablesResponse> variables(VariablesArguments args) {
-        var response = new VariablesResponse();
-        int reference = args == null ? 0 : args.getVariablesReference();
-        List<Variable> out = reference >= 1 && reference <= handles.size()
-            ? handles.get(reference - 1).get() : List.of();
-        response.setVariables(out.toArray(new Variable[0]));
-        return CompletableFuture.completedFuture(response);
+    private List<Map<String, Object>> variables(Map<String, Object> args) {
+        int reference = Json.integer(args, "variablesReference", 0);
+        return reference >= 1 && reference <= handles.size() ? handles.get(reference - 1).get() : List.of();
     }
 
     // ---- 値 ----------------------------------------------------------------
 
-    private List<Variable> nodeVariables(Steps.Step step) {
-        var out = new ArrayList<Variable>();
+    private List<Map<String, Object>> nodeVariables(Steps.Step step) {
+        var out = new ArrayList<Map<String, Object>>();
         out.add(variable("#type", step.typeName(), "astType", 0));
         out.add(variable("#text", quote(slice(step.startCp(), step.endCp())), "text", 0));
         var start = positions.positionOf(step.startCp());
         var end = positions.positionOf(step.endCp());
-        out.add(variable("#range", line(start.getLine()) + ":" + column(start.getCharacter())
-            + "-" + line(end.getLine()) + ":" + column(end.getCharacter()), "range", 0));
+        out.add(variable("#range", line(start.line()) + ":" + column(start.character())
+            + "-" + line(end.line()) + ":" + column(end.character()), "range", 0));
         String documentation = Meta.documentation(AstWalk.ruleIdOf(step.node()));
         if (documentation != null) out.add(variable("#doc", documentation, "text", 0));
         for (var field : AstWalk.fieldsOf(step.node())) out.add(field(field.name(), field.value()));
@@ -634,7 +595,7 @@ public class DebugAdapter implements IDebugProtocolServer {
         return out;
     }
 
-    private Variable field(String name, Object value) {
+    private Map<String, Object> field(String name, Object value) {
         if (value instanceof java.util.Optional<?> optional)
             return optional.isEmpty() ? variable(name, "(none)", "optional", 0) : field(name, optional.get());
         if (value instanceof List<?> list) {
@@ -651,41 +612,36 @@ public class DebugAdapter implements IDebugProtocolServer {
         return variable(name, String.valueOf(value), value.getClass().getSimpleName(), 0);
     }
 
-    private List<Variable> elements(List<?> list) {
-        var out = new ArrayList<Variable>();
+    private List<Map<String, Object>> elements(List<?> list) {
+        var out = new ArrayList<Map<String, Object>>();
         for (int i = 0; i < list.size(); i++) out.add(field("[" + i + "]", list.get(i)));
         return out;
     }
 
     /** その節点の位置までに見えている宣言（scope 観測を持つ文法だけ）。 */
-    private List<Variable> visibleSymbols(Steps.Step step) {
-        var out = new ArrayList<Variable>();
+    private List<Map<String, Object>> visibleSymbols(Steps.Step step) {
+        var out = new ArrayList<Map<String, Object>>();
         if (result == null || result.scope() == null) return out;
         for (var declaration : result.scope().declarations()) {
             if (declaration.offsetCp() > step.startCp()) continue;
             var at = positions.positionOf(declaration.offsetCp());
-            out.add(variable(declaration.name(), "declared at " + line(at.getLine()) + ":" + column(at.getCharacter()),
+            out.add(variable(declaration.name(), "declared at " + line(at.line()) + ":" + column(at.character()),
                 "declaration", 0));
         }
         return out;
     }
 
-    private Variable named(EvaluatorBridge.NamedValue value) {
+    private Map<String, Object> named(EvaluatorBridge.NamedValue value) {
         var children = value.children();
         return variable(value.name(), value.value(), value.type(),
             children.isEmpty() ? 0 : handle(() -> children.stream().map(this::named).toList()));
     }
 
-    private static Variable variable(String name, String value, String type, int reference) {
-        var out = new Variable();
-        out.setName(name);
-        out.setValue(truncate(value));
-        out.setType(type);
-        out.setVariablesReference(reference);
-        return out;
+    private static Map<String, Object> variable(String name, String value, String type, int reference) {
+        return Json.of("name", name, "value", truncate(value), "type", type, "variablesReference", reference);
     }
 
-    private int handle(Supplier<List<Variable>> contents) {
+    private int handle(Supplier<List<Map<String, Object>>> contents) {
         handles.add(contents);
         return handles.size();
     }
@@ -697,52 +653,34 @@ public class DebugAdapter implements IDebugProtocolServer {
 
     // ---- 拡張点（案 b）------------------------------------------------------
 
-    @Override public CompletableFuture<EvaluateResponse> evaluate(EvaluateArguments args) {
-        String context = args == null ? null : args.getContext();
-        var step = args == null || args.getFrameId() == null ? current() : stepAt(args.getFrameId() - 1);
+    private Map<String, Object> evaluate(Map<String, Object> args) {
+        String context = Json.text(args, "context");
+        Integer frame = Json.integer(args, "frameId");
+        var step = frame == null ? current() : stepAt(frame - 1);
         boolean watch = "watch".equals(context);
         if (watch && (current() == null || step == null || !Steps.chain(steps, cursor).contains(step)))
-            return requestFailed("watch の評価には現在の停止フレームが必要です。");
-        var answer = bridge.evaluate(args == null ? "" : args.getExpression(),
-            step == null ? null : step.node(), context);
-        if (answer.isEmpty()) {
-            if (watch) return requestFailed("この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。");
-            return unsupported("evaluate");
-        }
-        var response = new EvaluateResponse();
-        response.setResult(truncate(answer.get().result()));
-        response.setType(answer.get().type());
-        response.setVariablesReference(answer.get().children().isEmpty() ? 0
-            : handle(() -> answer.get().children().stream().map(this::named).toList()));
-        return CompletableFuture.completedFuture(response);
+            throw new RequestFailed("watch の評価には現在の停止フレームが必要です。");
+        var answer = bridge.evaluate(Json.text(args, "expression"), step == null ? null : step.node(), context);
+        if (answer.isEmpty())
+            throw watch ? new RequestFailed("この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。")
+                : unsupported("evaluate");
+        var children = answer.get().children();
+        return Json.of("result", truncate(answer.get().result()), "type", answer.get().type(), "variablesReference",
+            children.isEmpty() ? 0 : handle(() -> children.stream().map(this::named).toList()));
     }
 
-    @Override public CompletableFuture<SetExpressionResponse> setExpression(SetExpressionArguments args) {
-        return requestFailed("setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。");
-    }
-
-    @Override public CompletableFuture<SetVariableResponse> setVariable(SetVariableArguments args) {
+    private Map<String, Object> setVariable(Map<String, Object> args) {
         var step = current();
-        var answer = bridge.setVariable(args == null ? null : String.valueOf(args.getVariablesReference()),
-            args == null ? null : args.getName(), args == null ? null : args.getValue(),
-            step == null ? null : step.node());
-        if (answer.isEmpty()) return unsupported("setVariable");
-        var response = new SetVariableResponse();
-        response.setValue(truncate(answer.get().result()));
-        response.setType(answer.get().type());
-        response.setVariablesReference(0);
-        return CompletableFuture.completedFuture(response);
+        var answer = bridge.setVariable(String.valueOf(Json.integer(args, "variablesReference", 0)),
+            Json.text(args, "name"), Json.text(args, "value"), step == null ? null : step.node());
+        if (answer.isEmpty()) throw unsupported("setVariable");
+        return Json.of("value", truncate(answer.get().result()), "type", answer.get().type(), "variablesReference", 0);
     }
 
-    private static <T> CompletableFuture<T> unsupported(String request) {
-        return requestFailed(request + " は文法デバッガでは未対応です（値を計算する評価器を持っていません）。"
+    private static RequestFailed unsupported(String request) {
+        return new RequestFailed(request + " は文法デバッガでは未対応です（値を計算する評価器を持っていません）。"
             + "言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください"
             + "（生成された EvaluatorBridge.java の Javadoc に例があります）。");
-    }
-
-    private static <T> CompletableFuture<T> requestFailed(String message) {
-        return CompletableFuture.failedFuture(new ResponseErrorException(new ResponseError(
-            ResponseErrorCode.RequestFailed, message, null)));
     }
 
     // ---- 小道具 ------------------------------------------------------------
@@ -755,14 +693,9 @@ public class DebugAdapter implements IDebugProtocolServer {
 
     private int column(int zeroBased) { return columnsStartAt1 ? zeroBased + 1 : zeroBased; }
 
-    private Source source() {
-        var out = new Source();
-        out.setPath(program);
-        if (!program.isBlank()) {
-            Path path = Path.of(program).getFileName();
-            out.setName(path == null ? program : path.toString());
-        }
-        return out;
+    private Map<String, Object> source() {
+        Path name = Path.of(program).getFileName();
+        return Json.of("name", name == null ? program : name.toString(), "path", program);
     }
 
     /** code point 半開区間の本文。 */
@@ -781,14 +714,8 @@ public class DebugAdapter implements IDebugProtocolServer {
     }
 
     private void output(String category, String message) {
-        if (client == null) return;
-        var event = new OutputEventArguments();
-        event.setCategory(category);
-        event.setOutput(message);
-        client.output(event);
+        event("output", Json.of("category", category, "output", message));
     }
-
-    private static CompletableFuture<Void> done() { return CompletableFuture.completedFuture(null); }
 
     private static String string(Object value) { return value == null ? "" : String.valueOf(value); }
 

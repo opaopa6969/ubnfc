@@ -21,7 +21,7 @@ import org.unlaxer.ubnfc.java.ir.GrammarIr;
  *   <li>生成パーサには一切手を入れない。出力は LSP 包みの<b>下位パッケージ</b>
  *       （既定 {@code <lsp-package>.dap}）に追加されるだけ</li>
  *   <li>{@code --emit-dap} を渡さなければ 1 byte も出ない。渡しても
- *       {@code --emit-lsp} の 11 ファイルは byte 単位で変わらない
+ *       {@code --emit-lsp} のファイルは byte 単位で変わらない
  *       （{@code ParserUnchangedTest} が検査する）</li>
  * </ul>
  *
@@ -35,9 +35,6 @@ import org.unlaxer.ubnfc.java.ir.GrammarIr;
  * 舐めていて子の順序が JVM 依存だった。
  */
 public final class DapEmitter {
-    /** 生成される DAP サーバが使う lsp4j.debug の版。VSIX の server pom と揃える。 */
-    public static final String LSP4J_DEBUG_VERSION = LspEmitter.LSP4J_VERSION;
-
     private static final List<String> TEMPLATES =
         List.of("AstWalk", "Steps", "EvaluatorBridge", "DebugAdapter", "DapMain");
 

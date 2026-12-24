@@ -2,8 +2,8 @@ package __PACKAGE__;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.eclipse.lsp4j.Position;
-import org.eclipse.lsp4j.Range;
+import __PACKAGE__.Protocol.Position;
+import __PACKAGE__.Protocol.Range;
 
 /**
  * 生成パーサの座標（Unicode code point・半開区間、IR の {@code contracts.spanUnit == "codePoint"}）と
@@ -75,11 +75,11 @@ public final class Positions {
     /** LSP {@link Position} → code point 位置。サロゲートペアの内側を指したら次の code point へ丸める。 */
     public int offsetOf(Position position) {
         if (position == null) return 0;
-        int line = Math.max(0, Math.min(position.getLine(), lineStartChar.length - 1));
+        int line = Math.max(0, Math.min(position.line(), lineStartChar.length - 1));
         int limit = line + 1 < lineStartChar.length ? lineStartChar[line + 1] : text.length();
         int index = lineStartChar[line];
         int cp = lineStartCp[line];
-        int character = Math.max(0, position.getCharacter());
+        int character = Math.max(0, position.character());
         for (int units = 0; index < limit && units < character;) {
             int width = Character.charCount(text.codePointAt(index));
             index += width;
