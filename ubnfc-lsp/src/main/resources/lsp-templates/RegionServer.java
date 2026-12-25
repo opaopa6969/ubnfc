@@ -377,14 +377,16 @@ public final class RegionServer {
     /** 範囲を数え直し、子の文書を開く・変える・閉じる。 */
     private void update(String uri, String text, Object version) throws IOException {
         if (uri == null || text == null) return;
+        // 口が例外を投げたら、文書の状態を変えずに終わる（通知の誤りとして JsonRpc が書く）。
+        var found = provider.regions(uri, text);
+        var positions = new Positions(text);
         var document = documents.computeIfAbsent(uri, key -> new Document());
         var previous = document.regions;
         document.text = text;
         document.version = version;
-        document.positions = new Positions(text);
-        int length = document.positions.lengthCp();
+        document.positions = positions;
+        int length = positions.lengthCp();
         var regions = new ArrayList<Child>();
-        var found = provider.regions(uri, text);
         for (var region : found == null ? List.<RegionProvider.Region>of() : found) {
             if (region == null || region.language() == null) continue;
             int start = Math.max(0, Math.min(region.startCp(), length));

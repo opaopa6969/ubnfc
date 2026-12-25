@@ -537,13 +537,19 @@ fn regions_isolated(fixture: &Value) {
     }
     let start = |d: &Value| d["range"]["start"]["line"].as_u64().unwrap();
     let sections = notes("sections");
-    let (inside, outside): (Vec<_>, Vec<_>) =
-        sections["after"].iter().cloned().partition(|d| start(d) == line);
+    let (inside, outside): (Vec<_>, Vec<_>) = sections["after"]
+        .iter()
+        .cloned()
+        .partition(|d| start(d) == line);
     assert!(!inside.is_empty(), "書きかけの行に誤りが出ていない");
     let mut shifted = Value::Array(sections["before"].clone());
     shift(&mut shifted, line);
     assert!(!sections["before"].is_empty(), "比べる誤りが無い");
-    assert_eq!(shifted, Value::Array(outside), "書きかけの行がほかの区画の誤りを変えた");
+    assert_eq!(
+        shifted,
+        Value::Array(outside),
+        "書きかけの行がほかの区画の誤りを変えた"
+    );
     let plain = notes("plain");
     let mut shifted = Value::Array(plain["before"].clone());
     shift(&mut shifted, line);

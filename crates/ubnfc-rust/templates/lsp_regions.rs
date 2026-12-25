@@ -213,10 +213,7 @@ impl RegionServer {
         server: impl FnMut(&str) -> Vec<String> + 'static,
     ) -> Self {
         let name = name.into();
-        assert!(
-            !self.known(&name),
-            "文法の名前の重複: {name}"
-        );
+        assert!(!self.known(&name), "文法の名前の重複: {name}");
         self.languages.push((name, Box::new(server)));
         self
     }
@@ -293,7 +290,8 @@ impl RegionServer {
                 self.at(method, params, Json::Array(vec![]), |place, result| {
                     if let Json::Object(list) = &result {
                         let mut out = list.clone();
-                        let items = place.completion_items(list.get("items").unwrap_or(&Json::Null));
+                        let items =
+                            place.completion_items(list.get("items").unwrap_or(&Json::Null));
                         out.insert("items".into(), items);
                         return Json::Object(out);
                     }
@@ -344,7 +342,11 @@ impl RegionServer {
     }
 
     /// 文書の座標と、その位置の範囲（無い・登録の無い文法なら None）。
-    fn locate(&self, params: &Json, cp_of: impl Fn(&Coordinates) -> usize) -> Option<(Rc<Coordinates>, Rc<Child>, String)> {
+    fn locate(
+        &self,
+        params: &Json,
+        cp_of: impl Fn(&Coordinates) -> usize,
+    ) -> Option<(Rc<Coordinates>, Rc<Child>, String)> {
         let uri = uri_of(params)?;
         let document = self.documents.get(uri)?;
         let cp = cp_of(&document.coordinates);
@@ -371,7 +373,10 @@ impl RegionServer {
             uri: &uri,
         };
         let mut forwarded = object(params);
-        forwarded.insert("textDocument".into(), Json::object([("uri", child.uri.to_json())]));
+        forwarded.insert(
+            "textDocument".into(),
+            Json::object([("uri", child.uri.to_json())]),
+        );
         forwarded.insert("position".into(), place.to_child(&position));
         let result = self.call(&child.language, method, Some(Json::Object(forwarded)))?;
         Ok(mapping(&place, result))
@@ -402,7 +407,10 @@ impl RegionServer {
         }
         context.insert("diagnostics".into(), Json::Array(diagnostics));
         let mut forwarded = object(params);
-        forwarded.insert("textDocument".into(), Json::object([("uri", child.uri.to_json())]));
+        forwarded.insert(
+            "textDocument".into(),
+            Json::object([("uri", child.uri.to_json())]),
+        );
         forwarded.insert(
             "range".into(),
             Json::object([
@@ -411,7 +419,11 @@ impl RegionServer {
             ]),
         );
         forwarded.insert("context".into(), Json::Object(context));
-        let result = self.call(&child.language, "textDocument/codeAction", Some(Json::Object(forwarded)))?;
+        let result = self.call(
+            &child.language,
+            "textDocument/codeAction",
+            Some(Json::Object(forwarded)),
+        )?;
         let mut out = Vec::new();
         for item in array(Some(&result)) {
             let Json::Object(action) = item else {
@@ -420,7 +432,10 @@ impl RegionServer {
             };
             let mut action = action.clone();
             if let Some(Json::Array(rows)) = action.get("diagnostics") {
-                let mapped = rows.iter().map(|row| place.diagnostic(object(row))).collect();
+                let mapped = rows
+                    .iter()
+                    .map(|row| place.diagnostic(object(row)))
+                    .collect();
                 action.insert("diagnostics".into(), Json::Array(mapped));
             }
             if let Some(edit) = non_null(action.get("edit")) {
@@ -464,7 +479,10 @@ impl RegionServer {
                 uri: &uri,
             };
             let mut forwarded = object(params);
-            forwarded.insert("textDocument".into(), Json::object([("uri", child.uri.to_json())]));
+            forwarded.insert(
+                "textDocument".into(),
+                Json::object([("uri", child.uri.to_json())]),
+            );
             if method == "textDocument/inlayHint" {
                 if to < child.start || child.end < from {
                     continue;
@@ -477,7 +495,8 @@ impl RegionServer {
                     ]),
                 );
             }
-            let Ok(result) = self.call(&child.language, method, Some(Json::Object(forwarded))) else {
+            let Ok(result) = self.call(&child.language, method, Some(Json::Object(forwarded)))
+            else {
                 continue;
             };
             for item in array(Some(&result)) {
@@ -561,7 +580,10 @@ impl RegionServer {
                 continue;
             }
             let mut forwarded = object(params);
-            forwarded.insert("textDocument".into(), Json::object([("uri", child.uri.to_json())]));
+            forwarded.insert(
+                "textDocument".into(),
+                Json::object([("uri", child.uri.to_json())]),
+            );
             let Ok(result) = self.call(
                 &child.language,
                 "textDocument/semanticTokens/full",
@@ -569,7 +591,10 @@ impl RegionServer {
             ) else {
                 continue;
             };
-            let data: Vec<usize> = array(result.get("data")).iter().map(|v| number(Some(v))).collect();
+            let data: Vec<usize> = array(result.get("data"))
+                .iter()
+                .map(|v| number(Some(v)))
+                .collect();
             let (mut line, mut character) = (0, 0);
             for start in (0..data.len() / 5).map(|n| n * 5) {
                 let token = &data[start..start + 5];
@@ -638,7 +663,12 @@ impl RegionServer {
                 let Some((_, regions, uri)) = self.regions_of(params) else {
                     return Vec::new();
                 };
-                for child in regions.iter().filter(|c| self.known(&c.language)).cloned().collect::<Vec<_>>() {
+                for child in regions
+                    .iter()
+                    .filter(|c| self.known(&c.language))
+                    .cloned()
+                    .collect::<Vec<_>>()
+                {
                     self.send(
                         &child.language,
                         message(None, method, Some(text_document(&child.uri))),
@@ -730,7 +760,10 @@ impl RegionServer {
                             Json::Array(vec![Json::object([("text", child.text.to_json())])]),
                         ),
                     ]);
-                    self.send(&child.language, message(None, "textDocument/didChange", Some(params)));
+                    self.send(
+                        &child.language,
+                        message(None, "textDocument/didChange", Some(params)),
+                    );
                     continue;
                 }
                 if self.known(&old.language) {
@@ -746,7 +779,10 @@ impl RegionServer {
                 opened.insert("languageId".into(), child.language.to_json());
                 opened.insert("text".into(), child.text.to_json());
                 let params = Json::object([("textDocument", Json::Object(opened))]);
-                self.send(&child.language, message(None, "textDocument/didOpen", Some(params)));
+                self.send(
+                    &child.language,
+                    message(None, "textDocument/didOpen", Some(params)),
+                );
             }
         }
         for (index, old) in previous.iter().enumerate().skip(regions.len()) {
@@ -779,7 +815,8 @@ impl RegionServer {
                     ("code", "region".to_json()),
                     (
                         "message",
-                        format!("この範囲の文法 `{}` は登録されていません", child.language).to_json(),
+                        format!("この範囲の文法 `{}` は登録されていません", child.language)
+                            .to_json(),
                     ),
                 ]));
                 continue;
@@ -796,7 +833,11 @@ impl RegionServer {
                     .and_then(|r| r.get("start"))
                     .cloned()
                     .unwrap_or(Json::Null);
-                if !owned_by_later(&document.regions, index, document.coordinates.offset(&start)) {
+                if !owned_by_later(
+                    &document.regions,
+                    index,
+                    document.coordinates.offset(&start),
+                ) {
                     out.push(mapped);
                 }
             }
@@ -863,9 +904,14 @@ impl RegionServer {
                 == Some("textDocument/publishDiagnostics")
             {
                 let params = output.get("params").unwrap_or(&Json::Null);
-                if let Some((uri, index)) = text(params.get("uri")).and_then(|u| self.owners.get(u)).cloned() {
+                if let Some((uri, index)) = text(params.get("uri"))
+                    .and_then(|u| self.owners.get(u))
+                    .cloned()
+                {
                     if let Some(document) = self.documents.get_mut(&uri) {
-                        document.diagnostics.insert(index, array(params.get("diagnostics")).to_vec());
+                        document
+                            .diagnostics
+                            .insert(index, array(params.get("diagnostics")).to_vec());
                     }
                 }
                 continue;
@@ -935,18 +981,21 @@ impl Place<'_> {
     }
     /// 折りたたみの行と桁（桁が無ければ 0）→ 文書の code point。
     fn line_point(&self, row: &BTreeMap<String, Json>, line: &str, character: &str) -> usize {
-        self.document_offset(&point(
-            number(row.get(line)),
-            number(row.get(character)),
-        ))
+        self.document_offset(&point(number(row.get(line)), number(row.get(character))))
     }
     fn range(&self, range: &Json) -> Json {
         let Json::Object(fields) = range else {
             return range.clone();
         };
         let mut out = fields.clone();
-        out.insert("start".into(), self.to_document(fields.get("start").unwrap_or(&Json::Null)));
-        out.insert("end".into(), self.to_document(fields.get("end").unwrap_or(&Json::Null)));
+        out.insert(
+            "start".into(),
+            self.to_document(fields.get("start").unwrap_or(&Json::Null)),
+        );
+        out.insert(
+            "end".into(),
+            self.to_document(fields.get("end").unwrap_or(&Json::Null)),
+        );
         Json::Object(out)
     }
     fn range_to_child(&self, range: &Json) -> Json {
@@ -954,8 +1003,14 @@ impl Place<'_> {
             return range.clone();
         };
         let mut out = fields.clone();
-        out.insert("start".into(), self.to_child(fields.get("start").unwrap_or(&Json::Null)));
-        out.insert("end".into(), self.to_child(fields.get("end").unwrap_or(&Json::Null)));
+        out.insert(
+            "start".into(),
+            self.to_child(fields.get("start").unwrap_or(&Json::Null)),
+        );
+        out.insert(
+            "end".into(),
+            self.to_child(fields.get("end").unwrap_or(&Json::Null)),
+        );
         Json::Object(out)
     }
     fn diagnostic(&self, mut row: BTreeMap<String, Json>) -> Json {
@@ -988,7 +1043,8 @@ impl Place<'_> {
                     let mut location = object(info.get("location").unwrap_or(&Json::Null));
                     if text(location.get("uri")) == Some(self.uri) {
                         location.insert("uri".into(), self.child.uri.to_json());
-                        let range = self.range_to_child(location.get("range").unwrap_or(&Json::Null));
+                        let range =
+                            self.range_to_child(location.get("range").unwrap_or(&Json::Null));
                         location.insert("range".into(), range);
                         info.insert("location".into(), Json::Object(location));
                     }
@@ -1147,7 +1203,10 @@ fn publish(uri: &str, diagnostics: Vec<Json>) -> Json {
         ("method", "textDocument/publishDiagnostics".to_json()),
         (
             "params",
-            Json::object([("uri", uri.to_json()), ("diagnostics", Json::Array(diagnostics))]),
+            Json::object([
+                ("uri", uri.to_json()),
+                ("diagnostics", Json::Array(diagnostics)),
+            ]),
         ),
     ])
 }

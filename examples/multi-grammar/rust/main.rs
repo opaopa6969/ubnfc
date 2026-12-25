@@ -63,7 +63,8 @@ fn main() -> std::io::Result<()> {
     let (input, output) = (std::io::stdin().lock(), std::io::stdout().lock());
     let code = match mode.as_str() {
         "regions" => {
-            let (mut calc, mut items) = (calc::lsp::Server::default(), items::lsp::Server::default());
+            let (mut calc, mut items) =
+                (calc::lsp::Server::default(), items::lsp::Server::default());
             let server = sheet::lsp::RegionServer::new(sheet_regions)
                 .language_server("sheet", sheet::lsp::Server::default())
                 .language("calc", move |message: &str| calc.exchange(message))
