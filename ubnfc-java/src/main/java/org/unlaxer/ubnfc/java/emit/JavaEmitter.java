@@ -239,14 +239,6 @@ public final class JavaEmitter {
         if (cached != null) return cached;
         var files = supportFiles(supportPackage, true, true, true, true, true);
         String prefix = supportPackage.replace('.', '/') + "/";
-        // 上位集合は token adapter の部品も含むので、Java 21 の switch パターンを使う箇所を、同じ意味の Java 17 の書き方
-        // にする（生成物の最低 Java は 17、D-081）。文法ごとの共通部分（既定）の bytes は変えない。
-        String adapter = supportPackage + ".api.TokenAdapter.";
-        files.computeIfPresent(prefix + "internal/Session.java", (name, session) -> replacedOnce(session,
-            "        int length = switch (result) {\n            case " + adapter + "Match match -> match.length();\n"
-                + "            case " + adapter + "Mismatch mismatch -> mismatch.offset();\n            case null, default -> -1;\n        };\n",
-            "        int length = result instanceof " + adapter + "Match match ? match.length()\n"
-                + "            : result instanceof " + adapter + "Mismatch mismatch ? mismatch.offset() : -1;\n"));
         java.security.MessageDigest digest;
         try { digest = java.security.MessageDigest.getInstance("SHA-256"); }
         catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
@@ -300,10 +292,6 @@ public final class JavaEmitter {
             return;
         }
         for (var file : sources.entrySet()) { Path path = output.resolve(file.getKey()); Files.createDirectories(path.getParent()); Files.writeString(path, file.getValue(), StandardCharsets.UTF_8); }
-    }
-    private static String replacedOnce(String source, String from, String to) {
-        if (!source.contains(from)) throw new IllegalStateException("template: " + from);
-        return source.replace(from, to);
     }
     private String supportMark() {
         try { return supportFingerprint(support); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }

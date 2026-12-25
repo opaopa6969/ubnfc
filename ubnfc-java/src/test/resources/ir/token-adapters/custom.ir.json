@@ -1,0 +1,574 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/seq",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "unknown"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef",
+        "mayStart": {
+          "certainty": "unknown",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 0
+            }
+          ],
+          "zeroConsumeCondition": "unknown"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": null,
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "保証のない Extern へ到達するため成功・失敗とも memo 不可。",
+          "success": false
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": false,
+        "ruleId": "Custom::Root",
+        "sccId": "scc:0"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "allEligible",
+        "recursive": false,
+        "ruleIds": [
+          "Custom::Root"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:Custom",
+    "ruleId": "Custom::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [
+        {
+          "arguments": {
+            "value": {
+              "id": "example.word",
+              "java": "org.unlaxer.dsl.codegen.CustomAdapterParser",
+              "rust": "crate::word_token",
+              "version": "1"
+            }
+          },
+          "name": "tokenAdapter",
+          "source": {
+            "end": 233,
+            "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+            "start": 87
+          }
+        }
+      ],
+      "id": "grammar:Custom",
+      "name": "Custom",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": null
+      },
+      "source": {
+        "end": 365,
+        "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+        "start": 68
+      },
+      "sourceId": "fixtures/classic/token-adapters/custom.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Custom::WORD"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Custom::END"
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/seq",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef",
+          "omissionProof": null,
+          "reason": "unsafeExternClosure"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "conservative",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "cursorFrameFlag",
+    "deferredMapping",
+    "dualCursor",
+    "memoReplay",
+    "structuredOccurrences",
+    "tokenAdapters"
+  ],
+  "semantics": {
+    "astTypes": [
+      {
+        "enclosingTypeId": null,
+        "id": "CustomAST",
+        "kind": "transparentUnion",
+        "name": "CustomAST",
+        "variants": [
+          "CustomAST.Value"
+        ]
+      },
+      {
+        "enclosingTypeId": null,
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "name": "value",
+            "valueType": {
+              "kind": "text"
+            }
+          }
+        ],
+        "id": "CustomAST.Value",
+        "implements": [
+          "CustomAST"
+        ],
+        "kind": "record",
+        "name": "Value"
+      }
+    ],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef",
+        "name": "value",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "Custom::Root",
+        "siteId": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "emptySuccessWithoutChildOrTerminator",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Custom::Root",
+        "source": {
+          "end": 355,
+          "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+          "start": 351
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Custom::WORD"
+        },
+        "ruleId": "Custom::Root",
+        "source": {
+          "end": 355,
+          "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+          "start": 351
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [
+      {
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "conversion": "text",
+            "field": "value",
+            "siteIds": [
+              "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/0/tokenRef/capture/0"
+            ]
+          }
+        ],
+        "id": "recipe:Root",
+        "kind": "construct",
+        "leafFallback": null,
+        "onFailure": "mappingFailure",
+        "phase": "selectedMapping",
+        "resultTypeId": "CustomAST.Value",
+        "ruleId": "Custom::Root",
+        "transformId": null
+      }
+    ],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 309,
+              "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+              "start": 304
+            }
+          },
+          {
+            "arguments": {
+              "className": "Value",
+              "params": [
+                "value"
+              ]
+            },
+            "name": "mapping",
+            "source": {
+              "end": 341,
+              "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+              "start": 310
+            }
+          }
+        ],
+        "body": "expr:fixtures/classic/token-adapters/custom.ubnf:351:355:body/seq",
+        "eval": null,
+        "mappingParams": [
+          "value"
+        ],
+        "mappingTypeId": "CustomAST.Value",
+        "operator": null,
+        "skip": false,
+        "symbolId": "Custom::Root",
+        "triviaPolicyId": "trivia:none"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:Custom",
+        "id": "Custom::WORD",
+        "kind": "token",
+        "name": "WORD",
+        "originalName": "WORD",
+        "qualifiedSymbolId": "Custom::WORD",
+        "source": {
+          "end": 283,
+          "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+          "start": 236
+        },
+        "sourceId": "fixtures/classic/token-adapters/custom.ubnf"
+      },
+      {
+        "grammarId": "grammar:Custom",
+        "id": "Custom::END",
+        "kind": "token",
+        "name": "END",
+        "originalName": "END",
+        "qualifiedSymbolId": "Custom::END",
+        "source": {
+          "end": 301,
+          "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+          "start": 286
+        },
+        "sourceId": "fixtures/classic/token-adapters/custom.ubnf"
+      },
+      {
+        "grammarId": "grammar:Custom",
+        "id": "Custom::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "Custom::Root",
+        "source": {
+          "end": 363,
+          "sourceId": "fixtures/classic/token-adapters/custom.ubnf",
+          "start": 342
+        },
+        "sourceId": "fixtures/classic/token-adapters/custom.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": false,
+          "originalDeclaration": "token WORD = ADAPTER('example.word', version=1)",
+          "provenance": "none",
+          "purity": "unknown",
+          "reason": "custom token adapter",
+          "success": false
+        },
+        "spec": {
+          "binding": {
+            "accepts": null,
+            "consumes": null,
+            "contextAccessors": [],
+            "failure": null,
+            "javaClass": "org.unlaxer.dsl.codegen.CustomAdapterParser",
+            "kind": "custom",
+            "rustFunction": "crate::word_token"
+          },
+          "id": "example.word",
+          "kind": "adapter",
+          "version": 1
+        },
+        "symbolId": "Custom::WORD"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token END = EOF",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "kind": "eof"
+        },
+        "symbolId": "Custom::END"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [],
+          "id": "trivia:none",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": null
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 366,
+      "id": "fixtures/classic/token-adapters/custom.ubnf",
+      "path": "fixtures/classic/token-adapters/custom.ubnf",
+      "sha256": "3e111a27596b7e3764e3fd61ee84845494d96a37171ea86985f5fd034a15428b"
+    }
+  ],
+  "version": 1
+}

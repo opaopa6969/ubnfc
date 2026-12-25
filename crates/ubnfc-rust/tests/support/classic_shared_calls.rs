@@ -525,10 +525,10 @@ fn run_probe(work: &Path, java: Option<&Path>, irs: &[(&str, GrammarIr)], inputs
         files.sort();
         let classes_out = work.join("classes");
         fs::create_dir(&classes_out).unwrap();
-        // custom ADAPTER の生成 Java は record pattern の switch を使う（Java 21）。
+        // 生成物の最低 Java は 17（D-081）。custom ADAPTER の生成 Java も 17 で通る（#287）。
         success(
             Command::new("javac")
-                .args(["--release", "21", "-Xlint:all", "-Werror", "-encoding", "UTF-8", "-d"])
+                .args(["--release", "17", "-Xlint:all", "-Werror", "-encoding", "UTF-8", "-d"])
                 .arg(&classes_out)
                 .args(files)
                 .output()

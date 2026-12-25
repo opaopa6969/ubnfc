@@ -13,7 +13,8 @@ runner は生成器を呼ばず、指定済み artifact のコンパイル・実
   手動では `cargo run --release --offline --bin driver` も使える。
   `driver` があれば全 grammar を dispatch し、なければ grammar 名を小文字にした
   `<grammar>-driver` に振り分ける。
-- Java: `src/main/java/**/*.java` を `javac -encoding UTF-8 -d <classes>` でコンパイルする。
+- Java: `src/main/java/**/*.java` を `javac -encoding UTF-8 -d <classes>` でコンパイルする。生成器の出力（IR から生成したもの、
+  または `build_with_java_generator` で生成器を明示したもの）は `--release 17` を足す（生成物の最低 Java は 17、D-081、#287）。
   Maven とネットワークは不要。`java -cp <classes> target.driver.Driver` で実行する。
   手書き目標には JDK 21 以上が必要。`javac`/`java` が PATH に無ければ失敗する。
 - 一つの executable につき一プロセスに全ケースを流し、stdin の EOF で終了する。
