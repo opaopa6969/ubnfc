@@ -79,6 +79,7 @@ F12・F2・F5・F10・F11 と文字の入力、列 breakpoint の候補や逆実
 - P4 の `call double(…)` は、宣言が後ろにあるので未定義の警告が出て、F12 でも跳ばない。golden に固定してある現行の動作。
 - `--validator` の診断は、どれも文書の先頭（1:1）に出る。front の診断が位置を持たないため。
 - Java 版の拡張には `--validator` などの引数を渡す設定がない。確認では `java.path` に引数を足すスクリプトを指定した。設定の追加は #277。
+  → #277 で `server.lspArgs`・`server.dapArgs`・`server.classpath` を足し、設定だけで `E-RULE-UNDEFINED` が出ることを実機で確かめた（[記録](vscode-java-server-args.md#実機の確認2026-12-26)）。
 
 ## P4 / UBNF の DAP（Java / Rust とも）
 

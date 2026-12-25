@@ -83,12 +83,21 @@ class VsixEmitterTest {
         assertTrue(properties.containsKey("ubnfcDocDemo.server.backend"));
         assertTrue(properties.containsKey("ubnfcDocDemo.rust.lspPath"));
         assertFalse(properties.containsKey("ubnfcDocDemo.rust.dapPath"));
+        // Java のサーバーへの引数（#277）。名前は rust.*Args に揃え、既定は空。
+        var lspArgs = Json.object(properties.get("ubnfcDocDemo.server.lspArgs"));
+        assertEquals("array", lspArgs.get("type"));
+        assertEquals(List.of(), lspArgs.get("default"));
+        assertFalse(properties.containsKey("ubnfcDocDemo.server.dapArgs"), "DAP が無ければ dapArgs も無い");
+        var classpath = Json.object(properties.get("ubnfcDocDemo.server.classpath"));
+        assertEquals(List.of(), classpath.get("default"));
+        assertEquals("machine", classpath.get("scope"));
 
         var client = json(files, "extension/client/ubnfc-client.json");
         assertEquals("doc-demo", client.get("languageId"));
         assertEquals("ubnfcDocDemo", client.get("section"));
         assertEquals("server/demo-lsp-server.jar", client.get("serverJar"));
         assertNull(client.get("dapMainClass"));
+        assertNull(client.get("lspMainClass"), "Main-Class の無い jar");
 
         String vsixManifest = new String(files.get("extension.vsixmanifest"), StandardCharsets.UTF_8);
         assertTrue(vsixManifest.contains("<Identity Language=\"en-US\" Id=\"ubnfc-doc-demo\" Version=\"0.1.0\" Publisher=\"ubnfc\"/>"), vsixManifest);
@@ -119,8 +128,24 @@ class VsixEmitterTest {
         assertEquals("demo", Json.object(Json.array(contributes.get("debuggers")).get(0)).get("type"));
         assertTrue(Json.object(Json.object(contributes.get("configuration")).get("properties")).containsKey("demoSection.rust.dapPath"));
         assertEquals("x.dap.DapMain", json(files, "extension/client/ubnfc-client.json").get("dapMainClass"));
+        var properties = Json.object(Json.object(contributes.get("configuration")).get("properties"));
+        assertEquals(List.of(), Json.object(properties.get("demoSection.server.dapArgs")).get("default"));
+        assertTrue(properties.containsKey("demoSection.server.lspArgs"));
         assertTrue(new String(files.get("extension.vsixmanifest"), StandardCharsets.UTF_8)
             .contains("Id=\"demo-ext\" Version=\"1.2.3\" Publisher=\"me\""));
+    }
+
+    @Test
+    void jar_の_Main_Class_を_client_の設定に書く() throws IOException {
+        var manifest = new java.util.jar.Manifest();
+        manifest.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+        manifest.getMainAttributes().put(java.util.jar.Attributes.Name.MAIN_CLASS, "x.lsp.ServerMain");
+        try (var out = new java.util.jar.JarOutputStream(Files.newOutputStream(temp.resolve("demo-lsp-server.jar")), manifest)) {
+            out.putNextEntry(new java.util.zip.ZipEntry("x/lsp/ServerMain.class"));
+            out.closeEntry();
+        }
+        var files = unzip(emit("--language-id", "demo", "--file-extension", ".demo"));
+        assertEquals("x.lsp.ServerMain", json(files, "extension/client/ubnfc-client.json").get("lspMainClass"));
     }
 
     @Test

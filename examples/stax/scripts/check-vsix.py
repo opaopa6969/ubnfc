@@ -16,9 +16,14 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     assert 'dependencies' not in package and 'devDependencies' not in package
     properties = package['contributes']['configuration']['properties']
     assert properties['ubnfcStax.server.backend']['enum'] == ['java', 'rust']
+    # Java のサーバーへの引数と差し込み部品の classpath（#277）。stax は DAP を持たないので dapArgs は無い。
+    assert properties['ubnfcStax.server.lspArgs']['default'] == [], properties
+    assert properties['ubnfcStax.server.classpath']['scope'] == 'machine', properties
+    assert 'ubnfcStax.server.dapArgs' not in properties, properties
     client = json.loads(archive.read('extension/client/ubnfc-client.json'))
     assert client == {'languageId': 'stax', 'name': 'stax (ubnfc)', 'section': 'ubnfcStax',
-                      'serverJar': 'server/ubnfc-stax-lsp-server.jar', 'dapMainClass': None, 'javaVersion': 21}, client
+                      'serverJar': 'server/ubnfc-stax-lsp-server.jar', 'dapMainClass': None,
+                      'lspMainClass': 'org.example.stax.lsp.ServerMain', 'javaVersion': 21}, client
     script = archive.read('extension/client/extension.js').decode()
     # 同梱の client は VS Code と Node.js の標準の module だけを読む。
     import re
