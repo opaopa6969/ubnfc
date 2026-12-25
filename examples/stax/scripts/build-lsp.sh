@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # stax の既存注釈からパーサ・LSP・TextMate 文法を生成する。
-# --vsix のときだけ npm ci とローカル VSIX 梱包まで行う（publish はしない）。
+# --vsix のときだけローカルの VSIX まで組む（publish はしない）。VSIX は JDK だけで組み、Node.js・npm を使わない（#271）。
 set -euo pipefail
 export RUSTUP_TOOLCHAIN=stable
 export PYTHONDONTWRITEBYTECODE=1
@@ -50,8 +50,15 @@ python3 "$module/scripts/lsp-manifest.py" "$root" "$work/stax.ir.json" "$generat
 mvn ${MAVEN_FLAGS--o} -q -f "$example/server/pom.xml" package
 cp "$example/server/target/ubnfc-stax-lsp-server.jar" "$example/server-dist/"
 if [[ "$mode" == --vsix ]]; then
-  (cd "$example" && npm ci --silent && npm run --silent compile && mkdir -p target && \
-    ./node_modules/.bin/vsce package --allow-missing-repository --out target/ubnfc-stax-0.1.0.vsix)
+  # package.json も言語の値から生成する（手書きの package.json は持たない）。
+  java -cp "$root/ubnfc-lsp/target/ubnfc-lsp-0.1.0.jar:$root/ubnfc-java/target/ubnfc-java-0.1.0.jar" \
+    org.unlaxer.ubnfc.lsp.Main --emit-vsix "$example/target/ubnfc-stax-0.1.0.vsix" \
+    --server-jar "$example/server-dist/ubnfc-stax-lsp-server.jar" --language-id stax --file-extension .stax \
+    --display-name 'stax (ubnfc)' --description 'stax の文法注釈から生成した LSP による診断・定義・補完・hover' \
+    --tmlanguage "$example/syntaxes/stax.tmLanguage.json" \
+    --language-configuration "$example/language-configuration.json" \
+    --add "$example/README.md" --add "$example/LICENSE" --add "$example/NOTICE" \
+    --add "$example/server-dist/generation.json=server/generation.json"
   python3 "$module/scripts/check-vsix.py" "$example/target/ubnfc-stax-0.1.0.vsix"
 fi
 echo "生成完了: $example/server-dist/ubnfc-stax-lsp-server.jar"

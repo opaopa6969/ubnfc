@@ -22,12 +22,16 @@ public final class Main {
           --emit-dap               DAP（文法デバッガ）も出す（既定 off。--emit-lsp と併用する）
           --dap-package <x.y>      DAP の出力パッケージ（既定: <package>.dap）
         LSP / DAP は opt-in feature。--emit-lsp を付けないと何も出さない。
-        --emit-dap は LSP 包みの Positions / Meta / Analysis を使うので --emit-lsp が要る。""";
+        --emit-dap は LSP 包みの Positions / Meta / Analysis を使うので --emit-lsp が要る。
+
+        """ + VsixEmitter.USAGE;
 
     private Main() {}
 
     public static void main(String[] args) throws IOException {
         if (args.length == 0 || args.length == 1 && args[0].equals("--help")) { System.out.println(USAGE); return; }
+        // VSIX はサーバーの jar を組んだ後に作るので、--emit-lsp とは別の呼び出しにする（#271）。
+        if (java.util.Arrays.asList(args).contains("--emit-vsix")) { VsixEmitter.main(args); return; }
         String ir = null, out = null, pkg = null, parserPkg = null, languageId = null;
         String scannerClass = null, serverName = null, serverVersion = null, tmLanguage = null, dapPkg = null;
         var declarationContexts = new java.util.ArrayList<String>();

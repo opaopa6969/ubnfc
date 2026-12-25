@@ -21,7 +21,7 @@ scripts/build-vsix.sh p4         # リポジトリ root から。p4 / ubnf / all
    で LSP サーバと TextMate 文法を生成（**別パッケージへ追加するだけ**。2 の出力は 1 byte も変わらない）
 4. extern token scanner（`P4Scanners`）を `examples/p4-java` から複製（読むだけ）
 5. `mvn package`（`server/pom.xml`。golden テストが走り、shade で fat jar）
-6. `npm ci` + `vsce package`
+6. `ubnfc-lsp --emit-vsix --package-json package.json …` で VSIX を組む（JDK だけ。Node.js・npm・vsce を使わない、#271）
 
 環境変数: `MAVEN_FLAGS=`（依存が未取得のとき `-o` を外す）、`SKIP_VSIX=1`（5 まででやめる）。
 
@@ -32,7 +32,7 @@ scripts/build-vsix.sh p4         # リポジトリ root から。p4 / ubnf / all
 - `examples/p4-vscode/syntaxes/tinyexpression-p4.tmLanguage.json`（**生成物**。毎ビルド上書き）
 - `examples/p4-vscode/target/ubnfc-tinyexpression-p4-0.1.0.vsix`
 
-**リポジトリに入れないもの**: `node_modules/`、`out/`、`target/`（生成ソースを含む）、
+**リポジトリに入れないもの**: `target/`（生成ソースを含む）、
 `server-dist/`、`syntaxes/`、`*.vsix`。すべて `.gitignore` 済み。
 
 ## 入れ方
@@ -51,7 +51,7 @@ code --install-extension examples/p4-vscode/target/ubnfc-tinyexpression-p4-0.1.0
 | ファイル | 役目 |
 |---|---|
 | `package.json` | 言語 id `tinyexpression-p4`（`.tiny`）、設定（java パス / jar パス / JVM 引数） |
-| `src/extension.ts` | `vscode-languageclient` で `java -jar <server.jar>` を stdio 起動 |
+| （VSIX の `client/extension.js`） | 生成器に同梱の、言語によらない client（[`ubnfc-lsp/src/main/resources/vscode-client/`](../../ubnfc-lsp/src/main/resources/vscode-client/extension.js)）。VS Code の API と Node.js の標準の機能だけで `java -jar <server.jar>` を stdio 起動する。npm の package を使わない（#271） |
 | `server/pom.xml` | **生成ソースだけ**をコンパイルする（`sourceDirectory` は `target/generated-sources/ubnfc`）。サーバ本体に第三者の依存は無い（lsp4j 0.23.1 は試験のクライアントだけが使う） |
 | `server/src/test/**` | 台本 LSP クライアント（`ScriptedClient`）、診断 golden、capability golden（`probes/<fixture>.txt` の位置ごとに definition / references / hover / completion）、`Positions` の単体テスト |
 | `server/src/test/java/**/dap/` | 台本 DAP クライアント（`ScriptedDebugClient`）と 1 セッション golden（`-Pdap` のときだけコンパイル・実行する） |
