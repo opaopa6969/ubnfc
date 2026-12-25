@@ -1,0 +1,10 @@
+// 補完の候補（#284）の共通 fixture。誤った文を次の文の始まりまで読み飛ばす。
+grammar CompletionAuto {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  @root Root ::= { Item } ;
+  @recovery(auto) Item ::= Let | Print ;
+  Let ::= 'let' NAME @name '=' ( 'new' NAME | NUMBER ) ';' ;
+  Print ::= 'print' NAME @name ';' ;
+}

@@ -1,0 +1,10 @@
+// 補完の候補（#284）の共通 fixture。`=` から先を COMMIT で切る。
+grammar CompletionCommit {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  @root Root ::= { Item } ;
+  Item ::= Let | Print ;
+  Let ::= 'let' NAME @name COMMIT( '=' ( 'new' NAME | NUMBER ) ';', '値が要ります' ) ;
+  Print ::= 'print' NAME @name ';' ;
+}

@@ -344,6 +344,9 @@ pub struct ParseResult {
     pub ok: bool,
     pub consumed_cp: usize,
     pub matched_cp: usize,
+    /// 最遠の失敗位置（#284。Java の `ParseResult.Failure.offset`）。`expected_terminals` はこの位置の終端。
+    /// `COMMIT` などの失敗では診断の位置が演算子の始まりになるので、読めた所はこの値で見る。成功した解析では `consumed_cp`。
+    pub farthest_cp: usize,
     pub ast: Option<Ast>,
     /// The AST in arena form (`ParseOptions::ast_tree`); `Some` exactly when an AST was
     /// built and the option was set.

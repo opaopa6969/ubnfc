@@ -1,0 +1,10 @@
+// 補完の候補（#284）の共通 fixture。誤った文を `;` まで読み飛ばす。
+grammar CompletionSync {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  @root Root ::= { Item } ;
+  @recovery(sync=';') Item ::= Let | Print ;
+  Let ::= 'let' NAME @name '=' ( 'new' NAME | NUMBER ) ';' ;
+  Print ::= 'print' NAME @name ';' ;
+}
