@@ -122,7 +122,8 @@ pub fn write_support(directory: impl AsRef<Path>) -> std::io::Result<()> {
     let mut differing = Vec::new();
     for (name, source) in &support.files {
         let path = directory.join(name);
-        if path.is_file() && std::fs::read_to_string(&path).ok().as_deref() != Some(source.as_str()) {
+        if path.is_file() && std::fs::read_to_string(&path).ok().as_deref() != Some(source.as_str())
+        {
             differing.push(name.clone());
         }
     }
@@ -135,7 +136,11 @@ pub fn write_support(directory: impl AsRef<Path>) -> std::io::Result<()> {
                 text[start..].split('"').next().map(str::to_owned)
             })
             .unwrap_or_else(|| "印なし（#270 より前の ubnfc か、手で書き換えたもの）".to_owned());
-        let more = if differing.len() > 1 { format!(" ほか {} 個", differing.len() - 1) } else { String::new() };
+        let more = if differing.len() > 1 {
+            format!(" ほか {} 個", differing.len() - 1)
+        } else {
+            String::new()
+        };
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             format!(
@@ -147,7 +152,8 @@ pub fn write_support(directory: impl AsRef<Path>) -> std::io::Result<()> {
     }
     for (name, source) in &support.files {
         let path = directory.join(name);
-        if path.is_file() && std::fs::read_to_string(&path).ok().as_deref() == Some(source.as_str()) {
+        if path.is_file() && std::fs::read_to_string(&path).ok().as_deref() == Some(source.as_str())
+        {
             continue;
         }
         std::fs::create_dir_all(path.parent().expect("generated relative path"))?;

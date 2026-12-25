@@ -425,6 +425,8 @@ Java 側の Maven 座標は `org.unlaxer:ubnfc-java` / `org.unlaxer:ubnfc-lsp`�
 `org.unlaxer.ubnfc.*`（D-076。owner が Central で持つ namespace は `org.unlaxer` だけ）。
 `ubnfc-java` を直接呼ぶときの生成 package は `--package` > 文法の package >
 `org.unlaxer.ubnfc.generated.<文法名小文字>` の順で決まる。
+複数の文法を同じ出力先に生成するときは、`--support-package` で共通部分（api・internal・rt）を 1 組にできる
+（Rust は `ubnfc-rust --support-module`。#270・D-173。[ubnfc-java](ubnfc-java/README.md)・[ubnfc-rust](crates/ubnfc-rust/README.md)）。
 
 > **D-033**: Java backend の driver テンプレートと emitter は **jar の resource** なので、
 > `ubnfc-java/` を触ったら必ず `mvn -o -q -DskipTests package` をやり直すこと。

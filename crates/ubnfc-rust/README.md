@@ -24,6 +24,29 @@ manifest の lib は `mod.rs` を指す。既存 crate のサブモジュール�
 `--emit-driver` は既定 on。`--emit-driver false` / `--no-emit-driver` または
 `EmitOptions { emit_driver: false, ..Default::default() }` で無効にできる。
 生成 crate の通常依存はゼロで、`json` feature のときだけ optional な serde / serde_json を使う。
+
+### 複数の文法で共通部分を 1 組にする（`--support-module`、#270・D-173）
+
+文法に依存しない実行時の部品 `rt`（cursor・input・memo・diag・lexcache・scope）を、複数の文法で共有できる。
+`api.rs` と `runtime.rs` は文法の `Ast` を直接使うので、文法ごとに出る（Java の `--support-package` が共有する api・internal に当たる部分のうち、
+Rust で文法によらないのは `rt` だけ）。
+
+```sh
+for g in outer child_a child_b; do
+  ubnfc-rust --ir "$g.ir.json" --out "src/$g" --support-module crate::ubnfc_support --support-out src/ubnfc_support
+done
+# src/lib.rs: mod ubnfc_support; pub mod outer; pub mod child_a; pub mod child_b;
+```
+
+- `--support-module PATH`（`EmitOptions::support_module`）: 文法の `mod.rs` は `pub mod rt;` の代わりに `pub use PATH::rt;` を置く。
+  出力はモジュールとして取り込む形になるので、crate として使うための `Cargo.toml` と `src/bin/*` は出さない
+  （`json`・`scanners` の feature は取り込む側の crate で宣言する）。ほかのファイルは従来と同じ bytes。
+- `--support-out DIR`（`ubnfc_rust::write_support`）: 共通部分（`mod.rs` と `rt/*.rs`）を書く。文法によらず同じ ubnfc なら同じ bytes で、
+  同じ bytes のファイルは書き直さない。共通部分だけを出すなら `ubnfc_rust::support()`。
+- 版の印: 共通部分の `mod.rs` の `UBNFC_SUPPORT_FINGERPRINT`（`rt` のソースの FNV-1a 64 bit）。別の版の ubnfc の共通部分と混ざると、
+  **生成時**は `--support-out` に違う bytes があれば何も書かずに誤りにし、**コンパイル時**は各文法の `mod.rs` の
+  `const _: () = assert!(…)` が「ubnfc の共通部分の版が合いません」で止まる。
+- `--support-module` を付けない生成物は、従来と同じ bytes。
 driver 自身の JSON reader/writer は std のみで動き、任意の JSON `id` と数値字句を保持する。
 
 `ubnfc gen --grammar X.ubnf --target rust --out DIR` は IR を書いて `ubnfc-rust` を呼ぶ。

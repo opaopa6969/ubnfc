@@ -17,6 +17,30 @@ namespace `org.unlaxer` の下に置く）。生成パーサを自分のプロ�
 `--package` で渡す（例: tinyexpression は `org.unlaxer.tinyexpression.p4.ubnfc.generated`）。検証と全ソースの組み立てを済ませてから出力する。
 生成物に IR JSON、生成器クラス、外部ライブラリは不要。
 
+### 複数の文法で共通部分を 1 組にする（`--support-package`、#270・D-173）
+
+既定では、文法ごとに `api/*`・`internal/*`・`rt/*`（共通部分）を文法の package の下に出す。文法を分けると、
+同じ共通部分が文法の数だけ出る。`--support-package x.y` を付けると、共通部分を `x.y.api`・`x.y.internal`・`x.y.rt` に出し、
+文法の側（`{Grammar}Parser` など）はそこを使う。同じ `--out` に複数の文法を生成すると、共通部分は 1 組になる。
+
+```sh
+for g in outer child-a child-b; do
+  java -cp target/ubnfc-java-0.1.0.jar org.unlaxer.ubnfc.java.Main \
+    --ir "$g.ir.json" --out src/main/java --package "com.example.rules.$g" --support-package com.example.rules.support
+done
+```
+
+- 共通部分は、文法によらず同じ ubnfc なら同じ bytes。どの文法でも使えるよう、機能ごとの部品（`SemanticPredicates`・
+  `Embedded`・`MappedTree`・`TokenAdapter`・`EditorCst`）を全部含む。2 回目以降の生成で上書きしても変わらない（同じ bytes なら書き直さない）。
+- 共通部分は版の印 `api/SupportVersion`（印を除く共通部分のソースの SHA-256 の先頭 16 桁）を持つ。別の版の ubnfc の共通部分と
+  混ざると、次の 2 か所で止まる。
+  - **生成時**: 出力先に違う bytes の共通部分があれば、何も書かずに誤りにする（既にある版の印と、この ubnfc の版の印を出す）。
+    共通部分の出力先を消してから、同じ版の ubnfc で全部の文法を生成し直す。
+  - **実行時**: 各パーサーはクラスの読み込み時に、自分を生成したときの指紋を `SupportVersion.require` で照合する。
+    共通部分だけを別に組み立てた jar と混ぜたときは、ここで `IllegalStateException`（`ExceptionInInitializerError` の原因）になる。
+- オプションを付けない生成物は、従来と同じ bytes。
+- 生成 LSP（`ubnfc-lsp`）にも同じ値を `--support-package` で渡す。
+
 ## 構成
 
 - `src/main/java/org/unlaxer/ubnfc/java/ir/`: JSON reader、当該 schema の検証器、型付き IR、参照・対応範囲の検証。

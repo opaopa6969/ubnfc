@@ -14,10 +14,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "--ir" if ir.is_none() => ir = args.next().map(PathBuf::from),
             "--out" if out.is_none() => out = args.next().map(PathBuf::from),
             "--support-module" if support_module.is_none() => {
-                support_module = Some(args.next().ok_or("--support-module requires a Rust module path")?)
+                support_module = Some(
+                    args.next()
+                        .ok_or("--support-module requires a Rust module path")?,
+                )
             }
             "--support-out" if support_out.is_none() => {
-                support_out = Some(args.next().map(PathBuf::from).ok_or("--support-out requires a directory")?)
+                support_out = Some(
+                    args.next()
+                        .map(PathBuf::from)
+                        .ok_or("--support-out requires a directory")?,
+                )
             }
             "--emit-driver" | "--no-emit-driver" if !driver_seen => {
                 driver_seen = true;
