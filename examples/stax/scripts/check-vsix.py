@@ -20,6 +20,13 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     assert properties['ubnfcStax.server.lspArgs']['default'] == [], properties
     assert properties['ubnfcStax.server.classpath']['scope'] == 'machine', properties
     assert 'ubnfcStax.server.dapArgs' not in properties, properties
+    # 説明とコマンドの題は VS Code の表示言語で選ぶ（#297）。既定は日本語、英語は package.nls.en.json。
+    nls = json.loads(archive.read('extension/package.nls.json'))
+    nls_en = json.loads(archive.read('extension/package.nls.en.json'))
+    assert nls.keys() == nls_en.keys(), (nls.keys(), nls_en.keys())
+    assert package['contributes']['commands'][0]['title'] == '%command.restartServer%', package['contributes']['commands']
+    assert nls['command.restartServer'] == 'stax (ubnfc): サーバーを再起動', nls
+    assert nls_en['command.restartServer'] == 'stax (ubnfc): Restart the server', nls_en
     client = json.loads(archive.read('extension/client/ubnfc-client.json'))
     assert client == {'languageId': 'stax', 'name': 'stax (ubnfc)', 'section': 'ubnfcStax',
                       'serverJar': 'server/ubnfc-stax-lsp-server.jar', 'dapMainClass': None,

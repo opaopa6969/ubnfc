@@ -21,6 +21,68 @@ const path = require('path');
 let vscode; // 試験では require しない部品だけを使えるよう、使うときに読む。
 function api() { return vscode || (vscode = require('vscode')); }
 
+// ---- 利用者に見せる文（#297） ----------------------------------------------------------
+
+/**
+ * 出力チャネル・通知・設定の誤りに出す文。鍵 → [日本語, 英語]。{0} {1} … は引数で、両方の言語で同じ番号を使う。
+ * 言語は VS Code の表示言語（vscode.env.language）で選ぶ。en で始まれば英語、それ以外（無い・知らない言語）は日本語。
+ * package.json の説明とコマンドの題は、VS Code が package.nls.json（日本語）と package.nls.en.json（英語）から選ぶ。
+ */
+const MESSAGES = {
+  frameWithoutLength: ['Content-Length のない frame: {0}', 'Frame without Content-Length: {0}'],
+  unreadableFrame: ['受け取れない frame: {0}', 'Cannot read a frame: {0}'],
+  javaInstead: ['PATH の java は {0} なので、{1}（{2}）を使う', 'The java on PATH is version {0}, so {1} ({2}) is used'],
+  javaMissingInstead: ['PATH に java が見つからないので、{0}（{1}）を使う', 'No java is on PATH, so {0} ({1}) is used'],
+  javaNotFound: ['Java {0} 以上が見つからない（PATH の java: {1}）。{0} 以上の java を java.path に設定してください',
+    'Java {0} or later was not found (java on PATH: {1}). Set a java of version {0} or later in java.path'],
+  none: ['なし', 'none'],
+  processFailed: ['サーバー（pid {0}）の操作に失敗: {1}', 'An operation on the server (pid {0}) failed: {1}'],
+  serverEnded: ['サーバーが終わった', 'The server has ended'],
+  serverNotRunning: ['サーバーが動いていない', 'The server is not running'],
+  superseded: ['次の起動・停止を頼まれた', 'The next start or stop was requested'],
+  scheduleFailed: ['起動・停止の失敗: {0}', 'Failed to start or stop: {0}'],
+  starting: ['起動: {0}', 'Starting: {0}'],
+  stoppedServer: ['止めたサーバー', 'The server was stopped'],
+  initializeTimeout: ['{0} 秒たっても応えない', 'No answer after {0} seconds'],
+  initializeFailed: ['initialize に失敗: {0}', 'initialize failed: {0}'],
+  cannotStop: ['サーバー（pid {0}）を止められない', 'Cannot stop the server (pid {0})'],
+  forceStop: ['サーバー（pid {0}）が終わらないので止める', 'The server (pid {0}) does not exit, so it is stopped'],
+  cannotStart: ['サーバーを起動できない: {0}', 'Cannot start the server: {0}'],
+  exited: ['サーバーが終わった（code {0}）', 'The server has exited (code {0})'],
+  exitedWith: ['サーバーが終わった（code {0}、{1}）', 'The server has exited (code {0}, {1})'],
+  gaveUp: ['{0}: サーバーが 3 分で 5 回終わったので、再起動をやめました。出力チャネルを見てください',
+    '{0}: The server exited 5 times in 3 minutes, so it is no longer restarted. See the output channel'],
+  staleVersion: ['{0} の版が変わっている', 'The version of {0} has changed'],
+  unsupportedRequest: ['未対応の要求: {0}', 'Unsupported request: {0}'],
+  cannotRename: ['ここは名前を変えられません', 'This cannot be renamed'],
+  stringArray: ['{0} は文字列の配列にしてください', 'Make {0} an array of strings'],
+  absoluteClasspath: ['{0}.server.classpath は絶対パスにしてください: {1}', 'Make {0}.server.classpath an absolute path: {1}'],
+  classpathDelimiter: ['{0}.server.classpath の 1 つの要素に区切りの「{1}」を含められません（jar ごとに要素を分けてください）: {2}',
+    'An element of {0}.server.classpath cannot contain the delimiter "{1}" (use one element per jar): {2}'],
+  lspMainClass: ['{0}.server.classpath を使うには LSP の main class が要ります（ubnfc-client.json の lspMainClass。--emit-vsix で組み直してください）',
+    '{0}.server.classpath needs the main class of the LSP server (lspMainClass in ubnfc-client.json; rebuild with --emit-vsix)'],
+  dapMainClass: ['DAP の main class がありません（ubnfc-client.json の dapMainClass）', 'There is no main class for DAP (dapMainClass in ubnfc-client.json)'],
+  rustPath: ['Rust の {0} の実行ファイルを {1}.rust.{2}Path に絶対パスで設定してください',
+    'Set the absolute path of the Rust {0} executable in {1}.rust.{2}Path'],
+  debuggerNotRegistered: ['文法デバッガを登録できない（package.json の contributes.debuggers に {0} があるか確かめてください）: {1}',
+    'Cannot register the grammar debugger (check that contributes.debuggers in package.json has {0}): {1}']
+};
+
+/** VS Code の表示言語。VS Code の外（試験で部品だけを使うとき）では無い。 */
+function displayLanguage() {
+  try { return api().env.language; } catch { return undefined; }
+}
+
+/** 言語タグから文の言語を選ぶ。en・en-US などは 1（英語）、それ以外は 0（日本語）。 */
+function languageIndex(tag) {
+  return typeof tag === 'string' && tag.split(/[-_]/)[0].toLowerCase() === 'en' ? 1 : 0;
+}
+
+/** 選んだ言語の文。{0} {1} … に引数を入れる。引数の中の {0} は置き換えない。 */
+function message(key, ...args) {
+  return MESSAGES[key][languageIndex(displayLanguage())].replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)]));
+}
+
 // ---- 言語によらない小さな部品（試験から直接呼ぶ） -------------------------------------
 
 /**
@@ -68,7 +130,7 @@ class FrameReader {
       if (end < 0) return;
       const header = this.buffer.subarray(0, end).toString('ascii');
       const length = /(?:^|\r\n)Content-Length:\s*(\d+)/i.exec(header);
-      if (!length) { this.buffer = Buffer.alloc(0); this.onError(new Error(`Content-Length のない frame: ${header}`)); return; }
+      if (!length) { this.buffer = Buffer.alloc(0); this.onError(new Error(message('frameWithoutLength', header))); return; }
       const total = end + 4 + Number(length[1]);
       if (this.buffer.length < total) return;
       const body = this.buffer.subarray(end + 4, total).toString('utf8');
@@ -129,10 +191,10 @@ async function resolveJava(configured, minimum, log) {
     if (version !== null && version >= minimum && (!best || version > best.version)) best = { candidate, version };
   }
   if (best) {
-    log(`PATH の java ${onPath === null ? 'が見つからない' : `は ${onPath}`} ので、${best.candidate}（${best.version}）を使う`);
+    log(onPath === null ? message('javaMissingInstead', best.candidate, best.version) : message('javaInstead', onPath, best.candidate, best.version));
     return best.candidate;
   }
-  log(`Java ${minimum} 以上が見つからない（PATH の java: ${onPath === null ? 'なし' : onPath}）。${minimum} 以上の java を java.path に設定してください`);
+  log(message('javaNotFound', minimum, onPath === null ? message('none') : onPath));
   return 'java';
 }
 
@@ -150,7 +212,7 @@ class Connection {
     this.exited = false;
     this.exitWaiters = [];
     this.process = childProcess.spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-    const reader = new FrameReader(message => this.receive(message), error => handlers.log(`受け取れない frame: ${error.message}`));
+    const reader = new FrameReader(message => this.receive(message), error => handlers.log(message('unreadableFrame', error.message)));
     this.process.stdout.on('data', chunk => reader.push(chunk));
     this.process.stderr.on('data', chunk => handlers.log(chunk.toString('utf8').replace(/\s+$/, '')));
     this.process.stdin.on('error', () => { /* 終わったサーバーへの書き込み。exit で扱う */ });
@@ -158,7 +220,7 @@ class Connection {
     // （pid があるときの error は kill などの失敗で、プロセスはまだ動いている）。
     this.process.on('error', error => {
       if (this.process.pid === undefined) this.finish(null, error);
-      else handlers.log(`サーバー（pid ${this.process.pid}）の操作に失敗: ${error.message}`);
+      else handlers.log(message('processFailed', this.process.pid, error.message));
     });
     this.process.on('exit', (code, signal) => this.finish(code, signal));
   }
@@ -168,7 +230,7 @@ class Connection {
   finish(code, reason) {
     if (this.exited) return;
     this.exited = true;
-    for (const { reject } of this.pending.values()) reject(new Error('サーバーが終わった'));
+    for (const { reject } of this.pending.values()) reject(new Error(message('serverEnded')));
     this.pending.clear();
     for (const waiter of this.exitWaiters) waiter();
     this.handlers.exit(code, reason);
@@ -193,7 +255,7 @@ class Connection {
   request(method, params, token) {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      if (!this.send({ id, method, params })) { reject(new Error('サーバーが動いていない')); return; }
+      if (!this.send({ id, method, params })) { reject(new Error(message('serverNotRunning'))); return; }
       this.pending.set(id, { resolve, reject });
       if (token) token.onCancellationRequested(() => {
         if (!this.pending.delete(id)) return;
@@ -493,13 +555,13 @@ class LanguageClient {
     this.stopped = !run;
     // 初期化の途中のサーバーは待たずに止める（initialize に応えないサーバーで、次の起動が詰まらないように）。
     const starting = this.starting;
-    if (starting) { this.starting = null; starting.abandon('次の起動・停止を頼まれた'); }
+    if (starting) { this.starting = null; starting.abandon(message('superseded')); }
     this.chain = this.chain.then(async () => {
       if (ticket !== this.ticket) return; // 後から別の頼みが来た。そちらに任せる
       await this.shutdown();
       if (ticket !== this.ticket || !run) return;
       await this.launch(ticket);
-    }).catch(error => this.log(`起動・停止の失敗: ${error && error.stack || error}`));
+    }).catch(error => this.log(message('scheduleFailed', error && error.stack || error)));
     return this.chain;
   }
 
@@ -513,7 +575,7 @@ class LanguageClient {
       return;
     }
     if (ticket !== this.ticket) return;
-    this.log(`起動: ${server.command} ${server.args.join(' ')}`);
+    this.log(message('starting', `${server.command} ${server.args.join(' ')}`));
     let connection;
     const own = handler => (...args) => connection && (this.active?.connection === connection || this.starting === connection) ? handler(...args) : undefined;
     connection = new Connection(server.command, server.args, {
@@ -521,7 +583,7 @@ class LanguageClient {
       // 止めたサーバーから遅れて届いた通知と要求は捨てる。
       notify: own((method, params) => this.onNotification(method, params)),
       request: (method, params) => this.active?.connection === connection || this.starting === connection
-        ? this.onRequest(method, params) : Promise.reject(Object.assign(new Error('止めたサーバー'), { code: -32800 })),
+        ? this.onRequest(method, params) : Promise.reject(Object.assign(new Error(message('stoppedServer')), { code: -32800 })),
       exit: (code, reason) => this.onExit(connection, code, reason)
     });
     this.starting = connection;
@@ -529,12 +591,12 @@ class LanguageClient {
     let timer;
     try {
       result = await Promise.race([connection.request('initialize', this.initializeParams()), new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`${INITIALIZE_TIMEOUT / 1000} 秒たっても応えない`)), INITIALIZE_TIMEOUT);
+        timer = setTimeout(() => reject(new Error(message('initializeTimeout', INITIALIZE_TIMEOUT / 1000))), INITIALIZE_TIMEOUT);
       })]);
     } catch (error) {
       if (this.starting === connection) this.starting = null;
-      this.log(`initialize に失敗: ${error.message || error}`);
-      if (!(await connection.terminate())) this.log(`サーバー（pid ${connection.pid}）を止められない`);
+      this.log(message('initializeFailed', error.message || error));
+      if (!(await connection.terminate())) this.log(message('cannotStop', connection.pid));
       return;
     } finally {
       clearTimeout(timer);
@@ -586,16 +648,16 @@ class LanguageClient {
     } catch { /* 応えないサーバーは下で止める */ }
     connection.notify('exit', null);
     if (!(await connection.waitExit(3000))) {
-      this.log(`サーバー（pid ${connection.pid}）が終わらないので止める`);
+      this.log(message('forceStop', connection.pid));
       // SIGTERM でも終わらなければ SIGKILL。それでも残るなら、次を起動する前に知らせる。
-      if (!(await connection.terminate())) this.log(`サーバー（pid ${connection.pid}）を止められない`);
+      if (!(await connection.terminate())) this.log(message('cannotStop', connection.pid));
     }
   }
 
   onExit(connection, code, reason) {
-    if (reason instanceof Error) this.log(`サーバーを起動できない: ${reason.message}`);
+    if (reason instanceof Error) this.log(message('cannotStart', reason.message));
     if (this.active?.connection !== connection) return; // 止めたもの・初期化の前に終わったものは launch が扱う
-    this.log(`サーバーが終わった（code ${code}${reason ? `、${reason}` : ''}）`);
+    this.log(reason ? message('exitedWith', code, reason) : message('exited', code));
     this.active = null;
     this.disposeProviders();
     this.diagnostics.clear();
@@ -603,7 +665,7 @@ class LanguageClient {
     const now = Date.now();
     this.crashes = this.crashes.filter(t => now - t < 180000).concat(now);
     if (this.crashes.length <= 4) { this.start(); return; }
-    api().window.showErrorMessage(`${this.options.name}: サーバーが 3 分で 5 回終わったので、再起動をやめました。出力チャネルを見てください`);
+    api().window.showErrorMessage(message('gaveUp', this.options.name));
   }
 
   onNotification(method, params) {
@@ -627,7 +689,7 @@ class LanguageClient {
     switch (method) {
       case 'workspace/applyEdit': {
         const stale = staleVersion(params.edit);
-        if (stale) return { applied: false, failureReason: `${stale} の版が変わっている` };
+        if (stale) return { applied: false, failureReason: message('staleVersion', stale) };
         return { applied: await v.workspace.applyEdit(workspaceEdit(params.edit)) };
       }
       case 'workspace/semanticTokens/refresh': this.semanticTokensChanged.fire(); return null;
@@ -639,7 +701,7 @@ class LanguageClient {
         const picked = await v.window.showInformationMessage(params.message, ...titles);
         return picked === undefined ? null : { title: picked };
       }
-      default: throw Object.assign(new Error(`未対応の要求: ${method}`), { code: -32601 });
+      default: throw Object.assign(new Error(message('unsupportedRequest', method)), { code: -32601 });
     }
   }
 
@@ -779,7 +841,7 @@ class LanguageClient {
         },
         prepareRename: prepare ? async (document, p, token) => {
           const result = await this.send('textDocument/prepareRename', at(document, p), token);
-          if (!result) throw new Error('ここは名前を変えられません');
+          if (!result) throw new Error(message('cannotRename'));
           if (result.defaultBehavior) return undefined;
           return result.start ? range(result) : { range: range(result.range), placeholder: result.placeholder };
         } : undefined
@@ -841,19 +903,17 @@ function javaServerArgs(protocol, options, delimiter = path.delimiter, pathApi =
   const { jvm = [], jar, classpath = [], mainClass, serverArgs = [], section = '<section>' } = options;
   for (const [key, value] of [['server.classpath', classpath], [`server.${protocol}Args`, serverArgs], ['server.jvmArgs', jvm]])
     if (!Array.isArray(value) || value.some(item => typeof item !== 'string'))
-      throw new Error(`${section}.${key} は文字列の配列にしてください`);
+      throw new Error(message('stringArray', `${section}.${key}`));
   const extra = classpath.filter(entry => entry !== '');
   for (const entry of extra) {
     if (!pathApi.isAbsolute(entry))
-      throw new Error(`${section}.server.classpath は絶対パスにしてください: ${entry}`);
+      throw new Error(message('absoluteClasspath', section, entry));
     if (entry.includes(delimiter))
-      throw new Error(`${section}.server.classpath の 1 つの要素に区切りの「${delimiter}」を含められません（jar ごとに要素を分けてください）: ${entry}`);
+      throw new Error(message('classpathDelimiter', section, delimiter, entry));
   }
   if (protocol === 'lsp' && !extra.length) return [...jvm, '-jar', jar, ...serverArgs];
   if (!mainClass)
-    throw new Error(protocol === 'lsp'
-      ? `${section}.server.classpath を使うには LSP の main class が要ります（ubnfc-client.json の lspMainClass。--emit-vsix で組み直してください）`
-      : 'DAP の main class がありません（ubnfc-client.json の dapMainClass）');
+    throw new Error(protocol === 'lsp' ? message('lspMainClass', section) : message('dapMainClass'));
   return [...jvm, '-cp', [jar, ...extra].join(delimiter), mainClass, ...serverArgs];
 }
 
@@ -863,7 +923,7 @@ async function serverCommand(settings, protocol, extensionPath, log) {
   if ((config.get('server.backend') || 'java') === 'rust') {
     const command = config.get(`rust.${protocol}Path`) || '';
     if (!path.isAbsolute(command))
-      throw new Error(`Rust の ${protocol.toUpperCase()} の実行ファイルを ${settings.section}.rust.${protocol}Path に絶対パスで設定してください`);
+      throw new Error(message('rustPath', protocol.toUpperCase(), settings.section, protocol));
     return { command, args: config.get(`rust.${protocol}Args`) || [] };
   }
   const java = await resolveJava(config.get('java.path') || 'java', settings.javaVersion || 21, log);
@@ -916,7 +976,7 @@ function start(context, options) {
       context.subscriptions.push(v.debug.registerDebugAdapterDescriptorFactory(options.languageId,
         { createDebugAdapterDescriptor: session => options.debugAdapter(session) }));
     } catch (error) {
-      client.log(`文法デバッガを登録できない（package.json の contributes.debuggers に ${options.languageId} があるか確かめてください）: ${error.message || error}`);
+      client.log(message('debuggerNotRegistered', options.languageId, error.message || error));
     }
   }
   if (options.section) {
@@ -939,4 +999,4 @@ function deactivate() {
 }
 
 module.exports = { activate, deactivate, start, LanguageClient, parseJavaVersion, uriKey, encodeFrame, FrameReader,
-  resolveJava, javaCandidates, serverCommand, javaServerArgs, staleVersion };
+  resolveJava, javaCandidates, serverCommand, javaServerArgs, staleVersion, MESSAGES, message, languageIndex };

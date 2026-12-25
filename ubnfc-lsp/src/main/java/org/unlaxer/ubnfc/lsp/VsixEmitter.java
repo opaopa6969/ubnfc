@@ -27,6 +27,10 @@ import org.unlaxer.ubnfc.java.ir.Json;
  *
  * <p>package.json は、言語の値から生成するか、{@code --package-json} で手書きのものを渡す。手書きのときは、
  * {@code main} が {@code ./client/extension.js} を指し、参照するファイル（文法・言語の設定）が VSIX に入ることを確かめる。
+ *
+ * <p>生成する package.json の説明とコマンドの題は {@code %鍵%} にし、文を {@code package.nls.json}（日本語）と
+ * {@code package.nls.en.json}（英語）に書く。VS Code が表示言語で選ぶ（#297）。英語のほかの表示言語では、今までと同じ日本語になる。
+ * 手書きの package.json が {@code %鍵%} を使うなら、{@code --add} で入れた {@code package.nls.json} に鍵があることを確かめる。
  */
 public final class VsixEmitter {
     static final String USAGE = """
@@ -67,6 +71,8 @@ public final class VsixEmitter {
     private Path tmLanguage;
     private Path languageConfiguration;
     private final Map<String, Path> added = new LinkedHashMap<>();
+    /** 生成する package.json の文。鍵 → {日本語, 英語}（#297）。 */
+    private final Map<String, String[]> nls = new LinkedHashMap<>();
 
     private VsixEmitter() {}
 
@@ -189,8 +195,17 @@ public final class VsixEmitter {
             manifest = Json.object(Json.read(new String(bytes, StandardCharsets.UTF_8)));
             files.put("package.json", bytes);
         } else {
+            nls.clear();
             manifest = generatedPackageJson(grammarPath, scopeName);
             files.put("package.json", (pretty(manifest, "") + "\n").getBytes(StandardCharsets.UTF_8));
+            for (int language = 0; language < 2; language++) {
+                String file = language == 0 ? NLS_DEFAULT : "package.nls.en.json";
+                if (files.containsKey(file))
+                    throw new IllegalArgumentException("--add の行き先 " + file + " は package.json を生成するときに --emit-vsix が書きます");
+                var texts = new LinkedHashMap<String, Object>();
+                for (var entry : nls.entrySet()) texts.put(entry.getKey(), entry.getValue()[language]);
+                files.put(file, (pretty(texts, "") + "\n").getBytes(StandardCharsets.UTF_8));
+            }
         }
         String resolvedSection = section != null ? section : defaultSection(languageId);
         String title = text(manifest, "displayName", text(manifest, "name", languageId));
@@ -255,8 +270,59 @@ public final class VsixEmitter {
                 if (languageId.equals(Json.object(item).get("type"))) debugger = true;
             if (!debugger) problems.add("--dap-main-class には contributes.debuggers に type " + languageId + " が要ります");
         }
+        checkLocalized(manifest, files, problems);
         if (!problems.isEmpty())
             throw new IllegalArgumentException("package.json の誤り:\n  " + String.join("\n  ", problems));
+    }
+
+    /** 既定の言語（日本語）の文。VS Code は表示言語の {@code package.nls.<言語>.json} が無ければこれを使う。 */
+    static final String NLS_DEFAULT = "package.nls.json";
+
+    /**
+     * package.json の {@code %鍵%} が {@code package.nls.json} にあり、{@code package.nls.<言語>.json} が同じ鍵を持つか（#297）。
+     * VS Code は鍵の無い {@code %鍵%} をそのまま表示する。
+     */
+    private static void checkLocalized(Object manifest, Map<String, byte[]> files, List<String> problems) {
+        var keys = new java.util.TreeSet<String>();
+        placeholders(manifest, keys);
+        var defaults = nlsTexts(files, NLS_DEFAULT);
+        if (defaults == null) {
+            if (!keys.isEmpty()) problems.add("package.json の " + keys + " を使うには " + NLS_DEFAULT + " が要ります（--add で入れてください）");
+            return;
+        }
+        for (String key : keys)
+            if (!(defaults.get(key) instanceof String)) problems.add(NLS_DEFAULT + " に鍵 " + key + " がありません");
+        for (String file : files.keySet()) {
+            if (!file.matches("package\\.nls\\.[^/]+\\.json")) continue;
+            var texts = nlsTexts(files, file);
+            if (!texts.keySet().equals(defaults.keySet()))
+                problems.add(file + " の鍵が " + NLS_DEFAULT + " と違います");
+        }
+    }
+
+    private static void placeholders(Object value, java.util.Set<String> keys) {
+        if (value instanceof String text && text.length() > 2 && text.startsWith("%") && text.endsWith("%"))
+            keys.add(text.substring(1, text.length() - 1));
+        else if (value instanceof Map<?, ?> map) for (Object item : map.values()) placeholders(item, keys);
+        else if (value instanceof List<?> list) for (Object item : list) placeholders(item, keys);
+    }
+
+    private static Map<String, Object> nlsTexts(Map<String, byte[]> files, String file) {
+        byte[] bytes = files.get(file);
+        return bytes == null ? null : Json.object(Json.read(new String(bytes, StandardCharsets.UTF_8)));
+    }
+
+    /** {@code %鍵%} を既定の言語の文にする。VSIX の manifest（Marketplace の表示）に使う。 */
+    private static String localized(String value, Map<String, byte[]> files) {
+        if (value == null || value.length() <= 2 || !value.startsWith("%") || !value.endsWith("%")) return value;
+        var defaults = nlsTexts(files, NLS_DEFAULT);
+        return defaults != null && defaults.get(value.substring(1, value.length() - 1)) instanceof String text ? text : value;
+    }
+
+    /** 生成する package.json の文を一覧に足し、VS Code が言語で選ぶ {@code %鍵%} を返す。 */
+    private String localized(String key, String japanese, String english) {
+        nls.put(key, new String[] {japanese, english});
+        return "%" + key + "%";
     }
 
     private static void requireFile(Map<String, byte[]> files, String file, List<String> problems) {
@@ -290,7 +356,9 @@ public final class VsixEmitter {
         var json = new LinkedHashMap<String, Object>();
         json.put("name", name != null ? name : "ubnfc-" + languageId);
         json.put("displayName", title);
-        json.put("description", description != null ? description : title + " の LSP（ubnfc が生成したサーバー）");
+        // --description の文は利用者が書いたものなので、そのまま使う。
+        json.put("description", description != null ? description
+            : localized("description", title + " の LSP（ubnfc が生成したサーバー）", "LSP for " + title + " (a server generated by ubnfc)"));
         json.put("version", extensionVersion != null ? extensionVersion : "0.1.0");
         json.put("publisher", publisher != null ? publisher : "ubnfc");
         json.put("engines", Map.of("vscode", "^1.85.0"));
@@ -316,7 +384,7 @@ public final class VsixEmitter {
         }
         var command = new LinkedHashMap<String, Object>();
         command.put("command", resolvedSection + ".restartServer");
-        command.put("title", title + ": サーバーを再起動");
+        command.put("title", localized("command.restartServer", title + ": サーバーを再起動", title + ": Restart the server"));
         contributes.put("commands", List.of(command));
         if (dapMainClass != null) {
             contributes.put("breakpoints", List.of(Map.of("language", languageId)));
@@ -328,11 +396,12 @@ public final class VsixEmitter {
             launch.put("stopOnEntry", true);
             var program = new LinkedHashMap<String, Object>();
             program.put("type", "string");
-            program.put("description", "デバッグするファイル（生成パーサで解析し、型付き AST を前順で歩く）");
+            program.put("description", localized("debugger.program", "デバッグするファイル（生成パーサで解析し、型付き AST を前順で歩く）",
+                "The file to debug (parsed by the generated parser; the typed AST is walked in preorder)"));
             program.put("default", "${file}");
             var stop = new LinkedHashMap<String, Object>();
             stop.put("type", "boolean");
-            stop.put("description", "根の AST 節点で止まる");
+            stop.put("description", localized("debugger.stopOnEntry", "根の AST 節点で止まる", "Stop at the root AST node"));
             stop.put("default", true);
             var debuggerProperties = new LinkedHashMap<String, Object>();
             debuggerProperties.put("program", program);
@@ -347,32 +416,45 @@ public final class VsixEmitter {
             contributes.put("debuggers", List.of(debugger));
         }
         var properties = new LinkedHashMap<String, Object>();
-        properties.put(resolvedSection + ".java.path", setting("string", "java",
-            "サーバーを起動する java。既定の java が Java " + javaVersion + " より古いときは、よくある置き場所から探す"));
-        properties.put(resolvedSection + ".server.jarPath", setting("string", "",
-            "サーバーの jar（空なら拡張に同梱の server/" + serverJar.getFileName() + "）"));
-        properties.put(resolvedSection + ".server.jvmArgs", arraySetting("サーバーの JVM への追加の引数（-jar / -cp より前に入る）"));
+        properties.put(resolvedSection + ".java.path", setting("string", "java", localized("config.java.path",
+            "サーバーを起動する java。既定の java が Java " + javaVersion + " より古いときは、よくある置き場所から探す",
+            "The java that starts the server. When the default java is older than Java " + javaVersion
+                + ", it is looked for in the usual places")));
+        properties.put(resolvedSection + ".server.jarPath", setting("string", "", localized("config.server.jarPath",
+            "サーバーの jar（空なら拡張に同梱の server/" + serverJar.getFileName() + "）",
+            "The server jar (when empty, server/" + serverJar.getFileName() + " bundled with the extension)")));
+        properties.put(resolvedSection + ".server.jvmArgs", arraySetting(localized("config.server.jvmArgs",
+            "サーバーの JVM への追加の引数（-jar / -cp より前に入る）", "Extra arguments to the server's JVM (placed before -jar / -cp)")));
         var protocols = dapMainClass != null ? List.of("lsp", "dap") : List.of("lsp");
-        for (String protocol : protocols)
-            properties.put(resolvedSection + ".server." + protocol + "Args", arraySetting("Java の "
-                + protocol.toUpperCase(Locale.ROOT) + " サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: "
-                + (protocol.equals("lsp") ? "[\"--signature-help\", \"com.example.Signatures\"]" : "[\"--evaluator\", \"com.example.Evaluator\"]")
-                + "）"));
-        var classpath = arraySetting("差し込み部品の jar などの絶対パス。サーバーの jar の後ろに classpath として足す"
-            + "（空でなければ LSP も -jar でなく -cp で起動する）");
+        for (String protocol : protocols) {
+            String name = protocol.toUpperCase(Locale.ROOT);
+            String example = protocol.equals("lsp") ? "[\"--signature-help\", \"com.example.Signatures\"]" : "[\"--evaluator\", \"com.example.Evaluator\"]";
+            properties.put(resolvedSection + ".server." + protocol + "Args", arraySetting(localized("config.server." + protocol + "Args",
+                "Java の " + name + " サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: " + example + "）",
+                "Extra arguments to the Java " + name + " server (each element is passed as is at the end of the command line, e.g. "
+                    + example + ")")));
+        }
+        var classpath = arraySetting(localized("config.server.classpath",
+            "差し込み部品の jar などの絶対パス。サーバーの jar の後ろに classpath として足す（空でなければ LSP も -jar でなく -cp で起動する）",
+            "Absolute paths of jars such as plug-in parts, added to the classpath after the server jar "
+                + "(when not empty, the LSP server is also started with -cp instead of -jar)"));
         classpath.put("scope", "machine");
         properties.put(resolvedSection + ".server.classpath", classpath);
-        var backend = setting("string", "java", "LSP / DAP の backend。変えるとサーバーを起動し直す");
+        var backend = setting("string", "java", localized("config.server.backend",
+            "LSP / DAP の backend。変えるとサーバーを起動し直す", "The backend of LSP / DAP. Changing it restarts the server"));
         backend.put("enum", List.of("java", "rust"));
         backend.put("scope", "window");
         properties.put(resolvedSection + ".server.backend", backend);
         for (String protocol : protocols) {
-            var executable = setting("string", "", "生成した Rust の " + protocol.toUpperCase(Locale.ROOT)
-                + " の実行ファイルの絶対パス（Rust を選んだときは必須）");
+            String name = protocol.toUpperCase(Locale.ROOT);
+            var executable = setting("string", "", localized("config.rust." + protocol + "Path",
+                "生成した Rust の " + name + " の実行ファイルの絶対パス（Rust を選んだときは必須）",
+                "The absolute path of the generated Rust " + name + " executable (required when Rust is selected)"));
             executable.put("scope", "machine");
             properties.put(resolvedSection + ".rust." + protocol + "Path", executable);
-            properties.put(resolvedSection + ".rust." + protocol + "Args",
-                arraySetting("Rust の " + protocol.toUpperCase(Locale.ROOT) + " への追加の引数（配列の各要素をそのまま渡す）"));
+            properties.put(resolvedSection + ".rust." + protocol + "Args", arraySetting(localized("config.rust." + protocol + "Args",
+                "Rust の " + name + " への追加の引数（配列の各要素をそのまま渡す）",
+                "Extra arguments to the Rust " + name + " (each element is passed as is)")));
         }
         contributes.put("configuration", ordered("title", title, "properties", properties));
         json.put("contributes", contributes);
@@ -489,7 +571,8 @@ public final class VsixEmitter {
             .append("    <Identity Language=\"en-US\" Id=\"").append(xml(name)).append("\" Version=\"")
             .append(xml(text(manifest, "version", ""))).append("\" Publisher=\"").append(xml(text(manifest, "publisher", ""))).append("\"/>\n")
             .append("    <DisplayName>").append(xml(displayName)).append("</DisplayName>\n")
-            .append("    <Description xml:space=\"preserve\">").append(xml(text(manifest, "description", ""))).append("</Description>\n")
+            .append("    <Description xml:space=\"preserve\">").append(xml(localized(text(manifest, "description", ""), files)))
+            .append("</Description>\n")
             .append("    <Tags>").append(xml(String.join(",", tags))).append("</Tags>\n")
             .append("    <Categories>").append(xml(String.join(",", categories))).append("</Categories>\n")
             .append("    <GalleryFlags>Public</GalleryFlags>\n")

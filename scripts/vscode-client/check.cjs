@@ -399,12 +399,67 @@ public final class Hover implements org.example.stax.lsp.HoverProvider {
   });
 }
 
+/** 文の言語（#297）。VS Code の表示言語が en で始まれば英語、それ以外は日本語。 */
+async function locale() {
+  const japanese = /[\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]/;
+  let client = fresh();
+  await check('文の一覧: 鍵ごとに日本語と英語があり、引数の番号が同じで、英語に日本語が混じらない', () => {
+    for (const [key, texts] of Object.entries(client.MESSAGES)) {
+      assert.equal(texts.length, 2, key);
+      const holes = texts.map(text => (text.match(/\{\d\}/g) || []).sort().join());
+      assert.equal(holes[0], holes[1], key);
+      assert.ok(japanese.test(texts[0]), key);
+      assert.ok(!japanese.test(texts[1]), key);
+      for (const text of texts) assert.doesNotMatch(text.replace(/\{\d\}/g, ''), /[{}]/, key);
+    }
+  });
+  await check('client の文は一覧を通す（注釈のほかに日本語の文字列を書かない）', () => {
+    const source = fs.readFileSync(clientPath, 'utf8');
+    const start = source.indexOf('const MESSAGES = {');
+    const end = source.indexOf('\n};\n', start);
+    assert.ok(start > 0 && end > start);
+    const found = (source.slice(0, start) + source.slice(end)).split('\n')
+      .filter(line => !/^\s*(\/\/|\*|\/\*)/.test(line))
+      .map(line => line.replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, ''))
+      .filter(line => japanese.test(line));
+    assert.deepEqual(found, []);
+  });
+  await check('表示言語で文を選ぶ: en・en-US・EN_gb は英語、ja・fr・無しは日本語', () => {
+    const base = { section: 'demo', jvm: [], jar: '/ext/s.jar', classpath: ['lib/a.jar'] };
+    const thrown = language => {
+      host.vscode.env.language = language;
+      try { client.javaServerArgs('lsp', base, ':', path.posix); } catch (error) { return error.message; }
+      return null;
+    };
+    for (const language of ['en', 'en-US', 'EN_gb'])
+      assert.equal(thrown(language), 'Make demo.server.classpath an absolute path: lib/a.jar', language);
+    for (const language of ['ja', 'ja-JP', 'fr', 'eng', '', undefined])
+      assert.equal(thrown(language), 'demo.server.classpath は絶対パスにしてください: lib/a.jar', String(language));
+    assert.equal(client.message('cannotStop', '{1}'), 'サーバー（pid {1}）を止められない', '引数の中の {1} は置き換えない');
+  });
+  client = fresh();
+  host.vscode.env.language = 'en';
+  await check('英語の表示言語: 起動の失敗と再起動の打ち切りを英語で知らせる', async () => {
+    const context = { subscriptions: [], extensionPath: work };
+    const { client: c } = client.start(context, { languageId: 'fake', name: 'Fake', section: 'fake',
+      server: async () => ({ command: path.join(work, 'no-such-server'), args: [] }) });
+    await until('起動の失敗', () => host.output.some(line => line.startsWith('Cannot start the server: ')));
+    assert.ok(host.output.some(line => line.startsWith('Starting: ')), host.output.join('\n'));
+    // pid の無い起動の失敗は再起動しない（onExit は動いているサーバーだけを数える）ので、打ち切りの文は部品で確かめる。
+    assert.equal(client.message('gaveUp', 'Fake'),
+      'Fake: The server exited 5 times in 3 minutes, so it is no longer restarted. See the output channel');
+    assert.ok(host.output.every(line => !japanese.test(line)), host.output.join('\n'));
+    await c.dispose();
+  });
+}
+
 (async () => {
   try {
     await parts();
     await fakeServer(); // 起動の数を 0 から数えるので、ほかのサーバーを起動する試験より先に動かす
     await javaLaunch();
     if (vsix) await generatedServer();
+    await locale();
   } finally {
     for (const s of alive()) s.child.kill('SIGKILL');
     fs.rmSync(work, { recursive: true, force: true });
