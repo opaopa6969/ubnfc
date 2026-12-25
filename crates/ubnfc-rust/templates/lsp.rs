@@ -247,6 +247,10 @@ pub struct Server {
     shutdown: bool,
     signatures: Option<Box<dyn SignatureHelpProvider>>,
     formatter: Option<Box<dyn DocumentFormatter>>,
+    semantic_validator: Option<Box<dyn Validator>>,
+    completion_provider: Option<Box<dyn CompletionProvider>>,
+    hover_provider: Option<Box<dyn HoverProvider>>,
+    semantic_quick_fix: Option<Box<dyn SemanticQuickFix>>,
     pub exit_code: Option<i32>,
 }
 impl Server {
@@ -263,6 +267,34 @@ impl Server {
     pub fn with_quick_fix(mut self, provider: Box<dyn SyntaxQuickFix>) -> Self {
         self.quick_fix = Some(provider);
         self
+    }
+    /// 意味の診断の口（#268）。`Editor` と同じ `Validator`。
+    pub fn with_semantic_validator(mut self, validator: Box<dyn Validator>) -> Self {
+        self.semantic_validator = Some(validator);
+        self
+    }
+    /// 補完の候補の口（#268）。
+    pub fn with_completion_provider(mut self, provider: Box<dyn CompletionProvider>) -> Self {
+        self.completion_provider = Some(provider);
+        self
+    }
+    /// hover の口（#268）。
+    pub fn with_hover_provider(mut self, provider: Box<dyn HoverProvider>) -> Self {
+        self.hover_provider = Some(provider);
+        self
+    }
+    /// 意味の直し方の口（#268）。意味の診断の口と組で使う。
+    pub fn with_semantic_quick_fix(mut self, fix: Box<dyn SemanticQuickFix>) -> Self {
+        self.semantic_quick_fix = Some(fix);
+        self
+    }
+    /// 版付きの文書なら、直し方の照合に使う版の識別子。
+    fn fix_id(&self, uri: &str) -> Option<String> {
+        if matches!(self.versions.get(uri), Some(Json::Number(_))) {
+            self.revisions.get(uri).map(|n| n.to_string())
+        } else {
+            None
+        }
     }
     pub fn with_validator(mut self, executable: std::path::PathBuf) -> io::Result<Self> {
         if !UBNF_SERVER || !executable.is_absolute() {
@@ -284,13 +316,7 @@ impl Server {
     }
     fn document_diagnostics(&self, uri: &str) -> Option<Json> {
         let text = self.documents.get(uri)?;
-        let id = if self.quick_fix.is_some()
-            && matches!(self.versions.get(uri), Some(Json::Number(_)))
-        {
-            self.revisions.get(uri).map(|n| n.to_string())
-        } else {
-            None
-        };
+        let id = self.quick_fix.as_ref().and(self.fix_id(uri));
         let Json::Array(mut rows) = diagnostics_with_id(text, uri, id.as_deref()) else {
             unreachable!()
         };
@@ -298,6 +324,12 @@ impl Server {
             rows.extend(validation::diagnostics(text, uri, executable));
         }
         rows.extend(self.catalogs.diagnostics(text));
+        if let Some(validator) = &self.semantic_validator {
+            let id = self.semantic_quick_fix.as_ref().and(self.fix_id(uri));
+            for (index, row) in semantic_rows(validator.as_ref(), text).iter().enumerate() {
+                rows.push(semantic_diagnostic(text, row, index, id.as_deref()));
+            }
+        }
         Some(Json::Array(rows))
     }
     fn capabilities(&self) -> Json {
@@ -342,7 +374,7 @@ impl Server {
         if self.formatter.is_some() {
             caps.insert("documentFormattingProvider".into(), Json::Bool(true));
         }
-        if self.quick_fix.is_some() {
+        if self.quick_fix.is_some() || self.semantic_quick_fix.is_some() {
             caps.insert(
                 "codeActionProvider".into(),
                 Json::object([("codeActionKinds", Json::Array(vec!["quickfix".to_json()]))]),
@@ -390,26 +422,43 @@ impl Server {
                     })
                     .collect();
             }
-            "textDocument/codeAction" => {
-                match (
-                    &self.quick_fix,
-                    self.documents.get(uri),
-                    self.versions.get(uri),
-                ) {
-                    (Some(provider), Some(text), Some(version @ Json::Number(_)))
-                        if self.versioned_edits =>
-                    {
-                        code_actions(
+            // 構文の直し方を先に、意味の直し方を診断の順に並べる。
+            "textDocument/codeAction" => match (self.documents.get(uri), self.versions.get(uri)) {
+                (Some(text), Some(version @ Json::Number(_)))
+                    if self.versioned_edits
+                        && (self.quick_fix.is_some() || self.semantic_quick_fix.is_some()) =>
+                {
+                    let analysis = Analysis::new(uri, text);
+                    let mut actions = Vec::new();
+                    if let Some(provider) = &self.quick_fix {
+                        if let Json::Array(rows) = code_actions(
                             provider.as_ref(),
-                            &Analysis::new(uri, text),
+                            &analysis,
                             version,
                             &self.document_diagnostics(uri).unwrap(),
                             params,
-                        )
+                        ) {
+                            actions.extend(rows);
+                        }
                     }
-                    _ => Json::Array(vec![]),
+                    if let (Some(fix), Some(validator), Some(id)) = (
+                        &self.semantic_quick_fix,
+                        &self.semantic_validator,
+                        self.fix_id(uri),
+                    ) {
+                        actions.extend(semantic_actions(
+                            validator.as_ref(),
+                            fix.as_ref(),
+                            &analysis,
+                            version,
+                            &id,
+                            params,
+                        ));
+                    }
+                    Json::Array(actions)
                 }
-            }
+                _ => Json::Array(vec![]),
+            },
             "textDocument/signatureHelp" => match (&self.signatures, self.documents.get(uri)) {
                 (Some(provider), Some(text)) => signature_help(
                     provider.as_ref(),
@@ -429,12 +478,24 @@ impl Server {
             | "textDocument/rename"
             | "textDocument/documentSymbol"
             | "textDocument/hover"
-            | "textDocument/completion" => navigation::request(
-                method,
-                uri,
-                self.documents.get(uri).map(String::as_str),
-                params,
-            ),
+            | "textDocument/completion" => {
+                let text = self.documents.get(uri).map(String::as_str);
+                let result = navigation::request(method, uri, text, params);
+                let position = params.get("position").unwrap_or(&Json::Null);
+                match (method, text) {
+                    ("textDocument/completion", Some(text)) => match &self.completion_provider {
+                        Some(provider) => {
+                            provided_completions(provider.as_ref(), text, position, result)
+                        }
+                        None => result,
+                    },
+                    ("textDocument/hover", Some(text)) => match &self.hover_provider {
+                        Some(provider) => provided_hover(provider.as_ref(), text, position, result),
+                        None => result,
+                    },
+                    _ => result,
+                }
+            }
             "textDocument/foldingRange"
             | "textDocument/semanticTokens/full"
             | "textDocument/inlayHint" => {

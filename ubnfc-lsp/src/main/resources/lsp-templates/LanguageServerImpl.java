@@ -22,6 +22,9 @@ import __PACKAGE__.Protocol.TextEdit;
  * <p>提供するもの: 診断（構文・scope・前半 scope）/ definition / references / document symbols /
  * semantic tokens / completion / hover / rename / folding range / inlay hints。増分解析は無い（D-060）。
  *
+ * <p>言語側の口: signature help・整形・構文の直し方（コンストラクタ）と、意味の診断・補完の候補・hover・
+ * 意味の直し方（{@code with…}、#268）。
+ *
  * <p>生成パーサと同じく、標準ライブラリだけで動く。通信は {@link JsonRpc}、JSON は {@link Json} が受け持ち、
  * このクラスは要求の振り分けと文書の同期を行う。応答は JSON の値（{@link Protocol} の record か {@code Map}）で返す。
  *
@@ -47,6 +50,10 @@ public final class LanguageServerImpl {
     private final SignatureHelpProvider signatures;
     private final DocumentFormatter formatter;
     private final SyntaxQuickFix quickFix;
+    private SemanticValidator semanticValidator;
+    private CompletionProvider completionProvider;
+    private HoverProvider hoverProvider;
+    private SemanticQuickFix semanticQuickFix;
     private boolean versionedEdits;
     private boolean shutdown;
     private JsonRpc client;
@@ -79,6 +86,30 @@ public final class LanguageServerImpl {
         if (validator != null && (!GRAMMAR.equals("UBNF") || !validator.isAbsolute()))
             throw new IllegalArgumentException("--validator は UBNF サーバに実行ファイルの絶対パスを指定してください");
         this.validator = validator;
+    }
+
+    /** 意味の診断の口（#268）。{@link #serve} の前に設定する。null なら使わない。 */
+    public LanguageServerImpl withSemanticValidator(SemanticValidator validator) {
+        this.semanticValidator = validator;
+        return this;
+    }
+
+    /** 補完の候補の口（#268）。 */
+    public LanguageServerImpl withCompletionProvider(CompletionProvider provider) {
+        this.completionProvider = provider;
+        return this;
+    }
+
+    /** hover の口（#268）。 */
+    public LanguageServerImpl withHoverProvider(HoverProvider provider) {
+        this.hoverProvider = provider;
+        return this;
+    }
+
+    /** 意味の直し方の口（#268）。意味の診断の口と組で使う。 */
+    public LanguageServerImpl withSemanticQuickFix(SemanticQuickFix fix) {
+        this.semanticQuickFix = fix;
+        return this;
     }
 
     /** scanner クラスを反射で読む。生成パーサ側の型でしか表現できないので名前で結ぶ。 */
@@ -191,7 +222,7 @@ public final class LanguageServerImpl {
             "definitionProvider", true,
             "referencesProvider", true,
             "documentSymbolProvider", true,
-            "codeActionProvider", quickFix == null ? null : Json.of("codeActionKinds", List.of(CodeActions.QUICK_FIX)),
+            "codeActionProvider", quickFix == null && semanticQuickFix == null ? null : Json.of("codeActionKinds", List.of(CodeActions.QUICK_FIX)),
             "documentFormattingProvider", formatter == null ? null : true,
             "renameProvider", true,
             "foldingRangeProvider", true,
@@ -249,11 +280,16 @@ public final class LanguageServerImpl {
         return Json.of("changes", changes);
     }
 
+    /** 構文の直し方を先に、意味の直し方を診断の順に並べる。 */
     private List<Map<String, Object>> codeAction(Map<String, Object> params) {
-        var document = quickFix == null || !versionedEdits ? null : documents.snapshot(uri(params));
+        var document = quickFix == null && semanticQuickFix == null || !versionedEdits ? null : documents.snapshot(uri(params));
         if (document == null || document.version() == null) return List.of();
-        var action = CodeActions.at(document, params, quickFix);
-        return action == null ? List.of() : List.of(action);
+        var out = new ArrayList<Map<String, Object>>();
+        var action = quickFix == null ? null : CodeActions.at(document, params, quickFix);
+        if (action != null) out.add(action);
+        if (semanticQuickFix != null && semanticValidator != null)
+            out.addAll(Semantics.actions(document, params, semanticValidator, semanticQuickFix));
+        return out;
     }
 
     private List<TextEdit> formatting(Map<String, Object> params) {
@@ -330,12 +366,19 @@ public final class LanguageServerImpl {
 
     private Protocol.Hover hover(Map<String, Object> params) {
         var analysis = opened(params);
-        return analysis == null ? null : Hovers.at(analysis, Position.from(params.get("position")));
+        if (analysis == null) return null;
+        var position = Position.from(params.get("position"));
+        var generated = Hovers.at(analysis, position);
+        return hoverProvider == null ? generated : Semantics.hover(analysis, position, generated, hoverProvider);
     }
 
     private List<Protocol.CompletionItem> completion(Map<String, Object> params) {
         var analysis = opened(params);
-        return analysis == null ? List.of() : Completion.at(analysis, Position.from(params.get("position")), scanners);
+        if (analysis == null) return List.of();
+        var position = Position.from(params.get("position"));
+        var items = Completion.at(analysis, position, scanners);
+        return completionProvider == null ? items
+            : Semantics.completion(analysis, position, items, completionProvider, scanners);
     }
 
     private Map<String, Object> semanticTokens(Map<String, Object> params) {
@@ -369,6 +412,10 @@ public final class LanguageServerImpl {
         var out = new ArrayList<>(Diagnostics.of(analysis, diagnosticId));
         out.addAll(FrontValidation.of(analysis, validator));
         out.addAll(catalogs.of(analysis));
+        if (semanticValidator != null) {
+            String semanticId = semanticQuickFix == null || document.version() == null ? null : document.diagnosticId();
+            out.addAll(Semantics.diagnostics(analysis, Semantics.rows(analysis, semanticValidator), semanticId));
+        }
         return out;
     }
 

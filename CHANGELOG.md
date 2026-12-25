@@ -9,6 +9,13 @@
 - 解析が失敗した位置で実際に書ける終端を返す値。Java は `ParseOptions.withExpectedTerminals()` と `Diagnostic.expectedTerminals()`、
   Rust は `ParseOptions::expected_terminals` と `Diagnostic::expected_terminals`。頼んだときだけ付き、
   `expected` / `farthestExpected` は変わらない（#266、D-171）。
+- 生成 LSP（Java と Rust）に、意味の診断・補完の候補・hover・意味の直し方の 4 つの口（#268）。
+  Java は `SemanticValidator`・`CompletionProvider`・`HoverProvider`・`SemanticQuickFix`（起動の引数
+  `--semantic-validator`・`--completion-provider`・`--hover-provider`・`--semantic-quick-fix`、組み込みは `LanguageServerImpl.with…`）。
+  Rust は `lsp::Server::with_semantic_validator`・`with_completion_provider`・`with_hover_provider`（Editor と同じ trait）と、
+  新しい `lsp::SemanticQuickFix`（`with_semantic_quick_fix`）。言語側の補完の候補は、その場に書いて構文の誤りにならないものだけを出す。
+  口を渡さないサーバーの応答は変わらない。Java の LSP の生成物は 27 ファイルになった。
+- Rust の `editor::Editor::request`。口を注入した Editor の JSON 境界（#268）。
 - `ubnfc-lsp --emit-vsix` が、VS Code の拡張（VSIX）を JDK だけで組む。Node.js・npm・vsce は要らない（#271）。
   package.json を言語の値から生成するか、`--package-json` で手書きのものを使う。VSIX には、VS Code の API と
   Node.js の標準の機能だけで書いた、言語によらない client を入れる（`vscode-languageclient` を使わない）。

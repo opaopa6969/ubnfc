@@ -40,6 +40,7 @@ public final class LspEmitter {
         "Json", "StdioFrames", "JsonRpc", "Protocol", "Positions", "Meta", "Analysis", "Symbols", "Diagnostics", "DocumentStore",
         "Completion", "Hovers", "SemanticTokens", "FoldingRanges", "FrontValidation", "CatalogDiagnostics",
         "SignatureHelpProvider", "DocumentFormatter", "SyntaxQuickFix", "CodeActions",
+        "SemanticValidator", "CompletionProvider", "HoverProvider", "SemanticQuickFix", "Semantics",
         "LanguageServerImpl", "ServerMain");
 
     private final Map<String, String> declarationContexts = new LinkedHashMap<>();
