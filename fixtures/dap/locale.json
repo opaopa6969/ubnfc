@@ -1,0 +1,2743 @@
+{
+  "ir": "examples/stage5-debug/stage5.ir.json",
+  "provider": "Stage5Bridge",
+  "sessions": [
+    {
+      "name": "plain null",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>.missing"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>"
+          }
+        ],
+        [
+          "setBreakpoints",
+          {
+            "source": {
+              "path": "<program>.other"
+            },
+            "breakpoints": [
+              {
+                "line": 1
+              }
+            ]
+          }
+        ],
+        [
+          "setBreakpoints",
+          {
+            "source": {
+              "path": "<program>"
+            },
+            "breakpoints": [
+              {
+                "line": 1,
+                "condition": "true"
+              },
+              {
+                "line": 1,
+                "hitCondition": "0"
+              },
+              {
+                "line": 9
+              },
+              {
+                "line": 1,
+                "column": 9
+              },
+              {
+                "line": 2,
+                "logMessage": "unmatched }"
+              },
+              {
+                "line": 2,
+                "logMessage": "{a}"
+              }
+            ]
+          }
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "a",
+            "context": "watch"
+          }
+        ],
+        [
+          "configurationDone",
+          {}
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "a",
+            "context": "repl"
+          }
+        ],
+        [
+          "setVariable",
+          {
+            "variablesReference": 1,
+            "name": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1",
+            "frameId": 1
+          }
+        ],
+        [
+          "stepBack",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "event",
+          "seq": 7,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 8,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "入力を読めません: <program>.missing (NoSuchFileException)\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 9,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Completed: <program>.missing\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 10,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 11,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 12,
+          "request_seq": 3,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "event",
+          "seq": 13,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 14,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Parsed <program>: 5 AST node step(s)\n"
+          }
+        },
+        {
+          "type": "response",
+          "seq": 15,
+          "request_seq": 4,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 16,
+          "request_seq": 5,
+          "command": "setBreakpoints",
+          "success": true,
+          "body": {
+            "breakpoints": [
+              {
+                "verified": false,
+                "message": "このソースは現在の入力ファイルではありません",
+                "line": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "response",
+          "seq": 17,
+          "request_seq": 6,
+          "command": "setBreakpoints",
+          "success": true,
+          "body": {
+            "breakpoints": [
+              {
+                "verified": false,
+                "message": "条件付き breakpoint には対応する EvaluatorBridge が必要です",
+                "line": 1
+              },
+              {
+                "verified": false,
+                "message": "hit condition には 1〜2147483647 の十進整数を指定してください",
+                "line": 1
+              },
+              {
+                "verified": false,
+                "message": "この行から始まる AST 節点がありません（文法デバッガは節点の開始行で止まります）",
+                "line": 9
+              },
+              {
+                "verified": false,
+                "message": "この位置から始まる AST 節点がありません",
+                "line": 1,
+                "column": 9
+              },
+              {
+                "verified": false,
+                "message": "logpoint の波括弧または式が不正です",
+                "line": 2
+              },
+              {
+                "verified": false,
+                "message": "式付き logpoint には対応する EvaluatorBridge が必要です",
+                "line": 2
+              }
+            ]
+          }
+        },
+        {
+          "type": "response",
+          "seq": 18,
+          "request_seq": 7,
+          "command": "evaluate",
+          "success": false,
+          "message": "watch の評価には現在の停止フレームが必要です。"
+        },
+        {
+          "type": "event",
+          "seq": 19,
+          "event": "stopped",
+          "body": {
+            "reason": "entry",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 20,
+          "request_seq": 8,
+          "command": "configurationDone",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 21,
+          "request_seq": 9,
+          "command": "evaluate",
+          "success": false,
+          "message": "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+        },
+        {
+          "type": "response",
+          "seq": 22,
+          "request_seq": 10,
+          "command": "setVariable",
+          "success": false,
+          "message": "setVariable は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+        },
+        {
+          "type": "response",
+          "seq": 23,
+          "request_seq": 11,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 24,
+          "request_seq": 12,
+          "command": "stepBack",
+          "success": false,
+          "message": "stepBack は未対応です（評価器の状態を復元する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 25,
+          "request_seq": 13,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "plain \"en\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "en"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>.missing"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>"
+          }
+        ],
+        [
+          "setBreakpoints",
+          {
+            "source": {
+              "path": "<program>.other"
+            },
+            "breakpoints": [
+              {
+                "line": 1
+              }
+            ]
+          }
+        ],
+        [
+          "setBreakpoints",
+          {
+            "source": {
+              "path": "<program>"
+            },
+            "breakpoints": [
+              {
+                "line": 1,
+                "condition": "true"
+              },
+              {
+                "line": 1,
+                "hitCondition": "0"
+              },
+              {
+                "line": 9
+              },
+              {
+                "line": 1,
+                "column": 9
+              },
+              {
+                "line": 2,
+                "logMessage": "unmatched }"
+              },
+              {
+                "line": 2,
+                "logMessage": "{a}"
+              }
+            ]
+          }
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "a",
+            "context": "watch"
+          }
+        ],
+        [
+          "configurationDone",
+          {}
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "a",
+            "context": "repl"
+          }
+        ],
+        [
+          "setVariable",
+          {
+            "variablesReference": 1,
+            "name": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1",
+            "frameId": 1
+          }
+        ],
+        [
+          "stepBack",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "No program was specified\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "event",
+          "seq": 7,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 8,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "Cannot read the input: <program>.missing (NoSuchFileException)\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 9,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Completed: <program>.missing\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 10,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 11,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 12,
+          "request_seq": 3,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "event",
+          "seq": 13,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 14,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Parsed <program>: 5 AST node step(s)\n"
+          }
+        },
+        {
+          "type": "response",
+          "seq": 15,
+          "request_seq": 4,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 16,
+          "request_seq": 5,
+          "command": "setBreakpoints",
+          "success": true,
+          "body": {
+            "breakpoints": [
+              {
+                "verified": false,
+                "message": "This source is not the current input file",
+                "line": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "response",
+          "seq": 17,
+          "request_seq": 6,
+          "command": "setBreakpoints",
+          "success": true,
+          "body": {
+            "breakpoints": [
+              {
+                "verified": false,
+                "message": "Conditional breakpoints need an EvaluatorBridge that supports them",
+                "line": 1
+              },
+              {
+                "verified": false,
+                "message": "Specify a decimal integer from 1 to 2147483647 as the hit condition",
+                "line": 1
+              },
+              {
+                "verified": false,
+                "message": "No AST node starts on this line (the grammar debugger stops on the line where a node starts)",
+                "line": 9
+              },
+              {
+                "verified": false,
+                "message": "No AST node starts at this position",
+                "line": 1,
+                "column": 9
+              },
+              {
+                "verified": false,
+                "message": "The logpoint has invalid braces or an invalid expression",
+                "line": 2
+              },
+              {
+                "verified": false,
+                "message": "Logpoints with expressions need an EvaluatorBridge that supports them",
+                "line": 2
+              }
+            ]
+          }
+        },
+        {
+          "type": "response",
+          "seq": 18,
+          "request_seq": 7,
+          "command": "evaluate",
+          "success": false,
+          "message": "Evaluating a watch needs the current stopped frame."
+        },
+        {
+          "type": "event",
+          "seq": 19,
+          "event": "stopped",
+          "body": {
+            "reason": "entry",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 20,
+          "request_seq": 8,
+          "command": "configurationDone",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 21,
+          "request_seq": 9,
+          "command": "evaluate",
+          "success": false,
+          "message": "evaluate is not supported by the grammar debugger (it has no evaluator that computes values). To plug in a language evaluator, implement EvaluatorBridge and pass it to DebugAdapter (the Javadoc of the generated EvaluatorBridge.java has an example)."
+        },
+        {
+          "type": "response",
+          "seq": 22,
+          "request_seq": 10,
+          "command": "setVariable",
+          "success": false,
+          "message": "setVariable is not supported by the grammar debugger (it has no evaluator that computes values). To plug in a language evaluator, implement EvaluatorBridge and pass it to DebugAdapter (the Javadoc of the generated EvaluatorBridge.java has an example)."
+        },
+        {
+          "type": "response",
+          "seq": 23,
+          "request_seq": 11,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression is not supported (there is no contract for validating an assignment and updating the state at once)."
+        },
+        {
+          "type": "response",
+          "seq": 24,
+          "request_seq": 12,
+          "command": "stepBack",
+          "success": false,
+          "message": "stepBack is not supported (there is no contract for restoring the evaluator's state)."
+        },
+        {
+          "type": "response",
+          "seq": 25,
+          "request_seq": 13,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "syntax null",
+      "text": "let a = 2;\nuse zz;\nlet = 3;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "<program>:3:5: Error: 構文エラー: IDENT を期待しました（正常な前半だけを索引化）\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "<program>:2:5: Warning: 未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Completed: <program>\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 6,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 7,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 9,
+          "request_seq": 3,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "syntax \"en\"",
+      "text": "let a = 2;\nuse zz;\nlet = 3;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "en"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "<program>:3:5: Error: Syntax error: expected IDENT (only the valid beginning is indexed)\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "<program>:2:5: Warning: Undefined symbol: 'zz' (only the part before the syntax error was checked)\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Completed: <program>\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 6,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 7,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 9,
+          "request_seq": 3,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "conditional null",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>",
+            "stopOnEntry": false
+          }
+        ],
+        [
+          "setBreakpoints",
+          {
+            "source": {
+              "path": "<program>"
+            },
+            "breakpoints": [
+              {
+                "line": 2,
+                "condition": "unknown"
+              },
+              {
+                "line": 2,
+                "condition": "failure"
+              },
+              {
+                "line": 3,
+                "logMessage": "{unknown}"
+              },
+              {
+                "line": 3,
+                "logMessage": "{failure}"
+              },
+              {
+                "line": 4
+              }
+            ]
+          }
+        ],
+        [
+          "configurationDone",
+          {}
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "unknown",
+            "context": "watch",
+            "frameId": 1
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": true,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Parsed <program>: 5 AST node step(s)\n"
+          }
+        },
+        {
+          "type": "response",
+          "seq": 4,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 5,
+          "request_seq": 3,
+          "command": "setBreakpoints",
+          "success": true,
+          "body": {
+            "breakpoints": [
+              {
+                "verified": true,
+                "line": 2
+              },
+              {
+                "verified": true,
+                "line": 2
+              },
+              {
+                "verified": true,
+                "line": 3
+              },
+              {
+                "verified": true,
+                "line": 3
+              },
+              {
+                "verified": true,
+                "line": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "event",
+          "seq": 6,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "条件付き breakpoint の式を評価できません。\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 7,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "条件付き breakpoint の評価に失敗しました。\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 8,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "logpoint の式を評価できません。\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 9,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "logpoint の評価に失敗しました。\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 10,
+          "event": "stopped",
+          "body": {
+            "reason": "breakpoint",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 11,
+          "request_seq": 4,
+          "command": "configurationDone",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 12,
+          "request_seq": 5,
+          "command": "evaluate",
+          "success": false,
+          "message": "この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+        },
+        {
+          "type": "response",
+          "seq": 13,
+          "request_seq": 6,
+          "command": "disconnect",
+          "success": true
+        }
+      ],
+      "bridge": "Stage5Bridge$Conditional"
+    },
+    {
+      "name": "conditional \"en\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "en"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>",
+            "stopOnEntry": false
+          }
+        ],
+        [
+          "setBreakpoints",
+          {
+            "source": {
+              "path": "<program>"
+            },
+            "breakpoints": [
+              {
+                "line": 2,
+                "condition": "unknown"
+              },
+              {
+                "line": 2,
+                "condition": "failure"
+              },
+              {
+                "line": 3,
+                "logMessage": "{unknown}"
+              },
+              {
+                "line": 3,
+                "logMessage": "{failure}"
+              },
+              {
+                "line": 4
+              }
+            ]
+          }
+        ],
+        [
+          "configurationDone",
+          {}
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "unknown",
+            "context": "watch",
+            "frameId": 1
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": true,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Parsed <program>: 5 AST node step(s)\n"
+          }
+        },
+        {
+          "type": "response",
+          "seq": 4,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 5,
+          "request_seq": 3,
+          "command": "setBreakpoints",
+          "success": true,
+          "body": {
+            "breakpoints": [
+              {
+                "verified": true,
+                "line": 2
+              },
+              {
+                "verified": true,
+                "line": 2
+              },
+              {
+                "verified": true,
+                "line": 3
+              },
+              {
+                "verified": true,
+                "line": 3
+              },
+              {
+                "verified": true,
+                "line": 4
+              }
+            ]
+          }
+        },
+        {
+          "type": "event",
+          "seq": 6,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "Cannot evaluate the expression of the conditional breakpoint.\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 7,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "Evaluating the conditional breakpoint failed.\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 8,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "Cannot evaluate the logpoint expression.\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 9,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "Evaluating the logpoint failed.\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 10,
+          "event": "stopped",
+          "body": {
+            "reason": "breakpoint",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 11,
+          "request_seq": 4,
+          "command": "configurationDone",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 12,
+          "request_seq": 5,
+          "command": "evaluate",
+          "success": false,
+          "message": "Cannot evaluate this watch expression. The EvaluatorBridge must support read-only evaluation."
+        },
+        {
+          "type": "response",
+          "seq": 13,
+          "request_seq": 6,
+          "command": "disconnect",
+          "success": true
+        }
+      ],
+      "bridge": "Stage5Bridge$Conditional"
+    },
+    {
+      "name": "reversible null",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>"
+          }
+        ],
+        [
+          "configurationDone",
+          {}
+        ],
+        [
+          "stepBack",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "stepIn",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "reject-restore",
+            "context": "repl"
+          }
+        ],
+        [
+          "stepBack",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": true,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Parsed <program>: 5 AST node step(s)\n"
+          }
+        },
+        {
+          "type": "response",
+          "seq": 4,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "stopped",
+          "body": {
+            "reason": "entry",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 3,
+          "command": "configurationDone",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 4,
+          "command": "stepBack",
+          "success": false,
+          "message": "復元できる以前の停止点がありません。"
+        },
+        {
+          "type": "event",
+          "seq": 8,
+          "event": "stopped",
+          "body": {
+            "reason": "step",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 9,
+          "request_seq": 5,
+          "command": "stepIn",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 10,
+          "request_seq": 6,
+          "command": "evaluate",
+          "success": true,
+          "body": {
+            "result": "ok",
+            "type": "text",
+            "variablesReference": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 11,
+          "request_seq": 7,
+          "command": "stepBack",
+          "success": false,
+          "message": "停止点の状態を復元できませんでした。"
+        },
+        {
+          "type": "response",
+          "seq": 12,
+          "request_seq": 8,
+          "command": "disconnect",
+          "success": true
+        }
+      ],
+      "bridge": "Stage5Bridge$Reversible"
+    },
+    {
+      "name": "reversible \"en\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "en"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": "<program>"
+          }
+        ],
+        [
+          "configurationDone",
+          {}
+        ],
+        [
+          "stepBack",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "stepIn",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "evaluate",
+          {
+            "expression": "reject-restore",
+            "context": "repl"
+          }
+        ],
+        [
+          "stepBack",
+          {
+            "threadId": 1
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": true,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stdout",
+            "output": "Parsed <program>: 5 AST node step(s)\n"
+          }
+        },
+        {
+          "type": "response",
+          "seq": 4,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "stopped",
+          "body": {
+            "reason": "entry",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 3,
+          "command": "configurationDone",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 4,
+          "command": "stepBack",
+          "success": false,
+          "message": "There is no earlier stop to restore."
+        },
+        {
+          "type": "event",
+          "seq": 8,
+          "event": "stopped",
+          "body": {
+            "reason": "step",
+            "threadId": 1,
+            "allThreadsStopped": true
+          }
+        },
+        {
+          "type": "response",
+          "seq": 9,
+          "request_seq": 5,
+          "command": "stepIn",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 10,
+          "request_seq": 6,
+          "command": "evaluate",
+          "success": true,
+          "body": {
+            "result": "ok",
+            "type": "text",
+            "variablesReference": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 11,
+          "request_seq": 7,
+          "command": "stepBack",
+          "success": false,
+          "message": "Could not restore the state of the stop."
+        },
+        {
+          "type": "response",
+          "seq": 12,
+          "request_seq": 8,
+          "command": "disconnect",
+          "success": true
+        }
+      ],
+      "bridge": "Stage5Bridge$Reversible"
+    },
+    {
+      "name": "short null",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"ja\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "ja"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"ja-JP\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "ja-JP"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"fr\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "fr"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"eng\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "eng"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": ""
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short 1",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": 1
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "program が指定されていません\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"en\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "en"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "No program was specified\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression is not supported (there is no contract for validating an assignment and updating the state at once)."
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"en-US\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "en-US"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "No program was specified\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression is not supported (there is no contract for validating an assignment and updating the state at once)."
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    },
+    {
+      "name": "short \"EN_gb\"",
+      "text": "let a = 2;\nlet b = 3;\nuse a;\nuse b;\n",
+      "requests": [
+        [
+          "initialize",
+          {
+            "adapterID": "ubnfc",
+            "linesStartAt1": true,
+            "columnsStartAt1": true,
+            "locale": "EN_gb"
+          }
+        ],
+        [
+          "launch",
+          {
+            "program": ""
+          }
+        ],
+        [
+          "setExpression",
+          {
+            "expression": "a",
+            "value": "1"
+          }
+        ],
+        [
+          "disconnect",
+          {}
+        ]
+      ],
+      "expected": [
+        {
+          "type": "response",
+          "seq": 1,
+          "request_seq": 1,
+          "command": "initialize",
+          "success": true,
+          "body": {
+            "supportsConfigurationDoneRequest": true,
+            "supportsConditionalBreakpoints": false,
+            "supportsHitConditionalBreakpoints": true,
+            "supportsEvaluateForHovers": false,
+            "exceptionBreakpointFilters": [],
+            "supportsStepBack": false,
+            "supportsSetVariable": false,
+            "supportsLogPoints": true,
+            "supportsSetExpression": false,
+            "supportsTerminateRequest": false,
+            "supportsBreakpointLocationsRequest": true
+          }
+        },
+        {
+          "type": "event",
+          "seq": 2,
+          "event": "initialized"
+        },
+        {
+          "type": "event",
+          "seq": 3,
+          "event": "output",
+          "body": {
+            "category": "stderr",
+            "output": "No program was specified\n"
+          }
+        },
+        {
+          "type": "event",
+          "seq": 4,
+          "event": "terminated",
+          "body": {}
+        },
+        {
+          "type": "event",
+          "seq": 5,
+          "event": "exited",
+          "body": {
+            "exitCode": 0
+          }
+        },
+        {
+          "type": "response",
+          "seq": 6,
+          "request_seq": 2,
+          "command": "launch",
+          "success": true
+        },
+        {
+          "type": "response",
+          "seq": 7,
+          "request_seq": 3,
+          "command": "setExpression",
+          "success": false,
+          "message": "setExpression is not supported (there is no contract for validating an assignment and updating the state at once)."
+        },
+        {
+          "type": "response",
+          "seq": 8,
+          "request_seq": 4,
+          "command": "disconnect",
+          "success": true
+        }
+      ]
+    }
+  ]
+}

@@ -135,6 +135,38 @@ class Messages(unittest.TestCase):
             self.assertTrue(shown)
             self.assertEqual([t for t in shown if bool(JAPANESE.search(t)) == english], [], name)
 
+    def test_dap_fixture_languages(self):
+        """文法デバッガの共通 fixture（#297）: 英語を選ぶのは en で始まるタグだけで、ほかは locale を渡さないときと同じ。"""
+        sessions = {s["name"]: s for s in json.loads((ROOT / "fixtures/dap/locale.json").read_text())["sessions"]}
+        for name, session in sessions.items():
+            kind, locale = name.split(" ", 1)
+            english = locale.lower().startswith(('"en"', '"en-', '"en_'))
+            self.assertEqual(session["expected"], sessions[f'{kind} "en"' if english else f"{kind} null"]["expected"], name)
+            shown = list(dap_texts(session["expected"]))
+            self.assertTrue(shown, name)
+            self.assertEqual([t for t in shown if bool(JAPANESE.search(t)) == english], [], name)
+        # 一覧の DAP の文は、Rust では作れない DAP_PARSER_ERROR のほかは、どれかの応答に出る。
+        shown = {text for session in sessions.values() for text in dap_texts(session["expected"])}
+        for key, ja, en in table():
+            if key.startswith("DAP_") and key != "DAP_PARSER_ERROR":
+                for text in (ja[4:], en[4:]):
+                    pattern = re.escape(text).replace(re.escape("{0}"), ".+").replace(re.escape("{1}"), ".+")
+                    with self.subTest(key=key, text=text):
+                        self.assertTrue(any(re.search(pattern, t) for t in shown))
+
+
+def dap_texts(messages):
+    """DAP の応答で利用者に見せる文（応答の message、output の本文、breakpoint の message）。"""
+    for message in messages:
+        if message.get("type") == "response" and message.get("message"):
+            yield message["message"]
+        body = message.get("body") or {}
+        if message.get("event") == "output" and not body["output"].startswith(("Parsed ", "Completed: ")):
+            yield body["output"]
+        for breakpoint in body.get("breakpoints", []) if message.get("command") == "setBreakpoints" else []:
+            if "message" in breakpoint:
+                yield breakpoint["message"]
+
 
 if __name__ == "__main__":
     unittest.main()
