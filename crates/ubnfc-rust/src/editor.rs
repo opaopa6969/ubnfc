@@ -40,6 +40,7 @@ pub(crate) fn generate(
     }
     support.push_str("other => other }}\n");
     if options.emit_lsp {
+        let contexts = declaration_contexts(ir, options).expect("検証済みの宣言 context");
         let value = serde_json::to_value(ir).expect("IR の直列化");
         let semantics = &value["semantics"];
         let mut sites = BTreeMap::new();
@@ -78,15 +79,51 @@ pub(crate) fn generate(
             .unwrap();
         }
         support.push_str("_ => \"\" }}\n#[allow(clippy::match_single_binding)]\npub fn field_rule(id: &str) -> bool { match id {\n");
-        for cat in semantics["catalogs"].as_array().into_iter().flatten() {
-            if cat["context"]
-                .as_str()
-                .is_some_and(|c| c.split(',').any(|x| x == "field"))
-            {
-                writeln!(support, "{:?} => true,", cat["ruleId"].as_str().unwrap()).unwrap();
+        if contexts.is_empty() {
+            for cat in semantics["catalogs"].as_array().into_iter().flatten() {
+                if cat["context"]
+                    .as_str()
+                    .is_some_and(|c| c.split(',').any(|x| x == "field"))
+                {
+                    writeln!(support, "{:?} => true,", cat["ruleId"].as_str().unwrap()).unwrap();
+                }
+            }
+        } else {
+            // #276: Java の `hasContext(宣言, "field")` と同じく、宣言規則の種別で決める。
+            for (rule, list) in &contexts {
+                if list.iter().any(|c| c == "field") {
+                    writeln!(support, "{rule:?} => true,").unwrap();
+                }
             }
         }
         support.push_str("_ => false }}\n");
+        if !contexts.is_empty() {
+            // #276: 宣言規則 → 補完の種別（Java の `Meta.DECLARATION_CONTEXTS`）と、
+            // catalog の規則（診断と同じローカル名）→ context（`Meta.RULE_CONTEXTS`。同じ規則は後勝ち）。
+            support.push_str("#[allow(clippy::match_single_binding)]\npub fn declaration_contexts(id: &str) -> &'static [&'static str] { match id {\n");
+            for (rule, list) in &contexts {
+                writeln!(support, "{rule:?} => &{list:?},").unwrap();
+            }
+            support.push_str("_ => &[] }}\n#[allow(clippy::match_single_binding)]\npub fn catalog_context(rule: &str) -> Option<&'static str> { match rule {\n");
+            let mut catalogs = BTreeMap::new();
+            for cat in semantics["catalogs"].as_array().into_iter().flatten() {
+                if let (Some(rule), Some(context)) = (cat["ruleId"].as_str(), cat["context"].as_str()) {
+                    catalogs.insert(rule.rsplit("::").next().unwrap(), context);
+                }
+            }
+            let rules: Vec<_> = catalogs.keys().copied().collect();
+            for (rule, context) in catalogs {
+                writeln!(support, "{rule:?} => Some({context:?}),").unwrap();
+            }
+            support.push_str("_ => None }}\n");
+            writeln!(support, "pub const CATALOG_RULES: &[&str] = &{rules:?};").unwrap();
+            let grammar = ir
+                .grammar_units
+                .iter()
+                .find(|g| g.id == ir.entry.grammar_id)
+                .map_or("", |g| g.name.as_str());
+            writeln!(support, "pub const DECLARATION_GRAMMAR: &str = {grammar:?};").unwrap();
+        }
         writeln!(
             support,
             "pub const ENTRY_NAME: &str = {:?};",
@@ -199,10 +236,7 @@ pub(crate) fn generate(
             "lsp_presentation.rs".into(),
             include_str!("../templates/lsp_presentation.rs").into(),
         );
-        files.insert(
-            "lsp_navigation.rs".into(),
-            include_str!("../templates/lsp_navigation.rs").into(),
-        );
+        files.insert("lsp_navigation.rs".into(), navigation(!contexts.is_empty()));
     }
     if options.emit_editor || options.emit_lsp {
         // Java LspEmitter と同じ IR の分類。実行時の依存は std のみ。
@@ -409,4 +443,76 @@ fn capture_docs(semantics: &serde_json::Value, support: &mut String) {
     for (rule, text) in &rule_docs {
         writeln!(support, "{rule:?} => Some({text:?}),").unwrap();
     }
+}
+
+/// #276: Java `LspEmitter.declarationContext` と同じ条件で `Rule=context[,context]` を検証する。
+/// 規則名に `::` が無ければ入口の文法の名前を前に付ける。返す表は規則の名前順。
+pub(crate) fn declaration_contexts(
+    ir: &GrammarIr,
+    options: &EmitOptions,
+) -> Result<BTreeMap<String, Vec<String>>, crate::EmitError> {
+    let invalid = |message: String| crate::EmitError::InvalidOption(message);
+    let mut out = BTreeMap::new();
+    if options.declaration_contexts.is_empty() {
+        return Ok(out);
+    }
+    if !options.emit_lsp {
+        return Err(invalid(
+            "宣言 context は LSP の生成（emit_lsp）と一緒に指定してください".into(),
+        ));
+    }
+    let grammar = ir
+        .grammar_units
+        .iter()
+        .find(|g| g.id == ir.entry.grammar_id)
+        .map_or("", |g| g.name.as_str());
+    for specification in &options.declaration_contexts {
+        let parts: Vec<_> = specification.split('=').collect();
+        if parts.len() != 2 || parts[1].trim().is_empty() {
+            return Err(invalid(
+                "宣言 context は Rule=context[,context] で指定してください".into(),
+            ));
+        }
+        let rule = if parts[0].contains("::") {
+            parts[0].to_owned()
+        } else {
+            format!("{grammar}::{}", parts[0])
+        };
+        let declaration = ir.semantics.scope.effects.iter().any(|effect| {
+            effect.rule_id == rule && effect.events.iter().any(|e| {
+                matches!(e.action, ubnfc_front::ir::ScopeEffectEventsAction::Declare)
+            })
+        });
+        if !declaration {
+            return Err(invalid(format!("宣言規則ではありません: {rule}")));
+        }
+        let list: Vec<String> = parts[1].split(',').map(str::to_owned).collect();
+        for context in &list {
+            if !ir.semantics.catalogs.iter().any(|c| &c.context == context) {
+                return Err(invalid(format!("catalog に無い context です: {context}")));
+            }
+        }
+        if out.insert(rule.clone(), list).is_some() {
+            return Err(invalid(format!("宣言 context の重複: {rule}")));
+        }
+    }
+    Ok(out)
+}
+
+/// `lsp_navigation.rs`。宣言 context が無ければ雛形のまま（生成物は従来と byte 一致）。
+/// あれば補完の宣言を、カーソルの位置で試した catalog の context に合うものへ絞る（#276）。
+fn navigation(classified: bool) -> String {
+    let template = include_str!("../templates/lsp_navigation.rs");
+    if !classified {
+        return template.into();
+    }
+    const VISIBLE: &str = "        for d in self.visible_at(start) {\n            if !editor::prefix_matches(&d.name, &prefix) {\n                continue;\n            }\n";
+    assert_eq!(template.matches(VISIBLE).count(), 1, "補完の宣言の繰り返し");
+    let filtered = format!(
+        "{}{VISIBLE}            if !declared_in(declaration_contexts(self.declaration_rule(d.start)), &contexts) {{\n                continue;\n            }}\n",
+        "        let contexts = completion_contexts(&chars[..start].iter().collect::<String>());\n"
+    );
+    let mut out = template.replace(VISIBLE, &filtered);
+    out.push_str(include_str!("../templates/lsp_declaration_contexts.rs"));
+    out
 }

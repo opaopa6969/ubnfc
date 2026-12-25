@@ -41,6 +41,11 @@ pub struct EmitOptions {
     /// 出力はモジュールとして取り込む前提になるので、crate として使うための `Cargo.toml` と `src/bin/*` は出さない。
     /// 共通部分そのものは [`support`] / [`write_support`] で出す。既定は無し（従来どおり文法ごとに `rt` を出す）。
     pub support_module: Option<String>,
+    /// 宣言規則の補完の種別（#276。Java の `--declaration-context` と同じ `Rule=context[,context]` を並べる）。
+    /// 規則は scope の `declare` を持つ規則、context は catalog の context。LSP だけの対応で、parser・IR・AST の
+    /// 契約は変えない。指定すると、LSP の補完はカーソルの位置で試した catalog の context に合う宣言だけを出し、
+    /// `field` を含む宣言規則の同名の宣言は定義の候補として残る。空（既定）なら生成物は指定のない従来のまま。
+    pub declaration_contexts: Vec<String>,
 }
 
 impl Default for EmitOptions {
@@ -53,6 +58,7 @@ impl Default for EmitOptions {
             emit_editor: false,
             emit_editor_cst: false,
             support_module: None,
+            declaration_contexts: Vec::new(),
         }
     }
 }

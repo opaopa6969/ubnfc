@@ -9,6 +9,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut emit_editor_cst = false;
     let mut driver_seen = false;
     let (mut support_module, mut support_out) = (None, None);
+    let mut declaration_contexts = Vec::new();
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--ir" if ir.is_none() => ir = args.next().map(PathBuf::from),
@@ -41,8 +42,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "--emit-editor-cst" if !emit_editor_cst => emit_editor_cst = true,
             "--emit-dap" if !emit_dap => emit_dap = true,
             "--emit-lsp" if !emit_lsp => emit_lsp = true,
+            "--declaration-context" => declaration_contexts.push(
+                args.next()
+                    .ok_or("--declaration-context requires Rule=context[,context]")?,
+            ),
             "--help" | "-h" => {
-                println!("ubnfc-rust --ir grammar.ir.json --out DIR [--emit-driver [true|false]] [--no-emit-driver] [--emit-lsp] [--emit-dap] [--emit-editor] [--emit-editor-cst] [--support-module PATH [--support-out DIR]]\n  --support-module PATH  共通部分（rt）を共有するモジュールの path（#270。例 crate::ubnfc_support）。出力はモジュールとして取り込む形になり、Cargo.toml と bin は出さない\n  --support-out DIR      共通部分そのもの（mod.rs と rt/）を書く場所。別の版の共通部分が既にあれば、何も書かずに止まる");
+                println!("ubnfc-rust --ir grammar.ir.json --out DIR [--emit-driver [true|false]] [--no-emit-driver] [--emit-lsp] [--emit-dap] [--emit-editor] [--emit-editor-cst] [--declaration-context Rule=context[,context]]... [--support-module PATH [--support-out DIR]]\n  --declaration-context Rule=context[,context]  宣言の補完種別（--emit-lsp と一緒に。反復指定可。catalog の context を使う。Java の同名の引数と同じ）\n  --support-module PATH  共通部分（rt）を共有するモジュールの path（#270。例 crate::ubnfc_support）。出力はモジュールとして取り込む形になり、Cargo.toml と bin は出さない\n  --support-out DIR      共通部分そのもの（mod.rs と rt/）を書く場所。別の版の共通部分が既にあれば、何も書かずに止まる");
                 return Ok(());
             }
             _ => return Err(format!("unknown or duplicate argument: {arg}").into()),
@@ -63,6 +68,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             emit_editor,
             emit_editor_cst,
             support_module,
+            declaration_contexts,
             ..Default::default()
         },
     )?;
