@@ -7,8 +7,7 @@
 ## 生成・build・起動
 
 repository ルートから、stable Rust、SDKMAN の JDK 21 / Maven を使う。
-VSIX 作成には Node.js と npm も必要。ここでは JDK 21.0.9、Maven 3.9.9、
-Node.js 20.20.0、npm 10.8.2 で検証した。
+VSIX も JDK だけで組む。Node.js と npm は要らない（#271）。ここでは JDK 21.0.9、Maven 3.9.9 で検証した。
 
 ```sh
 # 初回の Maven 依存取得を許す。取得済みなら MAVEN_FLAGS を省略して offline build。
@@ -20,8 +19,11 @@ java -jar examples/stax/vscode/server-dist/ubnfc-stax-lsp-server.jar
 # protocol・TextMate・回復配置の golden を照合する通常 CI の入口。
 RUSTUP_TOOLCHAIN=stable cargo test --offline -p ubnfc-harness --test stax_lsp
 
-# npm ci（package-lock.json の版）→ TypeScript → ローカル VSIX。publish は行わない。
+# ubnfc-lsp --emit-vsix でローカル VSIX（package.json も生成する）→ check-vsix.py で中身を検査。publish は行わない。
 MAVEN_FLAGS= bash examples/stax/scripts/build-lsp.sh --vsix
+
+# VSIX の client と生成サーバーの往復（Node.js の標準の機能だけ。npm の package は使わない）。
+node scripts/vscode-client/check.cjs --vsix examples/stax/vscode/target/ubnfc-stax-0.1.0.vsix
 ```
 
 VSIX は `target/ubnfc-stax-0.1.0.vsix`、サーバは
@@ -38,13 +40,13 @@ Content-Length 付き JSON-RPC を送って検証する。
 | 同じ IR → `ubnfc-lsp --emit-lsp` | 上記の `lsp/` 以下の12クラス。パーサの既存ファイルは変更しない |
 | `--emit-tmlanguage` | `syntaxes/stax.tmLanguage.json`（`../lsp/golden/` と照合） |
 | Maven shade | `server-dist/ubnfc-stax-lsp-server.jar` |
-| `src/extension.ts` + `package.json` +生成サーバ | `target/ubnfc-stax-0.1.0.vsix` |
+| `ubnfc-lsp --emit-vsix`（package.json・同梱 client・生成サーバ・文法・README など） | `target/ubnfc-stax-0.1.0.vsix` |
 
 `server-dist/generation.json` は文法・IR・各生成 Java ファイル・TextMate の SHA-256 と
 パッケージの対応を持つ。絶対パスと時刻を入れない。build は作業ディレクトリを root に揃え、
 LSP 生成の前後でパーサの全ファイルが byte 一致することも検証する。
-生成ソースは手編集・commit しない。追跡するのは文法、build 手順、クライアント、
-pom、lockfile、観測結果の golden。jar / VSIX の zip 時刻を含む byte 再現性までは要求しない。
+生成ソースは手編集・commit しない。追跡するのは文法、build 手順、言語の設定・README などの同梱物、
+pom、観測結果の golden。拡張の package.json と client は `--emit-vsix` が生成・同梱する（手書きの client はない）。jar / VSIX の zip 時刻を含む byte 再現性までは要求しない。
 
 ## 自動検証の実測
 

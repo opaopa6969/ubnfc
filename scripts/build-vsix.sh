@@ -7,7 +7,8 @@
 #      （--with-dap を付けると --emit-dap も渡して文法デバッガ（DAP）を <lsp-package>.dap へ足す）
 #   4. extern token scanner を複製（P4 のみ。読むだけ。編集しない）
 #   5. サーバ fat jar（golden テストもここで走る）
-#   6. npm ci + vsce package → examples/<target>-vscode/target/*.vsix
+#   6. ubnfc-lsp --emit-vsix → examples/<target>-vscode/target/*.vsix
+#      （JDK だけで組む。Node.js・npm・vsce を使わない。client は生成器に同梱の言語によらないもの、#271）
 #
 # 使い方: scripts/build-vsix.sh [--with-dap] [p4|ubnf|all]（既定 all）
 #   --with-dap: DAP（文法デバッガ）も生成し、server の -Pdap で golden DAP テスト
@@ -37,7 +38,7 @@ echo "[1/6] 生成器（-Plsp）"
 "$mvn_bin" $mvn_flags -q -f "$repo/pom.xml" -Plsp -DskipTests package
 
 build_one() {
-  local target=$1 ir example lsp_package parser_package language_id scanner_class server_name jar vsix scanner_source
+  local target=$1 ir example lsp_package parser_package language_id scanner_class server_name jar vsix scanner_source section
   case "$target" in
     p4)
       ir="$repo/ir/frozen/tinyexpression-p4-f86ce8a5.ir.json"
@@ -48,6 +49,7 @@ build_one() {
       scanner_class=org.unlaxer.ubnfc.examples.p4.P4Scanners
       scanner_source="$repo/examples/p4-java/src/main/java/org/unlaxer/ubnfc/examples/p4/P4Scanners.java"
       server_name="TinyExpression P4 (ubnfc)"
+      section=ubnfcP4
       jar=ubnfc-p4-lsp-server
       vsix=ubnfc-tinyexpression-p4-0.1.0.vsix
       ;;
@@ -60,6 +62,7 @@ build_one() {
       scanner_class=""
       scanner_source=""
       server_name="UBNF (ubnfc)"
+      section=ubnfcUbnf
       jar=ubnfc-ubnf-lsp-server
       vsix=ubnfc-ubnf-0.1.0.vsix
       ;;
@@ -103,14 +106,17 @@ build_one() {
     return 0
   fi
 
-  echo "[6/6] VSIX（$target）"
-  (
-    cd "$example"
-    if [[ -f package-lock.json ]]; then npm ci --silent; else npm install --silent; fi
-    npm run --silent compile
-    mkdir -p target
-    ./node_modules/.bin/vsce package --allow-missing-repository --out "target/$vsix"
-  )
+  echo "[6/6] VSIX（$target、JDK だけで組む）"
+  # 手書きの package.json（debuggers の説明などを持つ）をそのまま入れ、client と jar と文法を足す。
+  # DAP の main class は、--with-dap を付けずに組んだ jar では見つからない（デバッガを起こしたときに誤りになる）。
+  java -cp "$repo/ubnfc-lsp/target/ubnfc-lsp-$version.jar:$repo/ubnfc-java/target/ubnfc-java-$version.jar" \
+    org.unlaxer.ubnfc.lsp.Main --emit-vsix "$example/target/$vsix" \
+    --server-jar "$example/server-dist/$jar.jar" --language-id "$language_id" \
+    --package-json "$example/package.json" --config-section "$section" \
+    --dap-main-class "$lsp_package.dap.DapMain" \
+    --tmlanguage "$example/syntaxes/$language_id.tmLanguage.json" \
+    --language-configuration "$example/language-configuration.json" \
+    --add "$example/README.md"
   echo "できた: $example/target/$vsix"
 }
 

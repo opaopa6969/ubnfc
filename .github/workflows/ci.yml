@@ -145,12 +145,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: 既存 VS Code クライアントの Java / Rust 起動設定 smoke（#124）
-        run: |
-          for example in examples/p4-vscode examples/ubnf-vscode examples/stax/vscode; do
-            (cd "$example" && npm ci --silent && npm run --silent compile)
-          done
-          node scripts/check-vscode-launch.cjs
+      # 同梱の client は Node.js の標準の機能だけで書いてあり、npm の package を入れない（#271）。
+      # VS Code の拡張ホストと同じ Node.js で、VS Code の API を真似て動かす。
+      - name: 同梱の VS Code client の部品・再起動・scheme・Java / Rust の起動設定（#271、#124）
+        run: node scripts/vscode-client/check.cjs
 
       # Shallow-fetch exactly the pinned commits (git fetch --depth 1 origin <sha>) into
       # $RUNNER_TEMP/external and export UNLAXER_PARSER_DIR / UNLAXER_PARSER_ROOT /
@@ -204,6 +202,16 @@ jobs:
           # Nested test builds discover generated binaries in each crate's own target directory.
           unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
           cargo test --workspace --no-fail-fast
+
+      # 上の cargo test が stax の生成サーバーを組む。VSIX を JDK だけで組み（check-vsix.py で中身を検査）、
+      # VSIX の client と生成サーバーを往復させる（#271）。
+      - name: npm を使わない VSIX と、同梱 client と生成サーバーの往復（#271）
+        env:
+          MAVEN_FLAGS: ""
+        run: |
+          unset CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR
+          bash examples/stax/scripts/build-lsp.sh --vsix
+          node scripts/vscode-client/check.cjs --vsix examples/stax/vscode/target/ubnfc-stax-0.1.0.vsix
 
       # 既定の scalar は上の workspace 検査で確認し、opt-in の SWAR も
       # 同じ生成検査・固定 seed の scan on/off 差分を通す（issue #31）。

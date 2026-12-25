@@ -20,7 +20,7 @@
     "onLanguage:tinyexpression-p4",
     "onDebugResolve:tinyexpression-p4"
   ],
-  "main": "./out/extension.js",
+  "main": "./client/extension.js",
   "contributes": {
     "languages": [
       {
@@ -96,6 +96,12 @@
         ]
       }
     ],
+    "commands": [
+      {
+        "command": "ubnfcP4.restartServer",
+        "title": "TinyExpression P4 (ubnfc): サーバーを再起動"
+      }
+    ],
     "configuration": {
       "title": "TinyExpression P4 (ubnfc)",
       "properties": {
@@ -107,7 +113,7 @@
         "ubnfcP4.server.jarPath": {
           "type": "string",
           "default": "",
-          "description": "サーバ jar のパス（空なら拡張同梱の server-dist/ubnfc-p4-lsp-server.jar）"
+          "description": "サーバ jar のパス（空なら拡張同梱の server/ubnfc-p4-lsp-server.jar）"
         },
         "ubnfcP4.server.jvmArgs": {
           "type": "array",
@@ -125,7 +131,7 @@
           ],
           "default": "java",
           "scope": "window",
-          "description": "LSP / DAP の backend。変更後はウィンドウを再読み込みする"
+          "description": "LSP / DAP の backend。変えるとサーバーを起動し直す"
         },
         "ubnfcP4.rust.lspPath": {
           "type": "string",
@@ -157,18 +163,5 @@
         }
       }
     }
-  },
-  "scripts": {
-    "compile": "tsc -p ./",
-    "vscode:prepublish": "npm run compile"
-  },
-  "dependencies": {
-    "vscode-languageclient": "9.0.1"
-  },
-  "devDependencies": {
-    "@types/node": "20.14.9",
-    "@types/vscode": "1.85.0",
-    "@vscode/vsce": "3.9.2",
-    "typescript": "5.4.5"
   }
 }

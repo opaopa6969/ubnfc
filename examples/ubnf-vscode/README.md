@@ -52,14 +52,14 @@ scripts/ubnf-parity.sh
 | ファイル | 役目 |
 |---|---|
 | `package.json` | 言語 id `ubnf`（`.ubnf`）、TextMate 文法、設定（java パス / jar パス / JVM 引数） |
-| `src/extension.ts` | `vscode-languageclient` で `java -jar <server.jar>` を stdio 起動 |
+| （VSIX の `client/extension.js`） | 生成器に同梱の、言語によらない client（[`ubnfc-lsp/src/main/resources/vscode-client/`](../../ubnfc-lsp/src/main/resources/vscode-client/extension.js)）。VS Code の API と Node.js の標準の機能だけで `java -jar <server.jar>` を stdio 起動する。npm の package を使わない（#271） |
 | `server/pom.xml` | **生成ソースだけ**をコンパイルする。サーバ本体に第三者の依存は無い（lsp4j 0.23.1 は試験のクライアントだけが使う） |
 | `server/src/test/**` | 台本 LSP クライアント、診断 golden、capability golden、`Positions` の単体テスト |
 | `server/src/test/java/**/dap/` | 台本 DAP クライアントと 1 セッション golden（`-Pdap` のときだけコンパイル・実行する） |
 | `server/src/test/resources/dap/` | fixture ごとのブレークポイント行（1 起点） |
 | `evidence/` | 24 文法 × 新旧サーバの診断（報告書 §5.2 の元データ） |
 
-**リポジトリに入れないもの**: `node_modules/`、`out/`、`target/`、`server-dist/`、`syntaxes/`、`*.vsix`。
+**リポジトリに入れないもの**: `target/`、`server-dist/`、`syntaxes/`、`*.vsix`。
 
 ## 文法デバッガ（DAP、opt-in）
 

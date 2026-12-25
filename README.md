@@ -370,6 +370,15 @@ v2 の表層機能は front が v1 の正規形へ脱糖するので、backend �
   打鍵ごとに全文を再解析する（同報告 §8 に実測。P4 の 325 code point で 0.29 ms、20,923 code point で 6.6 ms、
   解析に失敗する文書は前半の再解析ぶん最大 2.8 倍）。VSIX は P4（`examples/p4-vscode`）と
   UBNF 自身（`examples/ubnf-vscode`）の 2 つを `scripts/build-vsix.sh` で組む。
+- **VSIX は JDK だけで組む**（#271）。`ubnfc-lsp --emit-vsix <out.vsix> --server-jar <jar> --language-id <id>
+  --file-extension <.ext> [--ir <grammar.ir.json>]` が、package.json・言語によらない client・サーバーの jar・
+  TextMate 文法を `extension.vsixmanifest` と `[Content_Types].xml` と一緒に zip に固める。Node.js・npm・vsce は使わない。
+  client（[`vscode-client/extension.js`](ubnfc-lsp/src/main/resources/vscode-client/extension.js)）は VS Code の API と
+  Node.js の標準の機能だけで書いてあり、`vscode-languageclient` を使わない。サーバーの capability に合わせて
+  provider を登録し、Java と Rust の backend の切り替え、続けて頼まれた再起動（前のサーバーが終わってから最後の 1 つだけ起動）、
+  `file` と `untitled` の scheme だけの同期、古い PATH の java の代わりの探索を受け持つ。
+  手書きの package.json を使うときは `--package-json`（`main` は `./client/extension.js`）。試験は
+  `node scripts/vscode-client/check.cjs [--vsix <VSIX>]`（Node.js の標準の機能だけ）。
 - **DAP も opt-in の feature**（D-072、issue #28 段階 4）。`ubnfc-lsp --emit-dap`（`--emit-lsp` と併用）が
   **文法デバッガ**を `<lsp-package>.dap` へ追加する。入力を生成パーサに掛け、**型付き AST を前順で歩く**
   ステップ実行（`stepIn` / `next` / `stepOut` / `continue` / 行ブレークポイント / `stackTrace` は根までの鎖 /

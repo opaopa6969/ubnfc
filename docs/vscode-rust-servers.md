@@ -2,7 +2,7 @@
 
 P4・UBNF・stax の既存クライアントと TextMate 文法を再利用し、Java を既定のまま
 設定で Rust の生成実行物を選ぶ。P4 / UBNF は LSP と DAP、stax は既存の LSP を対象にする。
-Rust の実行物は利用 OS 向けに別途ビルドする。既存 VSIX の npm 依存と配布方法は維持する。
+Rust の実行物は利用 OS 向けに別途ビルドする。VSIX は JDK だけで組み、npm を使わない（#271）。
 
 プロトコルの互換性は `fixtures/lsp` と `fixtures/dap` の共通 fixture を使い、
 `RustParityTest` / `RustDapParityTest` と Rust の `lsp` / `dap` 統合テストで検証する。
@@ -25,8 +25,8 @@ scripts/build-rust-vscode-servers.sh stax "$BANTO_WORK/rust-servers/stax"
 `BANTO_WORK` がない環境では自分の作業ディレクトリの絶対パスを指定する。
 生成器のビルド先は `CARGO_TARGET_DIR`、各生成サーバのビルド先は指定した出力先の
 `target`。OS のネイティブ実行物を VSIX に追加する処理やクロスコンパイルは行わない。
-Rust 用 npm パッケージ、新しい Node.js 依存、Marketplace 公開手段は追加しない。
-既存の npm / TypeScript / vsce は拡張のビルドにのみ使う。
+npm パッケージ、Node.js の依存、Marketplace 公開手段は使わない。
+backend の切り替えは、VSIX に同梱の言語によらない client（`ubnfc-lsp --emit-vsix` が入れる）が受け持つ。
 
 利用者設定の例（パスは自分の生成物に置き換える）:
 
@@ -55,9 +55,9 @@ WSL / Remote 環境では拡張ホストが実行できる OS・パスを選ぶ�
 
 ## 検査範囲
 
-- `node scripts/check-vscode-launch.cjs`: 各例で既存の `npm ci && npm run compile` 後に実行。
-  本物の拡張の activate / DAP factory に設定を渡し、Java / Rust のコマンド・引数、
-  空白・Unicode パス、未設定エラー、切り戻しを検証する。VS Code ホストと LanguageClient は代役。
+- `node scripts/vscode-client/check.cjs [--vsix <VSIX>]`: 同梱 client に設定を渡し、Java / Rust のコマンド・引数、
+  未設定エラー、DAP の起動、続けて頼まれた再起動・設定の変更・サーバーの異常終了を検証する。
+  `--vsix` では VSIX の client を生成サーバー（stax）と往復させる。VS Code の API は代役（npm の package は使わない、#271）。
 - `fixtures/lsp/vscode-{p4,ubnf,stax}.json`: 例と同じ IR と入力を生成 Java / Rust の
   実 stdio サーバに渡し、initialize、didOpen の診断、shutdown を共通期待値と照合。
   `RustParityTest.vscodeExamples` と `vscode_examples_match_shared_java_fixture`。
