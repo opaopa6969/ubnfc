@@ -172,6 +172,26 @@ class VsixEmitterTest {
             assertTrue(error.getMessage().contains(expected), error.getMessage());
     }
 
+    /** scripts/build-vsix.sh と同じ引数で、例の手書きの package.json が検査を通る。 */
+    @Test
+    void 例の_P4_と_UBNF_の_package_json() throws IOException {
+        for (String[] example : List.of(
+                new String[] {"p4-vscode", "tinyexpression-p4", "ubnfcP4", "../ir/frozen/tinyexpression-p4-f86ce8a5.ir.json",
+                    "org.unlaxer.ubnfc.examples.p4.lsp.dap.DapMain"},
+                new String[] {"ubnf-vscode", "ubnf", "ubnfcUbnf", "../ir/fixtures/unlaxer-dsl__grammar__ubnf.ubnf.ir.json",
+                    "org.unlaxer.ubnfc.examples.ubnf.lsp.dap.DapMain"})) {
+            Path directory = Path.of("..", "examples", example[0]);
+            var files = unzip(emit("--language-id", example[1], "--package-json", directory.resolve("package.json").toString(),
+                "--config-section", example[2], "--dap-main-class", example[4], "--ir", example[3],
+                "--language-configuration", directory.resolve("language-configuration.json").toString(),
+                "--add", directory.resolve("README.md").toString()));
+            var manifest = json(files, "extension/package.json");
+            assertFalse(manifest.containsKey("dependencies") || manifest.containsKey("devDependencies") || manifest.containsKey("scripts"),
+                example[0] + " に npm の項目が残っている");
+            assertEquals(example[4], json(files, "extension/client/ubnfc-client.json").get("dapMainClass"));
+        }
+    }
+
     @Test
     void 引数の誤り() {
         assertThrows(IllegalArgumentException.class, () -> emit("--language-id", "demo"), "--file-extension が要る");
