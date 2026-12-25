@@ -37,6 +37,8 @@ export UBNFC_CHECK_REPO=${UBNFC_CHECK_REPO:-$(cd "$here/../.." && pwd)}
 tests=()
 [[ $mode == test ]] && tests=(--extensionTestsPath="$here/tester/index.js")
 development=(--extensionDevelopmentPath="$here/tester")
+# 表示言語（#297）。ja には日本語の language pack が拡張の置き場に要る。
+[[ -n ${UBNFC_CHECK_LOCALE:-} ]] && development+=(--locale "$UBNFC_CHECK_LOCALE")
 [[ -n ${UBNFC_CHECK_STAGE5:-} ]] && development+=(--extensionDevelopmentPath="$here/stage5")
 timeout "${UBNFC_CHECK_TIMEOUT:-600}" "$code/code" --user-data-dir "$user" --extensions-dir "${UBNFC_CHECK_EXT:-$base/ext}" \
   --password-store=basic --remote-debugging-port="$port" --disable-gpu --disable-updates --skip-welcome \

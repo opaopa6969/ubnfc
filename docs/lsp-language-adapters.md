@@ -264,3 +264,33 @@ Rust の生成サーバーは、要求の処理が panic しても終わらず�
 Java の生成器（jar に同じファイルを入れる）と Rust の生成器がこれを読み、`Messages.java` と `messages.rs` に同じ鍵で埋め込む。
 [`scripts/test_lsp_messages.py`](../scripts/test_lsp_messages.py) が書式・引数の番号・ひな形への直書きを、`LocaleRustParityTest` が
 両方の生成物の一覧の一致を、共通の fixture [`fixtures/lsp/locale.json`](../fixtures/lsp/locale.json) が両方のサーバーの応答を確かめる。
+
+## 文法デバッガと VS Code の拡張の文（#297）
+
+生成 DAP（Java と Rust）も、DAP の `initialize` の `locale` で文の言語を選ぶ。選び方は上の表と同じ。VS Code は DAP の
+`initialize` に表示言語を入れて送る。
+
+| 文 | 例 |
+| --- | --- |
+| 止まらない breakpoint の理由（`setBreakpoints` の `message`） | この行から始まる AST 節点がありません / No AST node starts on this line … |
+| 未対応の要求の誤り。Debug Console の `EvaluatorBridge` の案内を含む | evaluate は文法デバッガでは未対応です … / evaluate is not supported by the grammar debugger … |
+| 条件付き breakpoint・logpoint の評価の失敗（`output` の stderr） | logpoint の評価に失敗しました。 / Evaluating the logpoint failed. |
+| launch の失敗と、解析に失敗した文書の診断（LSP と同じ文） | 入力を読めません: … / Cannot read the input: … |
+
+今までも英語だった `Parsed …`・`Completed: …`・`Unsupported request …`・`Internal error.` と、変数の表示（`AST node`・
+`Symbols`・`declared at`）は変えない。文は LSP と同じ一覧の鍵 `DAP_*` で、Java では DAP の package の `Messages` に入る
+（LSP の `Messages` には入らないので、`--emit-dap` の有無で LSP の生成物は変わらない）。共通の fixture
+[`fixtures/dap/locale.json`](../fixtures/dap/locale.json)（要求は [`scripts/make-dap-locale-fixture.py`](../scripts/make-dap-locale-fixture.py)）を
+両方のサーバーに流す。
+
+VS Code の拡張に同梱の client は、出力チャネル・通知・設定の誤りの文を `vscode.env.language` で選ぶ（`en` で始まれば英語、
+ほかは日本語）。文の一覧は client の中の `MESSAGES` で、[`scripts/vscode-client/check.cjs`](../scripts/vscode-client/check.cjs) が
+両方の言語を確かめる。`--emit-vsix` が生成する package.json は、説明・コマンドの題・設定とデバッグ設定の説明を `%鍵%` にし、
+`package.nls.json`（日本語）と `package.nls.en.json`（英語）を VSIX に入れる。VS Code は表示言語の `package.nls.<言語>.json` が
+無ければ `package.nls.json` を使うので、英語のほかの表示言語では日本語になる。手書きの package.json で `%鍵%` を使うときは、
+`--add package.nls.json --add package.nls.en.json` で文を入れる（鍵の無い `%鍵%` は `--emit-vsix` が誤りにする）。
+
+VS Code は、表示言語の language pack が入っていないと `vscode.env.language` を `en` にする。日本語で表示するには、
+日本語の language pack（`MS-CEINTL.vscode-language-pack-ja`）が要る。実機での確認は
+`UBNFC_CHECK_LOCALE=ja|en UBNFC_CHECK_TARGET=p4|ubnf bash scripts/vscode-check/run.sh … locale <tag>`（台本
+[`locale.js`](../scripts/vscode-check/tester/locale.js)）。

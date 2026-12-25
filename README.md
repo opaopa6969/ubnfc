@@ -388,6 +388,8 @@ v2 の表層機能は front が v1 の正規形へ脱糖するので、backend �
   生成される `EvaluatorBridge`（interface + no-op 既定）に差し込む契約で、`evaluate` / `setVariable` は
   既定では「未対応」を明示的に返す（[`docs/reports/2026-09-24-dap-stage4.md`](docs/reports/2026-09-24-dap-stage4.md)）。
   VSIX に入れるには `scripts/build-vsix.sh --with-dap`。
+  文は DAP の `initialize` の `locale` で日本語と英語から選ぶ（既定は日本語、#297）。拡張に同梱の client と
+  `--emit-vsix` が生成する package.json の文も、VS Code の表示言語で選ぶ。
 - **既存実装への差し込みも opt-in の形にできる**。`examples/p4-java-facade` は tinyexpression の
   `P4PreferredAstMapper` と同じ公開面を持つ facade を生成パーサで組み直したもので、同 FQN の
   classpath shadow だけで `FormulaInfo` → Java 生成 → javac → 実行 の経路が丸ごと入れ替わる

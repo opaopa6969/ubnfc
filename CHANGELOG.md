@@ -6,6 +6,16 @@
 
 ### 追加
 
+- 生成 DAP（Java と Rust）と、VS Code の拡張に同梱の client の文も、表示言語に合わせて日本語と英語から選ぶ（#297、D-178）。
+  DAP は `initialize` の `locale` で選び、選び方は LSP（#272）と同じ（`en` で始まるタグなら英語、ほかは日本語）。対象は
+  止まらない breakpoint の理由、未対応の要求の誤り（Debug Console の `EvaluatorBridge` の案内を含む）、条件と logpoint の評価の
+  失敗、launch の失敗と、解析に失敗した文書の診断。文は LSP と同じ一覧 `messages.txt` の鍵 `DAP_*` で、Java の DAP の生成物は
+  `Messages.java` が増えて 6 ファイル。LSP の生成物は変わらない（Java は DAP の文を LSP の `Messages` に入れない）。
+  client は出力チャネル・通知・設定の誤りの文を `vscode.env.language` で選ぶ。`--emit-vsix` が生成する package.json は、説明・
+  コマンドの題・設定とデバッグ設定の説明を `%鍵%` にし、`package.nls.json`（日本語）と `package.nls.en.json`（英語）を VSIX に
+  入れる。**英語表示の VS Code では、拡張の題・設定の説明・DAP の文も英語になる**。手書きの package.json の `%鍵%` は、
+  `--add` で入れた `package.nls.json` に鍵があることを確かめる。`examples/p4-vscode`・`examples/ubnf-vscode` も同じ形にした。
+  実機の確認の台本 `scripts/vscode-check/run.sh` は `UBNFC_CHECK_LOCALE` で表示言語を切り替える（台本 `locale`）。
 - 生成 LSP（Java と Rust）の文を、client の表示言語に合わせて日本語と英語から選ぶ（#272、D-177）。`initialize` の `locale` が
   `en`・`en-US` のように `en` で始まるタグなら英語、`ja`・`ja-JP`・ほかの言語・指定なしなら日本語。対象は診断・関連情報・
   補完の説明・hover と、範囲ごとに文法を選ぶ `RegionServer` の文。VS Code の拡張に同梱の client は表示言語を送るので、
