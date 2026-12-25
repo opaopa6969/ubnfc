@@ -13,6 +13,7 @@ public final class Main {
         usage: ubnfc-lsp --emit-lsp --ir <grammar.ir.json> --out <dir> [options]
           --package <x.y>          生成する LSP サーバのパッケージ（既定: <parser-package>.lsp）
           --parser-package <x.y>   生成パーサのパッケージ（org.unlaxer.ubnfc.java.Main の --package と同じ値。既定: 文法の package、無ければ org.unlaxer.ubnfc.generated.<文法名小文字>）
+          --support-package <x.y>  パーサーを --support-package で生成したときの共通部分の package（#270。同じ値を渡す）
           --language-id <id>       LSP / VS Code の languageId（既定: 文法名の小文字）
           --scanner-class <fqcn>   extern token scanner を持つクラス（public static Map<String,TokenScanner> ALL）
           --server-name <name>     initialize が返す serverInfo.name
@@ -32,7 +33,7 @@ public final class Main {
         if (args.length == 0 || args.length == 1 && args[0].equals("--help")) { System.out.println(USAGE); return; }
         // VSIX はサーバーの jar を組んだ後に作るので、--emit-lsp とは別の呼び出しにする（#271）。
         if (java.util.Arrays.asList(args).contains("--emit-vsix")) { VsixEmitter.main(args); return; }
-        String ir = null, out = null, pkg = null, parserPkg = null, languageId = null;
+        String ir = null, out = null, pkg = null, parserPkg = null, supportPkg = null, languageId = null;
         String scannerClass = null, serverName = null, serverVersion = null, tmLanguage = null, dapPkg = null;
         var declarationContexts = new java.util.ArrayList<String>();
         boolean emitLsp = false;
@@ -49,6 +50,7 @@ public final class Main {
                 case "--out" -> { if (out != null) throw new IllegalArgumentException("Duplicate --out"); out = value; }
                 case "--package" -> { if (pkg != null) throw new IllegalArgumentException("Duplicate --package"); pkg = value; }
                 case "--parser-package" -> { if (parserPkg != null) throw new IllegalArgumentException("Duplicate --parser-package"); parserPkg = value; }
+                case "--support-package" -> { if (supportPkg != null) throw new IllegalArgumentException("Duplicate --support-package"); supportPkg = value; }
                 case "--language-id" -> { if (languageId != null) throw new IllegalArgumentException("Duplicate --language-id"); languageId = value; }
                 case "--scanner-class" -> { if (scannerClass != null) throw new IllegalArgumentException("Duplicate --scanner-class"); scannerClass = value; }
                 case "--server-name" -> { if (serverName != null) throw new IllegalArgumentException("Duplicate --server-name"); serverName = value; }
@@ -66,6 +68,7 @@ public final class Main {
         if (ir == null || out == null) throw new IllegalArgumentException("--ir と --out が要ります");
         var grammarIr = IrReader.read(Path.of(ir));
         var emitter = new LspEmitter(grammarIr, pkg, parserPkg, languageId, scannerClass, serverName, serverVersion);
+        emitter.supportPackage(supportPkg);
         for (String context : declarationContexts) emitter.declarationContext(context);
         emitter.write(Path.of(out));
         if (emitDap) new DapEmitter(emitter, dapPkg).write(Path.of(out));

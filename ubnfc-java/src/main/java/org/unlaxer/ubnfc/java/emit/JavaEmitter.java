@@ -22,6 +22,12 @@ public final class JavaEmitter {
     private final GrammarIr ir;
     private final boolean emitDriver, emitEditorCst;
     private final String pkg, grammar, ast, parser;
+    /**
+     * 共通部分（api・internal・rt）の package。既定は {@link #pkg}。{@code --support-package} を付けたとき（#270）は
+     * 複数の文法が共有する別の package で、{@link #sharedSupport} が true になる。
+     */
+    private final String support;
+    private final boolean sharedSupport;
     private final Map<String, Expr> expressions;
     private final Map<String, Rule> rules;
     private final Map<String, AstType> types;
@@ -83,11 +89,21 @@ public final class JavaEmitter {
     }
     /** {@code emitEditorCst} はエディタ用の CST（#186、{@code api.EditorCst}）を足す。driver を出すときは必ず付く。 */
     public JavaEmitter(GrammarIr ir, String packageName, boolean emitDriver, boolean swar, boolean emitEditorCst) {
+        this(ir, packageName, emitDriver, swar, emitEditorCst, null);
+    }
+    /**
+     * {@code supportPackage} を渡すと（#270）、共通部分（api・internal・rt）をその package に、文法によらない同じ
+     * bytes で出す。同じ出力先に複数の文法を生成すると、共通部分は 1 組になる。null なら従来どおり文法の package の下。
+     */
+    public JavaEmitter(GrammarIr ir, String packageName, boolean emitDriver, boolean swar, boolean emitEditorCst, String supportPackage) {
         Validation.validate(ir); this.ir = ir; this.emitDriver = emitDriver; this.emitEditorCst = emitEditorCst || emitDriver;
         var unit = ir.grammarUnits().stream().filter(g -> g.id().equals(ir.entry().grammarId())).findFirst().orElseThrow();
         grammar = unit.name(); Validation.identifier(grammar); ast = grammar + "AST"; parser = grammar + "Parser";
         pkg = packageName != null ? packageName : unit.package_() != null ? unit.package_() : defaultPackage(grammar);
         for (String part : pkg.split("\\.", -1)) Validation.identifier(part);
+        sharedSupport = supportPackage != null;
+        support = sharedSupport ? supportPackage : pkg;
+        for (String part : support.split("\\.", -1)) Validation.identifier(part);
         expressions = Validation.index(ir.semantics().expressions(), Expr::id);
         rules = Validation.index(ir.semantics().rules(), Rule::symbolId);
         types = Validation.index(ir.semantics().astTypes(), AstType::id);
@@ -165,41 +181,134 @@ public final class JavaEmitter {
         result.put(prefix + ast + ".java", astSource());
         result.put(prefix + parser + ".java", parserSource());
         result.put(prefix + grammar + "Evaluator.java", evaluatorSource());
-        result.put(prefix + grammar + "Result.java", "package " + pkg + ";\nimport " + pkg + ".api.ParseResult;\npublic record " + grammar + "Result(ParseResult<" + ast + "> result) {}\n");
-        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "LexingSession", "TokenScanner", "Json", "SourceName", "ValueSpan"))
-            result.put(prefix + "api/" + name + ".java", resource("/templates/api/" + name + ".java").replace("generated.", pkg + "."));
-        for (String name : List.of("AstEvent", "Recipe", "Session", "Ll1Machine", "ValuePositions")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", pkg + "."));
-        result.put(prefix + "internal/LexicalExpression.java", resource("/templates/internal/LexicalExpression.java").replace("generated.", pkg + "."));
-        for (String name : List.of("Input", "Cursor", "MemoTable", "ScopeStore", "Diagnostics", "Severity"))
-            result.put(prefix + "rt/" + name + ".java", resource("/runtime/ubnfc/rt/" + name + ".java").replace("package ubnfc.rt;", "package " + pkg + ".rt;"));
-        if (semanticPredicates)
-            result.put(prefix + "api/SemanticPredicates.java", resource("/templates/api/SemanticPredicates.java").replace("generated.", pkg + "."));
-        if (embedding.isPresent())
-            result.put(prefix + "api/Embedded.java", resource("/templates/api/Embedded.java").replace("generated.", pkg + ".")
-                // #184: shared-input 呼出しを既存の custom ADAPTER の provider から使う口。
-                .replace("        //@@SHARED_ADAPTER@@\n", ir.requiredFeatures().contains("tokenAdapters") ? SHARED_ADAPTER : ""));
-        if (mapped != null) {
-            result.put(prefix + "api/MappedTree.java", resource("/templates/api/MappedTree.java").replace("generated.", pkg + "."));
-            String path = prefix + "internal/Session.java";
-            result.put(path, mapped.session(result.get(path), pkg));
-            // driver が候補の AST を出すため、値の JSON を公開する。
-            result.computeIfPresent(prefix + "api/Json.java", (name, json) -> json.replace("private static Object value(", "public static Object value("));
-        }
-        if (ir.requiredFeatures().contains("tokenAdapters")) {
-            result.put(prefix + "api/TokenAdapter.java", resource("/templates/api/TokenAdapter.java").replace("generated.", pkg + "."));
-            String path = prefix + "internal/Session.java";
-            String session = result.get(path);
-            String adapters = resource("/templates/internal/TokenAdapterMethods.java").replace("generated.", pkg + ".");
-            int close = session.lastIndexOf('}');
-            result.put(path, session.substring(0, close) + adapters + session.substring(close));
-        }
-        if (emitEditorCst) result.put(prefix + "api/EditorCst.java", resource("/templates/api/EditorCst.java").replace("generated.", pkg + "."));
+        result.put(prefix + grammar + "Result.java", "package " + pkg + ";\nimport " + support + ".api.ParseResult;\npublic record " + grammar + "Result(ParseResult<" + ast + "> result) {}\n");
+        if (sharedSupport) result.putAll(supportSources(support));
+        else result.putAll(supportFiles(pkg, semanticPredicates, embedding.isPresent(), mapped != null,
+            ir.requiredFeatures().contains("tokenAdapters"), emitEditorCst));
         if (emitDriver) result.put(prefix + "driver/Driver.java", driverSource());
         return java.util.Collections.unmodifiableMap(result);
     }
+    /**
+     * 共通部分（api・internal・rt）。文法の機能で足す部品を選ぶ。{@code --support-package} のとき（#270）は、
+     * 文法によらず同じ bytes にするため、全部の部品を足した上位集合を出す（{@link #supportSources}）。
+     */
+    private static Map<String, String> supportFiles(String spkg, boolean predicates, boolean embedded, boolean mappedTree,
+                                                    boolean adapters, boolean editorCst) throws IOException {
+        var result = new TreeMap<String, String>(); String prefix = spkg.replace('.', '/') + "/";
+        for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "LexingSession", "TokenScanner", "Json", "SourceName", "ValueSpan"))
+            result.put(prefix + "api/" + name + ".java", resource("/templates/api/" + name + ".java").replace("generated.", spkg + "."));
+        for (String name : List.of("AstEvent", "Recipe", "Session", "Ll1Machine", "ValuePositions")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", spkg + "."));
+        result.put(prefix + "internal/LexicalExpression.java", resource("/templates/internal/LexicalExpression.java").replace("generated.", spkg + "."));
+        for (String name : List.of("Input", "Cursor", "MemoTable", "ScopeStore", "Diagnostics", "Severity"))
+            result.put(prefix + "rt/" + name + ".java", resource("/runtime/ubnfc/rt/" + name + ".java").replace("package ubnfc.rt;", "package " + spkg + ".rt;"));
+        if (predicates)
+            result.put(prefix + "api/SemanticPredicates.java", resource("/templates/api/SemanticPredicates.java").replace("generated.", spkg + "."));
+        if (embedded)
+            result.put(prefix + "api/Embedded.java", resource("/templates/api/Embedded.java").replace("generated.", spkg + ".")
+                // #184: shared-input 呼出しを既存の custom ADAPTER の provider から使う口。
+                .replace("        //@@SHARED_ADAPTER@@\n", adapters ? SHARED_ADAPTER : ""));
+        if (mappedTree) {
+            result.put(prefix + "api/MappedTree.java", resource("/templates/api/MappedTree.java").replace("generated.", spkg + "."));
+            String path = prefix + "internal/Session.java";
+            result.put(path, Mapped.session(result.get(path), spkg));
+            // driver が候補の AST を出すため、値の JSON を公開する。
+            result.computeIfPresent(prefix + "api/Json.java", (name, json) -> json.replace("private static Object value(", "public static Object value("));
+        }
+        if (adapters) {
+            result.put(prefix + "api/TokenAdapter.java", resource("/templates/api/TokenAdapter.java").replace("generated.", spkg + "."));
+            String path = prefix + "internal/Session.java";
+            String session = result.get(path);
+            String methods = resource("/templates/internal/TokenAdapterMethods.java").replace("generated.", spkg + ".");
+            int close = session.lastIndexOf('}');
+            result.put(path, session.substring(0, close) + methods + session.substring(close));
+        }
+        if (editorCst) result.put(prefix + "api/EditorCst.java", resource("/templates/api/EditorCst.java").replace("generated.", spkg + "."));
+        return result;
+    }
+    /** 版の印のファイル（共通部分の package からの相対パス）。 */
+    public static final String SUPPORT_VERSION_FILE = "api/SupportVersion.java";
+    private static final Map<String, Map<String, String>> SUPPORT_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * #270: 複数の文法が共有する共通部分（api・internal・rt と版の印）。文法によらず、同じ ubnfc なら同じ bytes。
+     * 版の印 {@code api/SupportVersion} の指紋は、印以外の共通部分のソースの SHA-256 の先頭 16 桁。
+     */
+    public static Map<String, String> supportSources(String supportPackage) throws IOException {
+        for (String part : supportPackage.split("\\.", -1)) Validation.identifier(part);
+        var cached = SUPPORT_CACHE.get(supportPackage);
+        if (cached != null) return cached;
+        var files = supportFiles(supportPackage, true, true, true, true, true);
+        String prefix = supportPackage.replace('.', '/') + "/";
+        // 上位集合は token adapter の部品も含むので、Java 21 の switch パターンを使う箇所を、同じ意味の Java 17 の書き方
+        // にする（生成物の最低 Java は 17、D-081）。文法ごとの共通部分（既定）の bytes は変えない。
+        String adapter = supportPackage + ".api.TokenAdapter.";
+        files.computeIfPresent(prefix + "internal/Session.java", (name, session) -> replacedOnce(session,
+            "        int length = switch (result) {\n            case " + adapter + "Match match -> match.length();\n"
+                + "            case " + adapter + "Mismatch mismatch -> mismatch.offset();\n            case null, default -> -1;\n        };\n",
+            "        int length = result instanceof " + adapter + "Match match ? match.length()\n"
+                + "            : result instanceof " + adapter + "Mismatch mismatch ? mismatch.offset() : -1;\n"));
+        java.security.MessageDigest digest;
+        try { digest = java.security.MessageDigest.getInstance("SHA-256"); }
+        catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+        for (var file : files.entrySet()) {
+            digest.update(file.getKey().substring(prefix.length()).getBytes(StandardCharsets.UTF_8)); digest.update((byte) 0);
+            digest.update(file.getValue().getBytes(StandardCharsets.UTF_8)); digest.update((byte) 0);
+        }
+        String fingerprint = java.util.HexFormat.of().formatHex(digest.digest()).substring(0, 16);
+        files.put(prefix + SUPPORT_VERSION_FILE, resource("/templates/api/SupportVersion.java")
+            .replace("generated.", supportPackage + ".").replace("__FINGERPRINT__", fingerprint));
+        var result = java.util.Collections.unmodifiableMap(files);
+        SUPPORT_CACHE.put(supportPackage, result);
+        return result;
+    }
+    /** 共通部分の指紋（{@link #supportSources} の版の印と同じ値）。 */
+    public static String supportFingerprint(String supportPackage) throws IOException {
+        String mark = supportSources(supportPackage).get(supportPackage.replace('.', '/') + "/" + SUPPORT_VERSION_FILE);
+        var matcher = java.util.regex.Pattern.compile("FINGERPRINT = \"([0-9a-f]{16})\"").matcher(mark);
+        if (!matcher.find()) throw new IllegalStateException("SupportVersion template");
+        return matcher.group(1);
+    }
     public void write(Path output) throws IOException {
         Map<String, String> sources = sources();
+        if (sharedSupport) {
+            // #270: 共通部分は複数の文法の生成で何度も書かれる。既にあるものが違う bytes なら、別の版の ubnfc の
+            // 共通部分なので、何も書かずに止める（黙って混ぜない）。同じ bytes なら書き直さない。
+            String prefix = support.replace('.', '/') + "/";
+            var differing = new ArrayList<String>();
+            for (var file : sources.entrySet()) {
+                if (!file.getKey().startsWith(prefix) || !isSupportFile(file.getKey().substring(prefix.length()))) continue;
+                Path path = output.resolve(file.getKey());
+                if (Files.isRegularFile(path) && !Files.readString(path, StandardCharsets.UTF_8).equals(file.getValue())) differing.add(file.getKey());
+            }
+            if (!differing.isEmpty()) {
+                Path mark = output.resolve(prefix + SUPPORT_VERSION_FILE);
+                String existing = "印なし（#270 より前の ubnfc か、手で書き換えたもの）";
+                if (Files.isRegularFile(mark)) {
+                    var matcher = java.util.regex.Pattern.compile("FINGERPRINT = \"([0-9a-f]+)\"").matcher(Files.readString(mark, StandardCharsets.UTF_8));
+                    if (matcher.find()) existing = matcher.group(1);
+                }
+                throw new IOException("共通部分 " + support + " が、別の版の ubnfc で生成されたものと混ざります（既にある版の印: " + existing
+                    + "、この ubnfc の版の印: " + supportFingerprint(support) + "、違うファイル: " + differing.get(0)
+                    + (differing.size() > 1 ? " ほか " + (differing.size() - 1) + " 個" : "")
+                    + "）。共通部分の出力先を消してから、同じ版の ubnfc で全部の文法を生成し直してください。何も書いていません。");
+            }
+            for (var file : sources.entrySet()) {
+                Path path = output.resolve(file.getKey());
+                if (Files.isRegularFile(path) && Files.readString(path, StandardCharsets.UTF_8).equals(file.getValue())) continue;
+                Files.createDirectories(path.getParent()); Files.writeString(path, file.getValue(), StandardCharsets.UTF_8);
+            }
+            return;
+        }
         for (var file : sources.entrySet()) { Path path = output.resolve(file.getKey()); Files.createDirectories(path.getParent()); Files.writeString(path, file.getValue(), StandardCharsets.UTF_8); }
+    }
+    private static String replacedOnce(String source, String from, String to) {
+        if (!source.contains(from)) throw new IllegalStateException("template: " + from);
+        return source.replace(from, to);
+    }
+    private String supportMark() {
+        try { return supportFingerprint(support); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+    }
+    private static boolean isSupportFile(String relative) {
+        return relative.startsWith("api/") || relative.startsWith("internal/") || relative.startsWith("rt/");
     }
     static String resource(String path) throws IOException {
         try (var stream = JavaEmitter.class.getResourceAsStream(path)) {
@@ -241,7 +350,7 @@ public final class JavaEmitter {
     private boolean root(AstType type) { return type.kind().equals("transparentUnion") && type.name().equals(ast); }
     /** Injective escaping: java -> java_, java_ -> java__, etc. */
     private static String name(String value) { return value.matches("(?:java|javax|org|util)_*") ? value + "_" : value; }
-    private String named(String value) { return name(value).equals(value) ? "" : "@" + pkg + ".api.SourceName(" + q(value) + ") "; }
+    private String named(String value) { return name(value).equals(value) ? "" : "@" + support + ".api.SourceName(" + q(value) + ") "; }
     private String typeName(String id) {
         AstType type = types.get(id);
         if (root(type)) return ast;
@@ -322,7 +431,7 @@ public final class JavaEmitter {
         for (var common : ir.semantics().commonFields()) if (root(types.get(common.interfaceTypeId()))) out.append("    ").append(fieldType(common.field())).append(' ').append(name(common.field().name())).append("();\n");
         // #173: nested の mixed の葉（text・i32・mapped node / enum の和）。canonical JSON は中身の値。
         if (nestedMixed()) out.append("    /** {@code @nestedCaptures} の mixed の葉（#173）。 */\n")
-            .append("    sealed interface NestedValue extends ").append(pkg).append(".api.Json.Wrapped {\n")
+            .append("    sealed interface NestedValue extends ").append(support).append(".api.Json.Wrapped {\n")
             .append("        record TextValue(java.lang.String value) implements NestedValue {}\n")
             .append("        record IntegerValue(java.lang.Integer value) implements NestedValue {}\n")
             .append("        record NodeValue(java.lang.Object value) implements NestedValue {}\n")
@@ -356,7 +465,7 @@ public final class JavaEmitter {
                 var declarations = type.variants().stream().map(v -> {
                     String javaName = names.get(v.literal());
                     return v.variant().equals(v.javaName()) ? javaName
-                        : "@" + pkg + ".api.SourceName(" + q(v.variant()) + ") " + javaName;
+                        : "@" + support + ".api.SourceName(" + q(v.variant()) + ") " + javaName;
                 }).toList();
                 out.append("enum ").append(name(type.name())).append(" implements ").append(supers).append(" { ")
                     .append(String.join(", ", declarations)).append(";\n")
@@ -477,7 +586,9 @@ public final class JavaEmitter {
         // #189: 候補 snapshot の要求（null は通常の解析）。
         if (mapped != null) { pd += ", Mapped mapped"; pa += ", mapped"; }
         String none = (semanticPredicates ? ", null" : "") + (mapped != null ? ", null" : "");
-        var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + pkg + ".api.*;\nimport " + pkg + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + pkg + ".internal.Ll1Machine;" : "") + "\nimport " + pkg + ".internal.Session;\nimport " + pkg + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
+        var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + support + ".api.*;\nimport " + support + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + support + ".internal.Ll1Machine;" : "") + "\nimport " + support + ".internal.Session;\nimport " + support + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
+        // #270: 共有する共通部分の版の印を、パーサーの読み込み時に照合する（別の版の共通部分と混ざったら、ここで止まる）。
+        if (sharedSupport) out.append("    static { SupportVersion.require(").append(q(supportMark())).append(", ").append(q(pkg + "." + parser)).append("); }\n");
         if (ir.semantics().lexing().stream().anyMatch(GrammarIr.LexingProfile::tokens)) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode).withLexemes(true)); }\n");
         out.append("    public static ParseResult<").append(ast).append("> parse(CharSequence source) { return parse(source, ParseOptions.DEFAULT); }\n")
             .append("    public static ParseResult<").append(ast).append("> parse(CharSequence source, ParseOptions options) {\n")
@@ -681,7 +792,10 @@ public final class JavaEmitter {
             .replace("/*__PREDICATE_ARG__*/", semanticPredicates ? ", predicates" : "")
             .replace("/*__PREDICATE_RESPONSE__*/", semanticPredicates ? "response.put(\"predicateCandidates\", seen);" : "");
         if (mapped != null) driver = mapped.driver(driver, semanticPredicates);
-        return driver.replace("generated.", pkg + ".")
+        // 共通部分（api・internal・rt）は support、それ以外は文法の package（#270）。package 名に "generated." を含んでも
+        // 置き換え直さないよう、1 回の走査で置き換える。
+        return DRIVER_PACKAGE.matcher(driver).replaceAll(m -> java.util.regex.Matcher.quoteReplacement(
+                m.group(1) != null ? support + "." + m.group(1) : pkg + "."))
             .replace("__PARSER__", parser).replace("__AST__", ast).replace("__OPERATOR_TYPES__", operatorTypes).replace("__BINDINGS__", bindings()).replace("__EXTERN_CLASSES__", externClasses())
             .replace("__CATALOGS__", catalogMetadata()).replace("__SCOPE_MODES__", scopeModes())
             .replace("__RULE_BODIES__", "Map.ofEntries(" + rules.values().stream()
@@ -690,6 +804,7 @@ public final class JavaEmitter {
                 .filter(this::tokenOccurrence)
                 .map(e -> q(e.id())).collect(Collectors.joining(",")) + ")");
     }
+    private static final java.util.regex.Pattern DRIVER_PACKAGE = java.util.regex.Pattern.compile("generated\\.((?:api|internal|rt)\\.)?");
     private boolean tokenOccurrence(Expr expr) {
         return switch (expr.node().kind()) {
             case "literal", "any" -> true;
@@ -1217,8 +1332,8 @@ public final class JavaEmitter {
     private String token(TokenSpec spec, String label) {
         return switch (spec.kind()) {
             case "adapter" -> adapterToken(spec.binding(), label);
-            case "declarative" -> pkg + ".internal.LexicalExpression.parse(s,f,"
-                + constant(pkg + ".internal.LexicalExpression", lexicalProgram(spec.expression())) + "," + label(label) + ")";
+            case "declarative" -> support + ".internal.LexicalExpression.parse(s,f,"
+                + constant(support + ".internal.LexicalExpression", lexicalProgram(spec.expression())) + "," + label(label) + ")";
             case "builtin" -> "s.builtin(f," + q(spec.which()) + "," + constant("int[]", ints(spec.codePoints())) + "," + label(label) + ")";
             case "until" -> "s.until(f," + q(spec.terminator()) + ")";
             case "lookahead", "negativeLookahead" -> "s.look(f,(ss,ff)->ss.literal(ff," + q(spec.pattern()) + ",true," + label(label) + ")," + spec.kind().equals("negativeLookahead") + "," + label(label) + ")";
@@ -1248,7 +1363,7 @@ public final class JavaEmitter {
     }
     private final Map<String, Integer> externIndices = new LinkedHashMap<>();
     private String lexicalProgram(GrammarIr.LexicalExpression e) {
-        String type = pkg + ".internal.LexicalExpression";
+        String type = support + ".internal.LexicalExpression";
         return "new " + type + "(" + type + ".Op." + e.op() + "," + q(e.text()) + "," + e.min() + "," + e.max()
             + ",List.of(" + e.children().stream().map(this::lexicalProgram).collect(Collectors.joining(",")) + "))";
     }

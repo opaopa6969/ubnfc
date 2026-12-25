@@ -21,6 +21,14 @@
   Node.js の標準の機能だけで書いた、言語によらない client を入れる（`vscode-languageclient` を使わない）。
   client は、続けて頼まれた再起動でサーバーを 2 つ残さず、`file` と `untitled` の scheme の文書だけを送り、
   PATH の java が古いときはよくある置き場所から新しいものを探し、JVM の標準出力を UTF-8 にする。
+- 複数の文法を同じ出力先に生成するとき、共通部分を 1 組にできる（#270、D-173）。
+  - Java: `ubnfc-java --support-package x.y` で api・internal・rt を `x.y` の下に、文法によらない同じ bytes で出す。
+    `ubnfc-lsp` にも同じ値を `--support-package` で渡す。
+  - Rust: `ubnfc-rust --support-module PATH --support-out DIR`（`EmitOptions::support_module`・`ubnfc_rust::write_support`）で `rt` を共有する。
+    出力はモジュールとして取り込む形になり、`Cargo.toml` と bin は出さない。
+  - 共通部分は版の印を持つ。別の版の ubnfc の共通部分と混ざると、生成時（出力先に違う bytes がある）と、
+    Java はパーサーの読み込み時、Rust はコンパイル時に誤りになる。オプションを付けない生成物は変わらない。
+- Rust: `EmitError::InvalidOption`。`EmitError` を網羅的に `match` しているコードは腕の追加が要る。
 
 ### 変更
 

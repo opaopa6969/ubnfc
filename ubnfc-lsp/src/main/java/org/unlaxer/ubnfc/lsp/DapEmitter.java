@@ -42,6 +42,8 @@ public final class DapEmitter {
     private final String pkg;
     private final String lspPackage;
     private final String parserPackage;
+    /** 共通部分（api）の package（#270）。 */
+    private final String supportPackage;
     private final String parserClass;
     private final String grammar;
 
@@ -49,6 +51,7 @@ public final class DapEmitter {
         this.ir = lsp.ir();
         this.lspPackage = lsp.packageName();
         this.parserPackage = lsp.parserPackage();
+        this.supportPackage = lsp.supportPackage();
         this.parserClass = lsp.parserClass();
         this.grammar = lsp.grammar();
         this.pkg = packageName != null ? packageName : this.lspPackage + ".dap";
@@ -78,7 +81,7 @@ public final class DapEmitter {
         return template
             .replace("__PACKAGE__", pkg)
             .replace("__LSP_PACKAGE__", lspPackage)
-            .replace("__API_PACKAGE__", parserPackage + ".api")
+            .replace("__API_PACKAGE__", supportPackage + ".api")
             .replace("__PARSER_CLASS__", parserClass)
             .replace("__GRAMMAR__", grammar)
             .replace("__NODE_CHECK__", nodeCheck())
