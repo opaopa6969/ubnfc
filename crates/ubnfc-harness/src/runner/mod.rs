@@ -313,7 +313,8 @@ impl Runner {
         // 生成器の出力（runner が IR から生成したもの、または呼び出し側が生成器を明示したもの）は、生成物の最低 Java
         // の 17（D-081）でコンパイルし、17 にない言語機能・API を使う生成物をここで落とす（#287）。手書き目標
         // （`build(path)`）は JDK 21 を前提にするので、版を指定しない。
-        let java_release_17 = java_generator.is_some() || matches!(artifact, Artifact::FromIr { .. });
+        let java_release_17 =
+            java_generator.is_some() || matches!(artifact, Artifact::FromIr { .. });
         let artifact = match artifact {
             Artifact::Prebuilt { dir } => dir.canonicalize()?,
             Artifact::FromIr { ir_path, backend } => {
@@ -420,7 +421,11 @@ impl Runner {
                 }
                 // 毎回新しい classes にし、前回の class を成功と誤認しない。
                 let classes = Scratch::create(Some(&build_dir))?;
-                let release: &[&str] = if java_release_17 { &["--release", "17"] } else { &[] };
+                let release: &[&str] = if java_release_17 {
+                    &["--release", "17"]
+                } else {
+                    &[]
+                };
                 let output = Command::new("javac")
                     .current_dir(&artifact)
                     .args(release)
