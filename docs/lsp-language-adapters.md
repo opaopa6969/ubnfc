@@ -118,3 +118,49 @@ fixture の全位置で確かめている: 候補はカーソル下の語の続�
 候補の終わりより手前で止まらない。生成した候補（書ける終端）は、前半が通る位置でだけこの確かめに入れている（前半が手前で止まる位置の弱点は #284）。
 fixture の要求は [`scripts/make-lsp-semantic-fixture.py`](../scripts/make-lsp-semantic-fixture.py) で作り、
 期待値は Java の応答で埋める（`-Dubnfc.golden.update=true`）。
+
+## 1 つの文書を範囲ごとに別の文法で読む（#275）
+
+外枠の文法と、区画ごとに違う子の文法が 1 つの文書に入る言語は、`RegionServer` で 1 つのサーバーにまとめる。
+どの範囲をどの文法で読むかは、文法に書かず（`@embedded` を使わず）、利用者の口 `RegionProvider` が決める。
+Java と Rust の生成 LSP は、同じ口に同じ入力を渡すと同じ応答を返す（共通の fixture は
+[`fixtures/lsp/regions.json`](../fixtures/lsp/regions.json)、例は [`examples/multi-grammar`](../examples/multi-grammar/README.md)）。
+口を渡さないサーバーの応答は変わらない。
+
+| | Java（生成 LSP パッケージ） | Rust（`lsp` モジュール） |
+| --- | --- | --- |
+| 範囲の口 | `RegionProvider.regions(uri, text)` → `List<Region(startCp, endCp, language)>` | `RegionProvider::regions(&self, uri, text)` → `Vec<Region>`（`Fn(&str, &str) -> Vec<Region>` でもよい） |
+| 区画の切り出し | `RegionProvider.sections(text, startsSection, language)` | `sections(text, starts_section, language)` |
+| まとめるサーバー | `new RegionServer(provider).language(name, server)`・`serve(in, out)` | `RegionServer::new(provider).language(name, server)`・`serve_regions(server, stdin, stdout)` |
+| 子のサーバー | `LanguageServerImpl::exchange`（JSON-RPC の 1 通 → 出す通） | `Server::exchange`（同じ） |
+| 起動の引数 | `ServerMain --regions <RegionProvider の FQCN>` | なし（自分の bin で組む） |
+
+- **子のサーバー**は、JSON-RPC の 1 通（文字列）を受けて出す通（文字列の列）を返す関数で表す。生成サーバーは
+  `exchange` でこの形になる。文法ごとに生成した別の package（Rust は別のモジュール）のサーバーも、型をまたがずに登録できる。
+  意味の口（#268）などは、子のサーバーごとにふだんどおり設定する。
+- Java の `--regions` では、`ServerMain` 自身のサーバー（起動の引数の口を含む）が言語 `LANGUAGE_ID`（既定は文法名の小文字）
+  として登録され、`RegionProvider.languages()` が返す子のサーバーが名前の順に足される。
+- **範囲**は code point の半開区間で、重なってよい。**後に並べた範囲が優先する**ので、外枠の範囲（文書全体）を先に、
+  区画の範囲を後に並べる。範囲は文書を開いたときと変わるたびに数え直し、範囲ごとに子の文書
+  `<文書の uri>#ubnfc-region-<番号>` を開く・変える・閉じる。
+- **位置を指す要求**（hover・補完・定義・参照・rename・signature help・code action）は、その位置を含む（終わりの位置も含む）
+  最後の範囲の子へ送る。範囲の外や、登録の無い文法の範囲では空の結果を返す。
+- **文書全体の結果**（診断・記号・折りたたみ・semantic tokens・inlay hint）は、範囲ごとに子へ頼んで文書の位置に直し、
+  始まりが後の範囲の中にあるものを捨てて 1 つにする。外枠が読まない区画の中身（例の `{ BODY }`）は、区画の子の結果だけになる。
+  範囲の終わりの位置の結果（入力の終わりで出る誤りなど）は、その範囲のものとして残す。記号と折りたたみは位置の順に並べ直す。
+  整形の編集は、後の範囲に重なるものを捨てる。
+- 登録の無い文法の範囲には、範囲全体に警告を 1 つ出す（`code: "region"`）。
+- 能力（`capabilities`）は、登録の順に子へ `initialize` を送り、先に登録したものを優先して合わせる。
+- **範囲の中で閉じるもの**: 定義・参照・rename は範囲の中だけを見る（範囲をまたぐ名前は扱わない）。診断の `data` は子の値のまま
+  （`indexedThroughCp` などは範囲の中の位置）。code action の要求では、その範囲に入る診断だけを範囲の位置に戻して子へ送る。
+
+### 区画の切り出し
+
+最初の誤りで止まる解析では、書きかけの 1 行が下の宣言を巻き込む。文や宣言の始まりを字句で見つけて区画に切ると、区画ごとに
+別々に解析するので、書きかけの行の誤りはその区画の中に留まり、ほかの区画の診断・記号・補完は変わらない。`sections` は、
+`startsSection` が真を返す行の頭で文書を切り、各区画を次の区画の前の改行の手前で終える（書きかけの行の「入力の終わり」の誤りが、
+その行の上に出る）。試験（Java `RegionServerTest`、Rust `regions_match_shared_java_fixture`）は、区画に切ったときは
+書きかけの行の外の診断が書きかけの前と同じで、切らないときは下の誤りが巻き込まれて消えることを確かめている。
+
+fixture の要求は [`scripts/make-lsp-regions-fixture.py`](../scripts/make-lsp-regions-fixture.py) で作り、期待値は Java の応答で埋める
+（`-Dubnfc.golden.update=true`）。

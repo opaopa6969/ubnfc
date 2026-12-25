@@ -571,7 +571,8 @@ impl RegionServer {
             };
             let data: Vec<usize> = array(result.get("data")).iter().map(|v| number(Some(v))).collect();
             let (mut line, mut character) = (0, 0);
-            for token in data.chunks_exact(5) {
+            for start in (0..data.len() / 5).map(|n| n * 5) {
+                let token = &data[start..start + 5];
                 line += token[0];
                 character = if token[0] == 0 {
                     character + token[1]

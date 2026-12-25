@@ -16,6 +16,15 @@
   新しい `lsp::SemanticQuickFix`（`with_semantic_quick_fix`）。言語側の補完の候補は、その場に書いて構文の誤りにならないものだけを出す。
   口を渡さないサーバーの応答は変わらない。Java の LSP の生成物は 27 ファイルになった。
 - Rust の `editor::Editor::request`。口を注入した Editor の JSON 境界（#268）。
+- 生成 LSP（Java と Rust）で、1 つの文書を範囲ごとに別の文法で読む `RegionServer` と、範囲を返す利用者の口 `RegionProvider`（#275、D-174）。
+  外枠の文法と、区画ごとに違う子の文法が入る言語を 1 つのサーバーで扱い、診断・補完・hover・定義・参照・記号・折りたたみ・
+  semantic tokens などの位置を文書全体の位置で返す。子の文法は文法に書かず（`@embedded` を使わず）口が選ぶ。
+  1 つの文法でも、`RegionProvider.sections`（Rust は `lsp::sections`）で区画ごとに別々に解析し、書きかけの行の誤りがほかの区画に広がらない。
+  - Java: 生成物に `RegionProvider`・`RegionServer` が増え（LSP は 29 ファイル）、`LanguageServerImpl.exchange(String)` と
+    `ServerMain --regions <FQCN>` を足した。
+  - Rust: `lsp::RegionServer`・`lsp::RegionProvider`・`lsp::Region`・`lsp::sections`・`lsp::serve_regions` と `lsp::Server::exchange` を足した
+    （生成物に `lsp_regions.rs`）。
+  - 口を渡さないサーバーの応答は変わらない。例は `examples/multi-grammar`（#270 の共通部分 1 組と組み合わせる）。
 - `ubnfc-lsp --emit-vsix` が、VS Code の拡張（VSIX）を JDK だけで組む。Node.js・npm・vsce は要らない（#271）。
   package.json を言語の値から生成するか、`--package-json` で手書きのものを使う。VSIX には、VS Code の API と
   Node.js の標準の機能だけで書いた、言語によらない client を入れる（`vscode-languageclient` を使わない）。

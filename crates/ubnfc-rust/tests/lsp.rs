@@ -455,18 +455,30 @@ fn regions_match_shared_java_fixture() {
 [features]\nscanners = []\njson = []\n[[bin]]\nname = \"regions\"\npath = \"src/main.rs\"\n",
     )
     .unwrap();
-    let output = Command::new(env!("CARGO"))
-        .args(["build", "--offline", "--quiet"])
-        .current_dir(&base)
-        .env("CARGO_TARGET_DIR", base.join("target"))
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
+    let cargo = |args: &[&str]| {
+        let output = Command::new(env!("CARGO"))
+            .args(args)
+            .current_dir(&base)
+            .env("CARGO_TARGET_DIR", base.join("target"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    };
+    cargo(&["build", "--offline", "--quiet"]);
+    // 生成した振り分け（lsp_regions.rs）と例の main に、コンパイラと clippy の警告が無い。
+    let warnings = cargo(&["clippy", "--offline", "--message-format=short"]);
+    for line in warnings.lines() {
+        assert!(
+            !line.contains("lsp_regions.rs") && !line.contains("src/main.rs"),
+            "{line}"
+        );
+    }
     let fixture: Value =
         serde_json::from_str(&fs::read_to_string(root.join("fixtures/lsp/regions.json")).unwrap())
             .unwrap();
