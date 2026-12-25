@@ -5,9 +5,12 @@
     check-lsp-robust.py typing   -- <server…>                             変更が続くあいだ待つ・古い診断を送らない
     check-lsp-robust.py regions  <regions-scripted.json> -- <server…>     範囲ごとの解析（RegionServer）の待ち
     check-lsp-robust.py many     <1 件の誤り> -- <server…>                誤り 2 万件が線形に近い時間で終わる
+    check-lsp-robust.py unclosed <頭> <くり返し> -- <server…>              前半探しの解析の量が文書の長さに比例する（#294）
 
 fixture と typing のサーバーは fixtures/lsp/robust.ubnf から作り、解析の入口に試験用の仕掛けを足したもの:
 本文に BOOM があれば例外（Rust は panic）、SLOW があれば 1.5 秒眠る。
+unclosed のサーバーにも、環境変数 UBNFC_PARSE_LOG のファイルへ、解析した文書の code point の数を
+1 行ずつ足す仕掛けを入れる（Java は Analysis の解析の入口、Rust は生成 crate の parse_with_options）。
 """
 import json
 import os
@@ -15,6 +18,7 @@ import pathlib
 import queue
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -208,6 +212,43 @@ def many(error, command):
         assert spent[1] < 9 * max(spent[0], 0.3), f"誤りの数に対して線形でない: {spent}"
 
 
+def unclosed(head, unit, command):
+    """成功する前半が無いか遠い文書（閉じていない括弧など）で、前半探しの解析の量を数える（#294）。
+
+    文書は「頭 + くり返し…」を 1 千・1 万・10 万字にしたもの。開いて診断を受け取り、続けて
+    documentSymbol と semanticTokens を頼む（Rust はそれぞれで前半を探す）。解析した文書の code point の
+    合計が文書の長さに比例すれば線形で、前半を 1 字ずつ全部試すと 2 乗（10 万字で 50 億字）になる。
+    時間は共有マシンで揺れるので、量で確かめ、CPU 時間は表示だけにする。
+    """
+    for length in (1000, 10000, 100000):
+        text = (head + unit * (length // max(1, len(unit)) + 1))[:length]
+        with tempfile.TemporaryDirectory() as work:
+            log = pathlib.Path(work, "parses.log")
+            log.touch()
+            os.environ["UBNFC_PARSE_LOG"] = str(log)
+            try:
+                with Server(command) as server:
+                    server.initialize()
+                    before = server.cpu()
+                    server.send(opened(text))
+                    assert published(server.receive(timeout=300)), "診断が無い"
+                    spent = server.cpu() - before
+                    for method in ("textDocument/documentSymbol", "textDocument/semanticTokens/full"):
+                        request = server.request(method, {"textDocument": {"uri": URI}})
+                        server.send(request)
+                        while server.receive(timeout=300).get("id") != request["id"]:
+                            pass
+                    server.finish()
+            finally:
+                del os.environ["UBNFC_PARSE_LOG"]
+            sizes = [int(line) for line in log.read_text().split()]
+        total = sum(sizes)
+        print(f"{length} 字: 解析 {len(sizes)} 回・合計 {total} 字、開いてから診断まで CPU {spent:.2f} 秒")
+        assert sizes, "解析の記録が無い（仕掛けが入っていない）"
+        # 前半探し 1 回の量は max(2^16, 8 × 長さ)。全文の解析と、探す箇所（診断・索引・字句）の数に余裕を見る。
+        assert total <= 64 * length + 2 ** 20, f"解析の量が文書の長さに比例しない: {total} 字"
+
+
 def main():
     split = sys.argv.index("--")
     args, command = sys.argv[1:split], sys.argv[split + 1:]
@@ -220,6 +261,8 @@ def main():
         regions(pathlib.Path(args[0]), command)
     elif mode == "many":
         many(args[0], command)
+    elif mode == "unclosed":
+        unclosed(args[0], args[1], command)
     else:
         raise SystemExit(f"不明な台本: {mode}")
 

@@ -80,6 +80,47 @@ pub fn range(text: &str, start: usize, end: usize) -> Json {
     Positions::new(text).range(start, end)
 }
 
+/// 前半探しで解析する code point の合計の下限（#294）。これ以下の文書（約 360 字まで）は、全部の切り方を試せる。
+pub(crate) const PREFIX_BUDGET_MIN: usize = 1 << 16;
+/// 前半探しで解析する code point の合計を、文書の長さの何倍までにするか（#294）。
+pub(crate) const PREFIX_BUDGET_FACTOR: usize = 8;
+
+/// 全文が通らない文書で、単独で解析に成功する最長の前半を探す（D-062）。Java の `Analysis.longestPrefix` と同じ。
+///
+/// `limit` code point の前半から後退して、`options` で成功した最初の前半と、その長さを返す。
+/// 前半を 1 字ずつ全部試すと、どの前半も成功しない文書（閉じていない括弧など）で文書の長さの 2 乗の
+/// 時間になる（#294）。次の 2 つで、試す回数と量を抑える。
+/// - 前半が入力の余り（`TrailingInput`）で失敗したら、次はその前半を入口が読み終えた位置（`offset_cp`）で切る。
+///   入口はそこで止まったので、その間で切っても普通は同じところで止まる。読み終えた位置が 0 なら探すのをやめる。
+/// - それ以外の失敗（入口に `EOF` がある文法など）では 1 字ずつ後退する。解析した前半の長さの合計が
+///   [`PREFIX_BUDGET_MIN`] と文書の長さの [`PREFIX_BUDGET_FACTOR`] 倍の大きいほうを超えるなら、成功する前半は無いとみなす。
+pub(crate) fn longest_prefix(
+    chars: &[char],
+    limit: usize,
+    options: super::ParseOptions,
+) -> Option<(usize, super::ParseResult)> {
+    let budget = PREFIX_BUDGET_MIN.max(PREFIX_BUDGET_FACTOR.saturating_mul(chars.len()));
+    let mut spent = 0usize;
+    let mut cut = limit.min(chars.len());
+    while cut > 0 {
+        spent += cut;
+        if spent > budget {
+            return None;
+        }
+        let parsed = super::parse_with_options(&chars[..cut].iter().collect::<String>(), options);
+        if parsed.ok {
+            return Some((cut, parsed));
+        }
+        cut = match parsed.diagnostics.first() {
+            Some(d) if d.kind == super::api::DiagnosticKind::TrailingInput && d.offset_cp < cut => {
+                d.offset_cp
+            }
+            _ => cut - 1,
+        };
+    }
+    None
+}
+
 /// 編集者に見せる期待値（D-171）。構文の失敗では、実際に書ける終端と、終端ではないが人向けに
 /// 書かれた文を並べる。パーサーの部品の名前は出さない。COMMIT や名前の失敗などは `expected` 自体が
 /// 人向けの文なので、そのまま使う。

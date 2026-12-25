@@ -87,18 +87,16 @@ fn diagnostics_with_id(
             .diagnostics
             .first()
             .map_or(text.chars().count(), |d| d.offset_cp.max(d.farthest_cp));
-        let limit = farthest.min(text.chars().count().saturating_sub(1));
-        (1..=limit).rev().find_map(|cut| {
-            let head: String = text.chars().take(cut).collect();
-            let parsed = super::parse_with_options(
-                &head,
-                super::ParseOptions {
-                    build_ast: false,
-                    ..Default::default()
-                },
-            );
-            parsed.ok.then_some((cut, parsed))
-        })
+        let chars: Vec<char> = text.chars().collect();
+        let limit = farthest.min(chars.len().saturating_sub(1));
+        super::editor_support::longest_prefix(
+            &chars,
+            limit,
+            super::ParseOptions {
+                build_ast: false,
+                ..Default::default()
+            },
+        )
     };
     let mut out = Vec::new();
     if !result.ok {

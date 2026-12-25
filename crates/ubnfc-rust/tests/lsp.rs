@@ -54,21 +54,33 @@ fn generate_with(
             .unwrap()
             .success());
     }
-    if name == "robust" || name == "locale" {
+    if name == "robust" || name == "locale" || name.starts_with("unclosed") {
         // 解析器の内部エラーと長い解析は、ふつうの文法では起こせないので、解析の入口に仕掛けを足す（#280）。
+        // 解析の量を数える仕掛け（#294）は、環境変数 UBNFC_PARSE_LOG があるときだけ動く。
         let module = fs::read_to_string(base.join("mod.rs")).unwrap();
         let export =
             "pub use parser::{parse,parse_with_options,parse_with_scanner,parse_entry_with_options};";
         assert_eq!(module.matches(export).count(), 1);
+        let faults = if name.starts_with("unclosed") {
+            ""
+        } else {
+            "    assert!(!text.contains(\"BOOM\"), \"試験\");\n\
+    if text.contains(\"SLOW\") { std::thread::sleep(std::time::Duration::from_millis(1500)); }\n"
+        };
         fs::write(
             base.join("mod.rs"),
             module.replace(
                 export,
-                "pub use parser::{parse,parse_with_scanner,parse_entry_with_options};\n\
-pub fn parse_with_options(text: &str, options: ParseOptions) -> ParseResult {\n\
-    assert!(!text.contains(\"BOOM\"), \"試験\");\n\
-    if text.contains(\"SLOW\") { std::thread::sleep(std::time::Duration::from_millis(1500)); }\n\
-    parser::parse_with_options(text, options)\n}",
+                &format!(
+                    "pub use parser::{{parse,parse_with_scanner,parse_entry_with_options}};\n\
+pub fn parse_with_options(text: &str, options: ParseOptions) -> ParseResult {{\n\
+    if let Some(log) = std::env::var_os(\"UBNFC_PARSE_LOG\") {{\n\
+        use std::io::Write;\n\
+        let mut file = std::fs::OpenOptions::new().append(true).open(log).unwrap();\n\
+        writeln!(file, \"{{}}\", text.chars().count()).unwrap();\n\
+    }}\n\
+{faults}    parser::parse_with_options(text, options)\n}}"
+                ),
             ),
         )
         .unwrap();
@@ -242,6 +254,28 @@ fn robust_diagnostics_match_shared_java_fixture() {
     robust(&["typing"], &[server]);
     robust(&["many", "use a#;"], &[server]);
     fs::remove_dir_all(base).unwrap();
+}
+/// 成功する前半が無いか遠い文書で、前半探しの解析の量が文書の長さに比例する（#294）。Java と共通の台本。
+/// JSON（入口に EOF がある）の閉じていない配列と、入口に EOF の無い文法の、遠い前半。
+#[test]
+fn unclosed_documents_parse_linearly() {
+    let json = generate(
+        "unclosed-json",
+        include_str!("../../../ir/examples/json-v2.ir.json"),
+        false,
+    );
+    let server = json.join("target/debug/lsp");
+    robust(&["unclosed", "[", "1,"], &[server.to_str().unwrap()]);
+    let robust_base = generate(
+        "unclosed-robust",
+        include_str!("../../../fixtures/lsp/robust.ir.json"),
+        false,
+    );
+    let server = robust_base.join("target/debug/lsp");
+    robust(&["unclosed", "use", " \n"], &[server.to_str().unwrap()]);
+    robust(&["unclosed", "let a; use b; use", " \n"], &[server.to_str().unwrap()]);
+    fs::remove_dir_all(json).unwrap();
+    fs::remove_dir_all(robust_base).unwrap();
 }
 /// 文の言語（#272）: `initialize` の `locale` で、同じ入力の診断・hover・補完を日本語か英語で返す。
 #[test]
