@@ -226,6 +226,7 @@ fn diagnostics_match_shared_java_fixtures() {
         "diagnostics",
         "line-diagnostics",
         "expected-terminals",
+        "capture-docs",
         "recovery-auto",
         "recovery-sync",
         "recovery-skip",

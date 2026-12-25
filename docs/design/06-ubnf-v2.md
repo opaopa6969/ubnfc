@@ -432,6 +432,35 @@ ubnfc の front は Classic の綴りを受け付ける。ubnfc 独自の綴り�
 コメントを挟めば、従来どおり参照と group になる（Classic と同じ）。宣言的 token の中の `CAPTURE` / `SAME_AS`
 （D-061）は従来どおり使える。
 
+### capture の説明 `@doc('@名前 説明')`（#269、D-174）
+
+capture（`@value` など、規則の中の要素に付けた名前）の説明は、**規則の注釈 `@doc` の文字列**に書く。
+文字列が `@` と capture の名前で始まり、その後が空白か文字列の終わりなら、その capture の説明になる。
+
+```ubnf
+@mapping(Item, params=[name, value])
+@doc('名前と値の組')
+@doc('@name 項目の名前')
+@doc('@value ここには missing・true・false のどれかを書く')
+Item ::= NAME @name 'is' ( 'missing' | 'true' | 'false' ) @value ;
+```
+
+- **新しい構文は足さない。** 綴りは Classic の `DocAnnotation ::= '@doc' '(' STRING ')'`（規則の注釈は何個でも
+  並べられる）そのままで、Classic の Java・Rust の frontend がこの文法を受理する（`unlaxer check --target java|rust` と
+  `unlaxer generate --target rust`、unlaxer-parser 55e0480 で確認）。要素の前後に注釈を置く書き方は、Classic が受理せず、
+  末尾の注釈は capture と区別できないので採らなかった（§0 の `@rightAssoc` と同じ理由）。
+- 名前がその規則の capture に無いとき（`@doc('@deprecated …')` など）は、これまでどおり規則の説明のままにする。
+  誤りにはしない（Classic が受理する文法を拒否しないため）。
+- 同じ capture に複数書けば、空行でつないで 1 つの説明にする。
+- **Classic の扱い:** Classic はこの文字列も規則の説明の 1 つとして持つ（Rust の生成物の `RULE_DOCS`、Java の生成物では
+  最初の `@doc` だけが class の Javadoc になる）。capture の説明として読むのは ubnfc だけで、受理と解析結果は同じ。
+  Java の Classic の Javadoc に `@…` が出ないよう、規則の説明は capture の説明より先に書く。
+- **IR:** 規則の `doc` 注釈の引数に `capture` を足し、`text` は名前を除いた説明にする
+  （`{name: "doc", arguments: {capture: "value", text: "ここには …"}}`）。schema は変えない（`arguments` は自由な表）。
+  capture の説明を書いていない文法の IR は 1 byte も変わらない。
+- **使い道:** 生成 LSP（Java・Rust）の signature help と hover。カーソルの位置で書いている規則と capture は、
+  生成パーサーの `cursorContexts`（Java）・`cursor_contexts`（Rust）が返す（D-174）。
+
 ### `@backref` / `@sameText` と同じ IR になる範囲
 
 **ない。** 規則の中の `SAME_AS(name)` は照合であり、一致しなければその選択肢が失敗して後戻りする。一方

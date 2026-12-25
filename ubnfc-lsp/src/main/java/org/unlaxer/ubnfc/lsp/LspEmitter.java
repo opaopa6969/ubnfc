@@ -39,7 +39,7 @@ public final class LspEmitter {
     private static final List<String> TEMPLATES = List.of(
         "Json", "StdioFrames", "JsonRpc", "Protocol", "Positions", "Meta", "Analysis", "Symbols", "Diagnostics", "DocumentStore",
         "Completion", "Hovers", "SemanticTokens", "FoldingRanges", "FrontValidation", "CatalogDiagnostics",
-        "SignatureHelpProvider", "DocumentFormatter", "SyntaxQuickFix", "CodeActions",
+        "SignatureHelpProvider", "CaptureHelp", "DocumentFormatter", "SyntaxQuickFix", "CodeActions",
         "SemanticValidator", "CompletionProvider", "HoverProvider", "SemanticQuickFix", "Semantics",
         "RegionProvider", "RegionServer", "LanguageServerImpl", "ServerMain");
 
@@ -155,6 +155,9 @@ public final class LspEmitter {
             .replace("__SOURCE__", "ubnfc")
             .replace("__TOKEN_TYPES__", list(TOKEN_TYPES))
             .replace("__RULE_DOC__", pairs(ruleDocs()))
+            .replace("__CAPTURE_DOC__", pairs(captureDocs()))
+            .replace("__CAPTURE_PARAMS__", pairs(captureParameters()))
+            .replace("__CAPTURE_RULE_DOC__", pairs(captureRuleDocs()))
             .replace("__RULE_DESCRIPTION__", pairs(ruleDescriptions()))
             .replace("__RULE_KIND__", pairs(ruleKinds()))
             .replace("__TOKEN_TYPE__", pairs(tokenTypes()))
@@ -178,8 +181,51 @@ public final class LspEmitter {
         var result = new LinkedHashMap<String, String>();
         for (var rule : ir.semantics().rules())
             for (var annotation : rule.annotations())
-                if (annotation.name().equals("doc") && annotation.arguments().get("text") instanceof String text && !text.isBlank())
+                if (annotation.name().equals("doc") && !annotation.arguments().containsKey("capture")
+                    && annotation.arguments().get("text") instanceof String text && !text.isBlank())
                     result.put(rule.symbolId(), text);
+        return result;
+    }
+
+    /** 規則の名前（記号の名前。生成パーサーの {@code CursorContext.rule()} と同じ）。 */
+    private String ruleName(String symbolId) {
+        return ir.semantics().symbols().stream().filter(s -> s.id().equals(symbolId)).map(s -> s.name()).findFirst().orElse(localName(symbolId));
+    }
+
+    /** #269: {@code 規則.capture} → capture の説明（{@code @doc('@名前 説明')}）。同じ capture に複数あれば空行でつなぐ。 */
+    public Map<String, String> captureDocs() {
+        var result = new LinkedHashMap<String, String>();
+        for (var rule : ir.semantics().rules())
+            for (var annotation : rule.annotations())
+                if (annotation.name().equals("doc") && annotation.arguments().get("capture") instanceof String capture
+                    && annotation.arguments().get("text") instanceof String text && !text.isBlank())
+                    result.merge(ruleName(rule.symbolId()) + "." + capture, text, (a, b) -> a + "\n\n" + b);
+        return result;
+    }
+
+    /** #269: capture の説明を持つ規則 → capture の名前（文法の順、重複なし、カンマ区切り）。signature help の引数。 */
+    public Map<String, String> captureParameters() {
+        var documented = new java.util.HashSet<String>();
+        for (String key : captureDocs().keySet()) documented.add(key.substring(0, key.lastIndexOf('.')));
+        var result = new LinkedHashMap<String, String>();
+        for (var rule : ir.semantics().rules()) {
+            String name = ruleName(rule.symbolId());
+            if (!documented.contains(name)) continue;
+            var names = new java.util.LinkedHashSet<String>();
+            for (var capture : ir.semantics().captures()) if (capture.ruleId().equals(rule.symbolId())) names.add(capture.name());
+            result.put(name, String.join(",", names));
+        }
+        return result;
+    }
+
+    /** #269: capture の説明を持つ規則 → 規則の説明（{@code @doc}。signature の説明）。 */
+    public Map<String, String> captureRuleDocs() {
+        var docs = ruleDocs();
+        var result = new LinkedHashMap<String, String>();
+        for (var rule : ir.semantics().rules()) {
+            String name = ruleName(rule.symbolId());
+            if (captureParameters().containsKey(name) && docs.containsKey(rule.symbolId())) result.put(name, docs.get(rule.symbolId()));
+        }
         return result;
     }
 

@@ -1006,13 +1006,51 @@ public final class Session {
      * 印は既に記録した失敗と同じ位置だけに置くので、最遠位置と表示の候補は変わらない。{@code call} は終端の式
      * 自身で、{@code terminals} を下ろして呼ぶ。
      */
-    public Match terminal(Frame f, String text, Call call) {
+    public Match terminal(Frame f, String text, Call call) { return terminal(f, text, null, null, call); }
+    /**
+     * #269: 同じ。{@code rule} は終端を書いた規則、{@code capture} は終端自身の capture の名前（無ければ null）。
+     * 失敗したら、終端の印と同じ位置に、終端を囲む最も内側の capture（終端自身か、{@link #frame} で積んだもの）の
+     * 文脈の印も残す。
+     */
+    public Match terminal(Frame f, String text, String rule, String capture, Call call) {
         terminals = false; diagnostics.enterExpression();
         boolean inverted = f.invert;
         Match result = call.parse(this, f);
         int at = diagnostics.localFarthest();
         diagnostics.leaveRule(false); terminals = true;
-        if (result == null && at >= 0 && !inverted) fail(at, Label.marker(1, text));
+        if (result == null && at >= 0 && !inverted) {
+            fail(at, Label.marker(1, text));
+            if (rule != null) fail(at, Label.marker(3, capture != null ? rule + '\u0001' + capture
+                : frameCount > 0 ? frameContexts[frameCount - 1] : rule));
+        }
+        return result;
+    }
+    /** #269: 書ける終端を囲む capture の文脈（{@code 規則 U+0001 capture}）。終端を頼んだ解析だけが積む。 */
+    private String[] frameContexts = new String[16];
+    private int frameCount;
+    private boolean frameEntered;
+    /** #269: capture を持つ式が文脈を積むか。{@link #frame} から呼び直された 1 回は偽を返して本体へ進ませる。 */
+    public boolean frames() {
+        if (!terminalsWanted) return false;
+        if (frameEntered) { frameEntered = false; return false; }
+        return true;
+    }
+    /** #269: capture {@code capture}（規則 {@code rule} に書いたもの）を文脈に積んで式 {@code call} を解析する。 */
+    public Match frame(Frame f, String rule, String capture, Call call) {
+        if (frameCount == frameContexts.length) frameContexts = Arrays.copyOf(frameContexts, frameCount * 2);
+        frameContexts[frameCount++] = rule + '\u0001' + capture;
+        frameEntered = true;
+        try { return call.parse(this, f); }
+        finally { frameEntered = false; frameCount--; }
+    }
+    /** #269: 文脈の印（{@code 規則 U+0001 capture} か {@code 規則}）を、規則・capture の順の値にする。 */
+    private static List<ParseResult.CursorContext> contexts(int[] ids) {
+        var result = new ArrayList<ParseResult.CursorContext>();
+        for (String text : Label.texts(ids, 3)) {
+            int split = text.indexOf('\u0001');
+            result.add(split < 0 ? new ParseResult.CursorContext(text, null)
+                : new ParseResult.CursorContext(text.substring(0, split), text.substring(split + 1)));
+        }
         return result;
     }
     public Match expression(Frame f, int id, boolean successMemo, boolean failureMemo, Call body) {
@@ -2155,7 +2193,8 @@ public final class Session {
         var diagnostic = new Diagnostic("recovery", input.cpIndex(start), failure.farthest() < 0 ? input.cpIndex(start) : input.cpIndex(failure.farthest()),
             hints, failure.deepestRule() < 0 ? null : ruleNames[failure.deepestRule()],
             Arrays.stream(failure.ruleStack()).mapToObj(i -> ruleNames[i]).toList(), hints, "ERROR", input.cpLength(start, end), "recovery",
-            terminalsWanted ? Label.texts(failure.expected(), 1) : List.of(), terminalsWanted ? Label.texts(failure.expected(), 2) : List.of());
+            terminalsWanted ? Label.texts(failure.expected(), 1) : List.of(), terminalsWanted ? Label.texts(failure.expected(), 2) : List.of(),
+            terminalsWanted ? contexts(failure.expected()) : List.of());
         String id = projection.equals("explicitRecipe") ? recipe : "#recovery";
         AstEvent marker = leafEvent(id, start, end);
         var recovery = new RecoveryEvent(rule, mode, start, end, selected, syncStart, syncStart < 0 ? -1 : syncStart + syncLength, diagnostic, marker);
@@ -2224,7 +2263,7 @@ public final class Session {
             ruleNames(diagnostics.ruleStack()), farthestExpected);
         if (terminalsWanted) diagnostic = new Diagnostic(diagnostic.kind(), diagnostic.offset(), diagnostic.farthestCp(), diagnostic.expected(),
             diagnostic.deepestRule(), diagnostic.ruleStack(), diagnostic.farthestExpected(), diagnostic.severity(), diagnostic.length(), diagnostic.origin(),
-            Label.texts(diagnostics.expected(), 1), Label.texts(diagnostics.expected(), 2));
+            Label.texts(diagnostics.expected(), 1), Label.texts(diagnostics.expected(), 2), contexts(diagnostics.expected()));
         List<ParseResult.Recovery> recoveryList = List.of();
         if (match != null && !match.recoveries().isEmpty()) {
         var recoveries = new ArrayList<ParseResult.Recovery>(match.recoveries().size()); recoveryList = recoveries;

@@ -14,6 +14,14 @@
 - 解析が失敗した位置で実際に書ける終端を返す値。Java は `ParseOptions.withExpectedTerminals()` と `Diagnostic.expectedTerminals()`、
   Rust は `ParseOptions::expected_terminals` と `Diagnostic::expected_terminals`。頼んだときだけ付き、
   `expected` / `farthestExpected` は変わらない（#266、D-171）。
+- カーソルの位置で今書いている規則と capture を返す API（#269、D-174）。Java は `<G>Parser.cursorContexts(source, cursorCp)`
+  （入口と方針を選ぶ版も）と `ParseResult.CursorContext`、Rust は `cursor_contexts(text, cursor_cp)`・`cursor_contexts_entry` と
+  `CursorContext`。書きかけの入力でも、最遠の失敗位置で書ける終端を囲む capture から返す。`Diagnostic.expectedContexts` /
+  `expected_contexts` にも同じ値が載る（`expectedTerminals` を頼んだ解析だけ）。
+- capture の説明を、規則の注釈 `@doc('@名前 説明')` に書ける（#269）。Classic がそのまま受理する綴りで、新しい構文は無い。
+  IR では規則の `doc` 注釈の引数 `capture`。生成 LSP（Java と Rust）は、説明を書いた文法で組み込みの signature help
+  （`Item(name, value)` の形、引数の説明が capture の説明）を出し、hover にも capture の説明を足す。説明を書いていない文法の
+  IR と LSP の応答は変わらない。Java の LSP の生成物は `CaptureHelp.java` が増えて 28 ファイルになった。
 - 生成 LSP（Java と Rust）に、意味の診断・補完の候補・hover・意味の直し方の 4 つの口（#268）。
   Java は `SemanticValidator`・`CompletionProvider`・`HoverProvider`・`SemanticQuickFix`（起動の引数
   `--semantic-validator`・`--completion-provider`・`--hover-provider`・`--semantic-quick-fix`、組み込みは `LanguageServerImpl.with…`）。
@@ -21,11 +29,11 @@
   新しい `lsp::SemanticQuickFix`（`with_semantic_quick_fix`）。言語側の補完の候補は、その場に書いて構文の誤りにならないものだけを出す。
   口を渡さないサーバーの応答は変わらない。Java の LSP の生成物は 27 ファイルになった。
 - Rust の `editor::Editor::request`。口を注入した Editor の JSON 境界（#268）。
-- 生成 LSP（Java と Rust）で、1 つの文書を範囲ごとに別の文法で読む `RegionServer` と、範囲を返す利用者の口 `RegionProvider`（#275、D-174）。
+- 生成 LSP（Java と Rust）で、1 つの文書を範囲ごとに別の文法で読む `RegionServer` と、範囲を返す利用者の口 `RegionProvider`（#275、D-175）。
   外枠の文法と、区画ごとに違う子の文法が入る言語を 1 つのサーバーで扱い、診断・補完・hover・定義・参照・記号・折りたたみ・
   semantic tokens などの位置を文書全体の位置で返す。子の文法は文法に書かず（`@embedded` を使わず）口が選ぶ。
   1 つの文法でも、`RegionProvider.sections`（Rust は `lsp::sections`）で区画ごとに別々に解析し、書きかけの行の誤りがほかの区画に広がらない。
-  - Java: 生成物に `RegionProvider`・`RegionServer` が増え（LSP は 29 ファイル）、`LanguageServerImpl.exchange(String)` と
+  - Java: 生成物に `RegionProvider`・`RegionServer` が増え（LSP は #269 の分と合わせて 30 ファイル）、`LanguageServerImpl.exchange(String)` と
     `ServerMain --regions <FQCN>` を足した。
   - Rust: `lsp::RegionServer`・`lsp::RegionProvider`・`lsp::Region`・`lsp::sections`・`lsp::serve_regions` と `lsp::Server::exchange` を足した
     （生成物に `lsp_regions.rs`）。

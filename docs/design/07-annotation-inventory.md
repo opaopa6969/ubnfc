@@ -60,7 +60,7 @@
 | `@enum` | 候補列を enum 型に | — | `AstType::Enum` + `RecipeKind::Enum` + `requiredFeatures` | 実装 (`ast_types`) | 実装 | 0/0 | 9/4 |
 | `@commonField(a,b)` | sealed interface へ field を引き上げ | — | `semantics.commonFields` | 実装 `mapping.rs` | 実装 | 0/0 | 9/4 |
 | `@skip` | AST から除外 | D-032 | `rules[].skip` | 実装 | 実装 | 0/0 | 2/1 |
-| `@doc('…')` | 説明文 | D-062 | `rules[].annotations` のみ | **無視** | **無視** | 0/0 | 0/0 |
+| `@doc('…')` | 説明文（`'@名前 …'` は capture の説明、#269） | D-062・D-174 | `rules[].annotations` のみ（capture の説明は引数 `capture` 付き） | **無視** | **無視** | 0/0 | 0/0 |
 | `@catalog(context='…')` | 補完カタログ metadata | — | `semantics.catalogs` | 実装 | 実装 | 2/2 | 9/4 |
 | `@eval(k='v', …)` | 評価器の種別/戦略 | — | `rules[].eval` | 実装 | 実装 | 0/0 | 19/8 |
 | `@backref(name=X)` | scope 参照 **または** 同一 rule 内テキスト一致 | D-029, §3.8 | `scope.effects[].events[].action=use` + `mode` | 実装（`sameRuleText` 含む） | 実装 | 5/3 | 6/5 |

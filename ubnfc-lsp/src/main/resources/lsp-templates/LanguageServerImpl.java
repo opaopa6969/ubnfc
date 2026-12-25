@@ -255,8 +255,9 @@ public final class LanguageServerImpl {
             "textDocumentSync", Json.of("openClose", true, "change", SYNC_FULL, "save", Json.of("includeText", false)),
             "hoverProvider", true,
             "completionProvider", Json.of("resolveProvider", false),
-            "signatureHelpProvider", signatures == null ? null
-                : Json.of("triggerCharacters", List.copyOf(signatures.triggerCharacters())),
+            // #269: 言語側の口が無くても、capture の説明を書いた文法では組み込みの signature help を出す。
+            "signatureHelpProvider", signatures != null ? Json.of("triggerCharacters", List.copyOf(signatures.triggerCharacters()))
+                : CaptureHelp.enabled() ? Json.of("triggerCharacters", List.of(" ")) : null,
             "definitionProvider", true,
             "referencesProvider", true,
             "documentSymbolProvider", true,
@@ -344,9 +345,10 @@ public final class LanguageServerImpl {
 
     private Map<String, Object> signatureHelp(Map<String, Object> params) {
         var analysis = opened(params);
-        if (signatures == null || analysis == null) return null;
+        if (analysis == null) return null;
 
         int cursor = analysis.positions().offsetOf(Position.from(params.get("position")));
+        if (signatures == null) return CaptureHelp.signatureHelp(analysis, cursor, scanners);
         var call = signatures.at(analysis, cursor);
         if (call == null || cursor < call.startCp() || cursor > call.endCp()
                 || call.startCp() < 0 || call.endCp() > analysis.positions().lengthCp()) return null;
@@ -406,7 +408,7 @@ public final class LanguageServerImpl {
         var analysis = opened(params);
         if (analysis == null) return null;
         var position = Position.from(params.get("position"));
-        var generated = Hovers.at(analysis, position);
+        var generated = CaptureHelp.hover(analysis, Hovers.at(analysis, position), scanners);
         return hoverProvider == null ? generated : Semantics.hover(analysis, position, generated, hoverProvider);
     }
 

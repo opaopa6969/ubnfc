@@ -247,11 +247,79 @@ pub struct Diagnostic {
     /// 空白・コメントと入力の終わりは含まない。回復の診断では、回復した規則の中の最遠位置の値。
     /// `expected` / `farthest_expected` は人に見せる表示で、規則の内部名を含むことがある。
     pub expected_terminals: Vec<&'static str>,
+    /// 同じ終端を書いている規則と capture（#269）。`expected_terminals` と同じく頼んだ解析だけが持つ。
+    /// 規則・capture の順に並べ、重複は除く。
+    pub expected_contexts: Vec<CursorContext>,
     pub deepest_rule: Option<&'static str>,
     pub rule_path: Vec<&'static str>,
     pub message: Option<String>,
     pub recovery_id: Option<usize>,
     pub length_cp: usize,
+}
+/// #269: カーソルの位置で今書いている規則と capture。`capture` は、その位置で書ける終端を囲む最も内側の
+/// capture の名前（規則の参照に付いた capture も含む）で、`rule` はその capture を書いた規則。囲む capture が
+/// 無ければ `capture` は `None` で、`rule` は終端を書いた規則。名前はどちらも診断と同じ規則の名前。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CursorContext {
+    pub rule: &'static str,
+    pub capture: Option<&'static str>,
+}
+impl CursorContext {
+    /// 文脈の印（`\u{1}規則\u{1}capture` か `\u{1}規則`）を、規則・capture の順の値にする。
+    #[doc(hidden)]
+    pub fn decode(labels: &[&'static str]) -> Vec<CursorContext> {
+        let mut out: Vec<CursorContext> = labels
+            .iter()
+            .map(|label| {
+                let body = label.strip_prefix('\u{1}').unwrap_or(label);
+                match body.split_once('\u{1}') {
+                    Some((rule, capture)) => CursorContext { rule, capture: Some(capture) },
+                    None => CursorContext { rule: body, capture: None },
+                }
+            })
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+    /// 文書 `text` のカーソル `cursor_cp`（code point）より前だけを `parse` で解析し、最遠の失敗位置で書ける
+    /// 終端の文脈を返す。書きかけの入力でも AST は要らない。最遠位置とカーソルの間が書きかけの語（文字・
+    /// 数字・`_`）だけでないとき（手前に誤りがあるとき）と、前半が誤りなく解析できたときは空。`parse` には
+    /// `CursorContext::options` で作った方針を渡す。
+    pub fn at(text: &str, cursor_cp: usize, parse: impl FnOnce(&str) -> ParseResult) -> Vec<CursorContext> {
+        let head = Self::head(text, cursor_cp);
+        Self::of(head, &parse(head))
+    }
+    /// カーソルより前の部分。
+    pub fn head(text: &str, cursor_cp: usize) -> &str {
+        &text[..text.char_indices().nth(cursor_cp).map_or(text.len(), |(i, _)| i)]
+    }
+    /// 前半 `head` を解析した結果から文脈を取り出す（`at` の後半）。
+    pub fn of(head: &str, result: &ParseResult) -> Vec<CursorContext> {
+        let cursor = head.chars().count();
+        let Some(diagnostic) = result.diagnostics.first() else {
+            return Vec::new();
+        };
+        let far = diagnostic.farthest_cp;
+        if far > cursor || head.chars().skip(far).any(|c| !(c.is_alphanumeric() || c == '_')) {
+            return Vec::new();
+        }
+        diagnostic.expected_contexts.clone()
+    }
+    /// 文脈を求める解析の方針。AST は作らず、入力の終わりまでを求め、書ける終端とその文脈を頼む。
+    pub fn options(base: ParseOptions) -> ParseOptions {
+        ParseOptions {
+            build_ast: false,
+            require_eof: true,
+            lexical: false,
+            occurrences: false,
+            value_spans: false,
+            ast_tree: false,
+            diagnostics: true,
+            expected_terminals: true,
+            ..base
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Statistics {

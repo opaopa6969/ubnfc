@@ -240,6 +240,9 @@ enum Entry {
     One(&'static str),
     /// 書ける終端（D-171）。表示の候補には出さない。
     Terminal(&'static str),
+    /// 書ける終端の文脈（#269、`\u{1}規則\u{1}capture` か `\u{1}規則`）。表示の候補には出さない。
+    /// 先頭の U+0001 でほかの label と中身が重ならないので、pointer をそのまま key にできる。
+    Context(&'static str),
     Many(&'static [&'static str]),
 }
 impl Entry {
@@ -249,13 +252,14 @@ impl Entry {
             Entry::One(label) => label.as_ptr() as usize,
             // 同じ文字列定数が表示の候補にも使われるので、反転して別の key にする。
             Entry::Terminal(label) => !(label.as_ptr() as usize),
+            Entry::Context(label) => label.as_ptr() as usize,
             Entry::Many(labels) => labels.as_ptr() as usize,
         }
     }
     fn labels(&self) -> &[&'static str] {
         match self {
             Entry::One(label) => std::slice::from_ref(label),
-            Entry::Terminal(_) => &[],
+            Entry::Terminal(_) | Entry::Context(_) => &[],
             Entry::Many(labels) => labels,
         }
     }
@@ -661,24 +665,53 @@ impl DisplayDiagnostics {
             self.push(base, generation, Entry::Terminal(text));
         }
     }
-    fn terminals_in(&self, entries: &[u32], terminals: &mut Vec<&'static str>) {
+    /// 書ける終端の文脈の印を `pos` に残す（#269）。終端の印と同じ位置に置く。
+    pub fn context(&mut self, pos: usize, label: &'static str) {
+        if !self.enabled {
+            return;
+        }
+        let Some((base, generation)) = self.open(pos) else {
+            return;
+        };
+        if self.budget() {
+            self.push(base, generation, Entry::Context(label));
+        }
+    }
+    fn terminals_in(&self, entries: &[u32], terminals: &mut Vec<&'static str>, contexts: bool) {
         for &entry in entries {
-            if let Entry::Terminal(text) = self.registry.entries[entry as usize] {
-                if !terminals.contains(&text) {
-                    terminals.push(text);
-                }
+            let text = match self.registry.entries[entry as usize] {
+                Entry::Terminal(text) if !contexts => text,
+                Entry::Context(text) if contexts => text,
+                _ => continue,
+            };
+            if !terminals.contains(&text) {
+                terminals.push(text);
             }
         }
     }
     /// 最も内側の frame の書ける終端（回復診断用）。
     pub fn local_terminals(&self) -> Vec<&'static str> {
+        self.local_marks(false)
+    }
+    /// 最も内側の frame の書ける終端の文脈（#269、回復診断用）。
+    pub fn local_contexts(&self) -> Vec<&'static str> {
+        self.local_marks(true)
+    }
+    fn local_marks(&self, contexts: bool) -> Vec<&'static str> {
         let mut terminals = Vec::new();
-        self.terminals_in(&self.log[self.current.base..], &mut terminals);
+        self.terminals_in(&self.log[self.current.base..], &mut terminals, contexts);
         terminals.sort_unstable();
         terminals
     }
     /// 解析全体の最遠位置の書ける終端。解析の終了後は global frame だけが残る。
     pub fn terminals(&self) -> Vec<&'static str> {
+        self.marks(false)
+    }
+    /// 解析全体の最遠位置の書ける終端の文脈（#269）。
+    pub fn contexts(&self) -> Vec<&'static str> {
+        self.marks(true)
+    }
+    fn marks(&self, contexts: bool) -> Vec<&'static str> {
         let mut terminals = Vec::new();
         let mut end = self.log.len();
         let mut far = 0;
@@ -689,7 +722,7 @@ impl DisplayDiagnostics {
                     far = frame.far;
                 }
                 if frame.far == far {
-                    self.terminals_in(&self.log[frame.base..end], &mut terminals);
+                    self.terminals_in(&self.log[frame.base..end], &mut terminals, contexts);
                 }
             }
             end = frame.base;
