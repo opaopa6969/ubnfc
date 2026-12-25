@@ -9,6 +9,11 @@
 - 解析が失敗した位置で実際に書ける終端を返す値。Java は `ParseOptions.withExpectedTerminals()` と `Diagnostic.expectedTerminals()`、
   Rust は `ParseOptions::expected_terminals` と `Diagnostic::expected_terminals`。頼んだときだけ付き、
   `expected` / `farthestExpected` は変わらない（#266、D-171）。
+- `ubnfc-lsp --emit-vsix` が、VS Code の拡張（VSIX）を JDK だけで組む。Node.js・npm・vsce は要らない（#271）。
+  package.json を言語の値から生成するか、`--package-json` で手書きのものを使う。VSIX には、VS Code の API と
+  Node.js の標準の機能だけで書いた、言語によらない client を入れる（`vscode-languageclient` を使わない）。
+  client は、続けて頼まれた再起動でサーバーを 2 つ残さず、`file` と `untitled` の scheme の文書だけを送り、
+  PATH の java が古いときはよくある置き場所から新しいものを探し、JVM の標準出力を UTF-8 にする。
 
 ### 変更
 
@@ -21,6 +26,9 @@
     （`getLine()` は `line()`）。`SignatureHelpProvider`・`DocumentFormatter`・`SyntaxQuickFix`・`EvaluatorBridge` は変わらない。
   - `LspEmitter.LSP4J_VERSION` と `DapEmitter.LSP4J_DEBUG_VERSION` は無くなった。
 - 生成 LSP（Java）は `$/cancelRequest` で未応答の要求を取り消す。
+- 例の VS Code 拡張（`examples/p4-vscode`・`examples/ubnf-vscode`・`examples/stax/vscode`）は、npm・TypeScript・vsce を使わずに
+  `--emit-vsix` で組む（#271）。手書きの `extension.ts` と `package-lock.json` は無くなった。拡張の中のサーバーの jar は
+  `server-dist/` から `server/` に移った。設定の名前は変わらない。設定を変えると、ウィンドウを再読み込みしなくてもサーバーを起動し直す。
 - 生成 LSP と Rust の editor の補完・構文診断が、この値を使う。`…Parser` のような内部名は出なくなり、
   その位置で書けない終端は補完の候補から外れる。
 - Rust の生成 parser で `ParseOptions` / `Diagnostic` を全フィールド指定で組み立てているコードは、新しいフィールドの追加が要る
