@@ -134,6 +134,24 @@ public final class Completion {
         return probe.ok() || probe.diagnostics() != null && probe.diagnostics().farthestCp() > 0;
     }
 
+    /**
+     * 前半 {@code head} の直後に {@code label} を書いたとき、解析がその終わりまで進むか（#268）。
+     * 成功（回復なし）か、失敗しても最遠位置が {@code label} の終わり以降なら真。
+     * 直前の語とくっついて別の語になる候補や、その位置に書けない候補はここで落ちる。
+     */
+    static boolean fits(String head, String label, Map<String, TokenScanner> scanners) {
+        int end = head.codePointCount(0, head.length()) + label.codePointCount(0, label.length());
+        try {
+            var result = __PARSER_CLASS__.parseEntry(LanguageServerImpl.GRAMMAR, LanguageServerImpl.ENTRY, head + label,
+                new ParseOptions(false, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, false));
+            if (result.ok()) return result.recoveries().isEmpty();
+            var diagnostic = result.diagnostics();
+            return diagnostic != null && Math.max(diagnostic.offset(), diagnostic.farthestCp()) >= end;
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
     /** {@code 'import'} のような綴りの終端から中身を取り出す。token の名前（NUMBER 等）は候補にしない。 */
     static String literal(String label) {
         if (label == null || label.length() < 2) return null;

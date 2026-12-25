@@ -1,0 +1,8 @@
+// 意味の口（#268）の共通 fixture。名前は識別子、値は数。
+grammar Semantic {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  @root Root ::= { Item } ;
+  Item ::= 'price' NAME @name '=' NUMBER @value ';' ;
+}

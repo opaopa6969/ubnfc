@@ -304,3 +304,258 @@ pub(crate) fn java_whitespace(c: char) -> bool {
         '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}' |
         '\u{2028}'..='\u{2029}' | '\u{205f}' | '\u{3000}')
 }
+
+// ---- 意味の口（#268） ----------------------------------------------------
+// 意味の診断・補完の候補・hover は editor.rs の Validator・CompletionProvider・HoverProvider を使う。
+// 意味の直し方だけがここで足す trait。Java の Semantics.java と同じ規則で動く
+// （共通の fixture は fixtures/lsp/semantic.json）。
+pub use super::super::editor::{CompletionProvider, HoverProvider, SemanticDiagnostic, Validator};
+
+/// code point の半開区間 `[start_cp, end_cp)` を `text` に置き換える。
+pub struct Replacement {
+    pub title: String,
+    pub start_cp: usize,
+    pub end_cp: usize,
+    pub text: String,
+}
+/// 意味の診断 1 件に対する直し方。置き換えた全文が回復なしで解析できるときだけ出す。
+pub trait SemanticQuickFix {
+    fn for_diagnostic(
+        &self,
+        document: &Analysis<'_>,
+        diagnostic: &SemanticDiagnostic,
+    ) -> Option<Replacement>;
+}
+/// 言語側の名前の候補に付ける説明。Editor と同じ。
+const IDENTIFIER_DETAIL: &str = "識別子";
+
+/// 意味の診断の元の列。validator には AST を含む解析結果を渡す（Editor と同じ）。
+pub(crate) fn semantic_rows(validator: &dyn Validator, text: &str) -> Vec<SemanticDiagnostic> {
+    let parsed = parse_with_options(
+        text,
+        ParseOptions {
+            build_ast: true,
+            expected_terminals: true,
+            ..Default::default()
+        },
+    );
+    validator.validate(text, &parsed)
+}
+/// 範囲は文書の中へ、severity は 1..=4 へ丸める。id があれば直し方の照合用に data を付ける。
+pub(crate) fn semantic_diagnostic(
+    text: &str,
+    row: &SemanticDiagnostic,
+    index: usize,
+    id: Option<&str>,
+) -> Json {
+    let length = text.chars().count();
+    let start = row.start_cp.min(length);
+    let end = row.end_cp.max(start).min(length);
+    let mut object = std::collections::BTreeMap::from([
+        ("range".into(), range(text, start, end)),
+        ("severity".into(), row.severity.clamp(1, 4).to_json()),
+        ("code".into(), "semantic".to_json()),
+        ("source".into(), "ubnfc".to_json()),
+        ("message".into(), row.message.to_json()),
+    ]);
+    if let Some(id) = id {
+        object.insert(
+            "data".into(),
+            Json::object([
+                ("quickFixDiagnosticId", id.to_json()),
+                ("semanticIndex", index.to_json()),
+            ]),
+        );
+    }
+    Json::Object(object)
+}
+fn point_or_zero(value: Option<&Json>) -> (usize, usize) {
+    let number = |key| match value.and_then(|v| v.get(key)) {
+        Some(Json::Number(n)) => n.parse().unwrap_or(0),
+        _ => 0,
+    };
+    (number("line"), number("character"))
+}
+/// `textDocument/codeAction` の意味の直し方。診断の順に並べる。
+pub(crate) fn semantic_actions(
+    validator: &dyn Validator,
+    fix: &dyn SemanticQuickFix,
+    analysis: &Analysis<'_>,
+    version: &Json,
+    id: &str,
+    params: &Json,
+) -> Vec<Json> {
+    let context = params.get("context").unwrap_or(&Json::Null);
+    if let Some(only) = context.get("only") {
+        if !matches!(only, Json::Array(kinds) if kinds.contains(&"quickfix".to_json())) {
+            return vec![];
+        }
+    }
+    let requested = params.get("range");
+    let low = point_or_zero(requested.and_then(|r| r.get("start")));
+    let high = point_or_zero(requested.and_then(|r| r.get("end")));
+    let sent = match context.get("diagnostics") {
+        Some(Json::Array(sent)) => sent.as_slice(),
+        _ => &[],
+    };
+    let text = analysis.text;
+    let mut out = Vec::new();
+    for (index, row) in semantic_rows(validator, text).iter().enumerate() {
+        let current = semantic_diagnostic(text, row, index, Some(id));
+        let current_range = current.get("range");
+        let start = point_or_zero(current_range.and_then(|r| r.get("start")));
+        let end = point_or_zero(current_range.and_then(|r| r.get("end")));
+        if !(low <= end && start <= high) {
+            continue;
+        }
+        let matched = sent.iter().any(|d| {
+            ["source", "code", "range"]
+                .iter()
+                .all(|k| d.get(k).is_some() && d.get(k) == current.get(k))
+                && d.get("data")
+                    .is_some_and(|data| matches!(data, Json::Object(_))
+                        && data.get("quickFixDiagnosticId") == Some(&id.to_json())
+                        && matches!(data.get("semanticIndex"), Some(Json::Number(n)) if n.parse::<i64>().ok() == Some(index as i64)))
+        });
+        if !matched {
+            continue;
+        }
+        let Some(replacement) = fix.for_diagnostic(analysis, row) else {
+            continue;
+        };
+        let Some(edit) = semantic_edit(analysis, &replacement) else {
+            continue;
+        };
+        out.push(Json::object([
+            ("title", replacement.title.to_json()),
+            ("kind", "quickfix".to_json()),
+            ("diagnostics", Json::Array(vec![current])),
+            (
+                "edit",
+                Json::object([(
+                    "documentChanges",
+                    Json::Array(vec![Json::object([
+                        (
+                            "textDocument",
+                            Json::object([
+                                ("uri", analysis.uri.to_json()),
+                                ("version", version.clone()),
+                            ]),
+                        ),
+                        ("edits", Json::Array(vec![edit])),
+                    ])]),
+                )]),
+            ),
+        ]));
+    }
+    out
+}
+/// 直し方を確かめて編集にする。題が空・範囲が外・何も変わらない・構文が壊れるなら None。
+fn semantic_edit(analysis: &Analysis<'_>, replacement: &Replacement) -> Option<Json> {
+    let chars: Vec<_> = analysis.text.chars().collect();
+    let (start, end) = (replacement.start_cp, replacement.end_cp);
+    if java_blank(&replacement.title) || start > end || end > chars.len() {
+        return None;
+    }
+    if chars[start..end].iter().collect::<String>() == replacement.text {
+        return None;
+    }
+    let candidate = chars[..start].iter().collect::<String>()
+        + &replacement.text
+        + &chars[end..].iter().collect::<String>();
+    let parsed = parse_with_options(
+        &candidate,
+        ParseOptions {
+            build_ast: false,
+            ..Default::default()
+        },
+    );
+    if !parsed.ok || !parsed.recoveries.is_empty() {
+        return None;
+    }
+    Some(Json::object([
+        ("range", range(analysis.text, start, end)),
+        ("newText", replacement.text.to_json()),
+    ]))
+}
+/// 生成した補完の候補に、言語側の名前を足す。綴りで絞り、重なるものを除き、
+/// その場に書いて構文の誤りにならないもの（`editor::fits`）だけを足す。並びは label の UTF-16 順。
+pub(crate) fn provided_completions(
+    provider: &dyn CompletionProvider,
+    text: &str,
+    position: &Json,
+    items: Json,
+) -> Json {
+    let Json::Array(mut items) = items else {
+        return items;
+    };
+    let cursor = offset(text, position);
+    let chars: Vec<_> = text.chars().collect();
+    let start = super::super::editor::word_start(&chars, cursor);
+    let prefix: String = chars[start..cursor].iter().collect();
+    let head: String = chars[..start].iter().collect();
+    let mut labels: std::collections::BTreeSet<String> = items
+        .iter()
+        .filter_map(|item| {
+            item.get("label")
+                .and_then(|j| j.string().ok())
+                .map(str::to_owned)
+        })
+        .collect();
+    for name in provider.identifiers(text, cursor) {
+        if name.is_empty()
+            || labels.contains(&name)
+            || !super::super::editor::prefix_matches(&name, &prefix)
+            || !super::super::editor::fits(&head, &name)
+        {
+            continue;
+        }
+        items.push(Json::object([
+            ("label", name.to_json()),
+            ("kind", 6usize.to_json()),
+            ("detail", IDENTIFIER_DETAIL.to_json()),
+        ]));
+        labels.insert(name);
+    }
+    let label = |item: &Json| -> Vec<u16> {
+        item.get("label")
+            .and_then(|j| j.string().ok())
+            .unwrap_or("")
+            .encode_utf16()
+            .collect()
+    };
+    items.sort_by_key(label);
+    Json::Array(items)
+}
+/// 生成した hover に言語側の説明を段落として足す。生成した説明が無ければ範囲なしで出す。
+pub(crate) fn provided_hover(
+    provider: &dyn HoverProvider,
+    text: &str,
+    position: &Json,
+    hover: Json,
+) -> Json {
+    let Some(documentation) = provider.documentation(text, offset(text, position)) else {
+        return hover;
+    };
+    if java_blank(&documentation) {
+        return hover;
+    }
+    match hover {
+        Json::Object(mut object) => {
+            if let Some(Json::Object(contents)) = object.get_mut("contents") {
+                if let Some(Json::String(value)) = contents.get_mut("value") {
+                    value.push_str("\n\n");
+                    value.push_str(&documentation);
+                }
+            }
+            Json::Object(object)
+        }
+        _ => Json::object([(
+            "contents",
+            Json::object([
+                ("kind", "markdown".to_json()),
+                ("value", documentation.to_json()),
+            ]),
+        )]),
+    }
+}
