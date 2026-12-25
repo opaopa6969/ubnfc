@@ -5,8 +5,10 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import __PACKAGE__.Protocol.Diagnostic;
 import __PACKAGE__.Protocol.DiagnosticSeverity;
@@ -15,10 +17,12 @@ import __PACKAGE__.Protocol.Range;
 /** @catalog の context と明示指定した UTF-8 ファイルを照合する。自動探索や暗黙の既定値はない。 */
 public final class CatalogDiagnostics {
     private record Binding(Path path, String context) {}
-    private record Entry(String head, int minSuffix, boolean prefix) {
-        boolean matches(String text) {
-            return prefix ? text.startsWith(head) && text.length() - head.length() >= minSuffix : text.equals(head);
-        }
+    private record Entry(String head, int minSuffix) {
+        boolean matches(String text) { return text.startsWith(head) && text.length() - head.length() >= minSuffix; }
+    }
+    /** 綴りの一致は集合で引く（値の数 × 一覧の長さにしない、#280）。 */
+    private record Names(Set<String> exact, List<Entry> prefixes) {
+        boolean contains(String text) { return exact.contains(text) || prefixes.stream().anyMatch(name -> name.matches(text)); }
     }
     private Map<String, Binding> paths = Map.of();
     private boolean invalid;
@@ -49,7 +53,7 @@ public final class CatalogDiagnostics {
         var captures = analysis.catalogs();
         for (var entry : paths.entrySet()) {
             String context = entry.getKey();
-            List<Entry> names;
+            Names names;
             try {
                 names = read(entry.getValue().path(), entry.getValue().context());
             } catch (NoSuchFileException error) {
@@ -62,10 +66,8 @@ public final class CatalogDiagnostics {
             // 成功した全文、または Analysis が保証する成功した前半の capture だけを使う。
             for (var capture : captures.getOrDefault(context, List.of())) {
                 var span = capture.span();
-                String text = Analysis.head(analysis.text(), span.end());
-                text = text.substring(text.offsetByCodePoints(0, span.start())).strip();
-                String captured = text;
-                if (names.stream().noneMatch(name -> name.matches(captured))) {
+                String text = analysis.positions().slice(span.start(), span.end()).strip();
+                if (!names.contains(text)) {
                     out.add(problem(analysis.positions().rangeOf(span.start(), span.end()),
                         analysis.scopedIsPrefix() ? "catalog-prefix" : "catalog-unknown",
                         "カタログにない値: " + text + "（" + context + "）"
@@ -77,11 +79,11 @@ public final class CatalogDiagnostics {
     }
 
     /** canonical v1 の exact / prefixWithSuffix。IR の context と行の用途分類は別物。 */
-    private static List<Entry> read(Path path, String context) throws IOException {
+    private static Names read(Path path, String context) throws IOException {
         if (Files.size(path) > 1_048_576) throw new IllegalArgumentException();
         var lines = Files.readAllLines(path);
         if (lines.isEmpty() || !lines.get(0).equals("tinyexpression-catalog-v1")) throw new IllegalArgumentException();
-        var names = new ArrayList<Entry>();
+        var names = new Names(new HashSet<>(), new ArrayList<>());
         for (String line : lines.subList(1, lines.size())) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] fields = line.split("\\|", -1);
@@ -93,7 +95,8 @@ public final class CatalogDiagnostics {
             int minSuffix = prefix ? Integer.parseInt(fields[3]) : 0;
             if (minSuffix < 0) throw new IllegalArgumentException();
             if (context == null || rowContext.isBlank() || rowContext.equals(context))
-                names.add(new Entry(fields[1].strip() + (prefix ? fields[2] : ""), minSuffix, prefix));
+                if (prefix) names.prefixes().add(new Entry(fields[1].strip() + fields[2], minSuffix));
+                else names.exact().add(fields[1].strip());
         }
         return names;
     }

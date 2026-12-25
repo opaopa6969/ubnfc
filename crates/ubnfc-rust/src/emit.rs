@@ -679,6 +679,10 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
             include_str!("../templates/lsp_extensions.rs").into(),
         );
         files.insert(
+            "lsp_schedule.rs".into(),
+            include_str!("../templates/lsp_schedule.rs").into(),
+        );
+        files.insert(
             "lsp_regions.rs".into(),
             include_str!("../templates/lsp_regions.rs").into(),
         );

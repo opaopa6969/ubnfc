@@ -48,6 +48,7 @@ public final class Analysis {
     private final boolean scopedIsPrefix;
     private final int cutCp;
     private final RuntimeException failure;
+    private final boolean skipped;
     private volatile Symbols symbols;
     private volatile List<ParseResult.Lexical> lexical;
     private volatile Map<String, List<__API_PACKAGE__.Capture>> catalogs;
@@ -55,9 +56,21 @@ public final class Analysis {
     private Analysis(String uri, String text, Positions positions, Map<String, TokenScanner> scanners,
                      ParseResult<?> primary, ParseResult<?> scoped, String scopedText, boolean scopedIsPrefix,
                      int cutCp, RuntimeException failure) {
+        this(uri, text, positions, scanners, primary, scoped, scopedText, scopedIsPrefix, cutCp, failure, false);
+    }
+
+    private Analysis(String uri, String text, Positions positions, Map<String, TokenScanner> scanners,
+                     ParseResult<?> primary, ParseResult<?> scoped, String scopedText, boolean scopedIsPrefix,
+                     int cutCp, RuntimeException failure, boolean skipped) {
+        this.skipped = skipped;
         this.uri = uri; this.text = text; this.positions = positions; this.scanners = scanners;
         this.primary = primary; this.scoped = scoped; this.scopedText = scopedText;
         this.scopedIsPrefix = scopedIsPrefix; this.cutCp = cutCp; this.failure = failure;
+    }
+
+    /** 大きすぎるので解析しない文書（#280）。位置の表も作らない。 */
+    static Analysis skipped(String uri, String text) {
+        return new Analysis(uri, text, new Positions(""), Map.of(), null, null, text, false, -1, null, true);
     }
 
     public static Analysis of(String uri, String text, Map<String, TokenScanner> scanners) {
@@ -65,8 +78,10 @@ public final class Analysis {
         ParseResult<?> primary;
         try {
             primary = parse(text, options(scanners, true, false));
-        } catch (RuntimeException error) {
-            return new Analysis(uri, text, positions, scanners, null, null, text, false, -1, error);
+        } catch (RuntimeException | StackOverflowError error) {
+            error.printStackTrace();
+            return new Analysis(uri, text, positions, scanners, null, null, text, false, -1,
+                error instanceof RuntimeException runtime ? runtime : new IllegalStateException(error.toString()));
         }
         if (primary.ok())
             return new Analysis(uri, text, positions, scanners, primary, primary, text, false, -1, null);
@@ -83,7 +98,7 @@ public final class Analysis {
                 var prefix = parse(head, options(scanners, true, false));
                 if (prefix.ok())
                     return new Analysis(uri, text, positions, scanners, primary, prefix, head, true, cut, null);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | StackOverflowError ignored) {
                 // 前半の索引が得られなくても、全文の診断は保持する。
             }
             utf16 -= Character.charCount(text.codePointBefore(utf16));
@@ -107,8 +122,10 @@ public final class Analysis {
     public String text() { return text; }
     public Positions positions() { return positions; }
     public ParseResult<?> primary() { return primary; }
-    /** 解析器自身が投げた例外（普通は null）。 */
+    /** 解析器自身が投げた例外（普通は null）。stack の溢れは {@code IllegalStateException} に包む。 */
     public RuntimeException failure() { return failure; }
+    /** 大きすぎるので解析しなかった文書か。 */
+    public boolean skipped() { return skipped; }
     /** scope 観測・lexical の出所。無ければ null。 */
     public ParseResult<?> scoped() { return scoped; }
     /** {@link #scoped()} が「単独で成功する正常前半」なら true。診断にその旨を書く。 */

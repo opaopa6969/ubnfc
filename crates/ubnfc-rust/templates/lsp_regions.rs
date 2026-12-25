@@ -17,6 +17,7 @@ use super::super::editor_support::Positions;
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 use std::rc::Rc;
+use std::time::Duration;
 
 const SUFFIX: &str = "#ubnfc-region-";
 const INTERNAL_ERROR: i64 = -32603;
@@ -97,53 +98,25 @@ pub type Language = Box<dyn FnMut(&str) -> Vec<String>>;
 
 /// 行と UTF-16 の桁の座標（Java の `Positions` と同じ丸め）。
 struct Coordinates {
-    chars: Vec<char>,
-    starts: Vec<usize>,
     positions: Positions,
 }
 impl Coordinates {
     fn new(text: &str) -> Self {
-        let chars: Vec<char> = text.chars().collect();
-        let mut starts = vec![0];
-        let mut i = 0;
-        while i < chars.len() {
-            let c = chars[i];
-            i += 1;
-            if c == '\r' && chars.get(i) == Some(&'\n') {
-                i += 1;
-            }
-            if c == '\r' || c == '\n' {
-                starts.push(i);
-            }
-        }
         Self {
-            chars,
-            starts,
             positions: Positions::new(text),
         }
     }
     fn len(&self) -> usize {
-        self.chars.len()
+        self.positions.len()
     }
     /// 位置 → code point。サロゲートペアの途中は次の code point に丸める。
     fn offset(&self, position: &Json) -> usize {
-        let line = number(position.get("line")).min(self.starts.len() - 1);
-        let character = number(position.get("character"));
-        let limit = self
-            .starts
-            .get(line + 1)
-            .copied()
-            .unwrap_or(self.chars.len());
-        let (mut cp, mut units) = (self.starts[line], 0);
-        while cp < limit && units < character {
-            units += self.chars[cp].len_utf16();
-            cp += 1;
-        }
-        cp
+        self.positions
+            .offset(number(position.get("line")), number(position.get("character")))
     }
     /// クライアントの位置 → code point。行の外の桁は行末に丸める（次の行の範囲へ送らない）。
     fn clamped(&self, position: &Json) -> usize {
-        let line = number(position.get("line")).min(self.starts.len() - 1);
+        let line = number(position.get("line")).min(self.positions.lines() - 1);
         let character = number(position.get("character")).min(self.positions.width(line));
         self.offset(&point(line, character))
     }
@@ -177,7 +150,41 @@ struct Document {
     uri: String,
     coordinates: Rc<Coordinates>,
     regions: Vec<Rc<Child>>,
+    cover: Cover,
+    /// 範囲の口が失敗した版か。
+    failed: bool,
     diagnostics: BTreeMap<usize, Vec<Json>>,
+}
+
+/// 位置 → その位置を含む（半開区間）最後の範囲。診断ごとに全部の範囲を探さない（#280）。
+struct Cover {
+    /// 区切りの位置（昇順）と、そこから次の区切りまでを含む最後の範囲の番号。
+    edges: Vec<(usize, Option<usize>)>,
+}
+impl Cover {
+    fn new(regions: &[Rc<Child>]) -> Self {
+        let mut starting: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (index, child) in regions.iter().enumerate() {
+            starting.entry(child.start).or_default().push(index);
+            starting.entry(child.end).or_default();
+        }
+        let mut open = std::collections::BinaryHeap::new();
+        let edges = starting
+            .into_iter()
+            .map(|(edge, indexes)| {
+                open.extend(indexes);
+                while open.peek().is_some_and(|i: &usize| regions[*i].end <= edge) {
+                    open.pop();
+                }
+                (edge, open.peek().copied())
+            })
+            .collect();
+        Self { edges }
+    }
+    fn last(&self, cp: usize) -> Option<usize> {
+        let found = self.edges.partition_point(|(edge, _)| *edge <= cp);
+        self.edges[..found].last().and_then(|(_, index)| *index)
+    }
 }
 
 /// 範囲の振り分けの文脈（文書の座標・範囲・文書の uri）。
@@ -193,6 +200,9 @@ pub struct RegionServer {
     documents: BTreeMap<String, Document>,
     /// 子の uri → (文書の uri, 範囲の番号)。
     owners: BTreeMap<String, (String, usize)>,
+    /// 届いたが、まだ範囲に分けていない版（文書の uri → 本文と版）。
+    changes: BTreeMap<String, (String, Json)>,
+    diagnostics_delay: Option<Duration>,
     next_id: u64,
     shutdown: bool,
     pub exit_code: Option<i32>,
@@ -207,10 +217,17 @@ impl RegionServer {
             languages: Vec::new(),
             documents: BTreeMap::new(),
             owners: BTreeMap::new(),
+            changes: BTreeMap::new(),
+            diagnostics_delay: None,
             next_id: 0,
             shutdown: false,
             exit_code: None,
         }
+    }
+    /// `serve_regions_stdio` で、変更が止まってから解析して診断を送るまでの待ち時間（#280）。0 なら変更ごとにすぐ送る。
+    pub fn with_diagnostics_delay(mut self, delay: Duration) -> Self {
+        self.diagnostics_delay = Some(delay);
+        self
     }
     /// 文法 `name` のサーバーを登録する。初期化は登録の順に送り、能力は先に登録したものを優先して合わせる。
     pub fn language(
@@ -243,6 +260,19 @@ impl RegionServer {
             Some(p @ Json::Object(_)) => p.clone(),
             _ => empty,
         };
+        // 開く・閉じる・全文の変更は、待っている版を上書きする。ほかは、待っている版を先に渡す。
+        let uri = uri_of(&params).map(str::to_owned);
+        if request.get("id").is_some() {
+            uri.iter().for_each(|uri| self.apply(uri));
+        } else if matches!(
+            method.as_str(),
+            "textDocument/didOpen" | "textDocument/didClose" | "textDocument/didChange"
+        ) {
+            uri.iter().for_each(|uri| drop(self.changes.remove(uri)));
+        } else {
+            let waiting: Vec<String> = self.changes.keys().cloned().collect();
+            waiting.iter().for_each(|uri| self.apply(uri));
+        }
         if let Some(id) = request.get("id") {
             let answer = self.request(&method, &params);
             let (key, value) = match answer {
@@ -757,18 +787,29 @@ impl RegionServer {
         }
     }
 
-    /// 範囲を数え直し、子の文書を開く・変える・閉じる。
+    /// 待っている版を子に渡す（診断はまだ送らない）。
+    fn apply(&mut self, uri: &str) {
+        if let Some((text, version)) = self.changes.remove(uri) {
+            self.divide(uri, &text, version);
+        }
+    }
+
     fn update(&mut self, uri: Option<&str>, source: Option<&str>, version: Json) -> Vec<Json> {
         let (Some(uri), Some(text)) = (uri, source) else {
             return Vec::new();
         };
-        // 口が panic したら、文書の状態を変えずに終わる（Java は例外を通知の誤りとして書く）。
+        self.divide(uri, text, version);
+        self.publish(uri).into_iter().collect()
+    }
+
+    /// 範囲を数え直し、子の文書を開く・変える・閉じる。
+    fn divide(&mut self, uri: &str, text: &str, version: Json) {
+        // 口が panic したら、範囲は無いものとし、前の版の診断を残さずに「確かめられませんでした」を出す（#280）。
         let provider = &self.provider;
-        let Ok(found) =
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| provider.regions(uri, text)))
-        else {
-            return Vec::new();
-        };
+        let found =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| provider.regions(uri, text)));
+        let failed = found.is_err();
+        let found = found.unwrap_or_default();
         let coordinates = Rc::new(Coordinates::new(text));
         let chars: Vec<char> = text.chars().collect();
         let mut regions = Vec::new();
@@ -788,8 +829,11 @@ impl RegionServer {
                 text: slice,
             }));
         }
+        let cover = Cover::new(&regions);
         let previous = match self.documents.get_mut(uri) {
             Some(document) => {
+                document.cover = cover;
+                document.failed = failed;
                 document.coordinates = coordinates;
                 std::mem::replace(&mut document.regions, regions.clone())
             }
@@ -800,6 +844,8 @@ impl RegionServer {
                         uri: uri.into(),
                         coordinates,
                         regions: regions.clone(),
+                        cover,
+                        failed,
                         diagnostics: BTreeMap::new(),
                     },
                 );
@@ -855,7 +901,6 @@ impl RegionServer {
                 );
             }
         }
-        self.publish(uri).into_iter().collect()
     }
 
     fn diagnostics(&mut self, uri: &str) -> &mut BTreeMap<usize, Vec<Json>> {
@@ -866,6 +911,11 @@ impl RegionServer {
     fn publish(&self, uri: &str) -> Option<Json> {
         let document = self.documents.get(uri)?;
         let mut out = Vec::new();
+        if document.failed {
+            out.push(super::unchecked(
+                "範囲を分ける処理で内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）",
+            ));
+        }
         for (index, child) in document.regions.iter().enumerate() {
             if !self.known(&child.language) {
                 out.push(Json::object([
@@ -893,11 +943,12 @@ impl RegionServer {
                     .and_then(|r| r.get("start"))
                     .cloned()
                     .unwrap_or(Json::Null);
-                if !owned_by_later(
-                    &document.regions,
-                    index,
-                    document.coordinates.offset(&start),
-                ) {
+                // 確かめられなかった範囲は、先頭が後の範囲に覆われていても知らせる。
+                let cp = document.coordinates.offset(&start);
+                if text(mapped.get("code")) == Some("unchecked")
+                    || cp >= child.end
+                    || document.cover.last(cp).is_none_or(|last| last <= index)
+                {
                     out.push(mapped);
                 }
             }
@@ -956,13 +1007,15 @@ impl RegionServer {
             return Vec::new();
         };
         let mut out = Vec::new();
-        // 子の panic は「何も出さなかった」とみなし、ほかの範囲の開閉を続ける。
+        // 子が panic しても、ほかの範囲の開閉を続ける。
         let Ok(outputs) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| server(&body)))
         else {
+            self.unchecked(language, &message);
             return out;
         };
         for output in outputs {
             let Ok(output) = editor_json::read(&output) else {
+                self.unchecked(language, &message);
                 continue;
             };
             if output.get("method").and_then(|m| m.string().ok())
@@ -985,23 +1038,75 @@ impl RegionServer {
         }
         out
     }
-}
 
-/// 生成 stdio ループで `RegionServer` を動かす。
-pub fn serve_regions(
-    mut server: RegionServer,
-    mut input: impl BufRead,
-    mut output: impl Write,
-) -> io::Result<i32> {
-    while let Some(request) = super::read_frame(&mut input)? {
-        for message in server.handle(&request) {
-            super::write_frame(&mut output, &message)?;
+    /// 本文を渡した子が失敗した範囲を「確かめられませんでした」にする。
+    fn unchecked(&mut self, language: &str, message: &Json) {
+        if !matches!(
+            text(message.get("method")),
+            Some("textDocument/didOpen" | "textDocument/didChange")
+        ) {
+            return;
         }
-        if let Some(code) = server.exit_code {
-            return Ok(code);
+        let owner = message
+            .get("params")
+            .and_then(uri_of)
+            .and_then(|uri| self.owners.get(uri));
+        let Some((uri, index)) = owner else {
+            return;
+        };
+        if let Some(document) = self.documents.get_mut(uri) {
+            let row = super::unchecked(&format!(
+                "文法 `{language}` のサーバーで内部エラーが起きました。この範囲の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+            ));
+            document.diagnostics.insert(*index, vec![row]);
         }
     }
-    Ok(if server.shutdown { 0 } else { 1 })
+}
+
+impl super::schedule::Service for RegionServer {
+    fn handle(&mut self, request: &Json) -> Vec<Json> {
+        RegionServer::handle(self, request)
+    }
+    fn change(&mut self, params: &Json) {
+        let document = params.get("textDocument").unwrap_or(&Json::Null);
+        let source = array(params.get("contentChanges"))
+            .last()
+            .and_then(|change| text(change.get("text")));
+        if let (Some(uri), Some(source)) = (text(document.get("uri")), source) {
+            let version = document.get("version").cloned().unwrap_or(Json::Null);
+            self.changes.insert(uri.into(), (source.into(), version));
+        }
+    }
+    fn settle(&mut self, uri: &str) -> Vec<Json> {
+        self.apply(uri);
+        self.publish(uri).into_iter().collect()
+    }
+    fn exit_code(&self) -> Option<i32> {
+        self.exit_code
+    }
+    fn end_code(&self) -> i32 {
+        if self.shutdown {
+            0
+        } else {
+            1
+        }
+    }
+}
+
+/// 生成 stdio ループで `RegionServer` を動かす。変更ごとにすぐ解析して診断を送る。
+pub fn serve_regions(
+    mut server: RegionServer,
+    input: impl BufRead,
+    output: impl Write,
+) -> io::Result<i32> {
+    super::schedule::immediate(&mut server, input, output)
+}
+/// 標準入出力で動かす。変更が続くあいだは待ち、最後の版だけを解析して診断を送る（#280）。
+pub fn serve_regions_stdio(mut server: RegionServer) -> io::Result<i32> {
+    let delay = server
+        .diagnostics_delay
+        .unwrap_or(super::DEFAULT_DIAGNOSTICS_DELAY);
+    super::stdio(&mut server, delay)
 }
 
 // ---- 位置の写し -------------------------------------------------------------

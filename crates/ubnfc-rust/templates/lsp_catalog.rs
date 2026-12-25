@@ -1,6 +1,7 @@
 //! D-102: 明示設定した canonical v1 カタログを公開 capture 出現表と照合する。
-use super::{java_blank, java_whitespace, navigation, range, Json, ToJson};
-use std::{collections::BTreeMap, fs, io, path::PathBuf};
+use super::super::editor_support::Positions;
+use super::{java_blank, java_whitespace, navigation, Json, ToJson};
+use std::{collections::{BTreeMap, HashSet}, fs, io, path::PathBuf};
 
 struct Binding {
     path: PathBuf,
@@ -8,17 +9,22 @@ struct Binding {
 }
 struct Entry {
     head: String,
-    suffix: Option<usize>,
+    suffix: usize,
 }
-impl Entry {
-    fn matches(&self, text: &str) -> bool {
-        match self.suffix {
-            // Java String.length と同じく接尾辞長は UTF-16 code unit。
-            Some(min) => text
-                .strip_prefix(&self.head)
-                .is_some_and(|s| s.encode_utf16().count() >= min),
-            None => text == self.head,
-        }
+/// 綴りの一致は集合で引く（値の数 × 一覧の長さにしない、#280）。
+#[derive(Default)]
+struct Names {
+    exact: HashSet<String>,
+    prefixes: Vec<Entry>,
+}
+impl Names {
+    fn contains(&self, text: &str) -> bool {
+        self.exact.contains(text)
+            || self.prefixes.iter().any(|entry| {
+                // Java String.length と同じく接尾辞長は UTF-16 code unit。
+                text.strip_prefix(&entry.head)
+                    .is_some_and(|s| s.encode_utf16().count() >= entry.suffix)
+            })
     }
 }
 #[derive(Default)]
@@ -39,10 +45,10 @@ impl Catalogs {
             }
         }
     }
-    pub fn diagnostics(&self, text: &str) -> Vec<Json> {
+    pub fn diagnostics(&self, text: &str, positions: &Positions) -> Vec<Json> {
         if self.invalid {
             return vec![problem(
-                text,
+                positions,
                 "catalog-config",
                 "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
                 [0, 0],
@@ -62,7 +68,7 @@ impl Catalogs {
                 Ok(names) => names,
                 Err((code, message)) => {
                     out.push(problem(
-                        text,
+                        positions,
                         code,
                         &format!("{message}: {context}"),
                         [0, 0],
@@ -82,10 +88,10 @@ impl Catalogs {
                 }
                 let value: String = chars[capture.span[0]..capture.span[1]].iter().collect();
                 let value = value.trim_matches(java_whitespace);
-                if !names.iter().any(|name| name.matches(value)) {
+                if !names.contains(value) {
                     let prefix = !index.primary_ok;
                     out.push(problem(
-                        text,
+                        positions,
                         if prefix {
                             "catalog-prefix"
                         } else {
@@ -162,7 +168,7 @@ fn io_error(error: io::Error) -> Failure {
         ("catalog-io", "カタログを読めません")
     }
 }
-fn read(binding: &Binding) -> Result<Vec<Entry>, Failure> {
+fn read(binding: &Binding) -> Result<Names, Failure> {
     if fs::metadata(&binding.path).map_err(io_error)?.len() > 1_048_576 {
         return Err(INVALID);
     }
@@ -171,7 +177,7 @@ fn read(binding: &Binding) -> Result<Vec<Entry>, Failure> {
     if lines.next() != Some("tinyexpression-catalog-v1") {
         return Err(INVALID);
     }
-    let mut entries = Vec::new();
+    let mut names = Names::default();
     for line in lines {
         if java_blank(line) || line.starts_with('#') {
             continue;
@@ -210,21 +216,23 @@ fn read(binding: &Binding) -> Result<Vec<Entry>, Failure> {
             .as_ref()
             .is_none_or(|filter| java_blank(context) || context == filter)
         {
-            entries.push(Entry {
-                head: format!(
-                    "{}{}",
-                    fields[1].trim_matches(java_whitespace),
-                    if prefix { fields[2] } else { "" }
-                ),
-                suffix,
-            });
+            let head = fields[1].trim_matches(java_whitespace);
+            match suffix {
+                Some(suffix) => names.prefixes.push(Entry {
+                    head: format!("{head}{}", fields[2]),
+                    suffix,
+                }),
+                None => {
+                    names.exact.insert(head.into());
+                }
+            }
         }
     }
-    Ok(entries)
+    Ok(names)
 }
-fn problem(text: &str, code: &str, message: &str, span: [usize; 2]) -> Json {
+fn problem(positions: &Positions, code: &str, message: &str, span: [usize; 2]) -> Json {
     Json::object([
-        ("range", range(text, span[0], span[1])),
+        ("range", positions.range(span[0], span[1])),
         ("source", "ubnfc-catalog".to_json()),
         ("severity", 2usize.to_json()),
         ("code", code.to_json()),

@@ -9,14 +9,19 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 /**
  * LSP の JSON-RPC 2.0 を stdio で受ける。
  *
  * <p>読み取りだけを別のスレッドで行い、要求と通知は<b>届いた順に 1 つずつ</b>処理する。
  * {@code $/cancelRequest} は順番を待たずに効き、まだ応答していない要求を {@code RequestCancelled} で返す。
+ *
+ * <p>待ち時間を渡すと、{@code didChange} の解析と診断を、変更が止まってからその時間が過ぎるまで待つ（#280）。
+ * 診断を送る直前に、その文書の新しい変更か閉じる通知がもう届いていれば、古い診断なので送らない。
  */
 final class JsonRpc {
+    private static final String DID_CHANGE = "textDocument/didChange";
     static final int PARSE_ERROR = -32700;
     static final int INVALID_REQUEST = -32600;
     static final int METHOD_NOT_FOUND = -32601;
@@ -46,6 +51,12 @@ final class JsonRpc {
 
         /** 通知。知らない method は無視する。 */
         void notify(String method, Map<String, Object> params) throws IOException;
+
+        /** {@code didChange} の本文だけを受け取り、解析は {@link #settle} まで待つ。戻り値は文書の uri（何も変えなければ null）。 */
+        String change(Map<String, Object> params) throws IOException;
+
+        /** 変更が止まった文書を解析し、診断を送る。 */
+        void settle(String uri) throws IOException;
     }
 
     private static final class Message {
@@ -61,6 +72,12 @@ final class JsonRpc {
             method = (String) json.get("method");
             params = json.get("params");
         }
+
+        /** 対象の文書の uri。無ければ null。 */
+        String uri() {
+            return params instanceof Map<?, ?> map && map.get("textDocument") instanceof Map<?, ?> document
+                && document.get("uri") instanceof String uri ? uri : null;
+        }
     }
 
     private record Invalid(int code, String message) {}
@@ -69,21 +86,81 @@ final class JsonRpc {
     private final OutputStream output;
     private final LinkedBlockingQueue<Object> queue = new LinkedBlockingQueue<>();
     private final Map<Object, Message> waiting = new ConcurrentHashMap<>();
+    /** 解析を待っている文書 → 待ち終わる時刻（{@code System.nanoTime}）。 */
+    private final Map<String, Long> pending = new LinkedHashMap<>();
+    private long delay;
 
     JsonRpc(OutputStream output) { this.output = new BufferedOutputStream(output); }
 
-    void send(String method, Object params) throws IOException {
-        StdioFrames.write(output, Json.of("jsonrpc", "2.0", "method", method, "params", params));
+    /** 文書の診断を送る。待ち時間があり、その文書の次の版（か閉じる通知）がもう届いていれば送らない。 */
+    void publish(String uri, Object params) throws IOException {
+        if (delay > 0 && superseded(uri)) return;
+        StdioFrames.write(output, Json.of("jsonrpc", "2.0", "method", "textDocument/publishDiagnostics", "params", params));
     }
 
-    /** {@code exit} か入力の終わりまで処理する。戻り値は {@code exit} を受けたか。 */
-    boolean serve(InputStream input, Handler handler) throws IOException {
+    private boolean superseded(String uri) {
+        for (Object next : queue)
+            if (next instanceof Message message && !message.request && uri.equals(message.uri())
+                    && (message.method.equals(DID_CHANGE) || message.method.equals("textDocument/didClose"))) return true;
+        return false;
+    }
+
+    /** 次の 1 通を待つ。待っているあいだに変更が落ち着いた文書は、ここで解析して診断を送る。 */
+    private Object next(Handler handler) throws IOException, InterruptedException {
+        for (;;) {
+            if (pending.isEmpty()) return queue.take();
+            long now = System.nanoTime();
+            long wait = Long.MAX_VALUE;
+            String due = null;
+            for (var entry : pending.entrySet()) {
+                long left = entry.getValue() - now;
+                if (left <= 0 && !superseded(entry.getKey())) {
+                    due = entry.getKey();
+                    break;
+                }
+                wait = Math.min(wait, Math.max(0, left));
+            }
+            if (due != null) {
+                pending.remove(due);
+                try {
+                    handler.settle(due);
+                } catch (RuntimeException | StackOverflowError failure) {
+                    failure.printStackTrace();
+                }
+                continue;
+            }
+            Object next = queue.poll(wait, TimeUnit.NANOSECONDS);
+            if (next != null) return next;
+        }
+    }
+
+    /** 待っている解析を、通知に合わせて足す・取り消す。取り消すのは、その通知が今の版の診断を送るとき。 */
+    private void notification(Message message, Handler handler) throws IOException {
+        if (delay <= 0 || !message.method.equals(DID_CHANGE)) {
+            announce(message.method, message.params, handler);
+            if (message.method.startsWith("workspace/didChange")) pending.clear();
+            else if (message.method.startsWith("textDocument/did") && message.uri() != null) pending.remove(message.uri());
+            return;
+        }
+        String[] changed = {null};
+        guard(message.method, () -> changed[0] = handler.change(Json.object(message.params)));
+        // 形の壊れた変更でも、これが来たために送らなかった診断があるかもしれないので、今の版の診断を送る。
+        String uri = changed[0] != null ? changed[0] : message.uri();
+        if (uri != null) pending.put(uri, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(delay));
+    }
+
+    /**
+     * {@code exit} か入力の終わりまで処理する。戻り値は {@code exit} を受けたか。
+     * {@code delay} は {@code didChange} の後に解析を待つ時間（ミリ秒）。0 なら変更ごとにすぐ解析して送る。
+     */
+    boolean serve(InputStream input, Handler handler, long delay) throws IOException {
+        this.delay = delay;
         var reader = new Thread(() -> read(new BufferedInputStream(input)), "lsp-reader");
         reader.setDaemon(true);
         reader.start();
         try {
             for (;;) {
-                Object next = queue.take();
+                Object next = next(handler);
                 if (next instanceof End end) {
                     if (end.error() != null) throw end.error();
                     return false;
@@ -92,7 +169,7 @@ final class JsonRpc {
                 else if (next instanceof Message message) {
                     if (message.request) handle(message, handler);
                     else if ("exit".equals(message.method)) return true;
-                    else announce(message, handler);
+                    else notification(message, handler);
                 }
             }
         } catch (InterruptedException error) {
@@ -168,14 +245,17 @@ final class JsonRpc {
         return error == null ? response(id, "result", result) : response(id, "error", error);
     }
 
-    private static void announce(Message message, Handler handler) throws IOException {
-        announce(message.method, message.params, handler);
-    }
-
     /** 通知 1 つを処理する。通知には応答できないので、誤りは標準エラーに書いて続ける。 */
     static void announce(String method, Object params, Handler handler) throws IOException {
+        guard(method, () -> handler.notify(method, Json.object(params)));
+    }
+
+    @FunctionalInterface
+    private interface Step { void run() throws IOException; }
+
+    private static void guard(String method, Step step) throws IOException {
         try {
-            handler.notify(method, Json.object(params));
+            step.run();
         } catch (Json.ShapeException shape) {
             System.err.println(method + ": " + shape.getMessage());
         } catch (RuntimeException | StackOverflowError failure) {
