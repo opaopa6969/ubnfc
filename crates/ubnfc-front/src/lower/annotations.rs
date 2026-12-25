@@ -137,12 +137,32 @@ pub(super) fn rule(
         }
     });
     let operator = operator(cx, rule);
+    let captured: std::collections::BTreeSet<&str> = cx
+        .out
+        .semantics
+        .captures
+        .iter()
+        .filter(|c| c.rule_id == rule_id)
+        .map(|c| c.name.as_str())
+        .collect();
+    let annotations = rule
+        .annotations
+        .iter()
+        .map(|a| {
+            let mut lowered = annotation(cx, rule.unit, a);
+            if let A::Doc { text, .. } = a {
+                if let Some((name, rest)) = capture_doc(text).filter(|(n, _)| captured.contains(n)) {
+                    lowered.arguments = BTreeMap::from([
+                        ("capture".into(), json(name)),
+                        ("text".into(), json(rest)),
+                    ]);
+                }
+            }
+            lowered
+        })
+        .collect();
     cx.out.semantics.rules.push(Rule {
-        annotations: rule
-            .annotations
-            .iter()
-            .map(|a| annotation(cx, rule.unit, a))
-            .collect(),
+        annotations,
         body,
         eval,
         mapping_params: mapping(rule).map_or(vec![], |(_, p)| p.to_vec()),
@@ -206,6 +226,26 @@ pub(super) fn rule(
         }
     }
     scope(cx, grammar, rule);
+}
+/// #269: capture の説明 `@doc('@value 説明')`。文字列が `@` と識別子で始まり、その後が空白か
+/// 文字列の終わりなら（名前, 説明）を返す。名前がその規則の capture にあるときだけ capture の説明に
+/// なり（呼び出し側で照合）、それ以外は従来どおり規則の説明のまま。綴りは Classic がそのまま受理する
+/// 規則の `@doc(STRING)` で、新しい構文は足さない（`docs/design/06-ubnf-v2.md`）。
+pub(crate) fn capture_doc(text: &str) -> Option<(&str, &str)> {
+    let rest = text.strip_prefix('@')?;
+    let end = rest
+        .char_indices()
+        .find(|&(_, c)| !(c.is_ascii_alphanumeric() || c == '_'))
+        .map_or(rest.len(), |(i, _)| i);
+    let (name, tail) = rest.split_at(end);
+    let first = name.chars().next()?;
+    if !(first.is_ascii_alphabetic() || first == '_') {
+        return None;
+    }
+    if !(tail.is_empty() || tail.starts_with(char::is_whitespace)) {
+        return None;
+    }
+    Some((name, tail.trim_start()))
 }
 /// `@recovery(sync='…')` の同期文字列（D-158、固定 Classic の `UBNFMapper` と同じ）。`,` で区切り、
 /// 各片を Java の `String.trim()` と同じ範囲で削り、空片を捨てる。1 つも残らなければ既定の `;`。
