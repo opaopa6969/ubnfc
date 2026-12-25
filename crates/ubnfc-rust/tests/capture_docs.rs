@@ -1,8 +1,15 @@
 //! #269: capture の説明（`@doc('@名前 説明')`）は、書いていない文法の IR と生成物を変えない。
 use std::collections::BTreeSet;
-use ubnfc_front::ir::{from_json, to_canonical_json, GrammarIr};
+use ubnfc_front::ir::{from_json, to_canonical_json, GrammarIr, JsonValue};
 use ubnfc_front::pipeline::compile;
 use ubnfc_rust::{emit, EmitOptions};
+
+fn text(value: Option<&JsonValue>) -> Option<&str> {
+    match value {
+        Some(JsonValue::String(text)) => Some(text),
+        _ => None,
+    }
+}
 
 const BASIC: &str = "../../fixtures/cursor-context/basic.ubnf";
 
@@ -24,7 +31,7 @@ fn capture_docs_only_add_doc_arguments() {
         .iter()
         .flat_map(|r| &r.annotations)
         .filter(|a| a.name == "doc")
-        .map(|a| (a.arguments.get("capture").and_then(|c| c.as_str()), a.arguments["text"].as_str().unwrap()))
+        .map(|a| (text(a.arguments.get("capture")), text(a.arguments.get("text")).unwrap()))
         .collect();
     assert_eq!(
         docs,
@@ -81,7 +88,7 @@ fn only_capture_names_of_the_rule_become_capture_docs() {
         .annotations
         .iter()
         .filter(|a| a.name == "doc")
-        .map(|a| (a.arguments.get("capture").and_then(|c| c.as_str()), a.arguments["text"].as_str().unwrap()))
+        .map(|a| (text(a.arguments.get("capture")), text(a.arguments.get("text")).unwrap()))
         .collect();
     assert_eq!(
         docs,

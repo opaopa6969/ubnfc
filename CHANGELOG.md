@@ -16,7 +16,7 @@
 - capture の説明を、規則の注釈 `@doc('@名前 説明')` に書ける（#269）。Classic がそのまま受理する綴りで、新しい構文は無い。
   IR では規則の `doc` 注釈の引数 `capture`。生成 LSP（Java と Rust）は、説明を書いた文法で組み込みの signature help
   （`Item(name, value)` の形、引数の説明が capture の説明）を出し、hover にも capture の説明を足す。説明を書いていない文法の
-  IR と LSP の応答は変わらない。Java の LSP の生成物は `CaptureHelp.java` が増える。
+  IR と LSP の応答は変わらない。Java の LSP の生成物は `CaptureHelp.java` が増えて 28 ファイルになった。
 - 生成 LSP（Java と Rust）に、意味の診断・補完の候補・hover・意味の直し方の 4 つの口（#268）。
   Java は `SemanticValidator`・`CompletionProvider`・`HoverProvider`・`SemanticQuickFix`（起動の引数
   `--semantic-validator`・`--completion-provider`・`--hover-provider`・`--semantic-quick-fix`、組み込みは `LanguageServerImpl.with…`）。
