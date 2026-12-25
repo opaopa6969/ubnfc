@@ -200,10 +200,21 @@ public final class VsixEmitter {
         client.put("section", resolvedSection);
         client.put("serverJar", jarPath);
         client.put("dapMainClass", dapMainClass);
+        // server.classpath（差し込み部品の jar）を使うときは -jar で起動できないので、jar の Main-Class を -cp で指す（#277）。
+        client.put("lspMainClass", mainClassOf(serverJar));
         client.put("javaVersion", javaVersion);
         files.put("client/ubnfc-client.json", (pretty(client, "") + "\n").getBytes(StandardCharsets.UTF_8));
         check(manifest, files, resolvedSection);
         return files;
+    }
+
+    /** jar の manifest の Main-Class。無ければ null。 */
+    static String mainClassOf(Path jar) throws IOException {
+        try (var file = new java.util.jar.JarFile(jar.toFile())) {
+            var manifest = file.getManifest();
+            String main = manifest == null ? null : manifest.getMainAttributes().getValue(java.util.jar.Attributes.Name.MAIN_CLASS);
+            return main == null || main.isBlank() ? null : main.trim();
+        }
     }
 
     private static byte[] clientScript() throws IOException {
@@ -340,12 +351,21 @@ public final class VsixEmitter {
             "サーバーを起動する java。既定の java が Java " + javaVersion + " より古いときは、よくある置き場所から探す"));
         properties.put(resolvedSection + ".server.jarPath", setting("string", "",
             "サーバーの jar（空なら拡張に同梱の server/" + serverJar.getFileName() + "）"));
-        properties.put(resolvedSection + ".server.jvmArgs", arraySetting("サーバーの JVM への追加の引数"));
+        properties.put(resolvedSection + ".server.jvmArgs", arraySetting("サーバーの JVM への追加の引数（-jar / -cp より前に入る）"));
+        var protocols = dapMainClass != null ? List.of("lsp", "dap") : List.of("lsp");
+        for (String protocol : protocols)
+            properties.put(resolvedSection + ".server." + protocol + "Args", arraySetting("Java の "
+                + protocol.toUpperCase(Locale.ROOT) + " サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: "
+                + (protocol.equals("lsp") ? "[\"--signature-help\", \"com.example.Signatures\"]" : "[\"--evaluator\", \"com.example.Evaluator\"]")
+                + "）"));
+        var classpath = arraySetting("差し込み部品の jar などの絶対パス。サーバーの jar の後ろに classpath として足す"
+            + "（空でなければ LSP も -jar でなく -cp で起動する）");
+        classpath.put("scope", "machine");
+        properties.put(resolvedSection + ".server.classpath", classpath);
         var backend = setting("string", "java", "LSP / DAP の backend。変えるとサーバーを起動し直す");
         backend.put("enum", List.of("java", "rust"));
         backend.put("scope", "window");
         properties.put(resolvedSection + ".server.backend", backend);
-        var protocols = dapMainClass != null ? List.of("lsp", "dap") : List.of("lsp");
         for (String protocol : protocols) {
             var executable = setting("string", "", "生成した Rust の " + protocol.toUpperCase(Locale.ROOT)
                 + " の実行ファイルの絶対パス（Rust を選んだときは必須）");
