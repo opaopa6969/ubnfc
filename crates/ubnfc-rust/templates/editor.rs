@@ -105,7 +105,10 @@ impl Editor<'_> {
                 if expected.is_empty() {
                     "構文エラー: ここでは解析できません".into()
                 } else {
-                    format!("構文エラー: {} を期待しました", expected.join(" | "))
+                    format!(
+                        "構文エラー: {} を期待しました",
+                        expected.join(" | ")
+                    )
                 }
             });
             let mut row = diagnostic(
@@ -116,7 +119,10 @@ impl Editor<'_> {
                 &message,
                 1,
             );
-            row.insert("expected".into(), expected.as_slice().to_json());
+            row.insert(
+                "expected".into(),
+                expected.as_slice().to_json(),
+            );
             rows.push(Json::Object(row));
         }
         for (id, r) in parsed.recoveries.iter().enumerate() {
@@ -217,16 +223,8 @@ impl Editor<'_> {
             }
         }
         if let Some(provider) = self.completion_provider {
-            // その場に書いて構文の誤りにならない名前だけを足す（#268、LSP と同じ規則）。
             for name in provider.identifiers(text, cursor) {
-                if name.is_empty()
-                    || items.contains_key(&name)
-                    || !prefix_matches(&name, &prefix)
-                    || !fits(&head, &name)
-                {
-                    continue;
-                }
-                items.insert(name, (6, "識別子"));
+                items.entry(name).or_insert((6, "識別子"));
             }
         }
         let mut items: Vec<_> = items
@@ -298,6 +296,7 @@ impl Editor<'_> {
 /// 前半 `head` の直後に `label` を書いたとき、解析がその終わりまで進むか（#268）。
 /// 成功（回復なし）か、失敗しても最遠位置が `label` の終わり以降なら真。
 /// 直前の語とくっついて別の語になる候補や、その位置に書けない候補はここで落ちる。
+/// LSP は言語側の補完の候補をこれで確かめる。`Editor::completions` は確かめない（従来どおり）。
 pub fn fits(head: &str, label: &str) -> bool {
     let end = head.chars().count() + label.chars().count();
     let parsed = super::parse_with_options(
