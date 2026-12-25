@@ -60,6 +60,13 @@ fn semantic_extensions_and_json_errors() {
         .string()
         .unwrap()
         .contains("スキーマの説明"));
+    // 口を注入した Editor の JSON 境界（#268）。既定の request には口が無い。
+    let request = r#"{"method":"hover","text":"","cursor":0}"#;
+    assert!(editor.request(request).contains("スキーマの説明"));
+    assert!(!ubnfc_generated::editor::request(request).contains("スキーマの説明"));
+    assert!(editor
+        .request(r#"{"method":"diagnostics","text":"/* 😀 */"}"#)
+        .contains("スキーマの検査"));
     for request in [
         "{",
         r#"{"method":"hover","text":"","cursor":-1}"#,

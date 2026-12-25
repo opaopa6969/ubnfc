@@ -65,6 +65,12 @@ let candidates = editor.completions("cu", 2); // customer
 - `Validator::validate(text, parsed)` は `Vec<SemanticDiagnostic>` を返す。注入時には AST を含む解析結果を渡す。範囲は文書内へ丸め、severity は1〜4へ丸める。
 - `CompletionProvider::identifiers(text, cursor_cp)` は識別子名を返す。重複除去・前半一致・ソートは共通層が行う。
 - `HoverProvider::documentation(text, cursor_cp)` は説明文を返し、既定の説明に追加する。終端が無ければカーソルの空範囲を使う。
+- 口を注入した Editor の JSON 境界は `editor.request(input)`（#268）。既定の `editor::request` と wasm の
+  `ubnfc_editor_request` には口が無い。wasm で口を使うときは、生成 crate に依存する自分の crate から `Editor { … }.request` を呼ぶ。
+- 同じ 3 つの trait は生成 LSP にも渡せる（`lsp::Server::with_semantic_validator` など、#268）。
+  LSP は言語側の補完の候補を `editor::fits` で確かめ、その場に書いて構文の誤りになる名前を出さない。
+  Editor の `completions` は従来どおり確かめない。詳しくは [生成 LSP の言語アダプター](lsp-language-adapters.md) の
+  「意味の診断・補完の候補・hover・意味の直し方」。
 
 #100 の scope/capture/context 契約のうち既存の公開 scope 診断は利用する。
 宣言の可視性・catalog/context を使う自動識別子補完や記号の hover は #112、
