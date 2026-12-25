@@ -5,7 +5,7 @@
     check-lsp-robust.py typing   -- <server…>                             変更が続くあいだ待つ・古い診断を送らない
     check-lsp-robust.py regions  <regions-scripted.json> -- <server…>     範囲ごとの解析（RegionServer）の待ち
     check-lsp-robust.py many     <1 件の誤り> -- <server…>                誤り 2 万件が線形に近い時間で終わる
-    check-lsp-robust.py unclosed <頭> <くり返し> -- <server…>              前半探しの解析の量が文書の長さに比例する（#294）
+    check-lsp-robust.py unclosed <頭> <くり返し> <前半|none> -- <server…>  前半探しの解析の量が文書の長さに比例する（#294）
 
 fixture と typing のサーバーは fixtures/lsp/robust.ubnf から作り、解析の入口に試験用の仕掛けを足したもの:
 本文に BOOM があれば例外（Rust は panic）、SLOW があれば 1.5 秒眠る。
@@ -212,11 +212,12 @@ def many(error, command):
         assert spent[1] < 9 * max(spent[0], 0.3), f"誤りの数に対して線形でない: {spent}"
 
 
-def unclosed(head, unit, command):
+def unclosed(head, unit, prefix, command):
     """成功する前半が無いか遠い文書（閉じていない括弧など）で、前半探しの解析の量を数える（#294）。
 
     文書は「頭 + くり返し…」を 1 千・1 万・10 万字にしたもの。開いて診断を受け取り、続けて
-    documentSymbol と semanticTokens を頼む（Rust はそれぞれで前半を探す）。解析した文書の code point の
+    documentSymbol と semanticTokens を頼む（Rust はそれぞれで前半を探す）。見つかる前半の長さ
+    （構文の診断の data.indexedThroughCp）が prefix（none なら前半なし）と同じことも確かめる。解析した文書の code point の
     合計が文書の長さに比例すれば線形で、前半を 1 字ずつ全部試すと 2 乗（10 万字で 50 億字）になる。
     時間は共有マシンで揺れるので、量で確かめ、CPU 時間は表示だけにする。
     """
@@ -231,13 +232,17 @@ def unclosed(head, unit, command):
                     server.initialize()
                     before = server.cpu()
                     server.send(opened(text))
-                    assert published(server.receive(timeout=300)), "診断が無い"
+                    diagnostics = published(server.receive(timeout=300))
                     spent = server.cpu() - before
+                    indexed = [d["data"]["indexedThroughCp"] for d in diagnostics
+                               if "indexedThroughCp" in (d.get("data") or {})]
+                    assert diagnostics and indexed == ([] if prefix == "none" else [int(prefix)]), diagnostics[:3]
                     for method in ("textDocument/documentSymbol", "textDocument/semanticTokens/full"):
                         request = server.request(method, {"textDocument": {"uri": URI}})
                         server.send(request)
-                        while server.receive(timeout=300).get("id") != request["id"]:
+                        while (answer := server.receive(timeout=300)).get("id") != request["id"]:
                             pass
+                        assert "error" not in answer and answer.get("result") is not None, answer
                     server.finish()
             finally:
                 del os.environ["UBNFC_PARSE_LOG"]
@@ -262,7 +267,7 @@ def main():
     elif mode == "many":
         many(args[0], command)
     elif mode == "unclosed":
-        unclosed(args[0], args[1], command)
+        unclosed(args[0], args[1], args[2], command)
     else:
         raise SystemExit(f"不明な台本: {mode}")
 

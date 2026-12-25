@@ -265,15 +265,15 @@ fn unclosed_documents_parse_linearly() {
         false,
     );
     let server = json.join("target/debug/lsp");
-    robust(&["unclosed", "[", "1,"], &[server.to_str().unwrap()]);
+    robust(&["unclosed", "[", "1,", "none"], &[server.to_str().unwrap()]);
     let robust_base = generate(
         "unclosed-robust",
         include_str!("../../../fixtures/lsp/robust.ir.json"),
         false,
     );
     let server = robust_base.join("target/debug/lsp");
-    robust(&["unclosed", "use", " \n"], &[server.to_str().unwrap()]);
-    robust(&["unclosed", "let a; use b; use", " \n"], &[server.to_str().unwrap()]);
+    robust(&["unclosed", "use", " \n", "none"], &[server.to_str().unwrap()]);
+    robust(&["unclosed", "let a; use b; use", " \n", "14"], &[server.to_str().unwrap()]);
     fs::remove_dir_all(json).unwrap();
     fs::remove_dir_all(robust_base).unwrap();
 }

@@ -29,10 +29,10 @@ class RobustDiagnosticsTest {
      * JSON（入口に EOF がある）の閉じていない配列と、入口に EOF の無い文法の、遠い前半。
      */
     @Test void unclosedDocuments(@TempDir Path work) throws Exception {
-        check(List.of("unclosed", "[", "1,"), server(work.resolve("json"), Path.of("../ir/examples/json-v2.ir.json"), false));
+        check(List.of("unclosed", "[", "1,", "none"), server(work.resolve("json"), Path.of("../ir/examples/json-v2.ir.json"), false));
         var robust = server(work.resolve("robust"), Path.of("../fixtures/lsp/robust.ir.json"), false);
-        check(List.of("unclosed", "use", " \n"), robust);
-        check(List.of("unclosed", "let a; use b; use", " \n"), robust);
+        check(List.of("unclosed", "use", " \n", "none"), robust);
+        check(List.of("unclosed", "let a; use b; use", " \n", "14"), robust);
     }
 
     @Test void manyRecoveries(@TempDir Path work) throws Exception {

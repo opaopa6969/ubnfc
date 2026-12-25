@@ -85,15 +85,15 @@ pub(crate) const PREFIX_BUDGET_MIN: usize = 1 << 16;
 /// 前半探しで解析する code point の合計を、文書の長さの何倍までにするか（#294）。
 pub(crate) const PREFIX_BUDGET_FACTOR: usize = 8;
 
-/// 全文が通らない文書で、単独で解析に成功する最長の前半を探す（D-062）。Java の `Analysis.longestPrefix` と同じ。
+/// 全文が通らない文書で、単独で解析に成功する最長の前半を探す（D-062）。Java の `Analysis.of` と同じ。
 ///
-/// `limit` code point の前半から後退して、`options` で成功した最初の前半と、その長さを返す。
-/// 前半を 1 字ずつ全部試すと、どの前半も成功しない文書（閉じていない括弧など）で文書の長さの 2 乗の
-/// 時間になる（#294）。次の 2 つで、試す回数と量を抑える。
-/// - 前半が入力の余り（`TrailingInput`）で失敗したら、次はその前半を入口が読み終えた位置（`offset_cp`）で切る。
-///   入口はそこで止まったので、その間で切っても普通は同じところで止まる。読み終えた位置が 0 なら探すのをやめる。
-/// - それ以外の失敗（入口に `EOF` がある文法など）では 1 字ずつ後退する。解析した前半の長さの合計が
-///   [`PREFIX_BUDGET_MIN`] と文書の長さの [`PREFIX_BUDGET_FACTOR`] 倍の大きいほうを超えるなら、成功する前半は無いとみなす。
+/// `limit` code point の前半から 1 字ずつ後退して、`options` で成功した最初の前半と、その長さを返す。
+/// 全部試すと、どの前半も成功しない文書（閉じていない括弧など）で文書の長さの 2 乗の時間になる（#294）ので、
+/// 解析した前半の長さの合計を、[`PREFIX_BUDGET_MIN`] と文書の長さの [`PREFIX_BUDGET_FACTOR`] 倍の大きいほうまでにする。
+/// 上限までは従来どおり全部の切り方を試すので、上限に収まる文書の結果は変わらない。
+/// 上限に達したとき、最後に試した前半が入力の余り（`TrailingInput`）で失敗していれば、入口がその前半を読み終えた
+/// 位置（`offset_cp`）で切る（入口はそこで止まったので、その間で切っても普通は同じところで止まる）。この跳び方も
+/// 同じ量まで続け、それ以外の失敗か量の超過で、成功する前半は無いとみなす。
 pub(crate) fn longest_prefix(
     chars: &[char],
     limit: usize,
@@ -102,21 +102,25 @@ pub(crate) fn longest_prefix(
     let budget = PREFIX_BUDGET_MIN.max(PREFIX_BUDGET_FACTOR.saturating_mul(chars.len()));
     let mut spent = 0usize;
     let mut cut = limit.min(chars.len());
+    let mut consumed = None;
     while cut > 0 {
-        spent += cut;
-        if spent > budget {
-            return None;
+        if spent + cut > budget {
+            match consumed {
+                Some(end) if 0 < end && end <= cut && spent + end <= budget * 2 => cut = end,
+                _ => return None,
+            }
         }
+        spent += cut;
         let parsed = super::parse_with_options(&chars[..cut].iter().collect::<String>(), options);
         if parsed.ok {
             return Some((cut, parsed));
         }
-        cut = match parsed.diagnostics.first() {
-            Some(d) if d.kind == super::api::DiagnosticKind::TrailingInput && d.offset_cp < cut => {
-                d.offset_cp
-            }
-            _ => cut - 1,
-        };
+        consumed = parsed
+            .diagnostics
+            .first()
+            .filter(|d| d.kind == super::api::DiagnosticKind::TrailingInput && d.offset_cp < cut)
+            .map(|d| d.offset_cp);
+        cut -= 1;
     }
     None
 }
