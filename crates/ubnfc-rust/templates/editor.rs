@@ -3,6 +3,7 @@ use super::{
     api::*,
     editor_json::{self, Json, ToJson},
     editor_support::*,
+    messages::{self, Locale},
 };
 use std::collections::BTreeMap;
 
@@ -67,6 +68,9 @@ fn diagnostic(
 }
 impl Editor<'_> {
     pub fn diagnostics(&self, text: &str) -> Json {
+        self.diagnostics_in(text, Locale::default())
+    }
+    fn diagnostics_in(&self, text: &str, locale: Locale) -> Json {
         let parsed = super::parse_with_options(
             text,
             ParseOptions {
@@ -75,18 +79,19 @@ impl Editor<'_> {
                 ..Default::default()
             },
         );
-        self.diagnostics_from_parse(text, &parsed)
+        self.diagnostics_at(text, &Positions::new(text), &parsed, locale)
     }
     /// 既存の解析結果を使う。LSP でも診断の座標・回復範囲を共用する。
     /// 期待値は `ParseOptions::expected_terminals` を頼んだ解析でだけ付く（D-171）。
     pub fn diagnostics_from_parse(&self, text: &str, parsed: &ParseResult) -> Json {
-        self.diagnostics_at(text, &Positions::new(text), parsed)
+        self.diagnostics_at(text, &Positions::new(text), parsed, Locale::default())
     }
     pub(crate) fn diagnostics_at(
         &self,
         text: &str,
         positions: &Positions,
         parsed: &ParseResult,
+        locale: Locale,
     ) -> Json {
         let mut rows = Vec::new();
         for d in parsed
@@ -111,12 +116,9 @@ impl Editor<'_> {
             };
             let message = d.message.clone().unwrap_or_else(|| {
                 if expected.is_empty() {
-                    "構文エラー: ここでは解析できません".into()
+                    messages::SYNTAX_HERE.text(locale).into()
                 } else {
-                    format!(
-                        "構文エラー: {} を期待しました",
-                        expected.join(" | ")
-                    )
+                    messages::SYNTAX_EXPECTED.format(locale, &[&expected.join(" | ")])
                 }
             });
             let mut row = diagnostic(
@@ -139,7 +141,7 @@ impl Editor<'_> {
                 r.span[0],
                 r.span[1],
                 "recovery",
-                "構文エラーから回復しました",
+                messages::EDITOR_RECOVERED.text(locale),
                 1,
             );
             row.insert("recoveryId".into(), id.to_json());
@@ -172,7 +174,7 @@ impl Editor<'_> {
                 d.offset,
                 d.offset.saturating_add(d.len),
                 "scope",
-                &d.msg,
+                &messages::scope(locale, &d.msg),
                 severity,
             )));
         }
@@ -191,6 +193,9 @@ impl Editor<'_> {
         Json::Array(rows)
     }
     pub fn completions(&self, text: &str, cursor_cp: usize) -> Json {
+        self.completions_in(text, cursor_cp, Locale::default())
+    }
+    pub(crate) fn completions_in(&self, text: &str, cursor_cp: usize, locale: Locale) -> Json {
         let chars: Vec<_> = text.chars().collect();
         let cursor = cursor_cp.min(chars.len());
         let start = word_start(&chars, cursor);
@@ -230,7 +235,7 @@ impl Editor<'_> {
                             value.to_owned(),
                             (
                                 if keyword_literal(value) { 14 } else { 24 },
-                                "ここに書ける終端",
+                                messages::COMPLETION_TERMINAL.text(locale),
                             ),
                         );
                     }
@@ -239,7 +244,7 @@ impl Editor<'_> {
         }
         if let Some(provider) = self.completion_provider {
             for name in provider.identifiers(text, cursor) {
-                items.entry(name).or_insert((6, "識別子"));
+                items.entry(name).or_insert((6, messages::COMPLETION_IDENTIFIER.text(locale)));
             }
         }
         let mut items: Vec<_> = items
@@ -261,6 +266,9 @@ impl Editor<'_> {
         )
     }
     pub fn hover(&self, text: &str, cursor_cp: usize) -> Json {
+        self.hover_in(text, cursor_cp, Locale::default())
+    }
+    pub(crate) fn hover_in(&self, text: &str, cursor_cp: usize, locale: Locale) -> Json {
         let parsed = lexical(text);
         let terminal = parsed
             .tokens
@@ -276,7 +284,7 @@ impl Editor<'_> {
                     .take(t.span[1] - t.span[0])
                     .collect::<String>()
             ));
-            lines.push(format!("規則: `{}`", rule_name(t.rule_id)));
+            lines.push(messages::HOVER_RULE.format(locale, &[rule_name(t.rule_id)]));
             if let Some(doc) = rule_doc(t.rule_id) {
                 if !doc.trim().is_empty() {
                     lines.push(doc.into());
@@ -437,6 +445,7 @@ fn number(value: Option<&Json>) -> Option<usize> {
     }
 }
 /// JSON 境界。method は diagnostics/completions/semantic_tokens/hover、cursor は code point。
+/// 任意の locale（`en`・`en-US` など）で説明の文を英語にする。無い・知らない言語なら日本語（#272）。
 pub fn request(input: &str) -> String {
     Editor::default().request(input)
 }
@@ -455,15 +464,16 @@ impl Editor<'_> {
                 .ok_or("text が必要です")?
                 .string()
                 .map_err(|_| "text は文字列です")?;
+            let locale = Locale::from_json(json.get("locale"));
             match method {
-                "diagnostics" => Ok(self.diagnostics(text)),
+                "diagnostics" => Ok(self.diagnostics_in(text, locale)),
                 "semantic_tokens" => Ok(semantic_tokens(text)),
                 "completions" | "hover" => {
                     let cursor = number(json.get("cursor")).ok_or("cursor は非負整数です")?;
                     Ok(if method == "hover" {
-                        self.hover(text, cursor)
+                        self.hover_in(text, cursor, locale)
                     } else {
-                        self.completions(text, cursor)
+                        self.completions_in(text, cursor, locale)
                     })
                 }
                 _ => Err("未知の method です"),

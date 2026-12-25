@@ -47,7 +47,7 @@ public final class CatalogDiagnostics {
     }
 
     public List<Diagnostic> of(Analysis analysis) {
-        if (invalid) return List.of(problem(analysis, "catalog-config", "catalogs は context と .tecatalog の絶対パスの対応表で指定してください"));
+        if (invalid) return List.of(problem(analysis, "catalog-config", Messages.CATALOG_CONFIG));
         if (paths.isEmpty()) return List.of();
         var out = new ArrayList<Diagnostic>();
         var captures = analysis.catalogs();
@@ -57,21 +57,21 @@ public final class CatalogDiagnostics {
             try {
                 names = read(entry.getValue().path(), entry.getValue().context());
             } catch (NoSuchFileException error) {
-                out.add(problem(analysis, "catalog-missing", "カタログが見つかりません: " + context)); continue;
+                out.add(problem(analysis, "catalog-missing", Messages.CATALOG_MISSING, context)); continue;
             } catch (IOException error) {
-                out.add(problem(analysis, "catalog-io", "カタログを読めません: " + context)); continue;
+                out.add(problem(analysis, "catalog-io", Messages.CATALOG_IO, context)); continue;
             } catch (IllegalArgumentException error) {
-                out.add(problem(analysis, "catalog-invalid", "カタログの内容が不正です: " + context)); continue;
+                out.add(problem(analysis, "catalog-invalid", Messages.CATALOG_INVALID, context)); continue;
             }
             // 成功した全文、または Analysis が保証する成功した前半の capture だけを使う。
             for (var capture : captures.getOrDefault(context, List.of())) {
                 var span = capture.span();
                 String text = analysis.positions().slice(span.start(), span.end()).strip();
                 if (!names.contains(text)) {
+                    String message = Messages.CATALOG_UNKNOWN.in(analysis.locale(), text, context);
                     out.add(problem(analysis.positions().rangeOf(span.start(), span.end()),
                         analysis.scopedIsPrefix() ? "catalog-prefix" : "catalog-unknown",
-                        "カタログにない値: " + text + "（" + context + "）"
-                        + (analysis.scopedIsPrefix() ? "（構文エラーより前の範囲だけを見た結果）" : "")));
+                        analysis.scopedIsPrefix() ? Messages.BEFORE_ERROR.in(analysis.locale(), message) : message));
                 }
             }
         }
@@ -101,8 +101,8 @@ public final class CatalogDiagnostics {
         return names;
     }
 
-    private static Diagnostic problem(Analysis analysis, String code, String message) {
-        return problem(analysis.positions().rangeOf(0, 0), code, message);
+    private static Diagnostic problem(Analysis analysis, String code, Messages message, Object... args) {
+        return problem(analysis.positions().rangeOf(0, 0), code, message.in(analysis.locale(), args));
     }
 
     private static Diagnostic problem(Range range, String code, String message) {

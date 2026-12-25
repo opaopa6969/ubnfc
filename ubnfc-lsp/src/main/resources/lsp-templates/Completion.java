@@ -63,14 +63,15 @@ public final class Completion {
             // 前半がカーソル下の語より手前で止まると、手前の位置の終端が載る（#284）。語の始まりに書けるものだけを残す。
             if (!fits(head, literal, scanners)) continue;
             items.putIfAbsent(literal, new CompletionItem(literal,
-                keyword(literal) ? CompletionItem.KEYWORD : CompletionItem.OPERATOR, "ここに書ける終端"));
+                keyword(literal) ? CompletionItem.KEYWORD : CompletionItem.OPERATOR,
+                Messages.COMPLETION_TERMINAL.in(analysis.locale())));
         }
         for (var declaration : symbols.visibleAt(start)) {
             boolean matches = Meta.DECLARATION_CONTEXTS.isEmpty();
             for (String context : contexts) matches |= symbols.inContext(declaration, context);
             if (!matches) continue;
             items.put(declaration.name(), new CompletionItem(declaration.name(), CompletionItem.VARIABLE,
-                analysis.scopedIsPrefix() ? "宣言済みの記号（正常前半の部分索引）" : "宣言済みの記号"));
+                (analysis.scopedIsPrefix() ? Messages.COMPLETION_DECLARED_PREFIX : Messages.COMPLETION_DECLARED).in(analysis.locale())));
         }
         var out = new ArrayList<CompletionItem>();
         for (var item : items.values())

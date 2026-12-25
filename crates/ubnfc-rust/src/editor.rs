@@ -368,10 +368,41 @@ pub(crate) fn generate(
         );
     }
     files.insert("editor_support.rs".into(), support);
+    files.insert("messages.rs".into(), message_module());
     files.insert(
         "editor_json.rs".into(),
         include_str!("../templates/driver_json.rs").into(),
     );
+}
+/// 編集者に見せる文の一覧（#272）。Java の生成器も同じファイルを読む。
+const MESSAGES: &str = include_str!("../templates/messages.txt");
+
+/// 一覧の (鍵, 日本語, 英語)。書式は `templates/messages.txt` の先頭。
+fn message_table() -> Vec<(&'static str, &'static str, &'static str)> {
+    let rows: Vec<&str> = MESSAGES
+        .lines()
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect();
+    rows.chunks(3)
+        .map(|row| {
+            let field = |i: usize, tag| row.get(i).and_then(|line: &&str| line.strip_prefix(tag));
+            match (field(1, "ja: "), field(2, "en: ")) {
+                (Some(ja), Some(en)) => (row[0], ja, en),
+                _ => panic!("messages.txt の書式: {row:?}"),
+            }
+        })
+        .collect()
+}
+fn message_module() -> String {
+    let mut out = include_str!("../templates/messages.rs").to_owned();
+    for (key, ja, en) in message_table() {
+        writeln!(
+            out,
+            "pub const {key}: Message = Message {{\n    ja: {ja:?},\n    en: {en:?},\n}};"
+        )
+        .unwrap();
+    }
+    out
 }
 fn is_word(s: &str) -> bool {
     s.chars()

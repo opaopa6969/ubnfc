@@ -1,0 +1,18 @@
+// 文の言語（#272）の共通 fixture。診断・hover・補完の文を、1 つの文法でひととおり出す。
+grammar LocaleDemo {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  @root
+  @scopeTree(mode=lexical)
+  Root ::= { Let | Use | Color | Block } ;
+  @declares(symbol=name)
+  @doc('名前を付ける文')
+  Let ::= 'let' NAME @name '=' NUMBER ';' ;
+  @symbolRef(name=name)
+  Use ::= 'use' NAME @name ';' ;
+  @catalog(context='colors')
+  Color ::= 'color' ( 'red' | 'green' | 'blue' | 'cyan' | 'pink' | 'gold' | 'gray' | 'navy' | 'teal' ) @color ';' ;
+  @recovery(sync='}')
+  Block ::= '{' 'skip' '}' ;
+}

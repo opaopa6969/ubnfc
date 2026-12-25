@@ -14,6 +14,7 @@
 //! - 定義・参照・rename は範囲の中で閉じる。診断の `data` は子の値のまま。
 use super::super::editor_json::{self, Json, ToJson};
 use super::super::editor_support::Positions;
+use super::super::messages::{self, Locale};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 use std::rc::Rc;
@@ -204,6 +205,8 @@ pub struct RegionServer {
     changes: BTreeMap<String, (String, Json)>,
     diagnostics_delay: Option<Duration>,
     next_id: u64,
+    /// 編集者に見せる文の言語（`initialize` の `locale`、#272）。子にも同じ `initialize` を渡す。
+    locale: Locale,
     shutdown: bool,
     pub exit_code: Option<i32>,
 }
@@ -220,6 +223,7 @@ impl RegionServer {
             changes: BTreeMap::new(),
             diagnostics_delay: None,
             next_id: 0,
+            locale: Locale::default(),
             shutdown: false,
             exit_code: None,
         }
@@ -360,6 +364,7 @@ impl RegionServer {
     }
 
     fn initialize(&mut self, params: &Json) -> Answer {
+        self.locale = Locale::from_json(params.get("locale"));
         let names: Vec<String> = self.languages.iter().map(|(n, _)| n.clone()).collect();
         let mut first = None;
         let mut capabilities = BTreeMap::new();
@@ -913,7 +918,9 @@ impl RegionServer {
         let mut out = Vec::new();
         if document.failed {
             out.push(super::unchecked(
-                "範囲を分ける処理で内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）",
+                self.locale,
+                &messages::REGIONS_FAILED,
+                &[],
             ));
         }
         for (index, child) in document.regions.iter().enumerate() {
@@ -925,7 +932,8 @@ impl RegionServer {
                     ("code", "region".to_json()),
                     (
                         "message",
-                        format!("この範囲の文法 `{}` は登録されていません", child.language)
+                        messages::REGION_UNKNOWN
+                            .format(self.locale, &[&child.language])
                             .to_json(),
                     ),
                 ]));
@@ -973,7 +981,7 @@ impl RegionServer {
         let Some(response) = response else {
             return Err((
                 INTERNAL_ERROR,
-                format!("文法 {language} のサーバーが応答しません"),
+                messages::REGION_NO_RESPONSE.format(self.locale, &[language]),
             ));
         };
         match non_null(response.get("error")) {
@@ -1055,9 +1063,7 @@ impl RegionServer {
             return;
         };
         if let Some(document) = self.documents.get_mut(uri) {
-            let row = super::unchecked(&format!(
-                "文法 `{language}` のサーバーで内部エラーが起きました。この範囲の誤りは表示されていません（詳しくはサーバーの標準エラー）"
-            ));
+            let row = super::unchecked(self.locale, &messages::REGION_FAILED, &[language]);
             document.diagnostics.insert(*index, vec![row]);
         }
     }

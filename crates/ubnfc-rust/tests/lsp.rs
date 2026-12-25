@@ -54,7 +54,7 @@ fn generate_with(
             .unwrap()
             .success());
     }
-    if name == "robust" {
+    if name == "robust" || name == "locale" {
         // 解析器の内部エラーと長い解析は、ふつうの文法では起こせないので、解析の入口に仕掛けを足す（#280）。
         let module = fs::read_to_string(base.join("mod.rs")).unwrap();
         let export =
@@ -241,6 +241,22 @@ fn robust_diagnostics_match_shared_java_fixture() {
     robust(&["fixture", fixture.to_str().unwrap()], &[server]);
     robust(&["typing"], &[server]);
     robust(&["many", "use a#;"], &[server]);
+    fs::remove_dir_all(base).unwrap();
+}
+/// 文の言語（#272）: `initialize` の `locale` で、同じ入力の診断・hover・補完を日本語か英語で返す。
+#[test]
+fn locale_matches_shared_java_fixture() {
+    let base = generate(
+        "locale",
+        include_str!("../../../fixtures/lsp/locale.ir.json"),
+        false,
+    );
+    let server = base.join("target/debug/lsp");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lsp/locale.json");
+    robust(
+        &["fixture", fixture.to_str().unwrap()],
+        &[server.to_str().unwrap()],
+    );
     fs::remove_dir_all(base).unwrap();
 }
 #[test]

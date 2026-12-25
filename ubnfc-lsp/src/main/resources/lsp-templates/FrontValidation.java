@@ -26,10 +26,10 @@ public final class FrontValidation {
             process = new ProcessBuilder(executable.toString(), "validate", "--grammar", source.toString(),
                 "--format", "json").redirectOutput(output.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
             if (!process.waitFor(10, TimeUnit.SECONDS))
-                return List.of(problem(analysis, "front-timeout", "文法の意味検査が制限時間を超えました"));
+                return List.of(problem(analysis, "front-timeout", Messages.FRONT_TIMEOUT));
             // validate は意味エラーでも JSON を返す（終了値 1）。I/O エラー等は JSON と混ぜない。
             if (process.exitValue() != 0 && process.exitValue() != 1 || Files.size(output) > 1_048_576)
-                return List.of(problem(analysis, "front-failed", "文法の意味検査に失敗しました"));
+                return List.of(problem(analysis, "front-failed", Messages.FRONT_FAILED));
             var report = Json.object(Json.read(Files.readString(output)));
             if (!(report.get("issues") instanceof List<?> issues)) throw new IllegalArgumentException("issues がありません");
             var out = new ArrayList<Diagnostic>();
@@ -37,7 +37,7 @@ public final class FrontValidation {
                 var issue = Json.object(value);
                 String message = Json.required(issue, "message");
                 String hint = Json.required(issue, "hint");
-                if (!hint.isBlank()) message += "（" + hint + "）";
+                if (!hint.isBlank()) message = Messages.FRONT_HINT.in(analysis.locale(), message, hint);
                 // front の公開 JSON には span がない。推測した規則位置を返さず文書先頭に集約する。
                 out.add(problem(analysis, "WARNING".equals(Json.required(issue, "severity"))
                     ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, Json.required(issue, "code"), message));
@@ -45,9 +45,9 @@ public final class FrontValidation {
             return out;
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            return List.of(problem(analysis, "front-cancelled", "文法の意味検査が中断されました"));
+            return List.of(problem(analysis, "front-cancelled", Messages.FRONT_CANCELLED));
         } catch (IOException | RuntimeException error) {
-            return List.of(problem(analysis, "front-unavailable", "文法の意味検査を実行できません（実行ファイル・JSON 応答を確認してください）"));
+            return List.of(problem(analysis, "front-unavailable", Messages.FRONT_UNAVAILABLE));
         } finally {
             if (process != null && process.isAlive()) process.destroyForcibly();
             if (work != null) {
@@ -92,8 +92,8 @@ public final class FrontValidation {
         return source;
     }
 
-    private static Diagnostic problem(Analysis analysis, String code, String message) {
-        return problem(analysis, DiagnosticSeverity.Error, code, message);
+    private static Diagnostic problem(Analysis analysis, String code, Messages message) {
+        return problem(analysis, DiagnosticSeverity.Error, code, message.in(analysis.locale()));
     }
 
     private static Diagnostic problem(Analysis analysis, DiagnosticSeverity severity, String code, String message) {

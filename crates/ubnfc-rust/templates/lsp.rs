@@ -1,5 +1,6 @@
 //! std のみの全文同期 LSP。JSON 数値 ID は字句を保持する。
 use super::editor_json::{Json, ToJson};
+use super::messages::{self, Locale, Message};
 #[path = "lsp_extensions.rs"]
 mod extensions;
 #[path = "lsp_navigation.rs"]
@@ -37,28 +38,34 @@ fn read_message(input: &mut impl BufRead) -> io::Result<Option<Json>> {
     super::protocol_stdio::read_frame_within(input, MAX_MESSAGE)
 }
 
-const INTERNAL: &str = "解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）";
-const SEMANTIC_FAILED: &str = "意味の検査で内部エラーが起きました。意味の誤りは表示されていません（詳しくはサーバーの標準エラー）";
 /// 確かめられなかった（誤りが無いのではない）ことを、文書の先頭に示す診断（#280）。Java の `Diagnostics.unchecked` と同じ。
-fn unchecked(reason: &str) -> Json {
+fn unchecked(locale: Locale, reason: &Message, args: &[&str]) -> Json {
+    let reason = reason.format(locale, args);
     let start = || Json::object([("line", 0usize.to_json()), ("character", 0usize.to_json())]);
     Json::object([
         ("range", Json::object([("start", start()), ("end", start())])),
         ("severity", 1usize.to_json()),
         ("code", "unchecked".to_json()),
         ("source", "ubnfc".to_json()),
-        ("message", format!("確かめられませんでした: {reason}").to_json()),
+        ("message", messages::UNCHECKED.format(locale, &[&reason]).to_json()),
     ])
 }
 
 pub fn diagnostics(text: &str, uri: &str) -> Json {
-    Json::Array(diagnostics_with_id(text, &Positions::new(text), uri, None))
+    Json::Array(diagnostics_with_id(
+        text,
+        &Positions::new(text),
+        uri,
+        None,
+        Locale::default(),
+    ))
 }
 fn diagnostics_with_id(
     text: &str,
     positions: &Positions,
     uri: &str,
     diagnostic_id: Option<&str>,
+    locale: Locale,
 ) -> Vec<Json> {
     let result = super::parse_with_options(
         text,
@@ -69,7 +76,7 @@ fn diagnostics_with_id(
         },
     );
     let Json::Array(editor_rows) =
-        super::editor::Editor::default().diagnostics_at(text, positions, &result)
+        super::editor::Editor::default().diagnostics_at(text, positions, &result, locale)
     else {
         unreachable!()
     };
@@ -98,7 +105,7 @@ fn diagnostics_with_id(
         if let Some(d) = result.diagnostics.first() {
             let trailing = d.kind == super::DiagnosticKind::TrailingInput;
             let offset = if trailing { d.farthest_cp } else { d.offset_cp };
-            let message = expected_message(&written(d), trailing);
+            let message = expected_message(&written(d), trailing, locale);
             let r = positions.range(offset, offset + d.length_cp);
             let mut row = BTreeMap::from([
                 ("range".into(), r.clone()),
@@ -123,7 +130,7 @@ fn diagnostics_with_id(
                         ),
                         (
                             "message",
-                            format!("最深規則: {}", rule_name(rule)).to_json(),
+                            messages::DEEPEST_RULE.format(locale, &[rule_name(rule)]).to_json(),
                         ),
                     ])]),
                 );
@@ -131,11 +138,9 @@ fn diagnostics_with_id(
             if let Some((cut, _)) = &prefix {
                 row.insert(
                     "message".into(),
-                    format!(
-                        "{}（正常な前半だけを索引化）",
-                        row["message"].string().unwrap()
-                    )
-                    .to_json(),
+                    messages::PREFIX_INDEXED
+                        .format(locale, &[row["message"].string().unwrap()])
+                        .to_json(),
                 );
                 row.insert(
                     "data".into(),
@@ -171,11 +176,11 @@ fn diagnostics_with_id(
         result.recoveries.iter().zip(recovered).zip(recovery_diagnostics)
     {
         let expected = diagnostic.map(written).unwrap_or_default();
-        let message = expected_message(&expected, false);
+        let message = expected_message(&expected, false, locale);
         let r = editor.get("range").unwrap().clone();
         out.push(Json::object([
             ("range", r.clone()),
-            ("message", format!("回復した領域: {}", message).to_json()),
+            ("message", messages::RECOVERED.format(locale, &[&message]).to_json()),
             ("severity", 1usize.to_json()),
             ("source", "ubnfc".to_json()),
             ("code", "recovery".to_json()),
@@ -198,7 +203,9 @@ fn diagnostics_with_id(
                     ),
                     (
                         "message",
-                        format!("回復規則: {}", recovery.rule_id).to_json(),
+                        messages::RECOVERY_RULE
+                            .format(locale, &[recovery.rule_id])
+                            .to_json(),
                     ),
                 ])]),
             ),
@@ -210,7 +217,7 @@ fn diagnostics_with_id(
         .or(result.ok.then_some(&result));
     if let Some(scoped) = scoped {
         let Json::Array(rows) =
-            super::editor::Editor::default().diagnostics_at(text, positions, scoped)
+            super::editor::Editor::default().diagnostics_at(text, positions, scoped, locale)
         else {
             unreachable!()
         };
@@ -224,7 +231,7 @@ fn diagnostics_with_id(
                 (
                     "message",
                     if prefix.is_some() {
-                        format!("{}（構文エラーより前の範囲だけを見た結果）", message)
+                        messages::BEFORE_ERROR.format(locale, &[message])
                     } else {
                         message.into()
                     }
@@ -246,34 +253,32 @@ fn diagnostics_with_id(
     }
     out
 }
-fn expected_message(expected: &[&str], trailing: bool) -> String {
+fn expected_message(expected: &[&str], trailing: bool, locale: Locale) -> String {
     if expected.is_empty() {
         return if trailing {
-            "構文エラー: 入力の終わりを期待しました（余分な入力）"
+            messages::SYNTAX_END
         } else {
-            "構文エラー: ここでは解析できません"
+            messages::SYNTAX_HERE
         }
+        .text(locale)
         .into();
     }
-    format!(
-        "{}{}{} を期待しました",
-        if trailing {
-            "構文エラー（余分な入力）: "
+    let (shown, rest) = expected.split_at(expected.len().min(8));
+    let shown = shown.join(" | ");
+    if rest.is_empty() {
+        let message = if trailing {
+            messages::TRAILING_EXPECTED
         } else {
-            "構文エラー: "
-        },
-        expected
-            .iter()
-            .take(8)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(" | "),
-        if expected.len() > 8 {
-            format!(" ほか {} 件", expected.len() - 8)
-        } else {
-            String::new()
-        }
-    )
+            messages::SYNTAX_EXPECTED
+        };
+        return message.format(locale, &[&shown]);
+    }
+    let message = if trailing {
+        messages::TRAILING_EXPECTED_MORE
+    } else {
+        messages::SYNTAX_EXPECTED_MORE
+    };
+    message.format(locale, &[&shown, &rest.len().to_string()])
 }
 
 #[derive(Default)]
@@ -284,6 +289,8 @@ pub struct Server {
     revision: u64,
     quick_fix: Option<Box<dyn SyntaxQuickFix>>,
     versioned_edits: bool,
+    /// 編集者に見せる文の言語（`initialize` の `locale`、#272）。
+    locale: Locale,
     validator: Option<std::path::PathBuf>,
     catalogs: catalog::Catalogs,
     shutdown: bool,
@@ -406,20 +413,21 @@ impl Server {
     fn document_diagnostics(&self, uri: &str) -> Option<Json> {
         let text = self.documents.get(uri)?;
         if self.too_large(text) {
-            return Some(Json::Array(vec![unchecked(&format!(
-                "文書が大きすぎるため解析していません（{} 文字、上限 {} 文字）",
-                text.chars().count(),
-                self.max_document()
-            ))]));
+            let sizes = [text.chars().count(), self.max_document()].map(|n| n.to_string());
+            return Some(Json::Array(vec![unchecked(
+                self.locale,
+                &messages::TOO_LARGE,
+                &[&sizes[0], &sizes[1]],
+            )]));
         }
         let rows = catch_unwind(AssertUnwindSafe(|| {
             let positions = Positions::new(text);
             let id = self.quick_fix.as_ref().and(self.fix_id(uri));
-            let mut rows = diagnostics_with_id(text, &positions, uri, id.as_deref());
+            let mut rows = diagnostics_with_id(text, &positions, uri, id.as_deref(), self.locale);
             if let Some(executable) = &self.validator {
-                rows.extend(validation::diagnostics(text, uri, executable));
+                rows.extend(validation::diagnostics(text, uri, executable, self.locale));
             }
-            rows.extend(self.catalogs.diagnostics(text, &positions));
+            rows.extend(self.catalogs.diagnostics(text, &positions, self.locale));
             if let Some(validator) = &self.semantic_validator {
                 let id = self.semantic_quick_fix.as_ref().and(self.fix_id(uri));
                 // 意味の口だけが失敗したら、構文の診断は残す。
@@ -427,13 +435,13 @@ impl Server {
                     Ok(found) => rows.extend(found.iter().enumerate().map(|(index, row)| {
                         semantic_diagnostic(&positions, row, index, id.as_deref())
                     })),
-                    Err(_) => rows.push(unchecked(SEMANTIC_FAILED)),
+                    Err(_) => rows.push(unchecked(self.locale, &messages::SEMANTIC_FAILED, &[])),
                 }
             }
             rows
         }));
         Some(Json::Array(
-            rows.unwrap_or_else(|_| vec![unchecked(INTERNAL)]),
+            rows.unwrap_or_else(|_| vec![unchecked(self.locale, &messages::INTERNAL, &[])]),
         ))
     }
     fn capabilities(&self) -> Json {
@@ -566,6 +574,7 @@ impl Server {
         let mut notification = None;
         let result = match method {
             "initialize" => {
+                self.locale = Locale::from_json(params.get("locale"));
                 self.catalogs
                     .configure(params.get("initializationOptions").unwrap_or(&Json::Null));
                 self.versioned_edits = params
@@ -651,12 +660,18 @@ impl Server {
             | "textDocument/hover"
             | "textDocument/completion" => {
                 let text = self.opened(uri);
-                let result = navigation::request(method, uri, text, params);
+                let result = navigation::request(method, uri, text, params, self.locale);
                 let position = params.get("position").unwrap_or(&Json::Null);
                 match (method, text) {
                     ("textDocument/completion", Some(text)) => match &self.completion_provider {
                         Some(provider) => {
-                            provided_completions(provider.as_ref(), text, position, result)
+                            provided_completions(
+                                provider.as_ref(),
+                                text,
+                                position,
+                                result,
+                                self.locale,
+                            )
                         }
                         None => result,
                     },

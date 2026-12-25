@@ -531,7 +531,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
     }
     if options.emit_lsp || options.emit_editor {
         root.push_str(
-            "#[allow(dead_code)] pub mod editor_json;\n#[allow(dead_code)] mod editor_support;\n",
+            "#[allow(dead_code)] pub mod editor_json;\n#[allow(dead_code)] mod editor_support;\n#[allow(dead_code)] mod messages;\n",
         );
     }
     if options.emit_editor || options.emit_lsp {

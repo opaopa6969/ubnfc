@@ -59,6 +59,8 @@ public final class LanguageServerImpl {
     private HoverProvider hoverProvider;
     private SemanticQuickFix semanticQuickFix;
     private boolean versionedEdits;
+    /** 編集者に見せる文の言語（{@code initialize} の {@code locale}、#272）。 */
+    private Messages.Locale locale = Messages.Locale.JA;
     private boolean shutdown;
     private JsonRpc client;
     /** {@link #exchange} の間だけ、送る通知をここに溜める。 */
@@ -287,6 +289,7 @@ public final class LanguageServerImpl {
     // ---- capability -------------------------------------------------------
 
     private Map<String, Object> initialize(Map<String, Object> params) {
+        locale = Messages.Locale.of(params.get("locale"));
         catalogs.configure(params.get("initializationOptions"));
         var workspace = Json.object(Json.object(params.get("capabilities")).get("workspace"));
         versionedEdits = Boolean.TRUE.equals(Json.object(workspace.get("workspaceEdit")).get("documentChanges"));
@@ -480,7 +483,7 @@ public final class LanguageServerImpl {
 
     private DocumentStore.Snapshot store(String uri, String text, Integer version) {
         return documents.put(uri, () -> text.length() > maxDocument && text.codePointCount(0, text.length()) > maxDocument
-            ? Analysis.skipped(uri, text) : Analysis.of(uri, text, scanners), version);
+            ? Analysis.skipped(uri, text, locale) : Analysis.of(uri, text, scanners, locale), version);
     }
 
     private void update(String uri, String text, Integer version) throws IOException {
@@ -492,12 +495,12 @@ public final class LanguageServerImpl {
         try {
             var analysis = document.analysis();
             if (analysis.skipped())
-                return List.of(Diagnostics.unchecked("文書が大きすぎるため解析していません（"
-                    + analysis.text().codePointCount(0, analysis.text().length()) + " 文字、上限 " + maxDocument + " 文字）"));
+                return List.of(Diagnostics.unchecked(locale, Messages.TOO_LARGE,
+                    analysis.text().codePointCount(0, analysis.text().length()), maxDocument));
             return analysis.failure() != null ? Diagnostics.of(analysis) : checked(document, analysis);
         } catch (RuntimeException | StackOverflowError error) {
             error.printStackTrace();
-            return List.of(Diagnostics.unchecked(Diagnostics.INTERNAL));
+            return List.of(Diagnostics.unchecked(locale, Messages.INTERNAL));
         }
     }
 

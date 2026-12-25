@@ -1,5 +1,6 @@
 //! D-102: 明示設定した canonical v1 カタログを公開 capture 出現表と照合する。
 use super::super::editor_support::Positions;
+use super::super::messages::{self, Locale, Message};
 use super::{java_blank, java_whitespace, navigation, Json, ToJson};
 use std::{collections::{BTreeMap, HashSet}, fs, io, path::PathBuf};
 
@@ -45,12 +46,12 @@ impl Catalogs {
             }
         }
     }
-    pub fn diagnostics(&self, text: &str, positions: &Positions) -> Vec<Json> {
+    pub fn diagnostics(&self, text: &str, positions: &Positions, locale: Locale) -> Vec<Json> {
         if self.invalid {
             return vec![problem(
                 positions,
                 "catalog-config",
-                "catalogs は context と .tecatalog の絶対パスの対応表で指定してください",
+                messages::CATALOG_CONFIG.text(locale),
                 [0, 0],
             )];
         }
@@ -70,7 +71,7 @@ impl Catalogs {
                     out.push(problem(
                         positions,
                         code,
-                        &format!("{message}: {context}"),
+                        &message.format(locale, &[context]),
                         [0, 0],
                     ));
                     continue;
@@ -90,6 +91,10 @@ impl Catalogs {
                 let value = value.trim_matches(java_whitespace);
                 if !names.contains(value) {
                     let prefix = !index.primary_ok;
+                    let mut message = messages::CATALOG_UNKNOWN.format(locale, &[value, context]);
+                    if prefix {
+                        message = messages::BEFORE_ERROR.format(locale, &[&message]);
+                    }
                     out.push(problem(
                         positions,
                         if prefix {
@@ -97,14 +102,7 @@ impl Catalogs {
                         } else {
                             "catalog-unknown"
                         },
-                        &format!(
-                            "カタログにない値: {value}（{context}）{}",
-                            if prefix {
-                                "（構文エラーより前の範囲だけを見た結果）"
-                            } else {
-                                ""
-                            }
-                        ),
+                        &message,
                         capture.span,
                     ));
                 }
@@ -159,13 +157,13 @@ fn bindings(settings: &Json) -> Option<BTreeMap<String, Binding>> {
     }
     Some(paths)
 }
-type Failure = (&'static str, &'static str);
-const INVALID: Failure = ("catalog-invalid", "カタログの内容が不正です");
+type Failure = (&'static str, Message);
+const INVALID: Failure = ("catalog-invalid", messages::CATALOG_INVALID);
 fn io_error(error: io::Error) -> Failure {
     if error.kind() == io::ErrorKind::NotFound {
-        ("catalog-missing", "カタログが見つかりません")
+        ("catalog-missing", messages::CATALOG_MISSING)
     } else {
-        ("catalog-io", "カタログを読めません")
+        ("catalog-io", messages::CATALOG_IO)
     }
 }
 fn read(binding: &Binding) -> Result<Names, Failure> {
