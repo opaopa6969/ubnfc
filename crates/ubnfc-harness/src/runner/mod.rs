@@ -416,9 +416,10 @@ impl Runner {
                 }
                 // 毎回新しい classes にし、前回の class を成功と誤認しない。
                 let classes = Scratch::create(Some(&build_dir))?;
+                // 生成物の最低 Java は 17（D-081）。17 にない言語機能・API を使う生成物は、ここで落とす（#287）。
                 let output = Command::new("javac")
                     .current_dir(&artifact)
-                    .args(["-encoding", "UTF-8", "-d"])
+                    .args(["--release", "17", "-encoding", "UTF-8", "-d"])
                     .arg(&classes.0)
                     .args(sources)
                     .output()?;

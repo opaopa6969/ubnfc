@@ -1,0 +1,669 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 34,
+              "start": 34
+            },
+            {
+              "end": 39,
+              "start": 39
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 34,
+              "start": 34
+            },
+            {
+              "end": 39,
+              "start": 39
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 2,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Builtins::Root",
+        "sccId": "scc:0"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Builtins::Root"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:Builtins",
+    "ruleId": "Builtins::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:Builtins",
+      "name": "Builtins",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": null
+      },
+      "source": {
+        "end": 408,
+        "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+        "start": 69
+      },
+      "sourceId": "fixtures/classic/token-adapters/builtins.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Builtins::STRING"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Builtins::START"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Builtins::CLOSE"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Builtins::LONG"
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/seq",
+          "omissionProof": {
+            "explanation": "巻戻しで開始位置が一致し得る兄弟の組（choice の候補、0 消費要素の後続、反復の周回境界と脱出、先読み）のどれからも、この規則が同じ位置で 2 度試されることはない。memo は保存するだけで当たらないので成功・失敗とも省略する。",
+            "exprIds": [
+              "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/seq"
+            ],
+            "kind": "unreachableRevisit"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 自体が同じ位置へ再入し得ないので本体 memo も省略した。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/seq",
+              "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "cursorFrameFlag",
+    "deferredMapping",
+    "dualCursor",
+    "memoReplay",
+    "structuredOccurrences",
+    "tokenAdapters"
+  ],
+  "semantics": {
+    "astTypes": [
+      {
+        "enclosingTypeId": null,
+        "id": "BuiltinsAST",
+        "kind": "transparentUnion",
+        "name": "BuiltinsAST",
+        "variants": [
+          "BuiltinsAST.Value"
+        ]
+      },
+      {
+        "enclosingTypeId": null,
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "name": "value",
+            "valueType": {
+              "kind": "text"
+            }
+          }
+        ],
+        "id": "BuiltinsAST.Value",
+        "implements": [
+          "BuiltinsAST"
+        ],
+        "kind": "record",
+        "name": "Value"
+      }
+    ],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef",
+        "name": "value",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "Builtins::Root",
+        "siteId": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "emptySuccessWithoutChildOrTerminator",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Builtins::Root",
+        "source": {
+          "end": 398,
+          "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+          "start": 392
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Builtins::STRING"
+        },
+        "ruleId": "Builtins::Root",
+        "source": {
+          "end": 398,
+          "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+          "start": 392
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [
+      {
+        "fields": [
+          {
+            "cardinality": "scalar",
+            "conversion": "text",
+            "field": "value",
+            "siteIds": [
+              "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/0/tokenRef/capture/0"
+            ]
+          }
+        ],
+        "id": "recipe:Root",
+        "kind": "construct",
+        "leafFallback": null,
+        "onFailure": "mappingFailure",
+        "phase": "selectedMapping",
+        "resultTypeId": "BuiltinsAST.Value",
+        "ruleId": "Builtins::Root",
+        "transformId": null
+      }
+    ],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 350,
+              "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+              "start": 345
+            }
+          },
+          {
+            "arguments": {
+              "className": "Value",
+              "params": [
+                "value"
+              ]
+            },
+            "name": "mapping",
+            "source": {
+              "end": 382,
+              "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+              "start": 351
+            }
+          }
+        ],
+        "body": "expr:fixtures/classic/token-adapters/builtins.ubnf:392:398:body/seq",
+        "eval": null,
+        "mappingParams": [
+          "value"
+        ],
+        "mappingTypeId": "BuiltinsAST.Value",
+        "operator": null,
+        "skip": false,
+        "symbolId": "Builtins::Root",
+        "triviaPolicyId": "trivia:none"
+      }
+    ],
+    "scope": {
+      "effects": [],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:Builtins",
+        "id": "Builtins::STRING",
+        "kind": "token",
+        "name": "STRING",
+        "originalName": "STRING",
+        "qualifiedSymbolId": "Builtins::STRING",
+        "source": {
+          "end": 148,
+          "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+          "start": 90
+        },
+        "sourceId": "fixtures/classic/token-adapters/builtins.ubnf"
+      },
+      {
+        "grammarId": "grammar:Builtins",
+        "id": "Builtins::START",
+        "kind": "token",
+        "name": "START",
+        "originalName": "START",
+        "qualifiedSymbolId": "Builtins::START",
+        "source": {
+          "end": 212,
+          "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+          "start": 151
+        },
+        "sourceId": "fixtures/classic/token-adapters/builtins.ubnf"
+      },
+      {
+        "grammarId": "grammar:Builtins",
+        "id": "Builtins::CLOSE",
+        "kind": "token",
+        "name": "CLOSE",
+        "originalName": "CLOSE",
+        "qualifiedSymbolId": "Builtins::CLOSE",
+        "source": {
+          "end": 274,
+          "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+          "start": 215
+        },
+        "sourceId": "fixtures/classic/token-adapters/builtins.ubnf"
+      },
+      {
+        "grammarId": "grammar:Builtins",
+        "id": "Builtins::LONG",
+        "kind": "token",
+        "name": "LONG",
+        "originalName": "LONG",
+        "qualifiedSymbolId": "Builtins::LONG",
+        "source": {
+          "end": 342,
+          "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+          "start": 277
+        },
+        "sourceId": "fixtures/classic/token-adapters/builtins.ubnf"
+      },
+      {
+        "grammarId": "grammar:Builtins",
+        "id": "Builtins::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "Builtins::Root",
+        "source": {
+          "end": 406,
+          "sourceId": "fixtures/classic/token-adapters/builtins.ubnf",
+          "start": 383
+        },
+        "sourceId": "fixtures/classic/token-adapters/builtins.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token STRING = ADAPTER('tinyexpression.string', version=1)",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "binding": {
+            "builtin": "stringLiteral",
+            "kind": "builtin"
+          },
+          "id": "tinyexpression.string",
+          "kind": "adapter",
+          "version": 1
+        },
+        "symbolId": "Builtins::STRING"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token START = ADAPTER('tinyexpression.code-start', version=1)",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "binding": {
+            "builtin": "codeStart",
+            "kind": "builtin"
+          },
+          "id": "tinyexpression.code-start",
+          "kind": "adapter",
+          "version": 1
+        },
+        "symbolId": "Builtins::START"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token CLOSE = ADAPTER('tinyexpression.code-end', version=1)",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "binding": {
+            "builtin": "codeEnd",
+            "kind": "builtin"
+          },
+          "id": "tinyexpression.code-end",
+          "kind": "adapter",
+          "version": 1
+        },
+        "symbolId": "Builtins::CLOSE"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token LONG = ADAPTER('tinyexpression.long-code-block', version=1)",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "binding": {
+            "builtin": "longCodeBlock",
+            "kind": "builtin"
+          },
+          "id": "tinyexpression.long-code-block",
+          "kind": "adapter",
+          "version": 1
+        },
+        "symbolId": "Builtins::LONG"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [],
+          "id": "trivia:none",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": null
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 409,
+      "id": "fixtures/classic/token-adapters/builtins.ubnf",
+      "path": "fixtures/classic/token-adapters/builtins.ubnf",
+      "sha256": "210d30145acbd2189d5710cdfe59192221a4d4cf2d48add58200c95a1b3d2320"
+    }
+  ],
+  "version": 1
+}
