@@ -47,8 +47,8 @@ public final class VsixEmitter {
           --add <file>[=<path>]        ほかのファイル（README.md・LICENSE など）を extension/<path> に入れる（反復可）
         jar は extension/server/<jar の名前> に入る。client は VS Code の API と Node.js の標準の機能だけを使う。""";
 
-    /** zip の時刻。同じ入力から同じ VSIX ができるよう固定する。 */
-    private static final long FIXED_TIME = 315_532_800_000L + 86_400_000L; // 1980-01-02T00:00:00Z
+    /** zip の時刻。同じ入力から、時間帯によらず同じ VSIX ができるよう固定する。 */
+    private static final java.time.LocalDateTime FIXED_TIME = java.time.LocalDateTime.of(1980, 1, 2, 0, 0);
 
     private Path out;
     private Path serverJar;
@@ -399,7 +399,7 @@ public final class VsixEmitter {
 
     private static void put(ZipOutputStream zip, String path, byte[] bytes) throws IOException {
         var entry = new ZipEntry(path);
-        entry.setTime(FIXED_TIME);
+        entry.setTimeLocal(FIXED_TIME);
         zip.putNextEntry(entry);
         zip.write(bytes);
         zip.closeEntry();
