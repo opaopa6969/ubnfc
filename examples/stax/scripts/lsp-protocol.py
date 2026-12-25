@@ -47,7 +47,7 @@ def main():
                               and m['params']['uri'] == uri, timeout=30)
         assert message is not None, '診断通知が無い'
         diagnostics = message['params']['diagnostics']
-        assert not any(d.get('code') == 'internal' for d in diagnostics), diagnostics
+        assert not any(d.get('code') == 'unchecked' for d in diagnostics), diagnostics
         return uri, diagnostics
 
     def at(method, uri, pos):

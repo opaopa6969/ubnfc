@@ -106,7 +106,7 @@ Java と Rust の生成 LSP は、同じ口に同じ入力を渡すと同じ応�
 Java は、公開の引数なしコンストラクターを持つクラスを引数に完全修飾名で渡す（1 つのクラスが複数の口を実装してよい）。
 組み込むときは `new LanguageServerImpl(…).withSemanticValidator(…).withCompletionProvider(…)` のように、
 `serve` の前に設定する。Rust は、生成 crate に依存する自分の bin で
-`serve_with(Server::default().with_semantic_validator(…), stdin, stdout)` を呼ぶ（Rust には名前で読む仕組みがない）。
+`serve_stdio(Server::default().with_semantic_validator(…))` を呼ぶ（Rust には名前で読む仕組みがない）。
 Rust の意味の診断・補完の候補・hover の trait は、Editor（wasm）と同じ `editor::Validator`・`CompletionProvider`・`HoverProvider`。
 
 - **意味の診断** — `validate(Analysis document)`（Rust は `validate(text, parsed)`、`parsed` は AST を含む解析結果）が
@@ -127,7 +127,9 @@ Rust の意味の診断・補完の候補・hover の trait は、Editor（wasm�
   題が空の直し方、何も変えない直し方は出さない。構文の quick fix と同じく、版付きの文書編集（`documentChanges`）に対応した
   クライアントが要る。構文の直し方と両方あるときは、構文の直し方を先に、意味の直し方を診断の順に並べる。
 
-Java の口が例外を投げたときは、その口が何も返さなかったものとして扱う（サーバーは止まらない）。
+口が例外を投げた（Rust は panic した）ときも、サーバーは止まらない。意味の診断の口なら、構文などの診断は残し、
+「確かめられませんでした」の診断（`code: "unchecked"`、#280）を 1 つ足す。ほかの口は、Java ではその口が何も返さなかったものとして
+扱い、Rust ではその要求に `-32603` を返す。
 
 補完の候補の確かめ方は、[生成 crate の試験](../crates/ubnfc-rust/tests/support/lsp_semantic_assertions.rs)が
 fixture の全位置で確かめている: 候補はカーソル下の語の続きであり（直前の語とくっつかない）、その場に書いた全文の解析が
@@ -147,7 +149,7 @@ Java と Rust の生成 LSP は、同じ口に同じ入力を渡すと同じ応�
 | --- | --- | --- |
 | 範囲の口 | `RegionProvider.regions(uri, text)` → `List<Region(startCp, endCp, language)>` | `RegionProvider::regions(&self, uri, text)` → `Vec<Region>`（`Fn(&str, &str) -> Vec<Region>` でもよい） |
 | 区画の切り出し | `RegionProvider.sections(text, startsSection, language)` | `sections(text, starts_section, language)` |
-| まとめるサーバー | `new RegionServer(provider).language(name, server)`・`serve(in, out)` | `RegionServer::new(provider).language(name, server)`・`serve_regions(server, stdin, stdout)` |
+| まとめるサーバー | `new RegionServer(provider).language(name, server)`・`serve(in, out)` | `RegionServer::new(provider).language(name, server)`・`serve_regions_stdio(server)` |
 | 子のサーバー | `LanguageServerImpl::exchange`（JSON-RPC の 1 通 → 出す通） | `Server::exchange`（同じ） |
 | 起動の引数 | `ServerMain --regions <RegionProvider の FQCN>` | なし（自分の bin で組む） |
 
@@ -172,8 +174,12 @@ Java と Rust の生成 LSP は、同じ口に同じ入力を渡すと同じ応�
   改行の後ろへ寄せる。
 - code action の要求では、その範囲の**今の**診断と同じもの（範囲・重さ・code・source・文・data）だけを子へ送る。
   範囲の文法を切り替える前の診断を、新しい文法の子が自分の診断と取り違えないため。
-- 子のサーバーが例外を投げた（Rust は panic した）・読めない JSON を返したときは、その子が何も出さなかったものとして続ける
-  （ほかの範囲の子の文書の開閉は崩れない）。範囲の口が例外を投げた（panic した）ときは、文書の状態を変えない。
+- 本文を渡した子のサーバーが例外を投げた（Rust は panic した）・読めない JSON を返したときは、その範囲の先頭に
+  「確かめられませんでした」（`code: "unchecked"`、#280）を出して続ける（ほかの範囲の子の文書の開閉は崩れない）。
+  この診断は、始まりが後の範囲の中にあっても捨てない。範囲の口が例外を投げた（panic した）ときは、範囲を無いものとし、
+  文書の先頭に同じ診断を出す。どちらも、前の版の診断は残さない。
+- 変更が続くあいだの待ち（#280）は、まとめるサーバーで 1 回だけ行う（`withDiagnosticsDelay`、Rust は `with_diagnostics_delay`）。
+  子のサーバーの `exchange` は待たない。待っているあいだに要求が来たら、先に最後の版を子へ渡してから答える。
 - 能力（`capabilities`）は、登録の順に子へ `initialize` を送り、先に登録したものを優先して合わせる。
 - **範囲の中で閉じるもの**: 定義・参照・rename は範囲の中だけを見る（範囲をまたぐ名前は扱わない）。診断の `data` は子の値のまま
   （`indexedThroughCp` などは範囲の中の位置）。code action の要求では、その範囲に入る診断だけを範囲の位置に戻して子へ送る。
@@ -195,3 +201,37 @@ Rust [`lsp_regions_scripted.rs`](../crates/ubnfc-rust/tests/support/lsp_regions_
 **この形で扱わないもの**: 外枠の整形が文書全体を置き換える編集を返すと、子の範囲に重なるので捨てられる（外枠の整形は、子の範囲の外の
 編集を返すときだけ効く）。範囲をまたぐ名前の解決はしない。Rust の stdio の層の既存の挙動（読めないフレームで接続を終える、
 `$/cancelRequest` を処理中の要求に効かせない、JSON の深さの上限が Java より浅い）は、生成した Rust サーバーと同じ。
+
+## 診断を送る時期と、確かめられない文書（#280）
+
+生成 LSP（Java と Rust）は、次のように診断を送る。
+
+- **開いた・保存した・設定が変わった**ときは、すぐに解析して送る。
+- **変更（`didChange`）**は、変更が止まってから 250 ミリ秒待ち、最後の版だけを解析して送る。打っているあいだは、途中の版の診断を送らない。
+- 診断を送る直前に、その文書の次の変更か閉じる通知がもう届いていれば、その診断は送らない。
+- hover や補完などの**要求は待たせない**。その時点の最新の版で答える。
+
+待ち時間は変えられる。0 なら、変更ごとにすぐ解析して送る（送る直前の確かめもしない）。
+
+| | Java | Rust |
+| --- | --- | --- |
+| 起動の引数 | `--diagnostics-delay-ms 250` | `--diagnostics-delay-ms 250`（生成した bin） |
+| 組み込み | `LanguageServerImpl.withDiagnosticsDelay(250)` | `Server::with_diagnostics_delay(Duration)` と `serve_stdio(server)` |
+| 文書の長さの上限 | `--max-document-chars N`・`withMaxDocumentChars(N)` | `--max-document-chars N`・`with_max_document_chars(N)` |
+
+Rust で待つのは `serve_stdio`・`serve_regions_stdio` だけ。入力と出力を渡す `serve_with`・`serve_regions` は、これまでどおり変更ごとに
+すぐ送る（渡された入力を別のスレッドで読めるとは限らないため）。`exchange` と `handle` も待たない。
+
+**確かめられなかった文書**は「誤り 0 件」に見せず、文書の先頭に `code: "unchecked"`・severity 1 の診断を 1 つ出す。前の版の診断は残らない。
+
+- 解析の中で例外が起きた（Java は `StackOverflowError` を含む。Rust は panic）。詳しい内容はサーバーの標準エラーに出る。
+- 文書が長さの上限（既定は 4,194,304 文字、code point）を超えた。解析せず、要求には空の結果を返す。
+
+Rust の生成サーバーは、要求の処理が panic しても終わらず、`-32603` を返して続ける（Java と同じ）。
+
+**位置**は 0 起点の行と UTF-16 の桁で、行の区切りは LF・CRLF・CR の 3 つだけ、先頭の BOM（U+FEFF）は 1 文字として数える。
+
+試験は Java と Rust で同じ台本 [`scripts/check-lsp-robust.py`](../scripts/check-lsp-robust.py) と共通の fixture
+[`fixtures/lsp/robust.json`](../fixtures/lsp/robust.json) を使う。fixture の位置は、サーバーと別に数えた正解
+（[`scripts/make-lsp-robust-fixture.py`](../scripts/make-lsp-robust-fixture.py)）と照らす。誤りが多い文書は、5 千件と 2 万件の CPU 時間を
+比べ、ほぼ線形で終わることを確かめる。

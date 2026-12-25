@@ -50,10 +50,21 @@
     出力はモジュールとして取り込む形になり、`Cargo.toml` と bin は出さない。
   - 共通部分は版の印を持つ。別の版の ubnfc の共通部分と混ざると、生成時（出力先に違う bytes がある）と、
     Java はパーサーの読み込み時、Rust はコンパイル時に誤りになる。オプションを付けない生成物は変わらない。
+- 生成 LSP（Java と Rust）の起動の引数 `--diagnostics-delay-ms` と `--max-document-chars`（#280、D-176）。組み込みは Java の
+  `LanguageServerImpl.withDiagnosticsDelay`・`withMaxDocumentChars`・`RegionServer.withDiagnosticsDelay`、Rust の
+  `Server::with_diagnostics_delay`・`with_max_document_chars`・`RegionServer::with_diagnostics_delay` と、待つ stdio の入口
+  `lsp::serve_stdio`・`lsp::serve_regions_stdio`（生成物に `lsp_schedule.rs`）。
 - Rust: `EmitError::InvalidOption`。`EmitError` を網羅的に `match` しているコードは腕の追加が要る。
 
 ### 変更
 
+- 生成 LSP（Java と Rust）の診断の送り方が変わった（#280、D-176。説明は `docs/lsp-language-adapters.md`）。
+  - 変更が止まってから 250 ミリ秒後に、最後の版だけを解析して送る。前と同じく変更ごとに送るには `--diagnostics-delay-ms 0` を付ける。
+    Rust で `serve_with`・`serve_regions` を呼んでいるサーバーは変わらない。待つようにするには `serve_stdio`・`serve_regions_stdio` に替える。
+  - 解析中の例外（Rust は panic）と、4,194,304 文字を超える文書は、文書の先頭に `code: "unchecked"` の診断を出す。前の版の診断は残らない。
+    Java の `code: "internal"` はこれに替わった。意味の診断の口・範囲の口・子のサーバーの失敗も同じ形で知らせる。
+  - Rust のサーバーは、要求の処理が panic しても終わらず `-32603` を返す。LSP の 1 通の上限は 16 MiB から 256 MiB になった。
+  - 誤りが多い文書で、診断の作成が誤りの数の 2 乗にならない（回復の番号を数える Java の生成パーサーの実行時部品も直した）。
 - `ubnfc-lsp` が出す Java の LSP / DAP サーバーは、標準ライブラリだけで動く。lsp4j と Gson の依存は要らない（#267、D-172）。
   応答は lsp4j 版と同じ。移行は次のとおり。
   - 生成物は LSP が 22 ファイル（`Json`・`StdioFrames`・`JsonRpc`・`Protocol` が増えた）。server の pom から lsp4j を外せる。
