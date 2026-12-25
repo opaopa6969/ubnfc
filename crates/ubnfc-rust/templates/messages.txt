@@ -188,3 +188,91 @@ en: Kind: `{0}`
 HOVER_RULE
 ja: 規則: `{0}`
 en: Rule: `{0}`
+
+# ---- 文法デバッガ（DAP、#297） ----
+# 鍵が DAP_ で始まる文は生成 DAP が使う。言語は DAP の initialize の locale で選ぶ。Java では DAP の package の
+# Messages に入り、LSP の Messages には入らない（--emit-dap の有無で LSP のファイルを変えないため）。
+
+DAP_NO_PROGRAM
+ja: program が指定されていません
+en: No program was specified
+
+DAP_UNREADABLE
+ja: 入力を読めません: {0} ({1})
+en: Cannot read the input: {0} ({1})
+
+DAP_PARSER_ERROR
+ja: 解析器の内部エラー: {0}
+en: Internal error in the parser: {0}
+
+DAP_OTHER_SOURCE
+ja: このソースは現在の入力ファイルではありません
+en: This source is not the current input file
+
+DAP_CONDITION_NEEDS_BRIDGE
+ja: 条件付き breakpoint には対応する EvaluatorBridge が必要です
+en: Conditional breakpoints need an EvaluatorBridge that supports them
+
+DAP_HIT_CONDITION
+ja: hit condition には 1〜2147483647 の十進整数を指定してください
+en: Specify a decimal integer from 1 to 2147483647 as the hit condition
+
+DAP_NO_NODE_ON_LINE
+ja: この行から始まる AST 節点がありません（文法デバッガは節点の開始行で止まります）
+en: No AST node starts on this line (the grammar debugger stops on the line where a node starts)
+
+DAP_NO_NODE_AT
+ja: この位置から始まる AST 節点がありません
+en: No AST node starts at this position
+
+DAP_LOGPOINT_SYNTAX
+ja: logpoint の波括弧または式が不正です
+en: The logpoint has invalid braces or an invalid expression
+
+DAP_LOGPOINT_NEEDS_BRIDGE
+ja: 式付き logpoint には対応する EvaluatorBridge が必要です
+en: Logpoints with expressions need an EvaluatorBridge that supports them
+
+DAP_CONDITION_UNKNOWN
+ja: 条件付き breakpoint の式を評価できません。
+en: Cannot evaluate the expression of the conditional breakpoint.
+
+DAP_CONDITION_FAILED
+ja: 条件付き breakpoint の評価に失敗しました。
+en: Evaluating the conditional breakpoint failed.
+
+DAP_LOGPOINT_UNKNOWN
+ja: logpoint の式を評価できません。
+en: Cannot evaluate the logpoint expression.
+
+DAP_LOGPOINT_FAILED
+ja: logpoint の評価に失敗しました。
+en: Evaluating the logpoint failed.
+
+DAP_REVERSE_UNSUPPORTED
+ja: {0} は未対応です（評価器の状態を復元する契約がありません）。
+en: {0} is not supported (there is no contract for restoring the evaluator's state).
+
+DAP_NO_EARLIER_STOP
+ja: 復元できる以前の停止点がありません。
+en: There is no earlier stop to restore.
+
+DAP_RESTORE_FAILED
+ja: 停止点の状態を復元できませんでした。
+en: Could not restore the state of the stop.
+
+DAP_WATCH_NEEDS_FRAME
+ja: watch の評価には現在の停止フレームが必要です。
+en: Evaluating a watch needs the current stopped frame.
+
+DAP_WATCH_UNSUPPORTED
+ja: この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。
+en: Cannot evaluate this watch expression. The EvaluatorBridge must support read-only evaluation.
+
+DAP_SET_EXPRESSION
+ja: setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。
+en: setExpression is not supported (there is no contract for validating an assignment and updating the state at once).
+
+DAP_UNSUPPORTED
+ja: {0} は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。
+en: {0} is not supported by the grammar debugger (it has no evaluator that computes values). To plug in a language evaluator, implement EvaluatorBridge and pass it to DebugAdapter (the Javadoc of the generated EvaluatorBridge.java has an example).

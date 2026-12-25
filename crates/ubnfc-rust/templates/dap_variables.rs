@@ -1,5 +1,6 @@
 use super::super::ast::tree::{Node, NodeRef};
 use super::super::editor_support::rule_doc;
+use super::messages::{self, Locale};
 use super::{integer, is_ast_child, text, Adapter, Json, Reply, ToJson};
 use std::any::Any;
 
@@ -337,15 +338,15 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 current = self.steps[current.unwrap()].parent;
             }
             let Some(node) = node.filter(|_| current.is_some()) else {
-                return Err("watch の評価には現在の停止フレームが必要です。".into());
+                return Err(messages::DAP_WATCH_NEEDS_FRAME.text(self.locale).into());
             };
-            self.bridge.watch(expression, node).ok_or_else(|| {
-                "この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。".into()
-            })
+            self.bridge
+                .watch(expression, node)
+                .ok_or_else(|| messages::DAP_WATCH_UNSUPPORTED.text(self.locale).into())
         } else {
             self.bridge
                 .evaluate(expression, node, context)
-                .ok_or_else(|| unsupported("evaluate"))
+                .ok_or_else(|| unsupported("evaluate", self.locale))
         }?;
         let reference = self.named_handle(answer.children);
         Ok(Some(value_body(
@@ -368,7 +369,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 text(args, "value"),
                 node,
             )
-            .ok_or_else(|| unsupported("setVariable"))?;
+            .ok_or_else(|| unsupported("setVariable", self.locale))?;
         Ok(Some(value_body(
             "value",
             &answer.result,
@@ -409,12 +410,8 @@ fn value_body(key: &str, value: &str, type_name: Option<&str>, reference: usize)
     )
 }
 
-fn unsupported(request: &str) -> String {
-    format!(
-        "{request} は文法デバッガでは未対応です（値を計算する評価器を持っていません）。\
-        言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください\
-        （生成された EvaluatorBridge.java の Javadoc に例があります）。"
-    )
+fn unsupported(request: &str, locale: Locale) -> String {
+    messages::DAP_UNSUPPORTED.format(locale, &[request])
 }
 
 fn quote(value: &str) -> String {

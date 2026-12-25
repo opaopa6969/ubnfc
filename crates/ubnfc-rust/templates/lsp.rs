@@ -52,12 +52,16 @@ fn unchecked(locale: Locale, reason: &Message, args: &[&str]) -> Json {
 }
 
 pub fn diagnostics(text: &str, uri: &str) -> Json {
+    diagnostics_in(text, uri, Locale::default())
+}
+/// 文の言語を選ぶ版。文法デバッガ（DAP）が `initialize` の `locale` で解析の失敗を報告するときに使う（#297）。
+pub(crate) fn diagnostics_in(text: &str, uri: &str, locale: Locale) -> Json {
     Json::Array(diagnostics_with_id(
         text,
         &Positions::new(text),
         uri,
         None,
-        Locale::default(),
+        locale,
     ))
 }
 fn diagnostics_with_id(

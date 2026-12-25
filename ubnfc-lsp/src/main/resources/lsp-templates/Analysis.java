@@ -80,6 +80,14 @@ public final class Analysis {
         return of(uri, text, scanners, Messages.Locale.JA);
     }
 
+    /**
+     * 診断の文を言語タグ（{@code en}・{@code en-US} など。無い・知らない言語なら日本語）で選ぶ。
+     * 文法デバッガ（DAP）が {@code initialize} の {@code locale} で解析の失敗を報告するときに使う（#297）。
+     */
+    public static Analysis of(String uri, String text, Map<String, TokenScanner> scanners, String locale) {
+        return of(uri, text, scanners, Messages.Locale.of(locale));
+    }
+
     /** {@code locale} は、この文書の診断・補完・hover の文の言語（#272）。 */
     static Analysis of(String uri, String text, Map<String, TokenScanner> scanners, Messages.Locale locale) {
         var positions = new Positions(text);

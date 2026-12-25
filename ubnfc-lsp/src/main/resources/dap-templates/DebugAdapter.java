@@ -66,6 +66,8 @@ public class DebugAdapter {
     private int seq;
     private boolean linesStartAt1 = true;
     private boolean columnsStartAt1 = true;
+    /** 利用者に見せる文の言語。{@code initialize} の {@code locale} で選ぶ（#297）。 */
+    private Messages.Locale locale = Messages.Locale.JA;
 
     private String program = "";
     private String text = "";
@@ -191,7 +193,7 @@ public class DebugAdapter {
             case "evaluate": return evaluate(args);
             case "setVariable": return setVariable(args);
             case "setExpression":
-                throw new RequestFailed("setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。");
+                throw new RequestFailed(Messages.DAP_SET_EXPRESSION.in(locale));
             default: throw new RequestFailed("Unsupported request method: " + command);
         }
     }
@@ -213,6 +215,7 @@ public class DebugAdapter {
     private Map<String, Object> initialize(Map<String, Object> args) {
         linesStartAt1 = !Boolean.FALSE.equals(args.get("linesStartAt1"));
         columnsStartAt1 = !Boolean.FALSE.equals(args.get("columnsStartAt1"));
+        locale = Messages.Locale.of(args.get("locale"));
         // watch は停止中の evaluate(context=watch)。DAP に独立した watch capability はない。
         // hover の自動評価は通知しない。項目の順は DAP の Capabilities の宣言順。
         return Json.of(
@@ -245,11 +248,11 @@ public class DebugAdapter {
         program = string(arguments.get("program"));
         stopOnEntry = !Boolean.FALSE.equals(arguments.get("stopOnEntry"));
         launched = true;
-        if (program.isBlank()) { fail("program が指定されていません"); return; }
+        if (program.isBlank()) { fail(Messages.DAP_NO_PROGRAM.in(locale)); return; }
         try {
             text = Files.readString(Path.of(program), StandardCharsets.UTF_8);
         } catch (Exception error) {
-            fail("入力を読めません: " + program + " (" + error.getClass().getSimpleName() + ")");
+            fail(Messages.DAP_UNREADABLE.in(locale, program, error.getClass().getSimpleName()));
             return;
         }
         positions = new Positions(text);
@@ -257,7 +260,7 @@ public class DebugAdapter {
             result = __PARSER_CLASS__.parseEntry(LanguageServerImpl.GRAMMAR, LanguageServerImpl.ENTRY, text,
                 new ParseOptions(true, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH));
         } catch (RuntimeException error) {
-            fail("解析器の内部エラー: " + error);
+            fail(Messages.DAP_PARSER_ERROR.in(locale, error));
             return;
         }
         if (!result.ok() || result.ast().isEmpty()) { fail(null); return; }
@@ -270,7 +273,7 @@ public class DebugAdapter {
     private void fail(String message) {
         if (message != null) output("stderr", message + "\n");
         else
-            for (var diagnostic : Diagnostics.of(Analysis.of(uri(), text, scanners))) {
+            for (var diagnostic : Diagnostics.of(Analysis.of(uri(), text, scanners, locale.tag()))) {
                 var start = diagnostic.range().start();
                 output("stderr", program + ":" + (start.line() + 1) + ":" + (start.character() + 1)
                     + ": " + diagnostic.severity() + ": " + diagnostic.message() + "\n");
@@ -317,20 +320,20 @@ public class DebugAdapter {
             int hitCondition = parseHitCondition(Json.text(request, "hitCondition"));
             String reason = null;
             List<LogPart> logMessage = null;
-            if (!sameSource) reason = "このソースは現在の入力ファイルではありません";
+            if (!sameSource) reason = Messages.DAP_OTHER_SOURCE.in(locale);
             else if (condition != null && !bridge.supportsConditionalBreakpoints())
-                reason = "条件付き breakpoint には対応する EvaluatorBridge が必要です";
+                reason = Messages.DAP_CONDITION_NEEDS_BRIDGE.in(locale);
             else if (hitCondition < 0)
-                reason = "hit condition には 1〜2147483647 の十進整数を指定してください";
+                reason = Messages.DAP_HIT_CONDITION.in(locale);
             else if (terminated || steps.stream().map(this::siteOf).noneMatch(target::matches))
                 reason = target.column() == null
-                    ? "この行から始まる AST 節点がありません（文法デバッガは節点の開始行で止まります）"
-                    : "この位置から始まる AST 節点がありません";
+                    ? Messages.DAP_NO_NODE_ON_LINE.in(locale)
+                    : Messages.DAP_NO_NODE_AT.in(locale);
             else if (log != null) {
                 logMessage = parseLogMessage(log);
-                if (logMessage == null) reason = "logpoint の波括弧または式が不正です";
+                if (logMessage == null) reason = Messages.DAP_LOGPOINT_SYNTAX.in(locale);
                 else if (logMessage.stream().anyMatch(LogPart::expression) && !bridge.supportsLogpointExpressions())
-                    reason = "式付き logpoint には対応する EvaluatorBridge が必要です";
+                    reason = Messages.DAP_LOGPOINT_NEEDS_BRIDGE.in(locale);
             }
             if (reason == null) breakpoints.add(new RegisteredBreakpoint(target, condition, hitCondition, logMessage));
             out.add(Json.of("verified", reason == null, "message", reason, "line", target.line(), "column", target.column()));
@@ -414,9 +417,9 @@ public class DebugAdapter {
         try {
             var result = bridge.evaluateCondition(breakpoint.condition, step.node());
             if (result.isPresent()) return result.get();
-            output("stderr", "条件付き breakpoint の式を評価できません。\n");
+            output("stderr", Messages.DAP_CONDITION_UNKNOWN.in(locale) + "\n");
         } catch (RuntimeException error) {
-            output("stderr", "条件付き breakpoint の評価に失敗しました。\n");
+            output("stderr", Messages.DAP_CONDITION_FAILED.in(locale) + "\n");
         }
         return false;
     }
@@ -434,9 +437,9 @@ public class DebugAdapter {
                     message.append(value.get());
                     continue;
                 }
-                output("stderr", "logpoint の式を評価できません。\n");
+                output("stderr", Messages.DAP_LOGPOINT_UNKNOWN.in(locale) + "\n");
             } catch (RuntimeException error) {
-                output("stderr", "logpoint の評価に失敗しました。\n");
+                output("stderr", Messages.DAP_LOGPOINT_FAILED.in(locale) + "\n");
             }
             return;
         }
@@ -458,9 +461,9 @@ public class DebugAdapter {
 
     private void moveBack(String request, boolean toBreakpoint) {
         if (!bridge.supportsReverseExecution())
-            throw new RequestFailed(request + " は未対応です（評価器の状態を復元する契約がありません）。");
+            throw new RequestFailed(Messages.DAP_REVERSE_UNSUPPORTED.in(locale, request));
         int target = stopHistory.size() - 2;
-        if (terminated || target < 0) throw new RequestFailed("復元できる以前の停止点がありません。");
+        if (terminated || target < 0) throw new RequestFailed(Messages.DAP_NO_EARLIER_STOP.in(locale));
         if (toBreakpoint) {
             while (target > 0 && !"breakpoint".equals(stopHistory.get(target).reason())) target--;
         }
@@ -471,7 +474,7 @@ public class DebugAdapter {
         } catch (RuntimeException error) {
             restored = false;
         }
-        if (!restored) throw new RequestFailed("停止点の状態を復元できませんでした。");
+        if (!restored) throw new RequestFailed(Messages.DAP_RESTORE_FAILED.in(locale));
 
         cursor = snapshot.cursor();
         for (var breakpoint : breakpoints) breakpoint.hits = snapshot.hits().getOrDefault(breakpoint, 0);
@@ -659,10 +662,10 @@ public class DebugAdapter {
         var step = frame == null ? current() : stepAt(frame - 1);
         boolean watch = "watch".equals(context);
         if (watch && (current() == null || step == null || !Steps.chain(steps, cursor).contains(step)))
-            throw new RequestFailed("watch の評価には現在の停止フレームが必要です。");
+            throw new RequestFailed(Messages.DAP_WATCH_NEEDS_FRAME.in(locale));
         var answer = bridge.evaluate(Json.text(args, "expression"), step == null ? null : step.node(), context);
         if (answer.isEmpty())
-            throw watch ? new RequestFailed("この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。")
+            throw watch ? new RequestFailed(Messages.DAP_WATCH_UNSUPPORTED.in(locale))
                 : unsupported("evaluate");
         var children = answer.get().children();
         return Json.of("result", truncate(answer.get().result()), "type", answer.get().type(), "variablesReference",
@@ -677,10 +680,8 @@ public class DebugAdapter {
         return Json.of("value", truncate(answer.get().result()), "type", answer.get().type(), "variablesReference", 0);
     }
 
-    private static RequestFailed unsupported(String request) {
-        return new RequestFailed(request + " は文法デバッガでは未対応です（値を計算する評価器を持っていません）。"
-            + "言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください"
-            + "（生成された EvaluatorBridge.java の Javadoc に例があります）。");
+    private RequestFailed unsupported(String request) {
+        return new RequestFailed(Messages.DAP_UNSUPPORTED.in(locale, request));
     }
 
     // ---- 小道具 ------------------------------------------------------------

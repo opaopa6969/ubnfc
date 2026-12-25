@@ -1,4 +1,5 @@
 use super::breakpoints::BreakpointHits;
+use super::messages;
 use super::{Adapter, EvaluatorBridge, EvaluatorSnapshot, Reply, Wire};
 use std::io::{self, Write};
 
@@ -32,12 +33,12 @@ impl<B: EvaluatorBridge> Adapter<B> {
         wire: &mut Wire<impl Write>,
     ) -> io::Result<Reply> {
         if !self.bridge.supports_reverse_execution() {
-            return Ok(Err(format!(
-                "{request} は未対応です（評価器の状態を復元する契約がありません）。"
-            )));
+            return Ok(Err(
+                messages::DAP_REVERSE_UNSUPPORTED.format(self.locale, &[request])
+            ));
         }
         let Some(mut target) = self.stop_history.len().checked_sub(2) else {
-            return Ok(Err("復元できる以前の停止点がありません。".into()));
+            return Ok(Err(messages::DAP_NO_EARLIER_STOP.text(self.locale).into()));
         };
         let reverse_continue = request == "reverseContinue";
         if reverse_continue {
@@ -47,7 +48,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
         }
         let snapshot = &self.stop_history[target];
         let Ok(replacement) = self.bridge.restored(snapshot.evaluator.as_ref()) else {
-            return Ok(Err("停止点の状態を復元できませんでした。".into()));
+            return Ok(Err(messages::DAP_RESTORE_FAILED.text(self.locale).into()));
         };
 
         let reason = if reverse_continue {

@@ -36,7 +36,7 @@ import org.unlaxer.ubnfc.java.ir.GrammarIr;
  */
 public final class DapEmitter {
     private static final List<String> TEMPLATES =
-        List.of("AstWalk", "Steps", "EvaluatorBridge", "DebugAdapter", "DapMain");
+        List.of("AstWalk", "Steps", "Messages", "EvaluatorBridge", "DebugAdapter", "DapMain");
 
     private final GrammarIr ir;
     private final String pkg;
@@ -77,8 +77,9 @@ public final class DapEmitter {
         }
     }
 
-    private String fill(String template) {
+    private String fill(String template) throws IOException {
         return template
+            .replace("__MESSAGE_TABLE__", LspEmitter.messageTable(true))
             .replace("__PACKAGE__", pkg)
             .replace("__LSP_PACKAGE__", lspPackage)
             .replace("__API_PACKAGE__", supportPackage + ".api")
