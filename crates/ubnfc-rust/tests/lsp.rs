@@ -50,13 +50,26 @@ fn generate(name: &str, ir: &str, extension: bool) -> PathBuf {
         include_str!("support/lsp_assertions.rs"),
     )
     .unwrap();
+    if name == "semantic" {
+        // 補完の候補を全位置で確かめる試験は、生成 crate の解析器を使う。
+        fs::write(
+            base.join("tests/semantic.rs"),
+            include_str!("support/lsp_semantic_assertions.rs"),
+        )
+        .unwrap();
+        fs::write(
+            base.join("tests/semantic.json"),
+            include_str!("../../../fixtures/lsp/semantic.json"),
+        )
+        .unwrap();
+    }
     if extension {
         fs::write(
             base.join("src/bin/extensions.rs"),
-            if name == "quickfix" {
-                include_str!("support/lsp_quickfix_server.rs")
-            } else {
-                include_str!("support/lsp_extension_server.rs")
+            match name {
+                "quickfix" => include_str!("support/lsp_quickfix_server.rs"),
+                "semantic" => include_str!("support/lsp_semantic_server.rs"),
+                _ => include_str!("support/lsp_extension_server.rs"),
             },
         )
         .unwrap();
@@ -250,6 +263,26 @@ fn quickfix_matches_shared_java_fixture() {
     let base = generate(
         "quickfix",
         include_str!("../../../fixtures/lsp/extensions.ir.json"),
+        true,
+    );
+    for session in fixture["sessions"].as_array().unwrap() {
+        exchange(
+            &base.join("target/debug/extensions"),
+            &[session["provider"].as_str().unwrap()],
+            &session["exchanges"],
+        );
+    }
+    fs::remove_dir_all(base).unwrap();
+}
+
+/// 意味の診断・補完の候補・hover・意味の直し方の口（#268）。provider は Java の TestSemantic と同じ規則。
+#[test]
+fn semantic_hooks_match_shared_java_fixture() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../fixtures/lsp/semantic.json")).unwrap();
+    let base = generate(
+        "semantic",
+        include_str!("../../../fixtures/lsp/semantic.ir.json"),
         true,
     );
     for session in fixture["sessions"].as_array().unwrap() {

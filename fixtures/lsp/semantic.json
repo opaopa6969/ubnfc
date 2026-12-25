@@ -1,0 +1,3149 @@
+{
+  "ir": "fixtures/lsp/semantic.ir.json",
+  "sessions": [
+    {
+      "provider": "semantic",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": true
+                  }
+                }
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "hoverProvider": true,
+                  "completionProvider": {
+                    "resolveProvider": false
+                  },
+                  "codeActionProvider": {
+                    "codeActionKinds": [
+                      "quickfix"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialized",
+            "params": {}
+          },
+          "expected": []
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo",
+                "languageId": "semantic",
+                "version": 1,
+                "text": "// 😀 果物の値段\nprice apple = 120;\nprice pearr = 0;\nprice kiwi = 5;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 0
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 14
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 15
+                      }
+                    },
+                    "severity": 3,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "値段が 0 です",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 1
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 10
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`kiwi` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 2
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`apple`\n\n規則: `Item`\n\n品目 `apple` は一覧にあります"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 11
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`pearr`\n\n規則: `Item`"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 11
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 3
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 15
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`120`\n\n規則: `Item`"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 14
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 17
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 1
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 3
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 5
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 11,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 12,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 13,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 13,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 14,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 14,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 15,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 15,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 16,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 11
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 16,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 17,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 17,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 18,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 1
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 18,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 19,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 19,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 3
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 21,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 22,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 5
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 22,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 23,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 23,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 24,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 24,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 25,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 25,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 26,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 9
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 26,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 27,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 10
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 27,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 28,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 11
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 28,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 29,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 12
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 29,
+              "result": [
+                {
+                  "label": "=",
+                  "kind": 24,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 30,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 13
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 30,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 31,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 14
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 31,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 32,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 15
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 32,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 33,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 16
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 33,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 34,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 34,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 35,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 18
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 35,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 36,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 36,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 37,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 1
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 37,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 38,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 38,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 39,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 3
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 39,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 40,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 4
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 40,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 41,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 5
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 41,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 42,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 42,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 43,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 43,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 44,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 44,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 45,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 45,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 46,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 10
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 46,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 47,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 11
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 47,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 48,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 12
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 48,
+              "result": [
+                {
+                  "label": "=",
+                  "kind": 24,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 49,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 13
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 49,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 50,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 14
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 50,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 51,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 15
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 51,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 52,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 16
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 52,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 53,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 53,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 54,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 1
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 54,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 55,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 55,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 56,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 3
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 56,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 57,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 4
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 57,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 58,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 5
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 58,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 59,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 59,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 60,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 60,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 61,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 61,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 62,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 62,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 63,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 10
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 63,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 64,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 11
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 64,
+              "result": [
+                {
+                  "label": "=",
+                  "kind": 24,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 65,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 12
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 65,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 66,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 13
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 66,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 67,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 14
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 67,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 68,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 15
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 68,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 69,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 4,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 69,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 70,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 11
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 0
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 70,
+              "result": [
+                {
+                  "title": "`pear` に直す",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 2,
+                          "character": 6
+                        },
+                        "end": {
+                          "line": 2,
+                          "character": 11
+                        }
+                      },
+                      "severity": 2,
+                      "code": "semantic",
+                      "source": "ubnfc",
+                      "message": "`pearr` は品目の一覧にありません",
+                      "data": {
+                        "quickFixDiagnosticId": "1",
+                        "semanticIndex": 0
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 1,
+                          "uri": "file:///semantic.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 2,
+                                "character": 6
+                              },
+                              "end": {
+                                "line": 2,
+                                "character": 11
+                              }
+                            },
+                            "newText": "pear"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 71,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 6
+                },
+                "end": {
+                  "line": 3,
+                  "character": 10
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 10
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`kiwi` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 2
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 71,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 72,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 14
+                },
+                "end": {
+                  "line": 2,
+                  "character": 15
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 14
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 15
+                      }
+                    },
+                    "severity": 3,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "値段が 0 です",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 1
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 72,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 73,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 11
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 0
+                    }
+                  }
+                ],
+                "only": [
+                  "refactor"
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 73,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 74,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 3,
+                  "character": 6
+                },
+                "end": {
+                  "line": 3,
+                  "character": 10
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 0
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 74,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 75,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 11
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "0",
+                      "semanticIndex": 0
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 75,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 76,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 0
+                },
+                "end": {
+                  "line": 4,
+                  "character": 0
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 10
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`kiwi` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 2
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 14
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 15
+                      }
+                    },
+                    "severity": 3,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "値段が 0 です",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 1
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 0
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 76,
+              "result": [
+                {
+                  "title": "`pear` に直す",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 2,
+                          "character": 6
+                        },
+                        "end": {
+                          "line": 2,
+                          "character": 11
+                        }
+                      },
+                      "severity": 2,
+                      "code": "semantic",
+                      "source": "ubnfc",
+                      "message": "`pearr` は品目の一覧にありません",
+                      "data": {
+                        "quickFixDiagnosticId": "1",
+                        "semanticIndex": 0
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 1,
+                          "uri": "file:///semantic.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 2,
+                                "character": 6
+                              },
+                              "end": {
+                                "line": 2,
+                                "character": 11
+                              }
+                            },
+                            "newText": "pear"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "price apple = 1;\nprice"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 5
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 5
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NAME を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///semantic.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 5
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 5
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 17
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 77,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 5
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 77,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "price apple = 1;\nprice "
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 6
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NAME を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///semantic.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 6
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 6
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 17
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 78,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 78,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo",
+                "version": 4
+              },
+              "contentChanges": [
+                {
+                  "text": "price apple = 1;\nprice apple = "
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 14
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 14
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NUMBER を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///semantic.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 14
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 14
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 17
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 79,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 14
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 79,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 80,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 80,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "none",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {
+                "workspace": {
+                  "workspaceEdit": {
+                    "documentChanges": true
+                  }
+                }
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "hoverProvider": true,
+                  "completionProvider": {
+                    "resolveProvider": false
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialized",
+            "params": {}
+          },
+          "expected": []
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo",
+                "languageId": "semantic",
+                "version": 1,
+                "text": "// 😀 果物の値段\nprice apple = 120;\nprice pearr = 0;\nprice kiwi = 5;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`apple`\n\n規則: `Item`"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 11
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/codeAction",
+            "params": {
+              "textDocument": {
+                "uri": "file:///semantic.demo"
+              },
+              "range": {
+                "start": {
+                  "line": 2,
+                  "character": 6
+                },
+                "end": {
+                  "line": 2,
+                  "character": 11
+                }
+              },
+              "context": {
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 0
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    }
+  ]
+}

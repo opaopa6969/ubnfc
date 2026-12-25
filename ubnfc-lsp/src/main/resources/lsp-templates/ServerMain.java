@@ -13,6 +13,10 @@ public final class ServerMain {
         String signatureHelpClass = null;
         String formatterClass = null;
         String quickFixClass = null;
+        String semanticValidatorClass = null;
+        String completionClass = null;
+        String hoverClass = null;
+        String semanticFixClass = null;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
             // vscode-languageclient は TransportKind.stdio のとき必ずこれを足す。転送は常に stdio。
@@ -24,6 +28,10 @@ public final class ServerMain {
                 case "--signature-help" -> signatureHelpClass = args[i];
                 case "--formatter" -> formatterClass = args[i];
                 case "--syntax-quick-fix" -> quickFixClass = args[i];
+                case "--semantic-validator" -> semanticValidatorClass = args[i];
+                case "--completion-provider" -> completionClass = args[i];
+                case "--hover-provider" -> hoverClass = args[i];
+                case "--semantic-quick-fix" -> semanticFixClass = args[i];
                 default -> throw new IllegalArgumentException("不明な引数: " + option);
             }
         }
@@ -35,7 +43,11 @@ public final class ServerMain {
         var server = new LanguageServerImpl(LanguageServerImpl.scanners(scannerClass), validator,
             loadProvider(signatureHelpClass, SignatureHelpProvider.class),
             loadProvider(formatterClass, DocumentFormatter.class),
-            loadProvider(quickFixClass, SyntaxQuickFix.class));
+            loadProvider(quickFixClass, SyntaxQuickFix.class))
+            .withSemanticValidator(loadProvider(semanticValidatorClass, SemanticValidator.class))
+            .withCompletionProvider(loadProvider(completionClass, CompletionProvider.class))
+            .withHoverProvider(loadProvider(hoverClass, HoverProvider.class))
+            .withSemanticQuickFix(loadProvider(semanticFixClass, SemanticQuickFix.class));
         System.exit(server.serve(in, out));
     }
 

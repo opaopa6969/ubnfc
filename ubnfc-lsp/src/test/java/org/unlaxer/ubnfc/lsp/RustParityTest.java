@@ -18,6 +18,8 @@ class RustParityTest {
     @Test void stdio(@TempDir Path work) throws Exception { run(work,"parity","stdio"); }
     @Test void extensions(@TempDir Path work) throws Exception { run(work,"extensions","extensions"); }
     @Test void quickfix(@TempDir Path work) throws Exception { run(work,"extensions","quickfix"); }
+    /** 意味の診断・補完の候補・hover・意味の直し方の口（#268）。 */
+    @Test void semantic(@TempDir Path work) throws Exception { run(work,"semantic","semantic"); }
     @Test void navigationScope(@TempDir Path work) throws Exception { run(work,"navigation-scope","navigation-scope"); }
     @Test void navigationLexical(@TempDir Path work) throws Exception { run(work,"navigation-lexical","navigation-lexical"); }
 
@@ -51,7 +53,7 @@ class RustParityTest {
                 .replace("org.unlaxer.ubnfc.examples.p4", "parity"));
         }
         new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",scanner,null,null).write(sources);
-        if (fixtureName.equals("extensions") || fixtureName.equals("quickfix")) {
+        if (fixtureName.equals("extensions") || fixtureName.equals("quickfix") || fixtureName.equals("semantic")) {
             try (var paths=Files.list(fixture.resolve("providers"))) {
                 for (Path source:paths.sorted().toList()) Files.copy(source,sources.resolve(source.getFileName()));
             }
@@ -98,6 +100,8 @@ class RustParityTest {
     private static void exchange(Path classes, String mode, JsonArray rows, boolean extensions) throws Exception {
         var command=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin/java").toString(),"-cp",classes.toString(),"parity.lsp.ServerMain"));
         if (mode.equals("stdio")) command.add("--stdio");
+        else if (mode.equals("semantic")) for (String option : List.of("--semantic-validator", "--completion-provider", "--hover-provider", "--semantic-quick-fix"))
+            command.addAll(List.of(option, "parity.lsp.TestSemantic"));
         else if (mode.startsWith("quickfix")) {
             String provider = switch (mode) { case "quickfix-invalid" -> "$Invalid"; case "quickfix-empty" -> "$Empty"; case "quickfix-blank" -> "$Blank"; default -> ""; };
             command.addAll(List.of("--syntax-quick-fix", "parity.lsp.TestQuickFix" + provider));

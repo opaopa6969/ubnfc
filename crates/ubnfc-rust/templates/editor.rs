@@ -293,6 +293,27 @@ impl Editor<'_> {
         ])
     }
 }
+/// 前半 `head` の直後に `label` を書いたとき、解析がその終わりまで進むか（#268）。
+/// 成功（回復なし）か、失敗しても最遠位置が `label` の終わり以降なら真。
+/// 直前の語とくっついて別の語になる候補や、その位置に書けない候補はここで落ちる。
+/// LSP は言語側の補完の候補をこれで確かめる。`Editor::completions` は確かめない（従来どおり）。
+pub fn fits(head: &str, label: &str) -> bool {
+    let end = head.chars().count() + label.chars().count();
+    let parsed = super::parse_with_options(
+        &format!("{head}{label}"),
+        ParseOptions {
+            build_ast: false,
+            ..Default::default()
+        },
+    );
+    if parsed.ok {
+        return parsed.recoveries.is_empty();
+    }
+    parsed
+        .diagnostics
+        .first()
+        .is_some_and(|d| d.offset_cp.max(d.farthest_cp) >= end)
+}
 pub(crate) fn word_start(chars: &[char], cursor: usize) -> usize {
     let mut start = cursor.min(chars.len());
     while start > 0 && word(chars[start - 1]) {
@@ -389,34 +410,40 @@ fn number(value: Option<&Json>) -> Option<usize> {
 }
 /// JSON 境界。method は diagnostics/completions/semantic_tokens/hover、cursor は code point。
 pub fn request(input: &str) -> String {
-    let result = (|| -> Result<Json, &str> {
-        let json = editor_json::read(input).map_err(|_| "JSON が不正です")?;
-        let method = json
-            .get("method")
-            .ok_or("method が必要です")?
-            .string()
-            .map_err(|_| "method は文字列です")?;
-        let text = json
-            .get("text")
-            .ok_or("text が必要です")?
-            .string()
-            .map_err(|_| "text は文字列です")?;
-        match method {
-            "diagnostics" => Ok(diagnostics(text)),
-            "semantic_tokens" => Ok(semantic_tokens(text)),
-            "completions" | "hover" => {
-                let cursor = number(json.get("cursor")).ok_or("cursor は非負整数です")?;
-                Ok(if method == "hover" {
-                    hover(text, cursor)
-                } else {
-                    completions(text, cursor)
-                })
+    Editor::default().request(input)
+}
+impl Editor<'_> {
+    /// 口を注入した Editor の JSON 境界（#268）。wasm の利用者は、この関数を自分の ABI から呼ぶ。
+    pub fn request(&self, input: &str) -> String {
+        let result = (|| -> Result<Json, &str> {
+            let json = editor_json::read(input).map_err(|_| "JSON が不正です")?;
+            let method = json
+                .get("method")
+                .ok_or("method が必要です")?
+                .string()
+                .map_err(|_| "method は文字列です")?;
+            let text = json
+                .get("text")
+                .ok_or("text が必要です")?
+                .string()
+                .map_err(|_| "text は文字列です")?;
+            match method {
+                "diagnostics" => Ok(self.diagnostics(text)),
+                "semantic_tokens" => Ok(semantic_tokens(text)),
+                "completions" | "hover" => {
+                    let cursor = number(json.get("cursor")).ok_or("cursor は非負整数です")?;
+                    Ok(if method == "hover" {
+                        self.hover(text, cursor)
+                    } else {
+                        self.completions(text, cursor)
+                    })
+                }
+                _ => Err("未知の method です"),
             }
-            _ => Err("未知の method です"),
-        }
-    })()
-    .unwrap_or_else(|e| Json::object([("error", e.to_json())]));
-    let mut out = String::new();
-    result.write(&mut out);
-    out
+        })()
+        .unwrap_or_else(|e| Json::object([("error", e.to_json())]));
+        let mut out = String::new();
+        result.write(&mut out);
+        out
+    }
 }
