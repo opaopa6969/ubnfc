@@ -123,7 +123,8 @@ function create() {
     languages: {
       createDiagnosticCollection: name => {
         const map = new Map();
-        const collection = { name, map, set: (uri, list) => map.set(uri.toString(), list), delete: uri => map.delete(uri.toString()),
+        const history = []; // set された診断の全部（後で上書きされたものも見るため）
+        const collection = { name, map, history, set: (uri, list) => { history.push(...list.map(d => d.message)); map.set(uri.toString(), list); }, delete: uri => map.delete(uri.toString()),
           clear: () => map.clear(), get: uri => map.get(uri.toString()), dispose: () => map.clear() };
         collections.push(collection);
         return collection;

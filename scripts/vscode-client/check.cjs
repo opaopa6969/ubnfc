@@ -150,7 +150,8 @@ async function fakeServer() {
     assert.equal(now.length, 1);
     assert.ok(old.exitedAt !== null && old.exitedAt <= now[0].at, '前のサーバーが終わってから起動した');
     await sleep(400);
-    assert.deepEqual(diagnostics(a), [`from ${now[0].child.pid}`], '止めたサーバーの stale を出さない');
+    assert.deepEqual(diagnostics(a), [`from ${now[0].child.pid}`]);
+    assert.ok(!collection.history.includes('stale'), '止めたサーバーから遅れて届いた診断を出さない');
   });
   await check('設定が続けて変わっても、再起動は 1 回', async () => {
     const before = spawned.length;
