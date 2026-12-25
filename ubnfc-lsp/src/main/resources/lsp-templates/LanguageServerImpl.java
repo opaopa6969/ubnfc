@@ -31,7 +31,8 @@ import __PACKAGE__.Protocol.TextEdit;
  * <p>生成パーサと同じく、標準ライブラリだけで動く。通信は {@link JsonRpc}、JSON は {@link Json} が受け持ち、
  * このクラスは要求の振り分けと文書の同期を行う。応答は JSON の値（{@link Protocol} の record か {@code Map}）で返す。
  *
- * <p>増分解析は無い。{@code didOpen} / {@code didChange} のたびに<b>全文を解析し直す</b>。
+ * <p>増分解析は無い。文書が変わったら<b>全文を解析し直す</b>。{@code didChange} が続くあいだは待ち、最後の版だけを解析して
+ * 診断を送る（{@link #withDiagnosticsDelay}、#280）。要求が来たら、待たずに今の版を解析して答える。
  * 認識モード（D-023 の二段構え）で解析し、失敗したときだけ生成パーサ自身が診断モードで
  * 決定的に再解析する。lexical（semantic tokens 用）は要求されたときだけ解析し直す。
  */
@@ -69,7 +70,19 @@ public final class LanguageServerImpl {
         @Override public void notify(String method, Map<String, Object> params) throws IOException {
             LanguageServerImpl.this.notify(method, params);
         }
+        @Override public String change(Map<String, Object> params) { return LanguageServerImpl.this.change(params); }
+        @Override public void settle(String uri) throws IOException { refresh(uri); }
     };
+
+    /**
+     * 変更が止まってから解析するまでの待ち時間の既定（ミリ秒）。続けて打つときの打鍵の間隔（およそ 100〜200 ms）より長く、
+     * 手を止めてから待たされたと感じにくい長さ（#280）。
+     */
+    public static final int DEFAULT_DIAGNOSTICS_DELAY_MS = 250;
+    /** 解析する文書の長さの上限の既定（code point）。 */
+    public static final int DEFAULT_MAX_DOCUMENT_CHARS = 4 * 1024 * 1024;
+    private int diagnosticsDelay = DEFAULT_DIAGNOSTICS_DELAY_MS;
+    private int maxDocument = DEFAULT_MAX_DOCUMENT_CHARS;
 
     public LanguageServerImpl() { this(scanners(SCANNER_CLASS)); }
 
@@ -125,6 +138,23 @@ public final class LanguageServerImpl {
         return this;
     }
 
+    /**
+     * {@link #serve} で、{@code didChange} が止まってから解析して診断を送るまでの待ち時間（ミリ秒、#280）。0 なら変更ごとにすぐ送る。
+     * {@link #exchange} はいつもすぐ返す。
+     */
+    public LanguageServerImpl withDiagnosticsDelay(int millis) {
+        if (millis < 0) throw new IllegalArgumentException("診断の待ち時間は 0 以上です: " + millis);
+        this.diagnosticsDelay = millis;
+        return this;
+    }
+
+    /** 解析する文書の長さの上限（code point、#280）。超えた文書は解析せず、その旨の診断だけを出す。要求には空の結果を返す。 */
+    public LanguageServerImpl withMaxDocumentChars(int chars) {
+        if (chars < 0) throw new IllegalArgumentException("文書の長さの上限は 0 以上です: " + chars);
+        this.maxDocument = chars;
+        return this;
+    }
+
     /** scanner クラスを反射で読む。生成パーサ側の型でしか表現できないので名前で結ぶ。 */
     @SuppressWarnings("unchecked")
     public static Map<String, TokenScanner> scanners(String className) {
@@ -143,7 +173,7 @@ public final class LanguageServerImpl {
      */
     public int serve(InputStream input, OutputStream output) throws IOException {
         client = new JsonRpc(output);
-        client.serve(input, handler);
+        client.serve(input, handler, diagnosticsDelay);
         return shutdown ? 0 : 1;
     }
 
@@ -206,12 +236,8 @@ public final class LanguageServerImpl {
                 update(Json.required(document, "uri"), Json.required(document, "text"), Json.integer(document, "version"));
             }
             case "textDocument/didChange" -> {
-                var changes = Json.array(params.get("contentChanges"));
-                if (changes.isEmpty()) return;
-                // full sync: 最後の変更が文書全体。
-                var document = document(params);
-                update(Json.required(document, "uri"), Json.required(Json.object(changes.get(changes.size() - 1)), "text"),
-                    Json.integer(document, "version"));
+                String uri = change(params);
+                if (uri != null) refresh(uri);
             }
             case "textDocument/didClose" -> {
                 String uri = uri(params);
@@ -228,6 +254,17 @@ public final class LanguageServerImpl {
         }
     }
 
+    /** 変わった本文を覚え、文書の uri を返す。解析は、要求か診断が要るまでしない。 */
+    private String change(Map<String, Object> params) {
+        var changes = Json.array(params.get("contentChanges"));
+        if (changes.isEmpty()) return null;
+        // full sync: 最後の変更が文書全体。
+        var document = document(params);
+        String uri = Json.required(document, "uri");
+        store(uri, Json.required(Json.object(changes.get(changes.size() - 1)), "text"), Json.integer(document, "version"));
+        return uri;
+    }
+
     private void refresh() throws IOException {
         for (String uri : new TreeSet<>(documents.uris())) refresh(uri);
     }
@@ -241,8 +278,11 @@ public final class LanguageServerImpl {
 
     private static String uri(Map<String, Object> params) { return Json.required(document(params), "uri"); }
 
-    /** 開いている文書の解析結果。開いていなければ null。 */
-    private Analysis opened(Map<String, Object> params) { return documents.get(uri(params)); }
+    /** 開いている文書の解析結果。開いていない・大きすぎて解析しない文書なら null。 */
+    private Analysis opened(Map<String, Object> params) {
+        var analysis = documents.get(uri(params));
+        return analysis == null || analysis.skipped() ? null : analysis;
+    }
 
     // ---- capability -------------------------------------------------------
 
@@ -322,7 +362,7 @@ public final class LanguageServerImpl {
     /** 構文の直し方を先に、意味の直し方を診断の順に並べる。 */
     private List<Map<String, Object>> codeAction(Map<String, Object> params) {
         var document = quickFix == null && semanticQuickFix == null || !versionedEdits ? null : documents.snapshot(uri(params));
-        if (document == null || document.version() == null) return List.of();
+        if (document == null || document.version() == null || document.analysis().skipped()) return List.of();
         var out = new ArrayList<Map<String, Object>>();
         var action = quickFix == null ? null : CodeActions.at(document, params, quickFix);
         if (action != null) out.add(action);
@@ -439,22 +479,36 @@ public final class LanguageServerImpl {
     }
 
     private DocumentStore.Snapshot store(String uri, String text, Integer version) {
-        return documents.put(uri, Analysis.of(uri, text, scanners), version);
+        return documents.put(uri, () -> text.length() > maxDocument && text.codePointCount(0, text.length()) > maxDocument
+            ? Analysis.skipped(uri, text) : Analysis.of(uri, text, scanners), version);
     }
 
     private void update(String uri, String text, Integer version) throws IOException {
         publish(uri, diagnostics(store(uri, text, version)));
     }
 
+    /** 今の版の診断。どこで失敗しても、誤りが無いようには見せず「確かめられませんでした」を返す（#280）。 */
     private List<Diagnostic> diagnostics(DocumentStore.Snapshot document) {
-        var analysis = document.analysis();
+        try {
+            var analysis = document.analysis();
+            if (analysis.skipped())
+                return List.of(Diagnostics.unchecked("文書が大きすぎるため解析していません（"
+                    + analysis.text().codePointCount(0, analysis.text().length()) + " 文字、上限 " + maxDocument + " 文字）"));
+            return analysis.failure() != null ? Diagnostics.of(analysis) : checked(document, analysis);
+        } catch (RuntimeException | StackOverflowError error) {
+            error.printStackTrace();
+            return List.of(Diagnostics.unchecked(Diagnostics.INTERNAL));
+        }
+    }
+
+    private List<Diagnostic> checked(DocumentStore.Snapshot document, Analysis analysis) {
         String diagnosticId = quickFix == null || document.version() == null ? null : document.diagnosticId();
         var out = new ArrayList<>(Diagnostics.of(analysis, diagnosticId));
         out.addAll(FrontValidation.of(analysis, validator));
         out.addAll(catalogs.of(analysis));
         if (semanticValidator != null) {
             String semanticId = semanticQuickFix == null || document.version() == null ? null : document.diagnosticId();
-            out.addAll(Semantics.diagnostics(analysis, Semantics.rows(analysis, semanticValidator), semanticId));
+            out.addAll(Semantics.diagnostics(analysis, semanticValidator, semanticId));
         }
         return out;
     }
@@ -462,6 +516,6 @@ public final class LanguageServerImpl {
     private void publish(String uri, List<Diagnostic> diagnostics) throws IOException {
         var params = Json.of("uri", uri, "diagnostics", diagnostics);
         if (outbox != null) outbox.add(Json.of("jsonrpc", "2.0", "method", "textDocument/publishDiagnostics", "params", params));
-        else client.send("textDocument/publishDiagnostics", params);
+        else client.publish(uri, params);
     }
 }

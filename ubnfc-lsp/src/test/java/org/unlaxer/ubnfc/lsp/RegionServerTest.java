@@ -58,10 +58,13 @@ class RegionServerTest {
         isolated(fixture);
 
         var scripted = JsonParser.parseString(Files.readString(SCRIPTED)).getAsJsonObject();
-        exchange(List.of(Path.of(System.getProperty("java.home"), "bin/java").toString(), "-cp", classes.toString(),
-            "example.multi.ScriptedRegions", SCRIPTED.toString()), "scripted", scripted.getAsJsonArray("exchanges"));
+        var command = List.of(Path.of(System.getProperty("java.home"), "bin/java").toString(), "-cp", classes.toString(),
+            "example.multi.ScriptedRegions", SCRIPTED.toString());
+        exchange(command, "scripted", scripted.getAsJsonArray("exchanges"));
         if (Boolean.getBoolean("ubnfc.golden.update"))
             Files.writeString(SCRIPTED, new GsonBuilder().serializeNulls().setPrettyPrinting().disableHtmlEscaping().create().toJson(scripted) + "\n");
+        // 変更が続くあいだの待ち（#280）。
+        RobustDiagnosticsTest.check(List.of("regions", SCRIPTED.toString()), command);
     }
 
     /**

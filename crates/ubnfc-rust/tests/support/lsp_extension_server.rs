@@ -20,6 +20,6 @@ impl DocumentFormatter for Formatter {
 fn main()->std::io::Result<()> {
     let mode=std::env::args().nth(1).unwrap();
     let server=if mode=="none" {Server::default()} else {Server::with_providers(Some(Box::new(Signatures)),Some(Box::new(Formatter(mode))))};
-    let code=serve_with(server,std::io::stdin().lock(),std::io::stdout().lock())?;
+    let code=serve_stdio(server)?;
     std::process::exit(code)
 }

@@ -1,0 +1,13 @@
+// 改行（LF・CRLF・CR）と BOM、確かめられない文書（#280）の共通 fixture。
+// Root の先頭の省略できる literal は BOM（U+FEFF、画面には見えない）。
+grammar Robust {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  @root
+  @scopeTree(mode=lexical)
+  Root ::= [ '﻿' ] { Let | Use } ;
+  @declares(symbol=name)
+  Let ::= 'let' [ '😀' ] NAME @name ';' ;
+  @symbolRef(name=name)
+  Use ::= 'use' [ '😀' ] NAME @name ';' ;
+}

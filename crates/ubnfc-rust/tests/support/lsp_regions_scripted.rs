@@ -118,7 +118,8 @@ fn main() -> std::io::Result<()> {
                     _ => panic!("範囲ではありません"),
                 })
                 .collect(),
-            _ => Vec::new(),
+            Some(_) => panic!("範囲の口の失敗"),
+            None => Vec::new(),
         }
     };
     let mut server = RegionServer::new(provider);
@@ -134,7 +135,5 @@ fn main() -> std::io::Result<()> {
             .unwrap();
         server = server.language(name.clone(), child(name, table));
     }
-    let code =
-        sheet::lsp::serve_regions(server, std::io::stdin().lock(), std::io::stdout().lock())?;
-    std::process::exit(code)
+    std::process::exit(sheet::lsp::serve_regions_stdio(server)?)
 }

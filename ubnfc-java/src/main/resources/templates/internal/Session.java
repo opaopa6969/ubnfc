@@ -2267,10 +2267,17 @@ public final class Session {
         List<ParseResult.Recovery> recoveryList = List.of();
         if (match != null && !match.recoveries().isEmpty()) {
         var recoveries = new ArrayList<ParseResult.Recovery>(match.recoveries().size()); recoveryList = recoveries;
+        // 印 → それを値に持つ capture の番号。回復ごとに全 capture を探すと、誤りの数の 2 乗になる（#280）。
+        var marked = new IdentityHashMap<AstEvent, List<Long>>();
+        for (RecoveryEvent recovery : match.recoveries()) marked.put(recovery.marker(), new ArrayList<>());
+        for (int i = 0, n = match.captures().size(); i < n; i++) {
+            for (AstEvent node : match.captures().get(i).value().nodes()) {
+                var found = marked.get(node);
+                if (found != null && (found.isEmpty() || found.get(found.size() - 1) != i)) found.add((long) i);
+            }
+        }
         for (RecoveryEvent recovery : match.recoveries()) {
-            var occurrences = new ArrayList<Long>();
-            for (int i = 0; i < match.captures().size(); i++)
-                if (match.captures().get(i).value().nodes().stream().anyMatch(n -> n == recovery.marker())) occurrences.add((long) i);
+            var occurrences = marked.get(recovery.marker());
             recoveries.add(new ParseResult.Recovery(recovery.rule(), recovery.mode(), span(recovery.start(), recovery.end()), recovery.pattern(),
                 span(recovery.start(), recovery.mode().equals("SKIP") || recovery.syncStart() < 0 ? recovery.end() : Math.min(recovery.end(), recovery.syncStart())),
                 recovery.syncStart() < 0 ? null : span(recovery.syncStart(), recovery.syncEnd()), occurrences, recovery.diagnostic()));

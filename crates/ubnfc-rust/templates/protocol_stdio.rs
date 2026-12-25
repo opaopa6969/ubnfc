@@ -3,6 +3,11 @@ use std::io::{self, BufRead, Write};
 
 /// Content-Length は UTF-8 byte 数。過大フレームは確保前に拒否する。
 pub fn read_frame(input: &mut impl BufRead) -> io::Result<Option<Json>> {
+    read_frame_within(input, 16 * 1024 * 1024)
+}
+/// 本文の上限（byte）を指定して 1 フレームを読む。
+#[allow(dead_code)]
+pub fn read_frame_within(input: &mut impl BufRead, limit: usize) -> io::Result<Option<Json>> {
     let mut length = None;
     let mut header_bytes = 0;
     loop {
@@ -34,7 +39,7 @@ pub fn read_frame(input: &mut impl BufRead) -> io::Result<Option<Json>> {
         }
     }
     let length = length
-        .filter(|n| *n <= 16 * 1024 * 1024)
+        .filter(|n| *n <= limit)
         .ok_or_else(|| invalid("Content-Length の欠落または上限超過"))?;
     let mut bytes = vec![0; length];
     input.read_exact(&mut bytes)?;

@@ -39,24 +39,24 @@ pub fn completions(text: &str, cursor_cp: usize) -> Json {
 pub fn hover(text: &str, cursor_cp: usize) -> Json {
     Editor::default().hover(text, cursor_cp)
 }
-fn span(text: &str, start: usize, end: usize) -> (Json, Json) {
-    let len = text.chars().count();
+fn span(positions: &Positions, start: usize, end: usize) -> (Json, Json) {
+    let len = positions.len();
     let start = start.min(len);
     let end = end.max(start).min(len);
     (
         vec![start, end].as_slice().to_json(),
-        range(text, start, end),
+        positions.range(start, end),
     )
 }
 fn diagnostic(
-    text: &str,
+    positions: &Positions,
     start: usize,
     end: usize,
     kind: &str,
     message: &str,
     severity: usize,
 ) -> BTreeMap<String, Json> {
-    let (cp, utf16) = span(text, start, end);
+    let (cp, utf16) = span(positions, start, end);
     BTreeMap::from([
         ("rangeCp".into(), cp),
         ("range".into(), utf16),
@@ -80,6 +80,14 @@ impl Editor<'_> {
     /// 既存の解析結果を使う。LSP でも診断の座標・回復範囲を共用する。
     /// 期待値は `ParseOptions::expected_terminals` を頼んだ解析でだけ付く（D-171）。
     pub fn diagnostics_from_parse(&self, text: &str, parsed: &ParseResult) -> Json {
+        self.diagnostics_at(text, &Positions::new(text), parsed)
+    }
+    pub(crate) fn diagnostics_at(
+        &self,
+        text: &str,
+        positions: &Positions,
+        parsed: &ParseResult,
+    ) -> Json {
         let mut rows = Vec::new();
         for d in parsed
             .diagnostics
@@ -112,7 +120,7 @@ impl Editor<'_> {
                 }
             });
             let mut row = diagnostic(
-                text,
+                positions,
                 start,
                 start.saturating_add(d.length_cp),
                 kind,
@@ -127,7 +135,7 @@ impl Editor<'_> {
         }
         for (id, r) in parsed.recoveries.iter().enumerate() {
             let mut row = diagnostic(
-                text,
+                positions,
                 r.span[0],
                 r.span[1],
                 "recovery",
@@ -142,11 +150,11 @@ impl Editor<'_> {
             } else {
                 r.span[1]
             };
-            let (cp, utf16) = span(text, r.span[0], end);
+            let (cp, utf16) = span(positions, r.span[0], end);
             row.insert("skippedRangeCp".into(), cp);
             row.insert("skippedRange".into(), utf16);
             if let Some(s) = r.sync_span {
-                let (cp, utf16) = span(text, s[0], s[1]);
+                let (cp, utf16) = span(positions, s[0], s[1]);
                 row.insert("syncRangeCp".into(), cp);
                 row.insert("syncRange".into(), utf16);
             }
@@ -160,7 +168,7 @@ impl Editor<'_> {
                 Severity::Hint => 4,
             };
             rows.push(Json::Object(diagnostic(
-                text,
+                positions,
                 d.offset,
                 d.offset.saturating_add(d.len),
                 "scope",
@@ -171,7 +179,7 @@ impl Editor<'_> {
         if let Some(validator) = self.validator {
             for d in validator.validate(text, parsed) {
                 rows.push(Json::Object(diagnostic(
-                    text,
+                    positions,
                     d.start_cp,
                     d.end_cp,
                     "semantic",
@@ -279,7 +287,7 @@ impl Editor<'_> {
         if lines.is_empty() {
             return Json::Null;
         }
-        let (cp, utf16) = span(text, start, end);
+        let (cp, utf16) = span(&Positions::new(text), start, end);
         Json::object([
             (
                 "contents",

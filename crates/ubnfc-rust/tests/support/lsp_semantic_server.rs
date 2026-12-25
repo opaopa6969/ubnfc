@@ -108,5 +108,5 @@ fn main() -> std::io::Result<()> {
             .with_hover_provider(Box::new(Semantic))
             .with_semantic_quick_fix(Box::new(Semantic))
     };
-    std::process::exit(serve_with(server, std::io::stdin().lock(), std::io::stdout().lock())?)
+    std::process::exit(serve_stdio(server)?)
 }

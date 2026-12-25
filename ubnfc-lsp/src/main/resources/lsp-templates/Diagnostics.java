@@ -29,17 +29,25 @@ public final class Diagnostics {
     /** 期待ラベルをメッセージへ並べる上限。超えた分は件数だけ書く。 */
     private static final int MAX_EXPECTED = 8;
     static final String QUICK_FIX_ID = "quickFixDiagnosticId";
+    /** 確かめられなかった（誤りが無いのではない）ことを示す診断の {@code code}（#280）。 */
+    static final String UNCHECKED = "unchecked";
+    static final String INTERNAL = "解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）";
 
     private Diagnostics() {}
 
     public static List<Diagnostic> of(Analysis analysis) { return of(analysis, null); }
 
+    /** 文書の先頭に出す「確かめられませんでした」。Rust の {@code unchecked} と同じ文。 */
+    static Diagnostic unchecked(String reason) {
+        var start = new Protocol.Position(0, 0);
+        return new Diagnostic(new Range(start, start), DiagnosticSeverity.Error, UNCHECKED, SOURCE, "確かめられませんでした: " + reason);
+    }
+
     static List<Diagnostic> of(Analysis analysis, String diagnosticId) {
         var out = new ArrayList<Diagnostic>();
         var positions = analysis.positions();
         if (analysis.failure() != null) {
-            out.add(new Diagnostic(positions.rangeOf(0, 0), DiagnosticSeverity.Error, "internal", SOURCE,
-                "解析器の内部エラー: " + analysis.failure()));
+            out.add(unchecked(INTERNAL));
             return out;
         }
         var primary = analysis.primary();

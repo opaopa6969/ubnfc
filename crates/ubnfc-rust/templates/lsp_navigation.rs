@@ -63,15 +63,14 @@ impl<'a> Index<'a> {
         }
         let lexical = symbols.is_empty();
         if lexical && parsed.ok {
+            let chars: Vec<_> = text.chars().collect();
             for t in &parsed.tokens {
                 let (declaration, used, _) = symbol_site(t.expr_id);
                 if !declaration && !used {
                     continue;
                 }
-                let name = text
-                    .chars()
-                    .skip(t.span[0])
-                    .take(t.span[1] - t.span[0])
+                let name = chars[t.span[0]..t.span[1]]
+                    .iter()
                     .collect::<String>()
                     .trim()
                     .to_owned();

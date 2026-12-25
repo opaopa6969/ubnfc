@@ -68,7 +68,7 @@ cp examples/multi-grammar/rust/main.rs host/src/main.rs   # host/Cargo.toml の 
 ```
 
 `main.rs` は `sheet::lsp::RegionServer::new(sheet_regions)` に、`sheet`・`calc`・`items` の各モジュールの
-`lsp::Server` を `exchange` で登録し、`sheet::lsp::serve_regions` で stdio を回す。
+`lsp::Server` を `exchange` で登録し、`sheet::lsp::serve_regions_stdio` で stdio を回す。
 
 ## 試験
 

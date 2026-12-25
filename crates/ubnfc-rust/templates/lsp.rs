@@ -13,18 +13,53 @@ mod catalog;
 mod validation;
 #[path = "lsp_regions.rs"]
 mod regions;
-pub use regions::{sections, serve_regions, Language, Region, RegionProvider, RegionServer};
+pub use regions::{
+    sections, serve_regions, serve_regions_stdio, Language, Region, RegionProvider, RegionServer,
+};
+#[path = "lsp_schedule.rs"]
+mod schedule;
+pub use schedule::DEFAULT_DIAGNOSTICS_DELAY;
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::time::Duration;
 
 pub use super::protocol_stdio::{read_frame, write_frame};
 
 pub use super::editor_support::{position, range};
+use super::editor_support::Positions;
+
+/// 解析する文書の長さの上限の既定（code point）。
+pub const DEFAULT_MAX_DOCUMENT_CHARS: usize = 4 * 1024 * 1024;
+/// LSP の 1 通の上限（byte）。文書の長さの上限を超えた文書も、読んで「確かめられませんでした」と答えられるようにする。
+const MAX_MESSAGE: usize = 256 * 1024 * 1024;
+fn read_message(input: &mut impl BufRead) -> io::Result<Option<Json>> {
+    super::protocol_stdio::read_frame_within(input, MAX_MESSAGE)
+}
+
+const INTERNAL: &str = "解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）";
+const SEMANTIC_FAILED: &str = "意味の検査で内部エラーが起きました。意味の誤りは表示されていません（詳しくはサーバーの標準エラー）";
+/// 確かめられなかった（誤りが無いのではない）ことを、文書の先頭に示す診断（#280）。Java の `Diagnostics.unchecked` と同じ。
+fn unchecked(reason: &str) -> Json {
+    let start = || Json::object([("line", 0usize.to_json()), ("character", 0usize.to_json())]);
+    Json::object([
+        ("range", Json::object([("start", start()), ("end", start())])),
+        ("severity", 1usize.to_json()),
+        ("code", "unchecked".to_json()),
+        ("source", "ubnfc".to_json()),
+        ("message", format!("確かめられませんでした: {reason}").to_json()),
+    ])
+}
 
 pub fn diagnostics(text: &str, uri: &str) -> Json {
-    diagnostics_with_id(text, uri, None)
+    Json::Array(diagnostics_with_id(text, &Positions::new(text), uri, None))
 }
-fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Json {
+fn diagnostics_with_id(
+    text: &str,
+    positions: &Positions,
+    uri: &str,
+    diagnostic_id: Option<&str>,
+) -> Vec<Json> {
     let result = super::parse_with_options(
         text,
         super::ParseOptions {
@@ -34,7 +69,7 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
         },
     );
     let Json::Array(editor_rows) =
-        super::editor::Editor::default().diagnostics_from_parse(text, &result)
+        super::editor::Editor::default().diagnostics_at(text, positions, &result)
     else {
         unreachable!()
     };
@@ -64,7 +99,7 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
             let trailing = d.kind == super::DiagnosticKind::TrailingInput;
             let offset = if trailing { d.farthest_cp } else { d.offset_cp };
             let message = expected_message(&written(d), trailing);
-            let r = range(text, offset, offset + d.length_cp);
+            let r = positions.range(offset, offset + d.length_cp);
             let mut row = BTreeMap::from([
                 ("range".into(), r.clone()),
                 ("message".into(), message.to_json()),
@@ -121,17 +156,21 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
             out.push(Json::Object(row));
         }
     }
-    for (id, recovery) in result.recoveries.iter().enumerate() {
-        let editor = editor_rows
-            .iter()
-            .find(|row| row.get("recoveryId") == Some(&id.to_json()))
-            .unwrap();
-        let expected = result
-            .diagnostics
-            .iter()
-            .find(|d| d.recovery_id == Some(id))
-            .map(written)
-            .unwrap_or_default();
+    // 回復の番号で引けるようにしておく。回復ごとに一覧を探すと、誤りの数の 2 乗になる（#280）。
+    let recovered = editor_rows
+        .iter()
+        .filter(|row| row.get("recoveryId").is_some());
+    let mut recovery_diagnostics = vec![None; result.recoveries.len()];
+    for d in &result.diagnostics {
+        if let Some(slot) = d.recovery_id.and_then(|id| recovery_diagnostics.get_mut(id)) {
+            slot.get_or_insert(d);
+        }
+    }
+    // editor の行は、回復の番号の順に並ぶ。
+    for ((recovery, editor), diagnostic) in
+        result.recoveries.iter().zip(recovered).zip(recovery_diagnostics)
+    {
+        let expected = diagnostic.map(written).unwrap_or_default();
         let message = expected_message(&expected, false);
         let r = editor.get("range").unwrap().clone();
         out.push(Json::object([
@@ -171,7 +210,7 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
         .or(result.ok.then_some(&result));
     if let Some(scoped) = scoped {
         let Json::Array(rows) =
-            super::editor::Editor::default().diagnostics_from_parse(text, scoped)
+            super::editor::Editor::default().diagnostics_at(text, positions, scoped)
         else {
             unreachable!()
         };
@@ -205,7 +244,7 @@ fn diagnostics_with_id(text: &str, uri: &str, diagnostic_id: Option<&str>) -> Js
             ]));
         }
     }
-    Json::Array(out)
+    out
 }
 fn expected_message(expected: &[&str], trailing: bool) -> String {
     if expected.is_empty() {
@@ -248,6 +287,8 @@ pub struct Server {
     validator: Option<std::path::PathBuf>,
     catalogs: catalog::Catalogs,
     shutdown: bool,
+    max_document: Option<usize>,
+    diagnostics_delay: Option<Duration>,
     signatures: Option<Box<dyn SignatureHelpProvider>>,
     formatter: Option<Box<dyn DocumentFormatter>>,
     semantic_validator: Option<Box<dyn Validator>>,
@@ -291,6 +332,50 @@ impl Server {
         self.semantic_quick_fix = Some(fix);
         self
     }
+    /// `serve_stdio` で、`didChange` が止まってから解析して診断を送るまでの待ち時間（#280）。0 なら変更ごとにすぐ送る。
+    pub fn with_diagnostics_delay(mut self, delay: Duration) -> Self {
+        self.diagnostics_delay = Some(delay);
+        self
+    }
+    /// 解析する文書の長さの上限（code point、#280）。超えた文書は解析せず、その旨の診断だけを出す。要求には空の結果を返す。
+    pub fn with_max_document_chars(mut self, chars: usize) -> Self {
+        self.max_document = Some(chars);
+        self
+    }
+    fn max_document(&self) -> usize {
+        self.max_document.unwrap_or(DEFAULT_MAX_DOCUMENT_CHARS)
+    }
+    fn too_large(&self, text: &str) -> bool {
+        text.len() > self.max_document() && text.chars().count() > self.max_document()
+    }
+    /// 開いている文書の本文。開いていない・大きすぎて解析しない文書なら None。
+    fn opened(&self, uri: &str) -> Option<&str> {
+        self.documents
+            .get(uri)
+            .map(String::as_str)
+            .filter(|text| !self.too_large(text))
+    }
+    /// 変わった本文（全文同期の最後の変更）を覚える。解析はしない。
+    fn store_change(&mut self, params: &Json) -> bool {
+        let document = params.get("textDocument").unwrap_or(&Json::Null);
+        let uri = document
+            .get("uri")
+            .and_then(|j| j.string().ok())
+            .unwrap_or("");
+        let Some(Json::Array(changes)) = params.get("contentChanges") else {
+            return false;
+        };
+        let Some(text) = changes
+            .last()
+            .and_then(|j| j.get("text"))
+            .and_then(|j| j.string().ok())
+        else {
+            return false;
+        };
+        self.documents.insert(uri.into(), text.into());
+        self.store_version(uri, document);
+        true
+    }
     /// 版付きの文書なら、直し方の照合に使う版の識別子。
     fn fix_id(&self, uri: &str) -> Option<String> {
         if matches!(self.versions.get(uri), Some(Json::Number(_))) {
@@ -317,23 +402,39 @@ impl Server {
             document.get("version").cloned().unwrap_or(Json::Null),
         );
     }
+    /// 今の版の診断。どこで失敗しても、誤りが無いようには見せず「確かめられませんでした」を返す（#280）。
     fn document_diagnostics(&self, uri: &str) -> Option<Json> {
         let text = self.documents.get(uri)?;
-        let id = self.quick_fix.as_ref().and(self.fix_id(uri));
-        let Json::Array(mut rows) = diagnostics_with_id(text, uri, id.as_deref()) else {
-            unreachable!()
-        };
-        if let Some(executable) = &self.validator {
-            rows.extend(validation::diagnostics(text, uri, executable));
+        if self.too_large(text) {
+            return Some(Json::Array(vec![unchecked(&format!(
+                "文書が大きすぎるため解析していません（{} 文字、上限 {} 文字）",
+                text.chars().count(),
+                self.max_document()
+            ))]));
         }
-        rows.extend(self.catalogs.diagnostics(text));
-        if let Some(validator) = &self.semantic_validator {
-            let id = self.semantic_quick_fix.as_ref().and(self.fix_id(uri));
-            for (index, row) in semantic_rows(validator.as_ref(), text).iter().enumerate() {
-                rows.push(semantic_diagnostic(text, row, index, id.as_deref()));
+        let rows = catch_unwind(AssertUnwindSafe(|| {
+            let positions = Positions::new(text);
+            let id = self.quick_fix.as_ref().and(self.fix_id(uri));
+            let mut rows = diagnostics_with_id(text, &positions, uri, id.as_deref());
+            if let Some(executable) = &self.validator {
+                rows.extend(validation::diagnostics(text, uri, executable));
             }
-        }
-        Some(Json::Array(rows))
+            rows.extend(self.catalogs.diagnostics(text, &positions));
+            if let Some(validator) = &self.semantic_validator {
+                let id = self.semantic_quick_fix.as_ref().and(self.fix_id(uri));
+                // 意味の口だけが失敗したら、構文の診断は残す。
+                match catch_unwind(AssertUnwindSafe(|| semantic_rows(validator.as_ref(), text))) {
+                    Ok(found) => rows.extend(found.iter().enumerate().map(|(index, row)| {
+                        semantic_diagnostic(&positions, row, index, id.as_deref())
+                    })),
+                    Err(_) => rows.push(unchecked(SEMANTIC_FAILED)),
+                }
+            }
+            rows
+        }));
+        Some(Json::Array(
+            rows.unwrap_or_else(|_| vec![unchecked(INTERNAL)]),
+        ))
     }
     fn capabilities(&self) -> Json {
         let mut caps = BTreeMap::from([(
@@ -429,8 +530,29 @@ impl Server {
             .collect()
     }
 
-    /// 1 メッセージから生じる応答・通知。順序は決定的。
+    /// 1 メッセージから生じる応答・通知。順序は決定的。要求の処理が panic したら `-32603` を返す（Java と同じ）。
     pub fn handle(&mut self, request: &Json) -> Vec<Json> {
+        catch_unwind(AssertUnwindSafe(|| self.respond(request))).unwrap_or_else(|_| {
+            request
+                .get("id")
+                .map(|id| {
+                    Json::object([
+                        ("jsonrpc", "2.0".to_json()),
+                        ("id", id.clone()),
+                        (
+                            "error",
+                            Json::object([
+                                ("code", Json::Number("-32603".into())),
+                                ("message", "Internal error.".to_json()),
+                            ]),
+                        ),
+                    ])
+                })
+                .into_iter()
+                .collect()
+        })
+    }
+    fn respond(&mut self, request: &Json) -> Vec<Json> {
         let method = request
             .get("method")
             .and_then(|j| j.string().ok())
@@ -469,7 +591,7 @@ impl Server {
                     .collect();
             }
             // 構文の直し方を先に、意味の直し方を診断の順に並べる。
-            "textDocument/codeAction" => match (self.documents.get(uri), self.versions.get(uri)) {
+            "textDocument/codeAction" => match (self.opened(uri), self.versions.get(uri)) {
                 (Some(text), Some(version @ Json::Number(_)))
                     if self.versioned_edits
                         && (self.quick_fix.is_some() || self.semantic_quick_fix.is_some()) =>
@@ -505,7 +627,7 @@ impl Server {
                 }
                 _ => Json::Array(vec![]),
             },
-            "textDocument/signatureHelp" => match (&self.signatures, self.documents.get(uri)) {
+            "textDocument/signatureHelp" => match (&self.signatures, self.opened(uri)) {
                 (Some(provider), Some(text)) => signature_help(
                     provider.as_ref(),
                     &Analysis::new(uri, text),
@@ -516,7 +638,7 @@ impl Server {
                 }
                 _ => Json::Null,
             },
-            "textDocument/formatting" => match (&self.formatter, self.documents.get(uri)) {
+            "textDocument/formatting" => match (&self.formatter, self.opened(uri)) {
                 (Some(provider), Some(text)) => {
                     formatting(provider.as_ref(), &Analysis::new(uri, text))
                 }
@@ -528,7 +650,7 @@ impl Server {
             | "textDocument/documentSymbol"
             | "textDocument/hover"
             | "textDocument/completion" => {
-                let text = self.documents.get(uri).map(String::as_str);
+                let text = self.opened(uri);
                 let result = navigation::request(method, uri, text, params);
                 let position = params.get("position").unwrap_or(&Json::Null);
                 match (method, text) {
@@ -551,7 +673,7 @@ impl Server {
             "textDocument/foldingRange"
             | "textDocument/semanticTokens/full"
             | "textDocument/inlayHint" => {
-                presentation::request(method, self.documents.get(uri).map(String::as_str), params)
+                presentation::request(method, self.opened(uri), params)
             }
             "shutdown" => {
                 self.shutdown = true;
@@ -570,16 +692,8 @@ impl Server {
                 Json::Null
             }
             "textDocument/didChange" => {
-                if let Some(Json::Array(changes)) = params.get("contentChanges") {
-                    if let Some(text) = changes
-                        .last()
-                        .and_then(|j| j.get("text"))
-                        .and_then(|j| j.string().ok())
-                    {
-                        self.documents.insert(uri.into(), text.into());
-                        self.store_version(uri, document);
-                        notification = self.document_diagnostics(uri);
-                    }
+                if self.store_change(params) {
+                    notification = self.document_diagnostics(uri);
                 }
                 Json::Null
             }
@@ -628,24 +742,56 @@ impl Server {
         out
     }
 }
+impl schedule::Service for Server {
+    fn handle(&mut self, request: &Json) -> Vec<Json> {
+        Server::handle(self, request)
+    }
+    fn change(&mut self, params: &Json) {
+        self.store_change(params);
+    }
+    fn settle(&mut self, uri: &str) -> Vec<Json> {
+        self.document_diagnostics(uri)
+            .map(|rows| publish(uri, rows))
+            .into_iter()
+            .collect()
+    }
+    fn exit_code(&self) -> Option<i32> {
+        self.exit_code
+    }
+    fn end_code(&self) -> i32 {
+        if self.shutdown {
+            0
+        } else {
+            1
+        }
+    }
+}
 pub fn serve(input: impl BufRead, output: impl Write) -> io::Result<i32> {
     serve_with(Server::default(), input, output)
 }
 /// provider を注入したサーバーも、既定サーバーと同じ stdio ループを使う。
+/// 変更ごとにすぐ解析して診断を送る。打鍵が続くあいだ待つのは `serve_stdio`（#280）。
 pub fn serve_with(
     mut server: Server,
-    mut input: impl BufRead,
-    mut output: impl Write,
+    input: impl BufRead,
+    output: impl Write,
 ) -> io::Result<i32> {
-    while let Some(request) = read_frame(&mut input)? {
-        for message in server.handle(&request) {
-            write_frame(&mut output, &message)?;
-        }
-        if let Some(code) = server.exit_code {
-            return Ok(code);
-        }
+    schedule::immediate(&mut server, input, output)
+}
+/// 標準入出力で動かす。変更が続くあいだは待ち、最後の版だけを解析して診断を送る（#280）。
+pub fn serve_stdio(mut server: Server) -> io::Result<i32> {
+    let delay = server
+        .diagnostics_delay
+        .unwrap_or(DEFAULT_DIAGNOSTICS_DELAY);
+    stdio(&mut server, delay)
+}
+fn stdio(service: &mut impl schedule::Service, delay: Duration) -> io::Result<i32> {
+    if delay.is_zero() {
+        return schedule::immediate(service, io::stdin().lock(), io::stdout().lock());
     }
-    Ok(if server.shutdown { 0 } else { 1 })
+    // 読み取りのスレッドへ渡せるように、lock でなく自分の buffer で読む。
+    let input = io::BufReader::new(io::stdin());
+    schedule::debounced(service, input, io::stdout().lock(), delay)
 }
 
 fn publish(uri: &str, diagnostics: Json) -> Json {
@@ -667,19 +813,29 @@ pub fn main_stdio() -> io::Result<i32> {
         if arg == "--stdio" {
             continue;
         }
-        if arg != "--validator" {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "不明な LSP オプション",
-            ));
+        let invalid = |message: &str| io::Error::new(io::ErrorKind::InvalidInput, message);
+        let mut number = |message: &str| {
+            args.next()
+                .and_then(|value| value.parse::<u32>().ok())
+                .ok_or_else(|| invalid(message))
+        };
+        match arg.as_str() {
+            "--diagnostics-delay-ms" => {
+                let millis = number("--diagnostics-delay-ms の値（0 以上の整数）が必要です")?;
+                server = server.with_diagnostics_delay(Duration::from_millis(millis.into()));
+            }
+            "--max-document-chars" => {
+                let chars = number("--max-document-chars の値（0 以上の整数）が必要です")?;
+                server = server.with_max_document_chars(chars as usize);
+            }
+            "--validator" => {
+                let path = args
+                    .next()
+                    .ok_or_else(|| invalid("--validator の絶対パスが必要です"))?;
+                server = server.with_validator(path.into())?;
+            }
+            _ => return Err(invalid("不明な LSP オプション")),
         }
-        let path = args.next().ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "--validator の絶対パスが必要です",
-            )
-        })?;
-        server = server.with_validator(path.into())?;
     }
-    serve_with(server, std::io::stdin().lock(), std::io::stdout().lock())
+    serve_stdio(server)
 }

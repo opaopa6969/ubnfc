@@ -60,7 +60,6 @@ fn item_sections(_uri: &str, text: &str) -> Vec<items::lsp::Region> {
 
 fn main() -> std::io::Result<()> {
     let mode = std::env::args().nth(1).unwrap_or_default();
-    let (input, output) = (std::io::stdin().lock(), std::io::stdout().lock());
     let code = match mode.as_str() {
         "regions" => {
             let (mut calc, mut items) =
@@ -69,14 +68,14 @@ fn main() -> std::io::Result<()> {
                 .language_server("sheet", sheet::lsp::Server::default())
                 .language("calc", move |message: &str| calc.exchange(message))
                 .language("items", move |message: &str| items.exchange(message));
-            sheet::lsp::serve_regions(server, input, output)?
+            sheet::lsp::serve_regions_stdio(server)?
         }
         "sections" => {
             let server = items::lsp::RegionServer::new(item_sections)
                 .language_server("items", items::lsp::Server::default());
-            items::lsp::serve_regions(server, input, output)?
+            items::lsp::serve_regions_stdio(server)?
         }
-        _ => items::lsp::serve(input, output)?,
+        _ => items::lsp::serve_stdio(items::lsp::Server::default())?,
     };
     std::process::exit(code)
 }

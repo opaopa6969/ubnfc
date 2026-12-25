@@ -29,6 +29,7 @@ import __PACKAGE__.Protocol.TextEdit;
 final class Semantics {
     static final String CODE = "semantic";
     static final String INDEX = "semanticIndex";
+    private static final String FAILED = "意味の検査で内部エラーが起きました。意味の誤りは表示されていません（詳しくはサーバーの標準エラー）";
     /** 言語側の名前の候補に付ける説明。Rust の Editor と同じ。 */
     static final String IDENTIFIER_DETAIL = "識別子";
 
@@ -38,14 +39,26 @@ final class Semantics {
     static List<SemanticValidator.SemanticDiagnostic> rows(Analysis analysis, SemanticValidator validator) {
         if (validator == null) return List.of();
         try {
-            var rows = validator.validate(analysis);
-            return rows == null ? List.of() : rows.stream().filter(Objects::nonNull).toList();
-        } catch (RuntimeException error) {
+            return validate(analysis, validator);
+        } catch (RuntimeException | StackOverflowError error) {
             return List.of();
         }
     }
 
-    static List<Diagnostic> diagnostics(Analysis analysis, List<SemanticValidator.SemanticDiagnostic> rows, String diagnosticId) {
+    private static List<SemanticValidator.SemanticDiagnostic> validate(Analysis analysis, SemanticValidator validator) {
+        var rows = validator.validate(analysis);
+        return rows == null ? List.of() : rows.stream().filter(Objects::nonNull).toList();
+    }
+
+    /** 意味の診断。口が例外を投げたら「確かめられませんでした」を 1 つ出す（誤りが無いように見せない、#280）。 */
+    static List<Diagnostic> diagnostics(Analysis analysis, SemanticValidator validator, String diagnosticId) {
+        List<SemanticValidator.SemanticDiagnostic> rows;
+        try {
+            rows = validate(analysis, validator);
+        } catch (RuntimeException | StackOverflowError error) {
+            error.printStackTrace();
+            return List.of(Diagnostics.unchecked(FAILED));
+        }
         var out = new ArrayList<Diagnostic>();
         for (int i = 0; i < rows.size(); i++) out.add(diagnostic(analysis, rows.get(i), i, diagnosticId));
         return out;

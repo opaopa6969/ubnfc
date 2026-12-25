@@ -18,6 +18,8 @@ public final class ServerMain {
         String hoverClass = null;
         String semanticFixClass = null;
         String regionsClass = null;
+        int delay = LanguageServerImpl.DEFAULT_DIAGNOSTICS_DELAY_MS;
+        int maxDocument = LanguageServerImpl.DEFAULT_MAX_DOCUMENT_CHARS;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
             // vscode-languageclient は TransportKind.stdio のとき必ずこれを足す。転送は常に stdio。
@@ -34,6 +36,8 @@ public final class ServerMain {
                 case "--hover-provider" -> hoverClass = args[i];
                 case "--semantic-quick-fix" -> semanticFixClass = args[i];
                 case "--regions" -> regionsClass = args[i];
+                case "--diagnostics-delay-ms" -> delay = Integer.parseInt(args[i]);
+                case "--max-document-chars" -> maxDocument = Integer.parseInt(args[i]);
                 default -> throw new IllegalArgumentException("不明な引数: " + option);
             }
         }
@@ -49,11 +53,12 @@ public final class ServerMain {
             .withSemanticValidator(loadProvider(semanticValidatorClass, SemanticValidator.class))
             .withCompletionProvider(loadProvider(completionClass, CompletionProvider.class))
             .withHoverProvider(loadProvider(hoverClass, HoverProvider.class))
-            .withSemanticQuickFix(loadProvider(semanticFixClass, SemanticQuickFix.class));
+            .withSemanticQuickFix(loadProvider(semanticFixClass, SemanticQuickFix.class))
+            .withDiagnosticsDelay(delay).withMaxDocumentChars(maxDocument);
         if (regionsClass != null) {
             // #275: 範囲ごとに文法を選ぶ。このサーバーは言語 LANGUAGE_ID、子のサーバーは名前の順に足す。
             var provider = loadProvider(regionsClass, RegionProvider.class);
-            var regions = new RegionServer(provider).language(LanguageServerImpl.LANGUAGE_ID, server);
+            var regions = new RegionServer(provider).withDiagnosticsDelay(delay).language(LanguageServerImpl.LANGUAGE_ID, server);
             new java.util.TreeMap<>(provider.languages()).forEach(regions::language);
             System.exit(regions.serve(in, out));
         }

@@ -1,7 +1,7 @@
 use serde_json::Value;
 use std::{
     fs,
-    io::Write,
+    io::{BufRead, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -43,6 +43,25 @@ fn generate(name: &str, ir: &str, extension: bool) -> PathBuf {
             .status()
             .unwrap()
             .success());
+    }
+    if name == "robust" {
+        // 解析器の内部エラーと長い解析は、ふつうの文法では起こせないので、解析の入口に仕掛けを足す（#280）。
+        let module = fs::read_to_string(base.join("mod.rs")).unwrap();
+        let export =
+            "pub use parser::{parse,parse_with_options,parse_with_scanner,parse_entry_with_options};";
+        assert_eq!(module.matches(export).count(), 1);
+        fs::write(
+            base.join("mod.rs"),
+            module.replace(
+                export,
+                "pub use parser::{parse,parse_with_scanner,parse_entry_with_options};\n\
+pub fn parse_with_options(text: &str, options: ParseOptions) -> ParseResult {\n\
+    assert!(!text.contains(\"BOOM\"), \"試験\");\n\
+    if text.contains(\"SLOW\") { std::thread::sleep(std::time::Duration::from_millis(1500)); }\n\
+    parser::parse_with_options(text, options)\n}",
+            ),
+        )
+        .unwrap();
     }
     fs::create_dir_all(base.join("tests")).unwrap();
     fs::write(
@@ -110,30 +129,23 @@ fn exchange(binary: &Path, args: &[&str], rows: &Value) {
         .spawn()
         .unwrap();
     let mut input = child.stdin.take().unwrap();
+    // 応答を受けてから次を送る。変更の診断は、次の変更が続けて届くと送られない（#280）。
+    let mut output = std::io::BufReader::new(child.stdout.take().unwrap());
+    let (sender, actual) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        while let Some(message) = read(&mut output) {
+            if sender.send(message).is_err() {
+                return;
+            }
+        }
+    });
     for row in rows.as_array().unwrap() {
         let body = row["request"].to_string();
         write!(input,"Content-Length: {}\r\nContent-Type: application/vscode-jsonrpc; charset=utf-8\r\n\r\n{}",body.len(),body).unwrap();
-    }
-    drop(input);
-    let output = child.wait_with_output().unwrap();
-    assert!(output.status.success());
-    let mut bytes = output.stdout.as_slice();
-    let mut actual = Vec::new();
-    while !bytes.is_empty() {
-        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
-        let length = std::str::from_utf8(&bytes[..end])
-            .unwrap()
-            .strip_prefix("Content-Length: ")
-            .unwrap()
-            .parse::<usize>()
-            .unwrap();
-        actual.push(serde_json::from_slice::<Value>(&bytes[end + 4..end + 4 + length]).unwrap());
-        bytes = &bytes[end + 4 + length..];
-    }
-    let mut actual = actual.into_iter();
-    for row in rows.as_array().unwrap() {
         for expected in row["expected"].as_array().unwrap() {
-            let mut value = actual.next().expect("応答不足");
+            let mut value = actual
+                .recv_timeout(std::time::Duration::from_secs(60))
+                .unwrap_or_else(|error| panic!("応答不足（{error}）: {}", row["request"]));
             if row["request"]["method"] == "initialize" {
                 value["result"]["capabilities"]
                     .as_object_mut()
@@ -164,7 +176,62 @@ fn exchange(binary: &Path, args: &[&str], rows: &Value) {
             );
         }
     }
-    assert!(actual.next().is_none(), "余分な応答");
+    drop(input);
+    assert!(child.wait().unwrap().success());
+    assert!(actual.recv().is_err(), "余分な応答");
+}
+/// 1 フレームを読む。出力が終わっていれば None。
+fn read(output: &mut impl BufRead) -> Option<Value> {
+    let mut header = String::new();
+    if output.read_line(&mut header).unwrap() == 0 {
+        return None;
+    }
+    let length = header
+        .strip_prefix("Content-Length: ")
+        .unwrap()
+        .trim_end()
+        .parse()
+        .unwrap();
+    output.read_line(&mut header).unwrap();
+    assert!(header.ends_with("\r\n\r\n"));
+    let mut body = vec![0; length];
+    output.read_exact(&mut body).unwrap();
+    Some(serde_json::from_slice(&body).unwrap())
+}
+/// Java と共通の台本 scripts/check-lsp-robust.py（#280）。
+fn robust(script: &[&str], server: &[&str]) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let output = Command::new("python3")
+        .arg("-B")
+        .arg(root.join("scripts/check-lsp-robust.py"))
+        .args(script)
+        .arg("--")
+        .args(server)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{script:?}\n{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    print!("{}", String::from_utf8_lossy(&output.stdout));
+}
+/// 生成 LSP の診断の堅さ（#280）: 改行と BOM の位置、確かめられない文書、変更が続くあいだの待ち、誤り 2 万件の時間。
+#[test]
+fn robust_diagnostics_match_shared_java_fixture() {
+    let base = generate(
+        "robust",
+        include_str!("../../../fixtures/lsp/robust.ir.json"),
+        false,
+    );
+    let server = base.join("target/debug/lsp");
+    let server = server.to_str().unwrap();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lsp/robust.json");
+    robust(&["fixture", fixture.to_str().unwrap()], &[server]);
+    robust(&["typing"], &[server]);
+    robust(&["many", "use a#;"], &[server]);
+    fs::remove_dir_all(base).unwrap();
 }
 #[test]
 fn generated_stdio_matches_shared_java_fixture() {
@@ -238,6 +305,10 @@ fn diagnostics_match_shared_java_fixtures() {
         let ir = fs::read_to_string(root.join(fixture["ir"].as_str().unwrap())).unwrap();
         let base = generate(name, &ir, false);
         exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+        if name == "recovery-sync" {
+            let server = base.join("target/debug/lsp");
+            robust(&["many", "😀;"], &[server.to_str().unwrap()]);
+        }
         fs::remove_dir_all(base).unwrap();
     }
 }
@@ -508,6 +579,9 @@ fn regions_match_shared_java_fixture() {
         &[scripted.to_str().unwrap()],
         &fixture["exchanges"],
     );
+    let server = base.join("target/debug/scripted");
+    let scripted = scripted.to_str().unwrap();
+    robust(&["regions", scripted], &[server.to_str().unwrap(), scripted]);
     fs::remove_dir_all(base).unwrap();
 }
 

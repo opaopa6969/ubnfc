@@ -31,6 +31,9 @@ import __PACKAGE__.Protocol.Position;
  *       整形の編集は、後の範囲に重なるものを捨てる。</li>
  *   <li>登録の無い文法の範囲には、範囲全体に警告を 1 つ出す（{@code code: "region"}）。</li>
  *   <li>定義・参照・rename は範囲の中で閉じる（範囲をまたぐ名前は見ない）。診断の {@code data} は子の値のまま。</li>
+ *   <li>変更が続くあいだは待ち、最後の版だけを子に渡して診断を送る（{@link #withDiagnosticsDelay}、#280）。待っているあいだに
+ *       要求が来たら、先に最後の版を子に渡してから答える。</li>
+ *   <li>範囲の口が失敗したら文書の先頭に、子が失敗したらその範囲の先頭に「確かめられませんでした」（{@code code: "unchecked"}）を出す。</li>
  * </ul>
  */
 public final class RegionServer {
@@ -41,8 +44,13 @@ public final class RegionServer {
     private final Map<String, Document> documents = new TreeMap<>();
     /** 子の uri → (文書の uri, 範囲の番号)。 */
     private final Map<String, Slot> owners = new LinkedHashMap<>();
+    /** 届いたが、まだ範囲に分けていない版（文書の uri → 本文と版）。 */
+    private final Map<String, Change> changes = new LinkedHashMap<>();
+    private int diagnosticsDelay = LanguageServerImpl.DEFAULT_DIAGNOSTICS_DELAY_MS;
     private long nextId;
     private JsonRpc client;
+
+    private record Change(String text, Object version) {}
 
     private record Slot(String uri, int index) {}
 
@@ -54,11 +62,23 @@ public final class RegionServer {
         Object version;
         Positions positions;
         List<Child> regions = List.of();
+        /** 範囲の口が失敗した版か。 */
+        boolean failed;
+        /** 区切りの位置（昇順）と、その区間を含む最後の範囲の番号（無ければ -1）。 */
+        int[] edges = {0};
+        int[] last = {-1};
         final Map<Integer, List<Object>> diagnostics = new TreeMap<>();
     }
 
     public RegionServer(RegionProvider provider) {
         this.provider = provider;
+    }
+
+    /** 変更が止まってから解析して診断を送るまでの待ち時間（ミリ秒）。0 なら変更ごとにすぐ送る。 */
+    public RegionServer withDiagnosticsDelay(int millis) {
+        if (millis < 0) throw new IllegalArgumentException("診断の待ち時間は 0 以上です: " + millis);
+        this.diagnosticsDelay = millis;
+        return this;
     }
 
     /** 文法 {@code name} のサーバーを登録する。初期化は登録の順に送り、能力は先に登録したものを優先して合わせる。 */
@@ -77,12 +97,26 @@ public final class RegionServer {
         client.serve(input, new JsonRpc.Handler() {
             @Override public Object request(String method, Map<String, Object> params) throws IOException {
                 if (method.equals("shutdown")) shutdown[0] = true;
+                apply(uriOf(params));
                 return RegionServer.this.request(method, params);
             }
             @Override public void notify(String method, Map<String, Object> params) throws IOException {
                 RegionServer.this.notify(method, params);
             }
-        });
+            @Override public String change(Map<String, Object> params) {
+                var rows = Json.array(params.get("contentChanges"));
+                var document = object(params.get("textDocument"));
+                String uri = text(document.get("uri"));
+                String text = rows.isEmpty() ? null : text(object(rows.get(rows.size() - 1)).get("text"));
+                if (uri == null || text == null) return null;
+                changes.put(uri, new Change(text, document.get("version")));
+                return uri;
+            }
+            @Override public void settle(String uri) throws IOException {
+                apply(uri);
+                publish(uri);
+            }
+        }, diagnosticsDelay);
         return shutdown[0] ? 0 : 1;
     }
 
@@ -350,20 +384,30 @@ public final class RegionServer {
 
     // ---- 通知 ---------------------------------------------------------------
 
+    /** 待っている版を子に渡す（診断はまだ送らない）。 */
+    private void apply(String uri) {
+        var change = uri == null ? null : changes.remove(uri);
+        if (change != null) update(uri, change.text(), change.version());
+    }
+
     private void notify(String method, Map<String, Object> params) throws IOException {
+        // 開く・閉じる・全文の変更は、待っている版を上書きする。ほかは、待っている版を先に渡す。
+        if (method.equals("textDocument/didOpen") || method.equals("textDocument/didClose") || method.equals("textDocument/didChange"))
+            changes.remove(uriOf(params));
+        else for (String uri : List.copyOf(changes.keySet())) apply(uri);
         switch (method) {
             case "initialized" -> {
                 for (String language : languages.keySet()) send(language, message(null, method, params));
             }
             case "textDocument/didOpen" -> {
                 var document = object(params.get("textDocument"));
-                update(text(document.get("uri")), text(document.get("text")), document.get("version"));
+                show(text(document.get("uri")), text(document.get("text")), document.get("version"));
             }
             case "textDocument/didChange" -> {
                 var changes = Json.array(params.get("contentChanges"));
                 if (changes.isEmpty()) return;
                 var document = object(params.get("textDocument"));
-                update(text(document.get("uri")), text(object(changes.get(changes.size() - 1)).get("text")), document.get("version"));
+                show(text(document.get("uri")), text(object(changes.get(changes.size() - 1)).get("text")), document.get("version"));
             }
             case "textDocument/didSave" -> {
                 String uri = uriOf(params);
@@ -383,7 +427,7 @@ public final class RegionServer {
                     if (languages.containsKey(child.language()))
                         send(child.language(), message(null, method, Json.of("textDocument", Json.of("uri", child.uri()))));
                 }
-                client.send("textDocument/publishDiagnostics", Json.of("uri", uri, "diagnostics", List.of()));
+                client.publish(uri, Json.of("uri", uri, "diagnostics", List.of()));
             }
             case "workspace/didChangeConfiguration", "workspace/didChangeWatchedFiles" -> {
                 for (String language : languages.keySet()) send(language, message(null, method, params));
@@ -393,16 +437,29 @@ public final class RegionServer {
         }
     }
 
-    /** 範囲を数え直し、子の文書を開く・変える・閉じる。 */
-    private void update(String uri, String text, Object version) throws IOException {
+    private void show(String uri, String text, Object version) throws IOException {
         if (uri == null || text == null) return;
-        // 口が例外を投げたら、文書の状態を変えずに終わる（通知の誤りとして JsonRpc が書く）。
-        var found = provider.regions(uri, text);
+        update(uri, text, version);
+        publish(uri);
+    }
+
+    /** 範囲を数え直し、子の文書を開く・変える・閉じる。 */
+    private void update(String uri, String text, Object version) {
+        // 口が例外を投げたら、範囲は無いものとし、前の版の診断を残さずに「確かめられませんでした」を出す（#280）。
+        List<RegionProvider.Region> found = null;
+        boolean failed = false;
+        try {
+            found = provider.regions(uri, text);
+        } catch (RuntimeException | StackOverflowError error) {
+            error.printStackTrace();
+            failed = true;
+        }
         var positions = new Positions(text);
         var document = documents.computeIfAbsent(uri, key -> new Document());
         var previous = document.regions;
         document.text = text;
         document.version = version;
+        document.failed = failed;
         document.positions = positions;
         int length = positions.lengthCp();
         int[] points = text.codePoints().toArray();
@@ -412,10 +469,11 @@ public final class RegionServer {
             int start = inside(points, region.startCp());
             int end = inside(points, region.endCp());
             if (end < start) continue;
-            String slice = text.substring(text.offsetByCodePoints(0, start), text.offsetByCodePoints(0, end));
+            String slice = positions.slice(start, end);
             regions.add(new Child(start, end, region.language(), uri + SUFFIX + regions.size(), slice, new Positions(slice)));
         }
         document.regions = List.copyOf(regions);
+        cover(document);
         for (int index = 0; index < regions.size(); index++) {
             var child = regions.get(index);
             var old = index < previous.size() ? previous.get(index) : null;
@@ -444,7 +502,24 @@ public final class RegionServer {
             if (languages.containsKey(old.language()))
                 send(old.language(), message(null, "textDocument/didClose", Json.of("textDocument", Json.of("uri", old.uri()))));
         }
-        publish(uri);
+    }
+
+    /** 位置 → その位置を含む最後の範囲の表を作る（診断ごとに全部の範囲を探さない、#280）。 */
+    private static void cover(Document document) {
+        var regions = document.regions;
+        document.edges = java.util.stream.IntStream.concat(java.util.stream.IntStream.of(0),
+            regions.stream().flatMapToInt(child -> java.util.stream.IntStream.of(child.startCp(), child.endCp()))).sorted().distinct().toArray();
+        document.last = new int[document.edges.length];
+        var starting = new java.util.HashMap<Integer, List<Integer>>();
+        for (int index = 0; index < regions.size(); index++)
+            starting.computeIfAbsent(regions.get(index).startCp(), key -> new ArrayList<>()).add(index);
+        var open = new java.util.PriorityQueue<Integer>(Comparator.reverseOrder());
+        for (int i = 0; i < document.edges.length; i++) {
+            int edge = document.edges[i];
+            open.addAll(starting.getOrDefault(edge, List.of()));
+            while (!open.isEmpty() && regions.get(open.peek()).endCp() <= edge) open.poll();
+            document.last[i] = open.isEmpty() ? -1 : open.peek();
+        }
     }
 
     /** 範囲の端を文書の中へ丸め、CRLF の間に落ちた端は改行の後ろへ寄せる。 */
@@ -465,6 +540,8 @@ public final class RegionServer {
         var document = documents.get(uri);
         if (document == null) return;
         var out = new ArrayList<Object>();
+        if (document.failed)
+            out.add(Diagnostics.unchecked("範囲を分ける処理で内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）"));
         for (int index = 0; index < document.regions.size(); index++) {
             var child = document.regions.get(index);
             if (!languages.containsKey(child.language())) {
@@ -476,10 +553,12 @@ public final class RegionServer {
             for (Object item : document.diagnostics.getOrDefault(index, List.of())) {
                 var mapped = diagnostic(document, child, object(item));
                 var range = object(mapped.get("range"));
-                if (!ownedByLater(document, index, document.positions.offsetOf(position(range.get("start"))))) out.add(mapped);
+                // 確かめられなかった範囲は、先頭が後の範囲に覆われていても知らせる。
+                if (Diagnostics.UNCHECKED.equals(mapped.get("code"))
+                    || !ownedByLater(document, index, document.positions.offsetOf(position(range.get("start"))))) out.add(mapped);
             }
         }
-        client.send("textDocument/publishDiagnostics", Json.of("uri", uri, "diagnostics", out));
+        client.publish(uri, Json.of("uri", uri, "diagnostics", out));
     }
 
     // ---- 子との通信 ---------------------------------------------------------
@@ -514,8 +593,9 @@ public final class RegionServer {
         try {
             outputs = languages.get(language).apply(Json.write(message));
         } catch (RuntimeException | StackOverflowError failure) {
-            // 子の失敗は「何も出さなかった」とみなし、ほかの範囲の開閉を続ける。
+            // 子が失敗しても、ほかの範囲の開閉を続ける。
             failure.printStackTrace();
+            unchecked(language, message);
             return out;
         }
         for (String text : outputs == null ? List.<String>of() : outputs) {
@@ -524,6 +604,7 @@ public final class RegionServer {
                 output = object(Json.read(text));
             } catch (IllegalArgumentException | NullPointerException broken) {
                 System.err.println("文法 " + language + " のサーバーの出力を読めません: " + broken.getMessage());
+                unchecked(language, message);
                 continue;
             }
             if ("textDocument/publishDiagnostics".equals(output.get("method"))) {
@@ -536,6 +617,16 @@ public final class RegionServer {
             out.add(output);
         }
         return out;
+    }
+
+    /** 本文を渡した子が失敗した範囲を「確かめられませんでした」にする。 */
+    private void unchecked(String language, Map<String, Object> message) {
+        if (!"textDocument/didOpen".equals(message.get("method")) && !"textDocument/didChange".equals(message.get("method"))) return;
+        var slot = owners.get(uriOf(object(message.get("params"))));
+        var document = slot == null ? null : documents.get(slot.uri());
+        if (document != null)
+            document.diagnostics.put(slot.index(), List.of(Json.read(Json.write(Diagnostics.unchecked(
+                "文法 `" + language + "` のサーバーで内部エラーが起きました。この範囲の誤りは表示されていません（詳しくはサーバーの標準エラー）")))));
     }
 
     // ---- 位置の写し ---------------------------------------------------------
@@ -555,11 +646,8 @@ public final class RegionServer {
      */
     private static boolean ownedByLater(Document document, int index, int cp) {
         if (cp >= document.regions.get(index).endCp()) return false;
-        for (int later = index + 1; later < document.regions.size(); later++) {
-            var child = document.regions.get(later);
-            if (child.startCp() <= cp && cp < child.endCp()) return true;
-        }
-        return false;
+        int found = java.util.Arrays.binarySearch(document.edges, Math.max(0, cp));
+        return document.last[found >= 0 ? found : -found - 2] > index;
     }
 
     /**

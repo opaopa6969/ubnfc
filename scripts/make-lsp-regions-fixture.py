@@ -201,6 +201,8 @@ def scripted():
         "c": {"diagnostics": [c_diag]},
         "d": {"diagnostics": [diagnostic("d", "z", "d の誤り", 3, rng(0, 1, 0, 2))]},
         "broken": {"failOn": "textDocument/didClose"},
+        "crash": {"failOn": "textDocument/didChange"},
+        "crash-open": {"failOn": "textDocument/didOpen"},
     }
     # b の範囲の始まり 7 は CRLF の間。サーバーは改行の後ろ（8）へ寄せる。
     regions = {
@@ -208,6 +210,11 @@ def scripted():
         T2: [[0, len(T2), "outer"], [3, 5, "c"], [7, 10, "broken"]],
         T3: [[0, len(T3), "outer"], [3, 5, "c"], [7, 10, "d"]],
         T4: [[0, len(T4), "outer"], [1, 1, "a"]],
+        # #280: 子の失敗（開いたとき・変えたとき）と、口の失敗（一覧でない値を引くと例外になる）。
+        "crash 1": [[0, 7, "crash-open"], [0, 3, "a"]],
+        "crash 2": [[0, 7, "crash"], [0, 3, "a"]],
+        "crash 3": [[0, 7, "crash"], [0, 3, "a"]],
+        "provider": "throw",
     }
     s = Session("scripted", "file:///t1")
     s.initialize(["hoverProvider", "documentSymbolProvider", "documentFormattingProvider", "inlayHintProvider",
@@ -229,6 +236,14 @@ def scripted():
     s.uri = "file:///t2"
     s.open(T4)
     s.whole("textDocument/formatting", options={"tabSize": 2, "insertSpaces": True})
+    # 子や口が失敗した版は「確かめられませんでした」になり、前の版の診断は残らない（#280）。
+    s.uri = "file:///t3"
+    s.open("crash 1")
+    s.change(2, "crash 2")
+    s.change(3, "crash 3")
+    s.change(4, "provider")
+    s.request("textDocument/hover", {"textDocument": {"uri": s.uri}, "position": {"line": 0, "character": 1}})
+    s.change(5, T4)
     fixture = s.finish()
     return {"languages": list(children), "children": children, "regions": regions, "exchanges": fixture["exchanges"]}
 

@@ -64,32 +64,11 @@ pub trait DocumentFormatter {
 
 /// Java Positions.offsetOf と同じく、サロゲートペアの途中は次の code point に丸める。
 pub fn offset(text: &str, position: &Json) -> usize {
-    let chars: Vec<_> = text.chars().collect();
-    let mut starts = vec![0];
-    let mut i = 0;
-    while i < chars.len() {
-        let ch = chars[i];
-        i += 1;
-        if ch == '\r' && chars.get(i) == Some(&'\n') {
-            i += 1;
-        }
-        if ch == '\r' || ch == '\n' {
-            starts.push(i);
-        }
-    }
     let number = |key| match position.get(key) {
         Some(Json::Number(s)) => s.parse::<usize>().unwrap_or(0),
         _ => 0,
     };
-    let line = number("line").min(starts.len() - 1);
-    let limit = starts.get(line + 1).copied().unwrap_or(chars.len());
-    let mut cp = starts[line];
-    let mut units = 0;
-    while cp < limit && units < number("character") {
-        units += chars[cp].len_utf16();
-        cp += 1;
-    }
-    cp
+    super::super::editor_support::Positions::new(text).offset(number("line"), number("character"))
 }
 pub fn signature_help(
     provider: &dyn SignatureHelpProvider,
@@ -343,16 +322,16 @@ pub(crate) fn semantic_rows(validator: &dyn Validator, text: &str) -> Vec<Semant
 }
 /// 範囲は文書の中へ、severity は 1..=4 へ丸める。id があれば直し方の照合用に data を付ける。
 pub(crate) fn semantic_diagnostic(
-    text: &str,
+    positions: &super::super::editor_support::Positions,
     row: &SemanticDiagnostic,
     index: usize,
     id: Option<&str>,
 ) -> Json {
-    let length = text.chars().count();
+    let length = positions.len();
     let start = row.start_cp.min(length);
     let end = row.end_cp.max(start).min(length);
     let mut object = std::collections::BTreeMap::from([
-        ("range".into(), range(text, start, end)),
+        ("range".into(), positions.range(start, end)),
         ("severity".into(), row.severity.clamp(1, 4).to_json()),
         ("code".into(), "semantic".to_json()),
         ("source".into(), "ubnfc".to_json()),
@@ -399,9 +378,10 @@ pub(crate) fn semantic_actions(
         _ => &[],
     };
     let text = analysis.text;
+    let positions = super::super::editor_support::Positions::new(text);
     let mut out = Vec::new();
     for (index, row) in semantic_rows(validator, text).iter().enumerate() {
-        let current = semantic_diagnostic(text, row, index, Some(id));
+        let current = semantic_diagnostic(&positions, row, index, Some(id));
         let current_range = current.get("range");
         let start = point_or_zero(current_range.and_then(|r| r.get("start")));
         let end = point_or_zero(current_range.and_then(|r| r.get("end")));
