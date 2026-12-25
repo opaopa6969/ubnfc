@@ -147,9 +147,9 @@ public final class RegionServer {
     private interface Mapping { Object apply(Child child, Object result); }
 
     private Object at(String method, Map<String, Object> params, Object empty, Mapping mapping) throws IOException {
-        var document = documents.get(uriOf(params));
+        var document = document(params);
         if (document == null) return empty;
-        int cp = document.positions.offsetOf(position(params.get("position")));
+        int cp = offset(document, params.get("position"));
         var child = regionAt(document, cp);
         if (child == null || !languages.containsKey(child.language())) return empty;
         var forwarded = new LinkedHashMap<String, Object>(params);
@@ -159,21 +159,28 @@ public final class RegionServer {
     }
 
     private Object codeAction(Map<String, Object> params) throws IOException {
-        var document = documents.get(uriOf(params));
+        var document = document(params);
         if (document == null) return List.of();
         var requested = object(params.get("range"));
-        int start = document.positions.offsetOf(position(requested.get("start")));
-        int end = document.positions.offsetOf(position(requested.get("end")));
+        int start = offset(document, requested.get("start"));
+        int end = offset(document, requested.get("end"));
         var child = regionAt(document, start);
         if (child == null || !languages.containsKey(child.language())) return List.of();
+        int index = document.regions.indexOf(child);
+        // 範囲の今の診断と同じもの（範囲・重さ・code・source・文・data）だけを子へ送る。文法を切り替える前の診断を、
+        // 新しい文法の子が自分の診断と取り違えないため。
+        var current = new java.util.HashSet<String>();
+        for (Object row : document.diagnostics.getOrDefault(index, List.of())) current.add(identity(object(row)));
         var context = new LinkedHashMap<String, Object>(object(params.get("context")));
         var diagnostics = new ArrayList<Object>();
         for (Object item : Json.array(context.get("diagnostics"))) {
             var diagnostic = object(item);
             var range = object(diagnostic.get("range"));
-            int from = document.positions.offsetOf(position(range.get("start")));
-            int to = document.positions.offsetOf(position(range.get("end")));
-            if (from >= child.startCp() && to <= child.endCp()) diagnostics.add(diagnosticToChild(document, child, diagnostic));
+            int from = offset(document, range.get("start"));
+            int to = offset(document, range.get("end"));
+            if (from < child.startCp() || to > child.endCp()) continue;
+            var local = diagnosticToChild(document, child, diagnostic);
+            if (current.contains(identity(local))) diagnostics.add(local);
         }
         context.put("diagnostics", diagnostics);
         var forwarded = new LinkedHashMap<String, Object>(params);
@@ -201,7 +208,7 @@ public final class RegionServer {
 
     /** 文書全体の要求: 範囲ごとに子へ送り、範囲の順に合わせる。 */
     private Object gather(String method, Map<String, Object> params) throws IOException {
-        var document = documents.get(uriOf(params));
+        var document = document(params);
         if (method.equals("textDocument/semanticTokens/full")) return Json.of("data", document == null ? List.of() : tokens(document, params));
         var out = new ArrayList<Map<String, Object>>();
         if (document == null) return out;
@@ -209,8 +216,8 @@ public final class RegionServer {
         int to = document.positions.lengthCp();
         if (method.equals("textDocument/inlayHint")) {
             var requested = object(params.get("range"));
-            from = document.positions.offsetOf(position(requested.get("start")));
-            to = document.positions.offsetOf(position(requested.get("end")));
+            from = offset(document, requested.get("start"));
+            to = offset(document, requested.get("end"));
         }
         for (int index = 0; index < document.regions.size(); index++) {
             var child = document.regions.get(index);
@@ -232,7 +239,7 @@ public final class RegionServer {
                 var row = object(item);
                 switch (method) {
                     case "textDocument/documentSymbol" -> {
-                        var mapped = symbol(child, row);
+                        var mapped = symbol(document, index, child, row);
                         if (!ownedByLater(document, index, document.positions.offsetOf(start(mapped)))) out.add(mapped);
                     }
                     case "textDocument/foldingRange" -> {
@@ -250,13 +257,23 @@ public final class RegionServer {
                         if (cp < from || cp >= to || ownedByLater(document, index, cp)) continue;
                         var at = document.positions.positionOf(cp);
                         row.put("position", Json.of("line", at.line(), "character", at.character()));
+                        if (row.get("textEdits") instanceof List<?> edits) row.put("textEdits", textEdits(child, edits));
+                        if (row.get("label") instanceof List<?> parts) {
+                            var mapped = new ArrayList<Object>();
+                            for (Object part : parts) {
+                                var label = object(part);
+                                if (label.get("location") != null) label.put("location", location(child, label.get("location")));
+                                mapped.add(part instanceof Map<?, ?> ? label : part);
+                            }
+                            row.put("label", mapped);
+                        }
                         out.add(row);
                     }
                     default -> { // formatting
                         var range = object(range(child, row.get("range")));
-                        int start = document.positions.offsetOf(position(range.get("start")));
-                        int end = document.positions.offsetOf(position(range.get("end")));
-                        if (overlapsLater(document, index, start, end)) continue;
+                        int start = offset(document, range.get("start"));
+                        int end = offset(document, range.get("end"));
+                        if (overlapsLater(document, index, start, end, false)) continue;
                         row.put("range", range);
                         out.add(row);
                     }
@@ -287,6 +304,7 @@ public final class RegionServer {
 
     /** semantic tokens: 子の相対座標を絶対座標にして直し、文書の順に並べて相対座標に戻す。 */
     private List<Object> tokens(Document document, Map<String, Object> params) throws IOException {
+        // 後の範囲にかかる字句は捨てる（semantic tokens は重ねられない）。
         record Token(int line, int character, int length, int type, int modifiers) {}
         var all = new ArrayList<Token>();
         for (int index = 0; index < document.regions.size(); index++) {
@@ -308,7 +326,8 @@ public final class RegionServer {
                 line += deltaLine;
                 character = deltaLine == 0 ? character + integer(data.get(i + 1)) : integer(data.get(i + 1));
                 int cp = child.startCp() + child.positions().offsetOf(new Position(line, character));
-                if (ownedByLater(document, index, cp)) continue;
+                int end = child.startCp() + child.positions().offsetOf(new Position(line, character + integer(data.get(i + 2))));
+                if (ownedByLater(document, index, cp) || overlapsLater(document, index, cp, end, true)) continue;
                 var at = document.positions.positionOf(cp);
                 all.add(new Token(at.line(), at.character(), integer(data.get(i + 2)), integer(data.get(i + 3)), integer(data.get(i + 4))));
             }
@@ -348,7 +367,7 @@ public final class RegionServer {
             }
             case "textDocument/didSave" -> {
                 String uri = uriOf(params);
-                var document = documents.get(uri);
+                var document = document(params);
                 if (document == null) return;
                 for (var child : document.regions)
                     if (languages.containsKey(child.language()))
@@ -357,7 +376,7 @@ public final class RegionServer {
             }
             case "textDocument/didClose" -> {
                 String uri = uriOf(params);
-                var document = documents.remove(uri);
+                var document = uri == null ? null : documents.remove(uri);
                 if (document == null) return;
                 for (var child : document.regions) {
                     owners.remove(child.uri());
@@ -386,11 +405,12 @@ public final class RegionServer {
         document.version = version;
         document.positions = positions;
         int length = positions.lengthCp();
+        int[] points = text.codePoints().toArray();
         var regions = new ArrayList<Child>();
         for (var region : found == null ? List.<RegionProvider.Region>of() : found) {
             if (region == null || region.language() == null) continue;
-            int start = Math.max(0, Math.min(region.startCp(), length));
-            int end = Math.max(0, Math.min(region.endCp(), length));
+            int start = inside(points, region.startCp());
+            int end = inside(points, region.endCp());
             if (end < start) continue;
             String slice = text.substring(text.offsetByCodePoints(0, start), text.offsetByCodePoints(0, end));
             regions.add(new Child(start, end, region.language(), uri + SUFFIX + regions.size(), slice, new Positions(slice)));
@@ -400,6 +420,8 @@ public final class RegionServer {
             var child = regions.get(index);
             var old = index < previous.size() ? previous.get(index) : null;
             owners.put(child.uri(), new Slot(uri, index));
+            // 子が新しい診断を返さなければ、範囲の診断は無い（前の中身の診断を残さない）。
+            document.diagnostics.remove(index);
             if (old != null && old.language().equals(child.language()) && languages.containsKey(child.language())) {
                 send(child.language(), message(null, "textDocument/didChange", Json.of(
                     "textDocument", versioned(child.uri(), version), "contentChanges", List.of(Json.of("text", child.text())))));
@@ -423,6 +445,12 @@ public final class RegionServer {
                 send(old.language(), message(null, "textDocument/didClose", Json.of("textDocument", Json.of("uri", old.uri()))));
         }
         publish(uri);
+    }
+
+    /** 範囲の端を文書の中へ丸め、CRLF の間に落ちた端は改行の後ろへ寄せる。 */
+    private static int inside(int[] points, int cp) {
+        int at = Math.max(0, Math.min(cp, points.length));
+        return at > 0 && at < points.length && points[at - 1] == '\r' && points[at] == '\n' ? at + 1 : at;
     }
 
     private static Map<String, Object> versioned(String uri, Object version) {
@@ -482,8 +510,22 @@ public final class RegionServer {
     /** 子へ 1 通を送り、出た通を返す。診断の通知は範囲ごとに覚える。 */
     private List<Map<String, Object>> send(String language, Map<String, Object> message) {
         var out = new ArrayList<Map<String, Object>>();
-        for (String text : languages.get(language).apply(Json.write(message))) {
-            var output = object(Json.read(text));
+        List<String> outputs;
+        try {
+            outputs = languages.get(language).apply(Json.write(message));
+        } catch (RuntimeException | StackOverflowError failure) {
+            // 子の失敗は「何も出さなかった」とみなし、ほかの範囲の開閉を続ける。
+            failure.printStackTrace();
+            return out;
+        }
+        for (String text : outputs == null ? List.<String>of() : outputs) {
+            Map<String, Object> output;
+            try {
+                output = object(Json.read(text));
+            } catch (IllegalArgumentException | NullPointerException broken) {
+                System.err.println("文法 " + language + " のサーバーの出力を読めません: " + broken.getMessage());
+                continue;
+            }
             if ("textDocument/publishDiagnostics".equals(output.get("method"))) {
                 var params = object(output.get("params"));
                 var slot = owners.get(text(params.get("uri")));
@@ -520,9 +562,14 @@ public final class RegionServer {
         return false;
     }
 
-    private static boolean overlapsLater(Document document, int index, int start, int end) {
+    /**
+     * 後の範囲に重なるか。空の範囲は、その位置を真に含むときだけ重なるとする。{@code skipEmpty} なら空の範囲は見ない
+     * （semantic tokens: 空の範囲は字を持たない）。整形では見る（空の範囲の子が同じ位置に挿入を返すと編集が重なる）。
+     */
+    private static boolean overlapsLater(Document document, int index, int start, int end, boolean skipEmpty) {
         for (int later = index + 1; later < document.regions.size(); later++) {
             var child = document.regions.get(later);
+            if (skipEmpty && child.startCp() == child.endCp()) continue;
             if (start < child.endCp() && child.startCp() < end || start == end && child.startCp() <= start && start < child.endCp())
                 return true;
         }
@@ -530,7 +577,37 @@ public final class RegionServer {
     }
 
     private Map<String, Object> toChild(Document document, Child child, Object position) {
-        return toChild(document, child, document.positions.offsetOf(position(position)));
+        return toChild(document, child, offset(document, position));
+    }
+
+    /** クライアントの位置 → 文書の code point。行の外の桁は行末に丸める（次の行の範囲へ送らない）。 */
+    private static int offset(Document document, Object value) {
+        var position = position(value);
+        int line = Math.max(0, Math.min(position.line(), document.positions.lineCount() - 1));
+        int character = Math.max(0, Math.min(position.character(), document.positions.columnsOf(line)));
+        return document.positions.offsetOf(new Position(line, character));
+    }
+
+    /** 診断を照合する値（範囲・重さ・code・source・文・data）。key の順と数の書き方によらない。 */
+    private static String identity(Map<String, Object> diagnostic) {
+        var out = new StringBuilder();
+        for (String key : List.of("range", "severity", "code", "source", "message", "data"))
+            canonical(diagnostic.get(key), out.append(key).append('='));
+        return out.toString();
+    }
+
+    private static void canonical(Object value, StringBuilder out) {
+        if (value instanceof Map<?, ?> map) {
+            out.append('{');
+            new TreeMap<>(Json.object(map)).forEach((key, item) -> canonical(item, out.append(key).append(':')));
+            out.append('}');
+        } else if (value instanceof List<?> list) {
+            out.append('[');
+            for (Object item : list) canonical(item, out.append(','));
+            out.append(']');
+        } else if (value instanceof Number number) {
+            out.append(new BigDecimal(number.toString()).stripTrailingZeros().toPlainString());
+        } else out.append(Json.write(value));
     }
 
     private static Map<String, Object> toChild(Document document, Child child, int cp) {
@@ -670,13 +747,17 @@ public final class RegionServer {
         return edit;
     }
 
-    private Map<String, Object> symbol(Child child, Map<String, Object> row) {
+    /** 記号の位置を直す。入れ子の記号のうち、始まりが後の範囲の中にあるものは捨てる。 */
+    private Map<String, Object> symbol(Document document, int index, Child child, Map<String, Object> row) {
         if (row.get("location") != null) row.put("location", location(child, row.get("location")));
         if (row.get("range") != null) row.put("range", range(child, row.get("range")));
         if (row.get("selectionRange") != null) row.put("selectionRange", range(child, row.get("selectionRange")));
         if (row.get("children") instanceof List<?> children) {
             var out = new ArrayList<Object>();
-            for (Object item : children) out.add(symbol(child, object(item)));
+            for (Object item : children) {
+                var mapped = symbol(document, index, child, object(item));
+                if (!ownedByLater(document, index, document.positions.offsetOf(start(mapped)))) out.add(mapped);
+            }
             row.put("children", out);
         }
         return row;
@@ -698,4 +779,10 @@ public final class RegionServer {
     }
 
     private static String uriOf(Map<String, Object> params) { return text(object(params.get("textDocument")).get("uri")); }
+
+    /** 要求の文書。uri が無い・開いていなければ null。 */
+    private Document document(Map<String, Object> params) {
+        String uri = uriOf(params);
+        return uri == null ? null : documents.get(uri);
+    }
 }

@@ -141,6 +141,12 @@ impl Coordinates {
         }
         cp
     }
+    /// クライアントの位置 → code point。行の外の桁は行末に丸める（次の行の範囲へ送らない）。
+    fn clamped(&self, position: &Json) -> usize {
+        let line = number(position.get("line")).min(self.starts.len() - 1);
+        let character = number(position.get("character")).min(self.positions.width(line));
+        self.offset(&point(line, character))
+    }
     fn position(&self, cp: usize) -> (usize, usize) {
         self.positions.at(cp.min(self.len()))
     }
@@ -364,7 +370,7 @@ impl RegionServer {
         mapping: impl Fn(&Place<'_>, Json) -> Json,
     ) -> Answer {
         let position = params.get("position").cloned().unwrap_or(Json::Null);
-        let Some((document, child, uri)) = self.locate(params, |d| d.offset(&position)) else {
+        let Some((document, child, uri)) = self.locate(params, |d| d.clamped(&position)) else {
             return Ok(empty);
         };
         let place = Place {
@@ -385,7 +391,7 @@ impl RegionServer {
     fn code_action(&mut self, params: &Json) -> Answer {
         let requested = params.get("range").cloned().unwrap_or(Json::Null);
         let start = requested.get("start").cloned().unwrap_or(Json::Null);
-        let Some((document, child, uri)) = self.locate(params, |d| d.offset(&start)) else {
+        let Some((document, child, uri)) = self.locate(params, |d| d.clamped(&start)) else {
             return Ok(Json::Array(vec![]));
         };
         let place = Place {
@@ -393,16 +399,34 @@ impl RegionServer {
             child: &child,
             uri: &uri,
         };
-        let end = document.offset(requested.get("end").unwrap_or(&Json::Null));
+        let end = document.clamped(requested.get("end").unwrap_or(&Json::Null));
+        // 範囲の今の診断と同じもの（範囲・重さ・code・source・文・data）だけを子へ送る。文法を切り替える前の診断を、
+        // 新しい文法の子が自分の診断と取り違えないため。
+        let index = self.documents[&uri]
+            .regions
+            .iter()
+            .position(|c| Rc::ptr_eq(c, &child))
+            .unwrap_or(usize::MAX);
+        let current: Vec<String> = self.documents[&uri]
+            .diagnostics
+            .get(&index)
+            .into_iter()
+            .flatten()
+            .map(identity)
+            .collect();
         let mut context = object(params.get("context").unwrap_or(&Json::Null));
         let mut diagnostics = Vec::new();
         for item in array(context.get("diagnostics")) {
             let row = object(item);
             let range = row.get("range").cloned().unwrap_or(Json::Null);
-            let from = document.offset(range.get("start").unwrap_or(&Json::Null));
-            let to = document.offset(range.get("end").unwrap_or(&Json::Null));
-            if from >= child.start && to <= child.end {
-                diagnostics.push(place.diagnostic_to_child(row));
+            let from = document.clamped(range.get("start").unwrap_or(&Json::Null));
+            let to = document.clamped(range.get("end").unwrap_or(&Json::Null));
+            if from < child.start || to > child.end {
+                continue;
+            }
+            let local = place.diagnostic_to_child(row);
+            if current.contains(&identity(&local)) {
+                diagnostics.push(local);
             }
         }
         context.insert("diagnostics".into(), Json::Array(diagnostics));
@@ -465,8 +489,8 @@ impl RegionServer {
         let (mut from, mut to) = (0, document.len());
         if method == "textDocument/inlayHint" {
             let requested = params.get("range").cloned().unwrap_or(Json::Null);
-            from = document.offset(requested.get("start").unwrap_or(&Json::Null));
-            to = document.offset(requested.get("end").unwrap_or(&Json::Null));
+            from = document.clamped(requested.get("start").unwrap_or(&Json::Null));
+            to = document.clamped(requested.get("end").unwrap_or(&Json::Null));
         }
         let mut out: Vec<BTreeMap<String, Json>> = Vec::new();
         for (index, child) in regions.iter().enumerate() {
@@ -503,7 +527,7 @@ impl RegionServer {
                 let mut row = object(item);
                 match method {
                     "textDocument/documentSymbol" => {
-                        let mapped = place.symbol(row);
+                        let mapped = place.symbol(&regions, index, row);
                         let cp = document.offset(&symbol_start(&mapped));
                         if !owned_by_later(&regions, index, cp) {
                             out.push(mapped);
@@ -533,14 +557,35 @@ impl RegionServer {
                             continue;
                         }
                         row.insert("position".into(), document.json(cp));
+                        if let Some(Json::Array(edits)) = row.get("textEdits") {
+                            let mapped = place.text_edits(edits);
+                            row.insert("textEdits".into(), mapped);
+                        }
+                        if let Some(Json::Array(parts)) = row.get("label") {
+                            let mapped = parts
+                                .iter()
+                                .map(|part| match part {
+                                    Json::Object(label) => {
+                                        let mut label = label.clone();
+                                        if let Some(location) = non_null(label.get("location")) {
+                                            let location = place.location(location);
+                                            label.insert("location".into(), location);
+                                        }
+                                        Json::Object(label)
+                                    }
+                                    _ => part.clone(),
+                                })
+                                .collect();
+                            row.insert("label".into(), Json::Array(mapped));
+                        }
                         out.push(row);
                     }
                     _ => {
                         // formatting
                         let range = place.range(row.get("range").unwrap_or(&Json::Null));
-                        let start = document.offset(range.get("start").unwrap_or(&Json::Null));
-                        let end = document.offset(range.get("end").unwrap_or(&Json::Null));
-                        if overlaps_later(&regions, index, start, end) {
+                        let start = document.clamped(range.get("start").unwrap_or(&Json::Null));
+                        let end = document.clamped(range.get("end").unwrap_or(&Json::Null));
+                        if overlaps_later(&regions, index, start, end, false) {
                             continue;
                         }
                         row.insert("range".into(), range);
@@ -595,17 +640,24 @@ impl RegionServer {
                 .iter()
                 .map(|v| number(Some(v)))
                 .collect();
-            let (mut line, mut character) = (0, 0);
+            let (mut line, mut character) = (0usize, 0usize);
             for start in (0..data.len() / 5).map(|n| n * 5) {
                 let token = &data[start..start + 5];
-                line += token[0];
+                line = line.saturating_add(token[0]);
                 character = if token[0] == 0 {
-                    character + token[1]
+                    character.saturating_add(token[1])
                 } else {
                     token[1]
                 };
+                // 後の範囲にかかる字句は捨てる（semantic tokens は重ねられない）。
                 let cp = child.start + child.coordinates.offset(&point(line, character));
-                if owned_by_later(&regions, index, cp) {
+                let end = child.start
+                    + child
+                        .coordinates
+                        .offset(&point(line, character.saturating_add(token[2])));
+                if owned_by_later(&regions, index, cp)
+                    || overlaps_later(&regions, index, cp, end, true)
+                {
                     continue;
                 }
                 let (l, c) = document.position(cp);
@@ -710,13 +762,19 @@ impl RegionServer {
         let (Some(uri), Some(text)) = (uri, source) else {
             return Vec::new();
         };
+        // 口が panic したら、文書の状態を変えずに終わる（Java は例外を通知の誤りとして書く）。
+        let provider = &self.provider;
+        let Ok(found) =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| provider.regions(uri, text)))
+        else {
+            return Vec::new();
+        };
         let coordinates = Rc::new(Coordinates::new(text));
-        let length = coordinates.len();
         let chars: Vec<char> = text.chars().collect();
         let mut regions = Vec::new();
-        for region in self.provider.regions(uri, text) {
-            let start = region.start_cp.min(length);
-            let end = region.end_cp.min(length);
+        for region in found {
+            let start = inside(&chars, region.start_cp);
+            let end = inside(&chars, region.end_cp);
             if end < start {
                 continue;
             }
@@ -751,6 +809,8 @@ impl RegionServer {
         for (index, child) in regions.iter().enumerate() {
             let old = previous.get(index);
             self.owners.insert(child.uri.clone(), (uri.into(), index));
+            // 子が新しい診断を返さなければ、範囲の診断は無い（前の中身の診断を残さない）。
+            self.diagnostics(uri).remove(&index);
             if let Some(old) = old {
                 if old.language == child.language && self.known(&child.language) {
                     let params = Json::object([
@@ -896,7 +956,12 @@ impl RegionServer {
             return Vec::new();
         };
         let mut out = Vec::new();
-        for output in server(&body) {
+        // 子の panic は「何も出さなかった」とみなし、ほかの範囲の開閉を続ける。
+        let Ok(outputs) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| server(&body)))
+        else {
+            return out;
+        };
+        for output in outputs {
             let Ok(output) = editor_json::read(&output) else {
                 continue;
             };
@@ -959,10 +1024,21 @@ fn owned_by_later(regions: &[Rc<Child>], index: usize, cp: usize) -> bool {
             .any(|c| c.start <= cp && cp < c.end)
 }
 
-fn overlaps_later(regions: &[Rc<Child>], index: usize, start: usize, end: usize) -> bool {
-    regions[index + 1..].iter().any(|c| {
-        (start < c.end && c.start < end) || (start == end && c.start <= start && start < c.end)
-    })
+/// 後の範囲に重なるか。空の範囲は、その位置を真に含むときだけ重なるとする。`skip_empty` なら空の範囲は見ない
+/// （semantic tokens: 空の範囲は字を持たない）。整形では見る（空の範囲の子が同じ位置に挿入を返すと編集が重なる）。
+fn overlaps_later(
+    regions: &[Rc<Child>],
+    index: usize,
+    start: usize,
+    end: usize,
+    skip_empty: bool,
+) -> bool {
+    regions[index + 1..]
+        .iter()
+        .filter(|c| !skip_empty || c.start < c.end)
+        .any(|c| {
+            (start < c.end && c.start < end) || (start == end && c.start <= start && start < c.end)
+        })
 }
 
 impl Place<'_> {
@@ -977,7 +1053,7 @@ impl Place<'_> {
         self.child.coordinates.json(local)
     }
     fn to_child(&self, position: &Json) -> Json {
-        self.to_child_cp(self.document.offset(position))
+        self.to_child_cp(self.document.clamped(position))
     }
     /// 折りたたみの行と桁（桁が無ければ 0）→ 文書の code point。
     fn line_point(&self, row: &BTreeMap<String, Json>, line: &str, character: &str) -> usize {
@@ -1146,7 +1222,13 @@ impl Place<'_> {
         }
         Json::Object(edit)
     }
-    fn symbol(&self, mut row: BTreeMap<String, Json>) -> BTreeMap<String, Json> {
+    /// 記号の位置を直す。入れ子の記号のうち、始まりが後の範囲の中にあるものは捨てる。
+    fn symbol(
+        &self,
+        regions: &[Rc<Child>],
+        index: usize,
+        mut row: BTreeMap<String, Json>,
+    ) -> BTreeMap<String, Json> {
         if let Some(location) = non_null(row.get("location")) {
             let mapped = self.location(location);
             row.insert("location".into(), mapped);
@@ -1160,7 +1242,11 @@ impl Place<'_> {
         if let Some(Json::Array(children)) = row.get("children") {
             let mapped = children
                 .iter()
-                .map(|item| Json::Object(self.symbol(object(item))))
+                .map(|item| self.symbol(regions, index, object(item)))
+                .filter(|mapped| {
+                    !owned_by_later(regions, index, self.document.offset(&symbol_start(mapped)))
+                })
+                .map(Json::Object)
                 .collect();
             row.insert("children".into(), Json::Array(mapped));
         }
@@ -1259,6 +1345,53 @@ fn number(value: Option<&Json>) -> usize {
             .map_or(0, |v| v as usize),
         _ => 0,
     }
+}
+
+/// 範囲の端を文書の中へ丸め、CRLF の間に落ちた端は改行の後ろへ寄せる。
+fn inside(chars: &[char], cp: usize) -> usize {
+    let at = cp.min(chars.len());
+    if at > 0 && at < chars.len() && chars[at - 1] == '\r' && chars[at] == '\n' {
+        at + 1
+    } else {
+        at
+    }
+}
+
+/// 診断を照合する値（範囲・重さ・code・source・文・data）。key の順と数の書き方によらない。
+fn identity(diagnostic: &Json) -> String {
+    fn canonical(value: &Json, out: &mut String) {
+        match value {
+            Json::Object(map) => {
+                out.push('{');
+                for (key, item) in map {
+                    out.push_str(key);
+                    out.push(':');
+                    canonical(item, out);
+                }
+                out.push('}');
+            }
+            Json::Array(items) => {
+                out.push('[');
+                for item in items {
+                    out.push(',');
+                    canonical(item, out);
+                }
+                out.push(']');
+            }
+            Json::Number(n) => match n.parse::<i64>() {
+                Ok(v) => out.push_str(&v.to_string()),
+                Err(_) => out.push_str(n),
+            },
+            other => other.write(out),
+        }
+    }
+    let mut out = String::new();
+    for key in ["range", "severity", "code", "source", "message", "data"] {
+        out.push_str(key);
+        out.push('=');
+        canonical(diagnostic.get(key).unwrap_or(&Json::Null), &mut out);
+    }
+    out
 }
 
 fn uri_of(params: &Json) -> Option<&str> {

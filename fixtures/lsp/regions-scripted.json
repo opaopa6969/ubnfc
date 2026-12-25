@@ -1,0 +1,967 @@
+{
+  "languages": [
+    "outer",
+    "a",
+    "b",
+    "c",
+    "d",
+    "broken"
+  ],
+  "children": {
+    "outer": {
+      "capabilities": {
+        "hoverProvider": true,
+        "documentSymbolProvider": true,
+        "documentFormattingProvider": true,
+        "inlayHintProvider": true,
+        "codeActionProvider": {
+          "codeActionKinds": [
+            "quickfix"
+          ]
+        }
+      },
+      "textDocument/hover": {
+        "contents": "outer"
+      },
+      "textDocument/documentSymbol": [
+        {
+          "name": "outer",
+          "kind": 3,
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 1,
+              "character": 4
+            }
+          },
+          "selectionRange": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 0,
+              "character": 1
+            }
+          },
+          "children": [
+            {
+              "name": "inner",
+              "kind": 13,
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 3
+                },
+                "end": {
+                  "line": 0,
+                  "character": 4
+                }
+              },
+              "selectionRange": {
+                "start": {
+                  "line": 0,
+                  "character": 3
+                },
+                "end": {
+                  "line": 0,
+                  "character": 4
+                }
+              }
+            },
+            {
+              "name": "kept",
+              "kind": 13,
+              "range": {
+                "start": {
+                  "line": 1,
+                  "character": 3
+                },
+                "end": {
+                  "line": 1,
+                  "character": 4
+                }
+              },
+              "selectionRange": {
+                "start": {
+                  "line": 1,
+                  "character": 3
+                },
+                "end": {
+                  "line": 1,
+                  "character": 4
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "textDocument/formatting": [
+        {
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 1,
+              "character": 4
+            }
+          },
+          "newText": "X"
+        }
+      ]
+    },
+    "a": {
+      "capabilities": {
+        "hoverProvider": true
+      },
+      "diagnostics": [
+        {
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 0,
+              "character": 1
+            }
+          },
+          "severity": 1,
+          "code": "x",
+          "source": "a",
+          "message": "a の誤り"
+        }
+      ],
+      "textDocument/hover": {
+        "contents": "a",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      "textDocument/formatting": [
+        {
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 0,
+              "character": 1
+            }
+          },
+          "newText": "Z"
+        }
+      ],
+      "textDocument/inlayHint": [
+        {
+          "position": {
+            "line": 0,
+            "character": 1
+          },
+          "label": [
+            {
+              "value": "ラベル",
+              "location": {
+                "uri": "$uri",
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                }
+              }
+            }
+          ],
+          "textEdits": [
+            {
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 0
+                },
+                "end": {
+                  "line": 0,
+                  "character": 1
+                }
+              },
+              "newText": "Y"
+            }
+          ]
+        }
+      ]
+    },
+    "b": {
+      "diagnostics": [
+        {
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 0,
+              "character": 1
+            }
+          },
+          "severity": 2,
+          "code": "y",
+          "source": "b",
+          "message": "b の誤り"
+        }
+      ],
+      "textDocument/hover": {
+        "contents": "b"
+      }
+    },
+    "c": {
+      "diagnostics": [
+        {
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 0,
+              "character": 1
+            }
+          },
+          "severity": 1,
+          "code": "x",
+          "source": "a",
+          "message": "c の誤り"
+        }
+      ]
+    },
+    "d": {
+      "diagnostics": [
+        {
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 1
+            },
+            "end": {
+              "line": 0,
+              "character": 2
+            }
+          },
+          "severity": 3,
+          "code": "z",
+          "source": "d",
+          "message": "d の誤り"
+        }
+      ]
+    },
+    "broken": {
+      "failOn": "textDocument/didClose"
+    }
+  },
+  "regions": {
+    "abcdef\r\nghij\n": [
+      [
+        0,
+        13,
+        "outer"
+      ],
+      [
+        3,
+        5,
+        "a"
+      ],
+      [
+        7,
+        10,
+        "b"
+      ]
+    ],
+    "abcdef\r\nghij\n ": [
+      [
+        0,
+        14,
+        "outer"
+      ],
+      [
+        3,
+        5,
+        "c"
+      ],
+      [
+        7,
+        10,
+        "broken"
+      ]
+    ],
+    "abcdef\r\nghij\n  ": [
+      [
+        0,
+        15,
+        "outer"
+      ],
+      [
+        3,
+        5,
+        "c"
+      ],
+      [
+        7,
+        10,
+        "d"
+      ]
+    ],
+    "xyz": [
+      [
+        0,
+        3,
+        "outer"
+      ],
+      [
+        1,
+        1,
+        "a"
+      ]
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "capabilities": {
+              "hoverProvider": true,
+              "documentSymbolProvider": true,
+              "documentFormattingProvider": true,
+              "inlayHintProvider": true,
+              "codeActionProvider": {
+                "codeActionKinds": [
+                  "quickfix"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialized",
+        "params": {}
+      },
+      "expected": []
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1",
+            "languageId": "demo",
+            "version": 1,
+            "text": "abcdef\r\nghij\n"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t1",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 3
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 4
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 1
+                  }
+                },
+                "severity": 2,
+                "code": "y",
+                "source": "b",
+                "message": "b の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1"
+          },
+          "position": {
+            "line": 0,
+            "character": 99
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": {
+            "contents": "outer"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1"
+          },
+          "position": {
+            "line": 0,
+            "character": 4
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "contents": "a",
+            "range": {
+              "start": {
+                "line": 0,
+                "character": 3
+              },
+              "end": {
+                "line": 0,
+                "character": 5
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/documentSymbol",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": [
+            {
+              "name": "outer",
+              "kind": 3,
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 0
+                },
+                "end": {
+                  "line": 1,
+                  "character": 4
+                }
+              },
+              "selectionRange": {
+                "start": {
+                  "line": 0,
+                  "character": 0
+                },
+                "end": {
+                  "line": 0,
+                  "character": 1
+                }
+              },
+              "children": [
+                {
+                  "name": "kept",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 1,
+                      "character": 3
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 4
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 1,
+                      "character": 3
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 4
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/formatting",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1"
+          },
+          "options": {
+            "tabSize": 2,
+            "insertSpaces": true
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": [
+            {
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 3
+                },
+                "end": {
+                  "line": 0,
+                  "character": 4
+                }
+              },
+              "newText": "Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "textDocument/inlayHint",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 0
+            },
+            "end": {
+              "line": 2,
+              "character": 0
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": [
+            {
+              "position": {
+                "line": 0,
+                "character": 4
+              },
+              "label": [
+                {
+                  "value": "ラベル",
+                  "location": {
+                    "uri": "file:///t1",
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 3
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 4
+                      }
+                    }
+                  }
+                }
+              ],
+              "textEdits": [
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 3
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 4
+                    }
+                  },
+                  "newText": "Y"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "abcdef\r\nghij\n "
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t1",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 3
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 4
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "c の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "textDocument/codeAction",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1"
+          },
+          "range": {
+            "start": {
+              "line": 0,
+              "character": 3
+            },
+            "end": {
+              "line": 0,
+              "character": 4
+            }
+          },
+          "context": {
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 3
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 4
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 3
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 4
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "c の誤り"
+              }
+            ]
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": [
+            {
+              "title": "c の直し方",
+              "kind": "quickfix",
+              "diagnostics": [
+                {
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 3
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 4
+                    }
+                  },
+                  "severity": 1,
+                  "code": "x",
+                  "source": "a",
+                  "message": "c の誤り"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t1",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "abcdef\r\nghij\n  "
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t1",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 3
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 4
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "c の誤り"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 2
+                  }
+                },
+                "severity": 3,
+                "code": "z",
+                "source": "d",
+                "message": "d の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t2",
+            "languageId": "demo",
+            "version": 1,
+            "text": "xyz"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t2",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 1
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "textDocument/formatting",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t2"
+          },
+          "options": {
+            "tabSize": 2,
+            "insertSpaces": true
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": [
+            {
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 1
+                },
+                "end": {
+                  "line": 0,
+                  "character": 1
+                }
+              },
+              "newText": "Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "shutdown",
+        "params": {}
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}

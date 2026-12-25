@@ -150,6 +150,14 @@ Java と Rust の生成 LSP は、同じ口に同じ入力を渡すと同じ応�
   範囲の終わりの位置の結果（入力の終わりで出る誤りなど）は、その範囲のものとして残す。記号と折りたたみは位置の順に並べ直す。
   整形の編集は、後の範囲に重なるものを捨てる。
 - 登録の無い文法の範囲には、範囲全体に警告を 1 つ出す（`code: "region"`）。
+- 入れ子の記号（`children`）も、始まりが後の範囲の中にあるものは捨てる。semantic tokens は、後の範囲にかかる字句も捨てる
+  （重ねられないため）。inlay hint の `textEdits` と、label の部品の `location` も文書の位置に直す。
+- クライアントの位置の桁が行の外なら、行末に丸める（次の行の範囲へ送らない）。範囲の端が CRLF の `\r` と `\n` の間に落ちたら、
+  改行の後ろへ寄せる。
+- code action の要求では、その範囲の**今の**診断と同じもの（範囲・重さ・code・source・文・data）だけを子へ送る。
+  範囲の文法を切り替える前の診断を、新しい文法の子が自分の診断と取り違えないため。
+- 子のサーバーが例外を投げた（Rust は panic した）・読めない JSON を返したときは、その子が何も出さなかったものとして続ける
+  （ほかの範囲の子の文書の開閉は崩れない）。範囲の口が例外を投げた（panic した）ときは、文書の状態を変えない。
 - 能力（`capabilities`）は、登録の順に子へ `initialize` を送り、先に登録したものを優先して合わせる。
 - **範囲の中で閉じるもの**: 定義・参照・rename は範囲の中だけを見る（範囲をまたぐ名前は扱わない）。診断の `data` は子の値のまま
   （`indexedThroughCp` などは範囲の中の位置）。code action の要求では、その範囲に入る診断だけを範囲の位置に戻して子へ送る。
@@ -163,4 +171,11 @@ Java と Rust の生成 LSP は、同じ口に同じ入力を渡すと同じ応�
 書きかけの行の外の診断が書きかけの前と同じで、切らないときは下の誤りが巻き込まれて消えることを確かめている。
 
 fixture の要求は [`scripts/make-lsp-regions-fixture.py`](../scripts/make-lsp-regions-fixture.py) で作り、期待値は Java の応答で埋める
-（`-Dubnfc.golden.update=true`）。
+（`-Dubnfc.golden.update=true`）。生成した文法では出しにくい経路（入れ子の記号・整形・inlay hint・古い診断・子の途中の失敗・
+CRLF の境界・行末を越えた桁）は、決まった応答を返す子で [`fixtures/lsp/regions-scripted.json`](../fixtures/lsp/regions-scripted.json) を流して
+確かめる（Java [`ScriptedRegions`](../ubnfc-lsp/src/test/resources/regions/ScriptedRegions.java)、
+Rust [`lsp_regions_scripted.rs`](../crates/ubnfc-rust/tests/support/lsp_regions_scripted.rs)）。
+
+**この形で扱わないもの**: 外枠の整形が文書全体を置き換える編集を返すと、子の範囲に重なるので捨てられる（外枠の整形は、子の範囲の外の
+編集を返すときだけ効く）。範囲をまたぐ名前の解決はしない。Rust の stdio の層の既存の挙動（読めないフレームで接続を終える、
+`$/cancelRequest` を処理中の要求に効かせない、JSON の深さの上限が Java より浅い）は、生成した Rust サーバーと同じ。

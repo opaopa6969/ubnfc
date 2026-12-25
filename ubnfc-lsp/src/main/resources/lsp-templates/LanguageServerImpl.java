@@ -157,8 +157,11 @@ public final class LanguageServerImpl {
         try {
             json = Json.read(message);
         } catch (IllegalArgumentException error) {
-            return List.of(Json.write(Json.of("jsonrpc", "2.0", "id", null,
-                "error", Json.of("code", JsonRpc.PARSE_ERROR, "message", error.getMessage()))));
+            var response = new LinkedHashMap<String, Object>();
+            response.put("jsonrpc", "2.0");
+            response.put("id", null);
+            response.put("error", Json.of("code", JsonRpc.PARSE_ERROR, "message", error.getMessage()));
+            return List.of(Json.write(response));
         }
         if (!(json instanceof Map<?, ?>) || !(Json.object(json).get("method") instanceof String method)) return List.of();
         var object = Json.object(json);

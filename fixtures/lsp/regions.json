@@ -1872,13 +1872,51 @@
           "request": {
             "jsonrpc": "2.0",
             "id": 6,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 0,
+                "character": 99
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`;`\n\n規則: `Item`\n\n品目と値段"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 16
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 17
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
             "method": "shutdown",
             "params": {}
           },
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 6,
+              "id": 7,
               "result": null
             }
           ]
@@ -2229,13 +2267,36 @@
           "request": {
             "jsonrpc": "2.0",
             "id": 6,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 0,
+                "character": 99
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
             "method": "shutdown",
             "params": {}
           },
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 6,
+              "id": 7,
               "result": null
             }
           ]

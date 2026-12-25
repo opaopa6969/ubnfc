@@ -449,10 +449,18 @@ fn regions_match_shared_java_fixture() {
         generated.write_to(src.join(grammar)).unwrap();
     }
     fs::copy(example.join("rust/main.rs"), src.join("main.rs")).unwrap();
+    // 決まった応答を返す子（生成した文法では出しにくい経路の試験）。Java の ScriptedRegions と同じ決まり。
+    fs::create_dir_all(src.join("bin")).unwrap();
+    fs::write(
+        src.join("bin/scripted.rs"),
+        include_str!("support/lsp_regions_scripted.rs"),
+    )
+    .unwrap();
     fs::write(
         base.join("Cargo.toml"),
         "[package]\nname = \"regions-host\"\nversion = \"0.0.0\"\nedition = \"2021\"\nautobins = false\n[workspace]\n\
-[features]\nscanners = []\njson = []\n[[bin]]\nname = \"regions\"\npath = \"src/main.rs\"\n",
+[features]\nscanners = []\njson = []\n[[bin]]\nname = \"regions\"\npath = \"src/main.rs\"\n\
+[[bin]]\nname = \"scripted\"\npath = \"src/bin/scripted.rs\"\n",
     )
     .unwrap();
     let cargo = |args: &[&str]| {
@@ -475,7 +483,9 @@ fn regions_match_shared_java_fixture() {
     let warnings = cargo(&["clippy", "--offline", "--message-format=short"]);
     for line in warnings.lines() {
         assert!(
-            !line.contains("lsp_regions.rs") && !line.contains("src/main.rs"),
+            !line.contains("lsp_regions.rs")
+                && !line.contains("src/main.rs")
+                && !line.contains("scripted.rs"),
             "{line}"
         );
     }
@@ -490,6 +500,13 @@ fn regions_match_shared_java_fixture() {
         );
     }
     regions_isolated(&fixture);
+    let scripted = root.join("fixtures/lsp/regions-scripted.json");
+    let fixture: Value = serde_json::from_str(&fs::read_to_string(&scripted).unwrap()).unwrap();
+    exchange(
+        &base.join("target/debug/scripted"),
+        &[scripted.to_str().unwrap()],
+        &fixture["exchanges"],
+    );
     fs::remove_dir_all(base).unwrap();
 }
 

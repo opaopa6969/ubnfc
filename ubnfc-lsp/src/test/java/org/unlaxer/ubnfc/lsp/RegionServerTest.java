@@ -22,6 +22,7 @@ class RegionServerTest {
     static final String SUPPORT = "example.multi.support";
     static final Path EXAMPLE = Path.of("../examples/multi-grammar");
     static final Path FIXTURE = Path.of("../fixtures/lsp/regions.json");
+    static final Path SCRIPTED = Path.of("../fixtures/lsp/regions-scripted.json");
 
     @Test void oneServerReadsEachRegionWithItsGrammar(@TempDir Path work) throws Exception {
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
@@ -35,6 +36,8 @@ class RegionServerTest {
         try (var paths = Files.list(EXAMPLE.resolve("java"))) {
             Path target = Files.createDirectories(sources.resolve("example/multi"));
             for (Path source : paths.sorted().toList()) Files.copy(source, target.resolve(source.getFileName()));
+            // 決まった応答を返す子（生成した文法では出しにくい経路の試験）。
+            Files.copy(Path.of("src/test/resources/regions/ScriptedRegions.java"), target.resolve("ScriptedRegions.java"));
         }
         Generated.compile(sources, classes);
 
@@ -53,6 +56,12 @@ class RegionServerTest {
         if (Boolean.getBoolean("ubnfc.golden.update"))
             Files.writeString(FIXTURE, new GsonBuilder().serializeNulls().setPrettyPrinting().disableHtmlEscaping().create().toJson(fixture) + "\n");
         isolated(fixture);
+
+        var scripted = JsonParser.parseString(Files.readString(SCRIPTED)).getAsJsonObject();
+        exchange(List.of(Path.of(System.getProperty("java.home"), "bin/java").toString(), "-cp", classes.toString(),
+            "example.multi.ScriptedRegions", SCRIPTED.toString()), "scripted", scripted.getAsJsonArray("exchanges"));
+        if (Boolean.getBoolean("ubnfc.golden.update"))
+            Files.writeString(SCRIPTED, new GsonBuilder().serializeNulls().setPrettyPrinting().disableHtmlEscaping().create().toJson(scripted) + "\n");
     }
 
     /**
