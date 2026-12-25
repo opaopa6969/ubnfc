@@ -1,7 +1,8 @@
 'use strict';
 // #297: 表示言語（run.sh に UBNFC_CHECK_LOCALE=ja|en）で、拡張の題・設定の説明・client の出力・DAP の文が変わる。
 // UBNFC_CHECK_TARGET=p4|ubnf、UBNFC_CHECK_BACKEND=java|rust（既定 java）。日本語の表示には日本語の language pack を
-// UBNFC_CHECK_EXT に入れておく（無いと VS Code の表示言語は en のまま）。
+// UBNFC_CHECK_EXT に入れ、その一覧（一度起動した user-data の languagepacks.json）を UBNFC_CHECK_LANGUAGE_PACKS に渡す
+// （無いと VS Code の表示言語は en のまま）。
 module.exports = async lib => {
   const { vscode, check, open, run, until, shot, visible, key, type, sleep, settle, launch, breakpoint } = lib;
   const english = lib.env.UBNFC_CHECK_LOCALE === 'en';
@@ -23,12 +24,14 @@ module.exports = async lib => {
   await check('package.json の説明・コマンドの題・設定の説明が表示言語の文（package.nls）', async () => {
     const extension = vscode.extensions.all.find(e => e.packageJSON.contributes?.languages?.some(l => l.id === kind));
     const json = extension.packageJSON;
-    const title = json.contributes.commands[0].title;
+    // VS Code は訳した題を { value, original } で持つ（original は package.json の既定の言語の文）。
+    const command = json.contributes.commands[0].title;
+    const title = typeof command === 'string' ? command : command.value;
     const settings = Object.fromEntries(Object.entries(json.contributes.configuration.properties).map(([k, v]) => [k, v.description]));
     const stop = json.contributes.debuggers[0].configurationAttributes.launch.properties.stopOnEntry.description;
     const texts = [json.description, title, stop, ...Object.values(settings)];
     return { ok: texts.every(inLanguage) && !texts.some(t => /^%.*%$/.test(t)),
-      observed: { description: json.description, title, stopOnEntry: stop, [`${section}.server.backend`]: settings[`${section}.server.backend`] } };
+      observed: { description: json.description, title: command, stopOnEntry: stop, [`${section}.server.backend`]: settings[`${section}.server.backend`] } };
   });
 
   await check('コマンドパレットに表示言語の題が出る', async () => {

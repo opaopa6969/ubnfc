@@ -1,0 +1,59 @@
+[
+ {
+  "item": "VS Code の表示言語が ja",
+  "ok": true,
+  "observed": {
+   "language": "ja"
+  }
+ },
+ {
+  "item": "package.json の説明・コマンドの題・設定の説明が表示言語の文（package.nls）",
+  "ok": true,
+  "observed": {
+   "description": "ubnfc が UBNF 自身の文法（ubnf.ubnf）から生成したパーサを LSP で使う（診断 / 定義・参照 / アウトライン / semantic tokens / 補完 / hover）",
+   "title": "UBNF (ubnfc): サーバーを再起動",
+   "stopOnEntry": "根の AST 節点で止まる",
+   "ubnfcUbnf.server.backend": "LSP / DAP の backend。変えるとサーバーを起動し直す"
+  }
+ },
+ {
+  "item": "コマンドパレットに表示言語の題が出る",
+  "ok": true,
+  "observed": [
+   "UBNF (ubnfc): サーバーを再起動"
+  ]
+ },
+ {
+  "item": "client の出力チャネルの文が表示言語",
+  "ok": true,
+  "observed": "起動: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar <作業>/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc"
+ },
+ {
+  "item": "DAP の initialize に表示言語が渡り、未対応の evaluate の文が表示言語で Debug Console に出る",
+  "ok": true,
+  "observed": {
+   "reason": "entry",
+   "locale": "ja",
+   "message": "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。",
+   "console": [
+    "1 + 1",
+    "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+   ]
+  }
+ },
+ {
+  "item": "止まらない breakpoint の理由が表示言語（画面の breakpoint の一覧）",
+  "ok": true,
+  "observed": {
+   "message": "この行から始まる AST 節点がありません（文法デバッガは節点の開始行で止まります）",
+   "rows": [
+    "refs.ubnf 9, この行から始まる AST 節点がありません（文法デバッガは節点の開始行で止まります）"
+   ]
+  }
+ },
+ {
+  "item": "client の通知（設定の誤り）が表示言語",
+  "ok": true,
+  "observed": "UBNF (ubnfc): ubnfcUbnf.server.classpath は絶対パスにしてください: lib/a.jar"
+ }
+]
