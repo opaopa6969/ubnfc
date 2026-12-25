@@ -1,0 +1,2315 @@
+{
+  "isolatedLine": 1,
+  "sessions": [
+    {
+      "provider": "regions",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "hoverProvider": true,
+                  "completionProvider": {
+                    "resolveProvider": false
+                  },
+                  "definitionProvider": true,
+                  "referencesProvider": true,
+                  "documentSymbolProvider": true,
+                  "renameProvider": true,
+                  "foldingRangeProvider": true,
+                  "semanticTokensProvider": {
+                    "legend": {
+                      "tokenTypes": [
+                        "keyword",
+                        "operator",
+                        "string",
+                        "number",
+                        "variable"
+                      ],
+                      "tokenModifiers": []
+                    },
+                    "range": false,
+                    "full": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialized",
+            "params": {}
+          },
+          "expected": []
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet",
+                "languageId": "demo",
+                "version": 1,
+                "text": "// 表で文法を選ぶ例\nsection fruits { // 🍎\n  item apple = 120;\n  item pear = x;\n}\nsection sum {\n  /* 合計を\n     出す */\n  let a = 1;\n  print a;\n  print b;\n}\nsection notes {\n  なんでも書ける\n}\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///demo.sheet",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 14
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 14
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NUMBER を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///demo.sheet",
+                          "range": {
+                            "start": {
+                              "line": 3,
+                              "character": 14
+                            },
+                            "end": {
+                              "line": 3,
+                              "character": 14
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 28
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 12,
+                        "character": 15
+                      },
+                      "end": {
+                        "line": 14,
+                        "character": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc",
+                    "code": "region",
+                    "message": "この範囲の文法 `memo` は登録されていません"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**apple** — 宣言\n\n種類: `Item`\n\n品目と値段"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 12
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 8,
+                "character": 3
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`let`\n\n規則: `Let`\n\n名前に数を結ぶ"
+                },
+                "range": {
+                  "start": {
+                    "line": 8,
+                    "character": 2
+                  },
+                  "end": {
+                    "line": 8,
+                    "character": 5
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 5,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`section`\n\n規則: `Section`\n\n区画。中身は外の表で選んだ文法で読む"
+                },
+                "range": {
+                  "start": {
+                    "line": 5,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 5,
+                    "character": 7
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 13,
+                "character": 3
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 1,
+                "character": 20
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 2,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "item",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 9,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": [
+                {
+                  "label": "a",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                },
+                {
+                  "label": "let",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                },
+                {
+                  "label": "print",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 5,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": [
+                {
+                  "label": "fruits",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                },
+                {
+                  "label": "section",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 3,
+                "character": 14
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "宣言済みの記号（正常前半の部分索引）"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 1,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 11,
+              "result": [
+                {
+                  "label": "item",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 4,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 12,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "宣言済みの記号（正常前半の部分索引）"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 13,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 9,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 13,
+              "result": [
+                {
+                  "uri": "file:///demo.sheet",
+                  "range": {
+                    "start": {
+                      "line": 8,
+                      "character": 6
+                    },
+                    "end": {
+                      "line": 8,
+                      "character": 7
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 14,
+            "method": "textDocument/references",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 9,
+                "character": 8
+              },
+              "context": {
+                "includeDeclaration": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 14,
+              "result": [
+                {
+                  "uri": "file:///demo.sheet",
+                  "range": {
+                    "start": {
+                      "line": 8,
+                      "character": 6
+                    },
+                    "end": {
+                      "line": 8,
+                      "character": 7
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///demo.sheet",
+                  "range": {
+                    "start": {
+                      "line": 9,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 9,
+                      "character": 9
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 15,
+            "method": "textDocument/rename",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 9,
+                "character": 8
+              },
+              "newName": "total"
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 15,
+              "result": {
+                "changes": {
+                  "file:///demo.sheet": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 8,
+                          "character": 6
+                        },
+                        "end": {
+                          "line": 8,
+                          "character": 7
+                        }
+                      },
+                      "newText": "total"
+                    },
+                    {
+                      "range": {
+                        "start": {
+                          "line": 9,
+                          "character": 8
+                        },
+                        "end": {
+                          "line": 9,
+                          "character": 9
+                        }
+                      },
+                      "newText": "total"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 16,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 16,
+              "result": [
+                {
+                  "name": "Section",
+                  "kind": 3,
+                  "range": {
+                    "start": {
+                      "line": 1,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 5,
+                      "character": 0
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 1,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 0
+                    }
+                  }
+                },
+                {
+                  "name": "fruits",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 1,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 14
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 1,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 14
+                    }
+                  },
+                  "detail": "Section"
+                },
+                {
+                  "name": "apple",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 12
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 12
+                    }
+                  },
+                  "detail": "Item"
+                },
+                {
+                  "name": "Section",
+                  "kind": 3,
+                  "range": {
+                    "start": {
+                      "line": 5,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 12,
+                      "character": 0
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 5,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 5,
+                      "character": 0
+                    }
+                  }
+                },
+                {
+                  "name": "sum",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 5,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 5,
+                      "character": 11
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 5,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 5,
+                      "character": 11
+                    }
+                  },
+                  "detail": "Section"
+                },
+                {
+                  "name": "a",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 8,
+                      "character": 6
+                    },
+                    "end": {
+                      "line": 8,
+                      "character": 7
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 8,
+                      "character": 6
+                    },
+                    "end": {
+                      "line": 8,
+                      "character": 7
+                    }
+                  },
+                  "detail": "Let"
+                },
+                {
+                  "name": "Section",
+                  "kind": 3,
+                  "range": {
+                    "start": {
+                      "line": 12,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 15,
+                      "character": 0
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 12,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 12,
+                      "character": 0
+                    }
+                  }
+                },
+                {
+                  "name": "notes",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 12,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 12,
+                      "character": 13
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 12,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 12,
+                      "character": 13
+                    }
+                  },
+                  "detail": "Section"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 17,
+            "method": "textDocument/foldingRange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 17,
+              "result": [
+                {
+                  "startLine": 1,
+                  "endLine": 4,
+                  "startCharacter": 0,
+                  "endCharacter": 1
+                },
+                {
+                  "startLine": 5,
+                  "endLine": 11,
+                  "startCharacter": 0,
+                  "endCharacter": 1
+                },
+                {
+                  "startLine": 6,
+                  "endLine": 7,
+                  "startCharacter": 2,
+                  "endCharacter": 10,
+                  "kind": "comment"
+                },
+                {
+                  "startLine": 12,
+                  "endLine": 14,
+                  "startCharacter": 0,
+                  "endCharacter": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 18,
+            "method": "textDocument/semanticTokens/full",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 18,
+              "result": {
+                "data": [
+                  1,
+                  0,
+                  7,
+                  0,
+                  0,
+                  0,
+                  8,
+                  6,
+                  4,
+                  0,
+                  0,
+                  7,
+                  1,
+                  1,
+                  0,
+                  1,
+                  2,
+                  4,
+                  0,
+                  0,
+                  0,
+                  5,
+                  5,
+                  4,
+                  0,
+                  0,
+                  6,
+                  1,
+                  1,
+                  0,
+                  0,
+                  2,
+                  3,
+                  3,
+                  0,
+                  0,
+                  3,
+                  1,
+                  1,
+                  0,
+                  2,
+                  0,
+                  1,
+                  1,
+                  0,
+                  1,
+                  0,
+                  7,
+                  0,
+                  0,
+                  0,
+                  8,
+                  3,
+                  4,
+                  0,
+                  0,
+                  4,
+                  1,
+                  1,
+                  0,
+                  3,
+                  2,
+                  3,
+                  0,
+                  0,
+                  0,
+                  4,
+                  1,
+                  4,
+                  0,
+                  0,
+                  2,
+                  1,
+                  1,
+                  0,
+                  0,
+                  2,
+                  1,
+                  3,
+                  0,
+                  0,
+                  1,
+                  1,
+                  1,
+                  0,
+                  1,
+                  2,
+                  5,
+                  0,
+                  0,
+                  0,
+                  6,
+                  1,
+                  4,
+                  0,
+                  0,
+                  1,
+                  1,
+                  1,
+                  0,
+                  1,
+                  2,
+                  5,
+                  0,
+                  0,
+                  0,
+                  6,
+                  1,
+                  4,
+                  0,
+                  0,
+                  1,
+                  1,
+                  1,
+                  0,
+                  1,
+                  0,
+                  1,
+                  1,
+                  0,
+                  1,
+                  0,
+                  7,
+                  0,
+                  0,
+                  0,
+                  8,
+                  5,
+                  4,
+                  0,
+                  0,
+                  6,
+                  1,
+                  1,
+                  0,
+                  2,
+                  0,
+                  1,
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "// 表で文法を選ぶ例\nsection fruits { // 🍎\n  item apple = 120;\n  item pe\n  item pear = x;\n}\nsection sum {\n  /* 合計を\n     出す */\n  let a = 1;\n  print a;\n  print b;\n}\nsection notes {\n  なんでも書ける\n}\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///demo.sheet",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 4,
+                        "character": 2
+                      },
+                      "end": {
+                        "line": 4,
+                        "character": 2
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: '=' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///demo.sheet",
+                          "range": {
+                            "start": {
+                              "line": 4,
+                              "character": 2
+                            },
+                            "end": {
+                              "line": 4,
+                              "character": 2
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 28
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 13,
+                        "character": 15
+                      },
+                      "end": {
+                        "line": 15,
+                        "character": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc",
+                    "code": "region",
+                    "message": "この範囲の文法 `memo` は登録されていません"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 19,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 3,
+                "character": 2
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 19,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "宣言済みの記号（正常前半の部分索引）"
+                },
+                {
+                  "label": "item",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": [
+                {
+                  "name": "Section",
+                  "kind": 3,
+                  "range": {
+                    "start": {
+                      "line": 1,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 6,
+                      "character": 0
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 1,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 0
+                    }
+                  }
+                },
+                {
+                  "name": "fruits",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 1,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 14
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 1,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 1,
+                      "character": 14
+                    }
+                  },
+                  "detail": "Section"
+                },
+                {
+                  "name": "apple",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 12
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 12
+                    }
+                  },
+                  "detail": "Item"
+                },
+                {
+                  "name": "Section",
+                  "kind": 3,
+                  "range": {
+                    "start": {
+                      "line": 6,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 13,
+                      "character": 0
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 6,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 6,
+                      "character": 0
+                    }
+                  }
+                },
+                {
+                  "name": "sum",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 6,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 6,
+                      "character": 11
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 6,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 6,
+                      "character": 11
+                    }
+                  },
+                  "detail": "Section"
+                },
+                {
+                  "name": "a",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 9,
+                      "character": 6
+                    },
+                    "end": {
+                      "line": 9,
+                      "character": 7
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 9,
+                      "character": 6
+                    },
+                    "end": {
+                      "line": 9,
+                      "character": 7
+                    }
+                  },
+                  "detail": "Let"
+                },
+                {
+                  "name": "Section",
+                  "kind": 3,
+                  "range": {
+                    "start": {
+                      "line": 13,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 16,
+                      "character": 0
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 13,
+                      "character": 0
+                    },
+                    "end": {
+                      "line": 13,
+                      "character": 0
+                    }
+                  }
+                },
+                {
+                  "name": "notes",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 13,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 13,
+                      "character": 13
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 13,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 13,
+                      "character": 13
+                    }
+                  },
+                  "detail": "Section"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///demo.sheet",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 21,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 22,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 22,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "sections",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "hoverProvider": true,
+                  "completionProvider": {
+                    "resolveProvider": false
+                  },
+                  "definitionProvider": true,
+                  "referencesProvider": true,
+                  "documentSymbolProvider": true,
+                  "renameProvider": true,
+                  "foldingRangeProvider": true,
+                  "semanticTokensProvider": {
+                    "legend": {
+                      "tokenTypes": [
+                        "keyword",
+                        "operator",
+                        "string",
+                        "number",
+                        "variable"
+                      ],
+                      "tokenModifiers": []
+                    },
+                    "range": false,
+                    "full": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialized",
+            "params": {}
+          },
+          "expected": []
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items",
+                "languageId": "demo",
+                "version": 1,
+                "text": "item apple = 120;\nitem pear = x;\nitem kiwi = 5;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///demo.items",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 12
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 12
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NUMBER を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///demo.items",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 12
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 12
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "note": "before"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "name": "apple",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "detail": "Item"
+                },
+                {
+                  "name": "kiwi",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 2,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  },
+                  "detail": "Item"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "item apple = 120;\nitem pe\nitem pear = x;\nitem kiwi = 5;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///demo.items",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 7
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: '=' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///demo.items",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 7
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 7
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ]
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 12
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 12
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NUMBER を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///demo.items",
+                          "range": {
+                            "start": {
+                              "line": 2,
+                              "character": 12
+                            },
+                            "end": {
+                              "line": 2,
+                              "character": 12
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "note": "after"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "name": "apple",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "detail": "Item"
+                },
+                {
+                  "name": "kiwi",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 3,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 3,
+                      "character": 9
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 3,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 3,
+                      "character": 9
+                    }
+                  },
+                  "detail": "Item"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 1,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "item",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 3,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**kiwi** — 宣言\n\n種類: `Item`\n\n品目と値段"
+                },
+                "range": {
+                  "start": {
+                    "line": 3,
+                    "character": 5
+                  },
+                  "end": {
+                    "line": 3,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 0,
+                "character": 99
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`;`\n\n規則: `Item`\n\n品目と値段"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 16
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 17
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "provider": "plain",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "capabilities": {
+                  "hoverProvider": true,
+                  "completionProvider": {
+                    "resolveProvider": false
+                  },
+                  "definitionProvider": true,
+                  "referencesProvider": true,
+                  "documentSymbolProvider": true,
+                  "renameProvider": true,
+                  "foldingRangeProvider": true,
+                  "semanticTokensProvider": {
+                    "legend": {
+                      "tokenTypes": [
+                        "keyword",
+                        "operator",
+                        "string",
+                        "number",
+                        "variable"
+                      ],
+                      "tokenModifiers": []
+                    },
+                    "range": false,
+                    "full": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialized",
+            "params": {}
+          },
+          "expected": []
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items",
+                "languageId": "demo",
+                "version": 1,
+                "text": "item apple = 120;\nitem pear = x;\nitem kiwi = 5;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///demo.items",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 12
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 12
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NUMBER を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///demo.items",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 12
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 12
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 18
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "note": "before"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "name": "apple",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "detail": "Item"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "item apple = 120;\nitem pe\nitem pear = x;\nitem kiwi = 5;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///demo.items",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: '=' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///demo.items",
+                          "range": {
+                            "start": {
+                              "line": 2,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 2,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 18
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "note": "after"
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "name": "apple",
+                  "kind": 13,
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "selectionRange": {
+                    "start": {
+                      "line": 0,
+                      "character": 5
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  },
+                  "detail": "Item"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 1,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "宣言済みの記号（正常前半の部分索引）"
+                },
+                {
+                  "label": "item",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 3,
+                "character": 6
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 0,
+                "character": 99
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    }
+  ]
+}

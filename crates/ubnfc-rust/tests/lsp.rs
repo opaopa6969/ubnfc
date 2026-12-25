@@ -414,3 +414,164 @@ fn vscode_examples_match_shared_java_fixture() {
         fs::remove_dir_all(base).unwrap();
     }
 }
+
+/// #275: 1 つの文書を範囲ごとに別の文法で読む（`RegionServer`）。examples/multi-grammar の外枠 Sheet と子 Items・Calc を
+/// 共通部分 1 組（#270 の `support_module`）で 1 つの crate に入れ、Java の応答で埋めた fixtures/lsp/regions.json に比べる。
+#[test]
+fn regions_match_shared_java_fixture() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let example = root.join("examples/multi-grammar");
+    let base =
+        PathBuf::from(std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "../../target".into()))
+            .join(format!("lsp-regions-{}", std::process::id()));
+    let base = if base.is_absolute() {
+        base
+    } else {
+        std::env::current_dir().unwrap().join(base)
+    };
+    let src = base.join("src");
+    fs::create_dir_all(&src).unwrap();
+    ubnfc_rust::write_support(src.join("ubnfc_support")).unwrap();
+    for grammar in ["sheet", "items", "calc"] {
+        let ir = ubnfc_front::ir::from_json(
+            &fs::read_to_string(example.join(format!("{grammar}.ir.json"))).unwrap(),
+        )
+        .unwrap();
+        let generated = ubnfc_rust::emit(
+            &ir,
+            &ubnfc_rust::EmitOptions {
+                emit_lsp: true,
+                support_module: Some("crate::ubnfc_support".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(generated.files.contains_key("lsp_regions.rs"));
+        generated.write_to(src.join(grammar)).unwrap();
+    }
+    fs::copy(example.join("rust/main.rs"), src.join("main.rs")).unwrap();
+    // 決まった応答を返す子（生成した文法では出しにくい経路の試験）。Java の ScriptedRegions と同じ決まり。
+    fs::create_dir_all(src.join("bin")).unwrap();
+    fs::write(
+        src.join("bin/scripted.rs"),
+        include_str!("support/lsp_regions_scripted.rs"),
+    )
+    .unwrap();
+    fs::write(
+        base.join("Cargo.toml"),
+        "[package]\nname = \"regions-host\"\nversion = \"0.0.0\"\nedition = \"2021\"\nautobins = false\n[workspace]\n\
+[features]\nscanners = []\njson = []\n[[bin]]\nname = \"regions\"\npath = \"src/main.rs\"\n\
+[[bin]]\nname = \"scripted\"\npath = \"src/bin/scripted.rs\"\n",
+    )
+    .unwrap();
+    let cargo = |args: &[&str]| {
+        let output = Command::new(env!("CARGO"))
+            .args(args)
+            .current_dir(&base)
+            .env("CARGO_TARGET_DIR", base.join("target"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    };
+    cargo(&["build", "--offline", "--quiet"]);
+    // 生成した振り分け（lsp_regions.rs）と例の main に、コンパイラと clippy の警告が無い。
+    let warnings = cargo(&["clippy", "--offline", "--message-format=short"]);
+    for line in warnings.lines() {
+        assert!(
+            !line.contains("lsp_regions.rs")
+                && !line.contains("src/main.rs")
+                && !line.contains("scripted.rs"),
+            "{line}"
+        );
+    }
+    let fixture: Value =
+        serde_json::from_str(&fs::read_to_string(root.join("fixtures/lsp/regions.json")).unwrap())
+            .unwrap();
+    for session in fixture["sessions"].as_array().unwrap() {
+        exchange(
+            &base.join("target/debug/regions"),
+            &[session["provider"].as_str().unwrap()],
+            &session["exchanges"],
+        );
+    }
+    regions_isolated(&fixture);
+    let scripted = root.join("fixtures/lsp/regions-scripted.json");
+    let fixture: Value = serde_json::from_str(&fs::read_to_string(&scripted).unwrap()).unwrap();
+    exchange(
+        &base.join("target/debug/scripted"),
+        &[scripted.to_str().unwrap()],
+        &fixture["exchanges"],
+    );
+    fs::remove_dir_all(base).unwrap();
+}
+
+/// 区画の口の効き目（Java の `RegionServerTest.isolated` と同じ）: sections では、書きかけの行の外の診断が、
+/// 書きかけの前の診断を 1 行ずらしたものと同じ。plain では、書きかけの行より下の誤りが巻き込まれて消える。
+fn regions_isolated(fixture: &Value) {
+    let line = fixture["isolatedLine"].as_u64().unwrap();
+    let notes = |provider: &str| -> std::collections::BTreeMap<String, Vec<Value>> {
+        let session = fixture["sessions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["provider"] == provider)
+            .unwrap();
+        session["exchanges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|row| {
+                Some((
+                    row["note"].as_str()?.to_owned(),
+                    row["expected"][0]["params"]["diagnostics"]
+                        .as_array()
+                        .unwrap()
+                        .clone(),
+                ))
+            })
+            .collect()
+    };
+    fn shift(value: &mut Value, line: u64) {
+        match value {
+            Value::Array(items) => items.iter_mut().for_each(|item| shift(item, line)),
+            Value::Object(object) => {
+                if object.contains_key("character") {
+                    if let Some(n) = object.get("line").and_then(Value::as_u64) {
+                        if n >= line {
+                            object.insert("line".into(), (n + 1).into());
+                        }
+                    }
+                }
+                object.values_mut().for_each(|item| shift(item, line));
+            }
+            _ => {}
+        }
+    }
+    let start = |d: &Value| d["range"]["start"]["line"].as_u64().unwrap();
+    let sections = notes("sections");
+    let (inside, outside): (Vec<_>, Vec<_>) = sections["after"]
+        .iter()
+        .cloned()
+        .partition(|d| start(d) == line);
+    assert!(!inside.is_empty(), "書きかけの行に誤りが出ていない");
+    let mut shifted = Value::Array(sections["before"].clone());
+    shift(&mut shifted, line);
+    assert!(!sections["before"].is_empty(), "比べる誤りが無い");
+    assert_eq!(
+        shifted,
+        Value::Array(outside),
+        "書きかけの行がほかの区画の誤りを変えた"
+    );
+    let plain = notes("plain");
+    let mut shifted = Value::Array(plain["before"].clone());
+    shift(&mut shifted, line);
+    for diagnostic in shifted.as_array().unwrap() {
+        assert!(!plain["after"].contains(diagnostic), "{diagnostic}");
+    }
+}

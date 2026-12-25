@@ -17,6 +17,7 @@ public final class ServerMain {
         String completionClass = null;
         String hoverClass = null;
         String semanticFixClass = null;
+        String regionsClass = null;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
             // vscode-languageclient は TransportKind.stdio のとき必ずこれを足す。転送は常に stdio。
@@ -32,6 +33,7 @@ public final class ServerMain {
                 case "--completion-provider" -> completionClass = args[i];
                 case "--hover-provider" -> hoverClass = args[i];
                 case "--semantic-quick-fix" -> semanticFixClass = args[i];
+                case "--regions" -> regionsClass = args[i];
                 default -> throw new IllegalArgumentException("不明な引数: " + option);
             }
         }
@@ -48,6 +50,13 @@ public final class ServerMain {
             .withCompletionProvider(loadProvider(completionClass, CompletionProvider.class))
             .withHoverProvider(loadProvider(hoverClass, HoverProvider.class))
             .withSemanticQuickFix(loadProvider(semanticFixClass, SemanticQuickFix.class));
+        if (regionsClass != null) {
+            // #275: 範囲ごとに文法を選ぶ。このサーバーは言語 LANGUAGE_ID、子のサーバーは名前の順に足す。
+            var provider = loadProvider(regionsClass, RegionProvider.class);
+            var regions = new RegionServer(provider).language(LanguageServerImpl.LANGUAGE_ID, server);
+            new java.util.TreeMap<>(provider.languages()).forEach(regions::language);
+            System.exit(regions.serve(in, out));
+        }
         System.exit(server.serve(in, out));
     }
 

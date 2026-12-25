@@ -1,0 +1,14 @@
+// 子の文法 2（#275 の例）。名前を宣言し、あとで使う。
+grammar Calc {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  @root Root ::= { Statement } ;
+  Statement ::= Let | Print ;
+  @doc('名前に数を結ぶ')
+  @declares(symbol=name)
+  Let ::= 'let' NAME @name '=' NUMBER ';' ;
+  @doc('結んだ数を出す')
+  @backref(name=name)
+  Print ::= 'print' NAME @name ';' ;
+}

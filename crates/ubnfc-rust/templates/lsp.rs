@@ -11,6 +11,9 @@ pub use extensions::*;
 mod catalog;
 #[path = "lsp_validation.rs"]
 mod validation;
+#[path = "lsp_regions.rs"]
+mod regions;
+pub use regions::{sections, serve_regions, Language, Region, RegionProvider, RegionServer};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
@@ -387,6 +390,43 @@ impl Server {
             );
         }
         Json::Object(caps)
+    }
+
+    /// JSON-RPC の 1 通（要求か通知）を処理し、出す通（応答と、診断などの通知）を JSON の文字列で返す（#275）。
+    /// stdio を使わずに、`RegionServer` が子のサーバーとして呼ぶ。`exit` と、`method` の無い通は何もしない。
+    pub fn exchange(&mut self, message: &str) -> Vec<String> {
+        let request = match super::editor_json::read(message) {
+            Ok(request) => request,
+            Err(error) => {
+                let mut text = String::new();
+                Json::object([
+                    ("jsonrpc", "2.0".to_json()),
+                    ("id", Json::Null),
+                    (
+                        "error",
+                        Json::object([
+                            ("code", Json::Number("-32700".into())),
+                            ("message", error.to_json()),
+                        ]),
+                    ),
+                ])
+                .write(&mut text);
+                return vec![text];
+            }
+        };
+        match request.get("method").and_then(|m| m.string().ok()) {
+            None => return Vec::new(),
+            Some("exit") if request.get("id").is_none() => return Vec::new(),
+            _ => {}
+        }
+        self.handle(&request)
+            .iter()
+            .map(|message| {
+                let mut text = String::new();
+                message.write(&mut text);
+                text
+            })
+            .collect()
     }
 
     /// 1 メッセージから生じる応答・通知。順序は決定的。

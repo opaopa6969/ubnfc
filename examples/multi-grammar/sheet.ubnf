@@ -1,0 +1,11 @@
+// 外枠の文法（#275 の例）。区画の中身は読まない。どの文法で読むかは文法の外の表（SheetRegions）が決める。
+grammar Sheet {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token BODY = NEGATION('{}')
+  @root Root ::= { Section } ;
+  @doc('区画。中身は外の表で選んだ文法で読む')
+  @declares(symbol=name)
+  @scopeTree(mode=lexical)
+  Section ::= 'section' NAME @name '{' { BODY } '}' ;
+}

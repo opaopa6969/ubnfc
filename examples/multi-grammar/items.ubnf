@@ -1,0 +1,10 @@
+// 子の文法 1（#275 の例）。品目と値段の一覧。
+grammar Items {
+  @whitespace: javaStyle
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token NUMBER = org.unlaxer.parser.elementary.NumberParser
+  @root Root ::= { Item } ;
+  @doc('品目と値段')
+  @declares(symbol=name)
+  Item ::= 'item' NAME @name '=' NUMBER ';' ;
+}
