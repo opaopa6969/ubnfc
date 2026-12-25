@@ -71,3 +71,50 @@
 `let n = 1` のように `Let` の構文診断が末尾を指し、期待ラベルに `';'` がある場合に
 セミコロンを提案する。`let n =` のように文の内容が決まらない場合や、閉じ波括弧も不足し
 セミコロンの挿入だけでは全文が解析できない場合は編集が空になる。
+
+## 意味の診断・補完の候補・hover・意味の直し方（#268）
+
+構文の外にある意味（規則の漏れ、データの名前、直し方）は、次の 4 つの口で足す。
+Java と Rust の生成 LSP は、同じ口に同じ入力を渡すと同じ応答を返す
+（共通の fixture は [`fixtures/lsp/semantic.json`](../fixtures/lsp/semantic.json)、
+試験用の実装は [Java](../fixtures/lsp/providers/TestSemantic.java) と
+[Rust](../crates/ubnfc-rust/tests/support/lsp_semantic_server.rs)）。口を 1 つも渡さないサーバーの応答は変わらない。
+
+| 口 | Java（生成 LSP パッケージ） | 起動の引数 | Rust（`lsp::Server` の builder） |
+| --- | --- | --- | --- |
+| 意味の診断 | `SemanticValidator` | `--semantic-validator` | `with_semantic_validator(Box<dyn editor::Validator>)` |
+| 補完の候補 | `CompletionProvider` | `--completion-provider` | `with_completion_provider(Box<dyn editor::CompletionProvider>)` |
+| hover | `HoverProvider` | `--hover-provider` | `with_hover_provider(Box<dyn editor::HoverProvider>)` |
+| 意味の直し方 | `SemanticQuickFix` | `--semantic-quick-fix` | `with_semantic_quick_fix(Box<dyn lsp::SemanticQuickFix>)` |
+
+Java は、公開の引数なしコンストラクターを持つクラスを引数に完全修飾名で渡す（1 つのクラスが複数の口を実装してよい）。
+組み込むときは `new LanguageServerImpl(…).withSemanticValidator(…).withCompletionProvider(…)` のように、
+`serve` の前に設定する。Rust は、生成 crate に依存する自分の bin で
+`serve_with(Server::default().with_semantic_validator(…), stdin, stdout)` を呼ぶ（Rust には名前で読む仕組みがない）。
+Rust の意味の診断・補完の候補・hover の trait は、Editor（wasm）と同じ `editor::Validator`・`CompletionProvider`・`HoverProvider`。
+
+- **意味の診断** — `validate(Analysis document)`（Rust は `validate(text, parsed)`、`parsed` は AST を含む解析結果）が
+  `SemanticDiagnostic(startCp, endCp, message, severity)` の列を返す。範囲は code point の半開区間で文書の中へ丸め、
+  severity は LSP の 1〜4 へ寄せる。構文が通らない文書でも呼ぶ。サーバーは構文・scope・catalog の診断のあとに
+  `code: "semantic"` の診断として足す。
+- **補完の候補** — `identifiers(document, cursorCp)` がカーソル位置の名前の候補を返す。サーバーは、カーソル下の綴りで絞り、
+  生成した候補と重なるものを除き、**カーソル下の語の前までの前半にその名前を書いて、解析がその名前の終わりまで進むものだけ**を
+  `kind: 6`・`detail: "識別子"` の候補として足す。これで、名前の直後（例: `price` の直後）に別の語を出して 1 語にくっつける候補や、
+  数を書く位置の名前は出ない。前半が手前の位置で通らない文書では、言語側の候補は出ない。
+- **hover** — `documentation(document, cursorCp)` が markdown を返す。生成した説明の後ろに段落として足す。
+  生成した説明が無い位置では、範囲なしの hover になる。`null`（Rust は `None`）や空白だけなら何も足さない。
+- **意味の直し方** — `forDiagnostic(document, diagnostic)` が、意味の診断 1 件に対して
+  `Replacement(title, startCp, endCp, text)`（code point の半開区間の置き換え）を返す。意味の診断の口と組で使う。
+  設定すると `codeActionProvider` に `quickfix` が含まれ、意味の診断の `data` に `quickFixDiagnosticId`（版の識別子）と
+  `semanticIndex`（その版での診断の番号）が付く。サーバーは code action の要求で、最新の版の意味の診断を数え直して
+  `source`・`code`・`range`・`data` を照合し、要求範囲が診断に重なるものだけを扱う。置き換えた全文が回復なしで解析できない直し方、
+  題が空の直し方、何も変えない直し方は出さない。構文の quick fix と同じく、版付きの文書編集（`documentChanges`）に対応した
+  クライアントが要る。構文の直し方と両方あるときは、構文の直し方を先に、意味の直し方を診断の順に並べる。
+
+Java の口が例外を投げたときは、その口が何も返さなかったものとして扱う（サーバーは止まらない）。
+
+補完の候補の確かめ方は、[生成 crate の試験](../crates/ubnfc-rust/tests/support/lsp_semantic_assertions.rs)が
+fixture の全位置で確かめている: 候補はカーソル下の語の続きであり（直前の語とくっつかない）、その場に書いた全文の解析が
+候補の終わりより手前で止まらない。生成した候補（書ける終端）は、前半が通る位置でだけこの確かめに入れている（前半が手前で止まる位置の弱点は #284）。
+fixture の要求は [`scripts/make-lsp-semantic-fixture.py`](../scripts/make-lsp-semantic-fixture.py) で作り、
+期待値は Java の応答で埋める（`-Dubnfc.golden.update=true`）。

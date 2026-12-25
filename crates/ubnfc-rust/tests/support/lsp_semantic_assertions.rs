@@ -67,7 +67,7 @@ fn completion_candidates_fit_where_they_are_offered() {
                         panic!("補完の応答が配列でない: {row:?}")
                     };
                     // 生成した候補（書ける終端）は前半が通る位置でだけ確かめる。前半が手前で止まる位置では、
-                    // その手前の位置の終端が出る（口を使わない応答は変えない。別の issue で扱う）。
+                    // その手前の位置の終端が出る（口を使わない応答は変えない。#284 で扱う）。
                     let head: String = chars[..start].iter().collect();
                     let head_reaches = reach(&head) >= start;
                     for item in items {
