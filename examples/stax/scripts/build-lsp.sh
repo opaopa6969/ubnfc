@@ -22,6 +22,11 @@ generated="$example/server/target/generated-sources/ubnfc"
 rm -rf "$generated"
 mkdir -p "$generated" "$example/syntaxes" "$example/server-dist"
 "$ubnfc" ir --grammar "$module/stax.ubnf" --out "$work/stax.ir.json"
+# 宣言の補完種別は Rust のサーバー（scripts/build-rust-vscode-servers.sh stax）と同じ一覧を使う（#276）。
+declaration_contexts=()
+while read -r context; do
+  [[ -z "$context" || "$context" == \#* ]] || declaration_contexts+=(--declaration-context "$context")
+done < "$module/lsp/declaration-contexts.txt"
 java -cp "$root/ubnfc-java/target/ubnfc-java-0.1.0.jar" org.unlaxer.ubnfc.java.Main \
   --ir "$work/stax.ir.json" --out "$generated" --package org.example.stax --no-emit-driver
 python3 - "$generated" "$work/parser.json" <<'PY'
@@ -34,10 +39,7 @@ java -cp "$root/ubnfc-lsp/target/ubnfc-lsp-0.1.0.jar:$root/ubnfc-java/target/ubn
   org.unlaxer.ubnfc.lsp.Main --emit-lsp --ir "$work/stax.ir.json" --out "$generated" \
   --package org.example.stax.lsp --parser-package org.example.stax --language-id stax \
   --server-name 'stax (ubnfc)' --server-version 0.1.0 \
-  --declaration-context WordDef=word --declaration-context MacroDef=word \
-  --declaration-context LetBind=word --declaration-context ImportName=word \
-  --declaration-context Variant=word --declaration-context StructDef=type,word \
-  --declaration-context TypeDef=type --declaration-context FieldDecl=field \
+  "${declaration_contexts[@]}" \
   --emit-tmlanguage "$example/syntaxes/stax.tmLanguage.json"
 python3 - "$generated" "$work/parser.json" <<'PY'
 import hashlib, json, pathlib, sys

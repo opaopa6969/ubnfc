@@ -7,6 +7,10 @@ use std::{
 };
 
 fn generate(name: &str, ir: &str, extension: bool) -> PathBuf {
+    generate_with(name, ir, extension, &[])
+}
+/// `declaration_contexts` は Java の `--declaration-context` と同じ指定（#276）。
+fn generate_with(name: &str, ir: &str, extension: bool, declaration_contexts: &[String]) -> PathBuf {
     let base =
         PathBuf::from(std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "../../target".into()))
             .join(format!("lsp-{name}-{}", std::process::id()));
@@ -22,6 +26,7 @@ fn generate(name: &str, ir: &str, extension: bool) -> PathBuf {
         &ir,
         &ubnfc_rust::EmitOptions {
             emit_lsp: true,
+            declaration_contexts: declaration_contexts.to_vec(),
             ..Default::default()
         },
     )
@@ -500,6 +505,95 @@ fn vscode_examples_match_shared_java_fixture() {
         );
         fs::remove_dir_all(base).unwrap();
     }
+}
+
+/// #276: 宣言の種別（`--declaration-context`）を付けた stax で、同名フィールドの定義の候補と、型位置・本体位置・
+/// `.` の後の補完を Java と同じ fixture で比べる。
+#[test]
+fn declaration_contexts_match_shared_java_fixture() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("fixtures/lsp/declaration-context.json")).unwrap(),
+    )
+    .unwrap();
+    // 開く文書は examples/stax の fixture と同じ本文（VS Code の台本と同じ入力）。
+    for (i, source) in fixture["sources"].as_array().unwrap().iter().enumerate() {
+        assert_eq!(
+            fixture["exchanges"][i + 1]["request"]["params"]["textDocument"]["text"],
+            fs::read_to_string(root.join(source.as_str().unwrap())).unwrap()
+        );
+    }
+    let contexts: Vec<String> = fixture["declarationContexts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c.as_str().unwrap().to_owned())
+        .collect();
+    // VS Code の stax と同じ指定（Java の build-lsp.sh と Rust の build-rust-vscode-servers.sh が読む一覧）。
+    let listed: Vec<String> =
+        fs::read_to_string(root.join("examples/stax/lsp/declaration-contexts.txt"))
+            .unwrap()
+            .lines()
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(str::to_owned)
+            .collect();
+    assert_eq!(contexts, listed);
+    let base = generate_with(
+        "declaration-context",
+        &fs::read_to_string(root.join(fixture["ir"].as_str().unwrap())).unwrap(),
+        false,
+        &contexts,
+    );
+    exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+    fs::remove_dir_all(base).unwrap();
+}
+
+/// #276: 指定の検証は Java の `LspEmitter.declarationContext` と同じ条件。指定がなければ生成物は従来のまま。
+#[test]
+fn declaration_contexts_are_validated_and_optional() {
+    let ir = ubnfc_front::ir::from_json(include_str!("../../../ir/examples/stax.ir.json")).unwrap();
+    let emit = |contexts: &[&str], emit_lsp: bool| {
+        ubnfc_rust::emit(
+            &ir,
+            &ubnfc_rust::EmitOptions {
+                emit_lsp,
+                declaration_contexts: contexts.iter().map(|c| c.to_string()).collect(),
+                ..Default::default()
+            },
+        )
+    };
+    let plain = emit(&[], true).unwrap();
+    assert_eq!(
+        plain.files["lsp_navigation.rs"],
+        include_str!("../templates/lsp_navigation.rs")
+    );
+    assert!(!plain.files["editor_support.rs"].contains("fn declaration_contexts"));
+    let classified = emit(&["StructDef=type,word", "Stax::FieldDecl=field"], true).unwrap();
+    let support = &classified.files["editor_support.rs"];
+    assert!(support.contains("\"Stax::StructDef\" => &[\"type\", \"word\"],"), "{support}");
+    assert!(support.contains("\"Stax::FieldDecl\" => true,"), "{support}");
+    assert!(classified.files["lsp_navigation.rs"].contains("fn completion_contexts("));
+    for (name, contents) in &plain.files {
+        if name != "lsp_navigation.rs" && name != "editor_support.rs" {
+            assert_eq!(contents, &classified.files[name], "{name}");
+        }
+    }
+    for (contexts, message) in [
+        (&["WordRef=word"][..], "宣言規則ではありません: Stax::WordRef"),
+        (&["WordDef=unknown"], "catalog に無い context です: unknown"),
+        (&["WordDef=word,"], "catalog に無い context です: "),
+        (&["StructDef=type", "StructDef=word"], "宣言 context の重複: Stax::StructDef"),
+        (&["StructDef"], "Rule=context[,context]"),
+        (&["StructDef= "], "Rule=context[,context]"),
+        (&["StructDef=type=word"], "Rule=context[,context]"),
+    ] {
+        let error = emit(contexts, true).unwrap_err().to_string();
+        assert!(error.contains(message), "{contexts:?}: {error}");
+    }
+    assert!(emit(&["WordDef=word"], false)
+        .unwrap_err()
+        .to_string()
+        .contains("emit_lsp"));
 }
 
 /// #275: 1 つの文書を範囲ごとに別の文法で読む（`RegionServer`）。examples/multi-grammar の外枠 Sheet と子 Items・Calc を
