@@ -1,0 +1,11 @@
+# stax の宣言規則の補完種別（Rule=context[,context]）。1 行に 1 つ。# で始まる行と空行は読まない。
+# Java（examples/stax/scripts/build-lsp.sh）と Rust（scripts/build-rust-vscode-servers.sh stax）の
+# 生成器に --declaration-context として同じものを渡す（#276）。
+WordDef=word
+MacroDef=word
+LetBind=word
+ImportName=word
+Variant=word
+StructDef=type,word
+TypeDef=type
+FieldDecl=field

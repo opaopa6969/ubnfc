@@ -16,6 +16,12 @@ export RUSTUP_TOOLCHAIN=${RUSTUP_TOOLCHAIN:-stable}
 emit=(--emit-lsp)
 bins=(--bin lsp)
 if [[ "$target" != stax ]]; then emit+=(--emit-dap); bins+=(--bin dap); fi
+if [[ "$target" == stax ]]; then
+  # 宣言の補完種別は Java の VSIX（examples/stax/scripts/build-lsp.sh）と同じ一覧を使う（#276）。
+  while read -r context; do
+    [[ -z "$context" || "$context" == \#* ]] || emit+=(--declaration-context "$context")
+  done < "$repo/examples/stax/lsp/declaration-contexts.txt"
+fi
 cargo run --manifest-path "$repo/Cargo.toml" --bin ubnfc-rust -- \
   --ir "$repo/$ir" --out "$out" "${emit[@]}"
 if [[ "$target" == p4 ]]; then python3 "$repo/scripts/prepare-p4-rust-server.py" "$out"; fi

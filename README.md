@@ -356,6 +356,7 @@ v2 の表層機能は front が v1 の正規形へ脱糖するので、backend �
 - **LSP は opt-in の feature**（D-060 / D-062、issue #28）。既定のビルドには入らない（Maven profile `lsp`）。
   有効にすると `ubnfc-lsp --emit-lsp` が生成パーサを包む LSP サーバを**別パッケージへ追加**する。
   `--declaration-context Rule=context[,context]`（反復指定可）で宣言規則の補完種別を明示できる。
+  Rust の `ubnfc-rust --emit-lsp` も同じ書式・同じ検証の `--declaration-context` を受け取る（#276）。
   参照側の `@catalog(context=…)` と照合し、scope event 上で可視の宣言だけを提案する。
   これは LSP 専用設定で、parser の名前空間や AST の契約は変えない。
   生成 LSP は採用済み回復領域を成功時も Error 診断へ写し、全文失敗時は

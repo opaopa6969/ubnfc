@@ -1,0 +1,710 @@
+{
+  "ir": "ir/examples/stax.ir.json",
+  "declarationContexts": [
+    "WordDef=word",
+    "MacroDef=word",
+    "LetBind=word",
+    "ImportName=word",
+    "Variant=word",
+    "StructDef=type,word",
+    "TypeDef=type",
+    "FieldDecl=field"
+  ],
+  "sources": [
+    "examples/stax/lsp/fixtures/fields.stax",
+    "examples/stax/lsp/fixtures/navigation.stax"
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "capabilities": {
+              "definitionProvider": true,
+              "completionProvider": {
+                "resolveProvider": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///fields.stax",
+            "languageId": "parity",
+            "version": 1,
+            "text": "struct A { x: Int }\nstruct B { x: Str }\n: main ( -- ) 1 A .x drop ;\n"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [],
+            "uri": "file:///fields.stax"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation.stax",
+            "languageId": "parity",
+            "version": 1,
+            "text": "// 😀 UTF-16 の座標変換も検証する。\n/* 😀 */ type Count = Int ;\nstruct Point { x: Count }\nuse \"library.stax\" ( imported ) ;\n: square ( Int -- Int ) dup * ;\n: main ( -- )\n  \"😀\" drop 1 let local\n  local square drop\n  1 Point .x drop\n  imported\n  missing\n;\n"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "diagnostics": [
+              {
+                "code": "scope",
+                "message": "未定義のシンボル: 'missing'",
+                "range": {
+                  "end": {
+                    "character": 9,
+                    "line": 10
+                  },
+                  "start": {
+                    "character": 2,
+                    "line": 10
+                  }
+                },
+                "severity": 2,
+                "source": "ubnfc"
+              }
+            ],
+            "uri": "file:///navigation.stax"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///fields.stax"
+          },
+          "position": {
+            "line": 2,
+            "character": 19
+          }
+        }
+      },
+      "expected": [
+        {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "result": [
+            {
+              "range": {
+                "end": {
+                  "character": 12,
+                  "line": 0
+                },
+                "start": {
+                  "character": 11,
+                  "line": 0
+                }
+              },
+              "uri": "file:///fields.stax"
+            },
+            {
+              "range": {
+                "end": {
+                  "character": 12,
+                  "line": 1
+                },
+                "start": {
+                  "character": 11,
+                  "line": 1
+                }
+              },
+              "uri": "file:///fields.stax"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation.stax"
+          },
+          "position": {
+            "line": 4,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "id": 3,
+          "jsonrpc": "2.0",
+          "result": [
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "--"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "Bool"
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "Count"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "Float"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "Int"
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "Point"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "Str"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "["
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation.stax"
+          },
+          "position": {
+            "line": 4,
+            "character": 24
+          }
+        }
+      },
+      "expected": [
+        {
+          "id": 4,
+          "jsonrpc": "2.0",
+          "result": [
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "!"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "*"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "+"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "-"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "."
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "/"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": ";"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "<"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "<="
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "<>"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "="
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": ">"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": ">="
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "Point"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "["
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "and"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "call"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "choose"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "concat"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "drop"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "dup"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "false"
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "imported"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "int_to_str"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "let"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "mod"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "neg"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "newline"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "nip"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "not"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "or"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "over"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "print"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "recurse"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "rot"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "str_len"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "swap"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "true"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation.stax"
+          },
+          "position": {
+            "line": 8,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "id": 5,
+          "jsonrpc": "2.0",
+          "result": [
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///navigation.stax"
+          },
+          "position": {
+            "line": 8,
+            "character": 4
+          }
+        }
+      },
+      "expected": [
+        {
+          "id": 6,
+          "jsonrpc": "2.0",
+          "result": [
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "!"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "*"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "+"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "-"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "."
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "/"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": ";"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "<"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "<="
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "<>"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "="
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": ">"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": ">="
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "Point"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 24,
+              "label": "["
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "and"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "call"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "choose"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "concat"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "drop"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "dup"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "false"
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "imported"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "int_to_str"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "let"
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "local"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "mod"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "neg"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "newline"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "nip"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "not"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "or"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "over"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "print"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "recurse"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "rot"
+            },
+            {
+              "detail": "宣言済みの記号",
+              "kind": 6,
+              "label": "square"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "str_len"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "swap"
+            },
+            {
+              "detail": "ここに書ける終端",
+              "kind": 14,
+              "label": "true"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 99,
+        "method": "shutdown"
+      },
+      "expected": [
+        {
+          "id": 99,
+          "jsonrpc": "2.0",
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit"
+      },
+      "expected": []
+    }
+  ]
+}

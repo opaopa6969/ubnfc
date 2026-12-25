@@ -6,6 +6,14 @@
 
 ### 追加
 
+- Rust の生成 LSP にも宣言規則の補完種別（#276）。`ubnfc-rust --emit-lsp --declaration-context Rule=context[,context]`
+  （反復指定可、API は `EmitOptions::declaration_contexts`）。書式と拒否の条件（宣言規則でない・catalog に無い context・
+  同じ規則の重複）は Java の `--declaration-context` と同じで、`--emit-lsp` なしの指定も拒否する。指定すると、補完は
+  カーソルの位置で試した catalog の context に合う宣言だけを出し、`field` を含む宣言規則の同名の宣言は定義の候補に
+  全部残る（stax の `.x` が 2 候補になる）。指定がなければ生成物は従来と byte 一致する。stax の種別は
+  `examples/stax/lsp/declaration-contexts.txt` に置き、`examples/stax/scripts/build-lsp.sh`（Java）と
+  `scripts/build-rust-vscode-servers.sh stax`（Rust）の両方がこれを渡す。
+
 - VS Code の拡張の設定から、Java の LSP / DAP サーバーへ引数を渡せる（#277）。`<section>.server.lspArgs`・
   `<section>.server.dapArgs`（文字列の配列、既定は空。起動行の末尾にそのまま入る。名前は `rust.*Args` に揃えた）と、
   差し込み部品の jar を足す `<section>.server.classpath`（scope は `machine`。空でなければ LSP も `-jar` でなく

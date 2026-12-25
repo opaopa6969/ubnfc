@@ -39,6 +39,15 @@ class RustParityTest {
     @Test void completion(@TempDir Path work) throws Exception {
         for (String name : List.of("completion-sync", "completion-auto", "completion-commit")) run(work.resolve(name), name, name);
     }
+    /** 宣言の種別（--declaration-context）を付けた stax の同名フィールドと補完（#276）。 */
+    @Test void declarationContext(@TempDir Path work) throws Exception {
+        var fixtureJson = JsonParser.parseString(Files.readString(Path.of("../fixtures/lsp/declaration-context.json"))).getAsJsonObject();
+        var sources = fixtureJson.getAsJsonArray("sources");
+        for (int i = 0; i < sources.size(); i++)
+            assertEquals(Files.readString(Path.of("..").resolve(sources.get(i).getAsString())), fixtureJson.getAsJsonArray("exchanges")
+                .get(i + 1).getAsJsonObject().getAsJsonObject("request").getAsJsonObject("params").getAsJsonObject("textDocument").get("text").getAsString());
+        run(work, "declaration-context", "declaration-context");
+    }
     @Test void vscodeExamples(@TempDir Path work) throws Exception {
         for (String name : List.of("vscode-p4", "vscode-ubnf", "vscode-stax"))
             run(work.resolve(name), name, name);
@@ -58,7 +67,10 @@ class RustParityTest {
                 .replace("org.unlaxer.ubnfc.examples.p4.generated", "parity.generated")
                 .replace("org.unlaxer.ubnfc.examples.p4", "parity"));
         }
-        new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",scanner,null,null).write(sources);
+        var emitter = new LspEmitter(IrReader.read(ir),"parity.lsp","parity.generated","parity",scanner,null,null);
+        if (fixtureJson.has("declarationContexts"))
+            for (var context : fixtureJson.getAsJsonArray("declarationContexts")) emitter.declarationContext(context.getAsString());
+        emitter.write(sources);
         if (fixtureName.equals("extensions") || fixtureName.equals("quickfix") || fixtureName.equals("semantic")) {
             try (var paths=Files.list(fixture.resolve("providers"))) {
                 for (Path source:paths.sorted().toList()) Files.copy(source,sources.resolve(source.getFileName()));

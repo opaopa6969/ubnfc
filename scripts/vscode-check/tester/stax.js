@@ -59,8 +59,6 @@ module.exports = async lib => {
     await sleep(700);
     const position = at(e.document, '.x', 0, 1);
     const found = await definitions(e.document.uri, position);
-    // Rust 版は宣言の種別を持たず、後の宣言だけを返す（#276）。直ったらこの分岐を消す。
-    if (rust && found.length === 1) return { ok: null, observed: { '既知の差 #276': found } };
     await lib.pressAt(e.document.uri, position, 'F12');
     await until('候補の一覧', async () => (await visible('.peekview-widget')).length);
     await sleep(500);
@@ -108,12 +106,12 @@ module.exports = async lib => {
   await check('型位置の補完は型を出し、語を出さない', async () => {
     const seen = await suggestions(at(doc, 'Int -- Int'), 'completion-type');
     const extra = seen.server.filter(name => ['dup', 'imported', 'x', 'main'].includes(name));
-    return { ok: !seen.server.includes('Int') ? false : extra.length === 0 ? true : rust ? null : false, observed: { ...seen, 型でない候補: extra } };
+    return { ok: seen.server.includes('Int') && extra.length === 0, observed: { ...seen, 型でない候補: extra } };
   });
   await check('本体位置の補完は語を出し、型を出さない', async () => {
     const seen = await suggestions(at(doc, 'dup *'), 'completion-body');
     const extra = seen.server.filter(name => ['Int', 'Count'].includes(name));
-    return { ok: !seen.server.includes('dup') ? false : extra.length === 0 ? true : rust ? null : false, observed: { ...seen, 型の候補: extra } };
+    return { ok: seen.server.includes('dup') && extra.length === 0, observed: { ...seen, 型の候補: extra } };
   });
 
   await check('不完全な入力で Error になり、正常な前半の定義を保ち、直すと戻る', async () => {

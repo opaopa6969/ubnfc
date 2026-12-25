@@ -76,7 +76,9 @@ code point から UTF-16 への変換も期待位置と照合する。
 - 2つの struct に同名 `x` があると `.x` の definition は2候補。
   文法だけではスタック上の型から1候補を決められない。重複名でもこの例の scope 診断は空。
 - 補完位置は期待規則の `@catalog(context=…)` で分類し、可視宣言の種別を照合する。
-  catalog は宣言の型を記録していないため、build-lsp.sh が
+  catalog は宣言の型を記録していないため、build-lsp.sh（Java）と
+  `scripts/build-rust-vscode-servers.sh stax`（Rust、#276）が
+  [`lsp/declaration-contexts.txt`](../lsp/declaration-contexts.txt) の
   `--declaration-context Rule=context[,context]` を反復指定する。
   型は TypeDef / StructDef、語は WordDef / MacroDef / LetBind / ImportName / Variant / StructDef、
   フィールドは FieldDecl。未指定の文法では従来の無分類候補を維持する。
@@ -157,7 +159,10 @@ UBNFC_CHECK_EXT="$W/ext" bash scripts/vscode-check/run.sh "$APP" "$W/b/stax" "$W
 
 **問題**: 直す前は `--stdio` を拒否してサーバーが起動しなかった。`$/setTrace` の例外と、終了後に JVM が残る問題も
 含めて直した（[報告書](../../../docs/vscode-manual-check-2026-12.md)）。直した後の Java 版に残る問題はない。
-Rust 版は、同名フィールドの候補と補完の種別分けが Java 版と違う（[#276](https://github.com/opaopa6969/ubnfc/issues/276)）。
+Rust 版で Java 版と違った同名フィールドの候補と補完の種別分けは、[#276](https://github.com/opaopa6969/ubnfc/issues/276) で
+Rust の生成器に宣言の種別を足して直した。2026-12-26 に同じ台本を Rust 版（`UBNFC_CHECK_BACKEND=rust`）と Java 版で流し、
+どちらも 19 項目すべて期待どおりだった（[観測値](../../../docs/reports/evidence/2026-12-26-vscode-276/results.json)、
+[同名フィールドの候補一覧](../../../docs/reports/evidence/2026-12-26-vscode-276/stax-rust-field-candidates.png)）。
 
 macOS と Windows は未確認。公開・配布の範囲は変えていない。
 
