@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.unlaxer.ubnfc.java.ir.IrReader;
+import org.unlaxer.ubnfc.java.ir.Json;
 
 /**
  * IR から畳み込む表（{@code Meta.java} の中身）の検査。
@@ -103,5 +104,26 @@ class MetadataTest {
         assertEquals("\\(", TmLanguageEmitter.regex("("));
         assertEquals("\\*/", TmLanguageEmitter.regex("*/"));
         assertEquals("if", TmLanguageEmitter.regex("if"));
+    }
+
+    /** #269: capture の説明は Meta の表にだけ入り、規則の説明（RULE_DOC）には混ざらない。ほかの生成物は同じ。 */
+    @Test void captureDocsOnlyChangeMeta() throws Exception {
+        Path basic = Path.of("..", "fixtures", "cursor-context", "basic.ir.json");
+        var emitter = emitter(basic);
+        assertEquals(java.util.Map.of("CursorContext::Doc", "項目を and でつなぎ、; で終える文書", "CursorContext::Item", "名前と値の組"), emitter.ruleDocs());
+        assertEquals(java.util.Map.of("Doc.items", "項目。「名前 is 値」の形", "Item.name", "項目の名前",
+            "Item.value", "ここには missing・true・false のどれかを書く"), emitter.captureDocs());
+        assertEquals(java.util.Map.of("Doc", "items", "Item", "name,value"), emitter.captureParameters());
+        @SuppressWarnings("unchecked") var root = (java.util.Map<String, Object>) Json.read(java.nio.file.Files.readString(basic));
+        for (Object rule : Json.array(Json.object(root.get("semantics")).get("rules")))
+            ((java.util.List<?>) Json.object(rule).get("annotations")).removeIf(a -> "doc".equals(Json.object(a).get("name"))
+                && Json.object(Json.object(a).get("arguments")).containsKey("capture"));
+        String plainIr = Json.write(root);
+        var plain = new LspEmitter(IrReader.read(plainIr), null, null, null, null, null, null);
+        assertTrue(plain.captureDocs().isEmpty());
+        var with = emitter.sources(); var without = plain.sources();
+        assertEquals(with.keySet(), without.keySet());
+        var differing = with.keySet().stream().filter(name -> !with.get(name).equals(without.get(name))).toList();
+        assertEquals(java.util.List.of(emitter.packageName().replace('.', '/') + "/Meta.java"), differing);
     }
 }

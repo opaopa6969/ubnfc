@@ -25,6 +25,17 @@
 `sum(1, |` で `sum(left, right)` の第 2 引数を選ぶ。
 `sum(1, inc(|2))` では、内側の `inc(value)` の第 1 引数を選ぶ。
 
+### 組み込みの signature help（capture の説明、#269）
+
+アダプターを指定しなくても、文法に capture の説明（規則の注釈 `@doc('@名前 説明')`、
+[UBNF v2 §9](design/06-ubnf-v2.md)）を書いていれば、生成サーバーは組み込みの signature help を出す
+（`signatureHelpProvider` の trigger は空白）。カーソルの位置で書いている規則と capture を生成パーサーの
+`cursorContexts` で引き、`Item(name, value)` のように規則の名前と capture の並びを signature に、
+capture の説明を引数の説明に、規則の `@doc` を signature の説明にして、カーソルの capture を active にする。
+hover にも、記号・終端の始まりで書いている capture の説明を足す。Rust の生成 LSP も同じ応答を返す
+（`fixtures/lsp/capture-docs.json`）。アダプターを指定したときは、アダプターの結果だけを使う。
+説明を書いていない文法の応答と capability は変わらない。
+
 ## Document formatting
 
 言語側で生成 LSP パッケージの `DocumentFormatter` を実装する。公開の引数なし

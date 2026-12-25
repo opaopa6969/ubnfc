@@ -721,6 +721,15 @@ let (result,stack_exhausted)=parse_with_options_budget(text,options,NATIVE_STACK
 if result.ok || !stack_exhausted {return result;}\n\
 parse_with_options_escalated(text,options)\n\
 }\n\
+/// #269: カーソルの位置で書いている規則と capture（既定の入口）。\n\
+pub fn cursor_contexts(text:&str,cursor_cp:usize)->Vec<CursorContext> {\n\
+CursorContext::at(text,cursor_cp,|head| parse_with_options(head,CursorContext::options(ParseOptions::default())))\n\
+}\n\
+/// #269: 同じ。入口と解析の方針を選ぶ。\n\
+pub fn cursor_contexts_entry(grammar:&str,entry:Option<&str>,text:&str,cursor_cp:usize,options:ParseOptions)->Result<Vec<CursorContext>,&'static str> {\n\
+let head=CursorContext::head(text,cursor_cp);\n\
+Ok(CursorContext::of(head,&parse_entry_with_options(grammar,entry,head,CursorContext::options(options))?))\n\
+}\n\
 // issue #65 / D-070 wasm: wasm32 には OS スレッドの stack size 制御が無く\n\
 // （`wasm32-unknown-unknown` は既定で `std::thread` 自体を欠く）、この escalation は\n\
 // コンパイルできない。生成物は依存ゼロ・std のみのままにするため wasm32 では\n\
@@ -882,15 +891,6 @@ let mut scanner=RejectExtern;\n\
 let (result,stack_exhausted)=parse_entry_budget(grammar,entry,text,options,&mut scanner,NATIVE_STACK_SENTINEL_BYTES)?;\n\
 if result.ok || !stack_exhausted {return Ok(result);}\n\
 /*STACK_ESCALATION*/parse_entry_escalated(grammar,entry,text,options)/*STACK_ESCALATION*/\n\
-}\n\
-/// #269: カーソルの位置で書いている規則と capture（既定の入口）。\n\
-pub fn cursor_contexts(text:&str,cursor_cp:usize)->Vec<CursorContext> {\n\
-CursorContext::at(text,cursor_cp,|head| parse_with_options(head,CursorContext::options(ParseOptions::default())))\n\
-}\n\
-/// #269: 同じ。入口と解析の方針を選ぶ。\n\
-pub fn cursor_contexts_entry(grammar:&str,entry:Option<&str>,text:&str,cursor_cp:usize,options:ParseOptions)->Result<Vec<CursorContext>,&'static str> {\n\
-let head=CursorContext::head(text,cursor_cp);\n\
-Ok(CursorContext::of(head,&parse_entry_with_options(grammar,entry,head,CursorContext::options(options))?))\n\
 }\n\
 impl<const DIAG: bool> Session<'_, DIAG> {\n",
     );

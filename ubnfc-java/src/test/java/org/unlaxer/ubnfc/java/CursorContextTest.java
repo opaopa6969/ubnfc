@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import org.unlaxer.ubnfc.java.emit.JavaEmitter;
 import org.junit.jupiter.api.Test;
 import org.unlaxer.ubnfc.java.ir.IrReader;
 import org.unlaxer.ubnfc.java.ir.Json;
@@ -35,5 +37,21 @@ class CursorContextTest {
                 }
             }
         }
+    }
+
+    /** capture の説明（引数 {@code capture} を持つ {@code doc} 注釈）だけを除いた IR の JSON。 */
+    static String withoutCaptureDocs(String ir) {
+        @SuppressWarnings("unchecked") var root = (Map<String, Object>) Json.read(ir);
+        for (Object rule : Json.array(Json.object(root.get("semantics")).get("rules")))
+            ((List<?>) Json.object(rule).get("annotations")).removeIf(a -> "doc".equals(Json.object(a).get("name"))
+                && Json.object(Json.object(a).get("arguments")).containsKey("capture"));
+        return Json.write(root);
+    }
+
+    /** capture の説明は生成パーサーの bytes を変えない（説明を書いていない文法の生成物は同じ）。 */
+    @Test void captureDocsDoNotChangeGeneratedParser() throws Exception {
+        String ir = Files.readString(FIXTURES.resolve("basic.ir.json")), plain = withoutCaptureDocs(ir);
+        assertNotEquals(ir.length(), plain.length());
+        assertEquals(new JavaEmitter(IrReader.read(ir), "test.cursor").sources(), new JavaEmitter(IrReader.read(plain), "test.cursor").sources());
     }
 }
