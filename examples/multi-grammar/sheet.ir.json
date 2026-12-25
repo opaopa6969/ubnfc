@@ -1,0 +1,1358 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Sheet::Section:0"
+        ],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 115,
+              "start": 115
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Sheet::Section:0"
+        ],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/0/repeat",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 115,
+              "start": 115
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Sheet::Section:0"
+        ],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:211:218:body/0/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 115,
+              "start": 115
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 10,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Sheet::Section:0"
+        ],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 115,
+              "start": 115
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 10,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 115,
+              "start": 115
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 7,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 123,
+              "start": 123
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 122,
+              "start": 0
+            },
+            {
+              "end": 124,
+              "start": 124
+            },
+            {
+              "end": 1114111,
+              "start": 126
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 122,
+              "start": 0
+            },
+            {
+              "end": 124,
+              "start": 124
+            },
+            {
+              "end": 1114111,
+              "start": 126
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 125,
+              "start": 125
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": false,
+        "ruleId": "Sheet::Root",
+        "sccId": "scc:0"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Sheet::Section",
+        "sccId": "scc:1"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Sheet::Root"
+        ]
+      },
+      {
+        "id": "scc:1",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Sheet::Section"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:Sheet",
+    "ruleId": "Sheet::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:Sheet",
+      "name": "Sheet",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": "javaStyle"
+      },
+      "source": {
+        "end": 332,
+        "sourceId": "examples/multi-grammar/sheet.ubnf",
+        "start": 64
+      },
+      "sourceId": "examples/multi-grammar/sheet.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Sheet::NAME"
+      },
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Sheet::BODY"
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/0/repeat",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:209:220:body/0/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:211:218:body/0/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:209:220:body/0/repeat",
+              "expr:examples/multi-grammar/sheet.ubnf:211:218:body/0/0/ruleRef"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+              "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "scans": [
+      {
+        "class": {
+          "asciiHigh": 15564440312192434175,
+          "asciiLow": 18446744073709551615,
+          "complete": true,
+          "ranges": [
+            {
+              "end": 1114111,
+              "start": 128
+            }
+          ]
+        },
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+        "kind": "charClassRepetition",
+        "proof": {
+          "explanation": "領域は終端だけで構成され、capture site・scope 効果・recovery・Extern token・trivia 挿入・mapping 節点を 1 つも含まない。よって評価が残す観測は「受理したか」と「どこまで消費したか」だけで、1 本の走査が同じ受理と同じカーソルを返す。失敗した解析は D-023 により診断 session が非最適化経路で解析し直すので、主診断 DAG と expected は構成上変わらない。",
+          "exprIds": [
+            "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat"
+          ],
+          "kind": "terminalOnlyScan"
+        },
+        "root": true,
+        "ruleIds": []
+      }
+    ],
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "cursorFrameFlag",
+    "dualCursor",
+    "memoReplay",
+    "scopeUndo",
+    "structuredOccurrences",
+    "triviaInsertion"
+  ],
+  "semantics": {
+    "astTypes": [],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+        "name": "name",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "Sheet::Section",
+        "siteId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "emptySuccessWithoutChildOrTerminator",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+          "java": "'section'",
+          "rust": "section"
+        },
+        {
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+          "java": "'{'",
+          "rust": "{"
+        },
+        {
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+          "java": "'}'",
+          "rust": "}"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq",
+        "node": {
+          "items": [
+            "expr:examples/multi-grammar/sheet.ubnf:209:220:body/0/repeat"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Sheet::Root",
+        "source": {
+          "end": 220,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 209
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/0/repeat",
+        "node": {
+          "child": "expr:examples/multi-grammar/sheet.ubnf:211:218:body/0/0/ruleRef",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "Sheet::Root",
+        "source": {
+          "end": 220,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 209
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:211:218:body/0/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "Sheet::Section"
+        },
+        "ruleId": "Sheet::Root",
+        "source": {
+          "end": 218,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 211
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+        "node": {
+          "items": [
+            "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+            "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+            "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+            "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+            "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Sheet::Section",
+        "source": {
+          "end": 328,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 291
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'section'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "section",
+          "wordBoundary": false
+        },
+        "ruleId": "Sheet::Section",
+        "source": {
+          "end": 300,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 291
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Sheet::NAME"
+        },
+        "ruleId": "Sheet::Section",
+        "source": {
+          "end": 305,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 301
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'{'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "{",
+          "wordBoundary": false
+        },
+        "ruleId": "Sheet::Section",
+        "source": {
+          "end": 315,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 312
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+        "node": {
+          "child": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "Sheet::Section",
+        "source": {
+          "end": 324,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 316
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Sheet::BODY"
+        },
+        "ruleId": "Sheet::Section",
+        "source": {
+          "end": 322,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 318
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'}'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "}",
+          "wordBoundary": false
+        },
+        "ruleId": "Sheet::Section",
+        "source": {
+          "end": 328,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 325
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 199,
+              "sourceId": "examples/multi-grammar/sheet.ubnf",
+              "start": 194
+            }
+          }
+        ],
+        "body": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Sheet::Root",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "text": "区画。中身は外の表で選んだ文法で読む"
+            },
+            "name": "doc",
+            "source": {
+              "end": 251,
+              "sourceId": "examples/multi-grammar/sheet.ubnf",
+              "start": 225
+            }
+          },
+          {
+            "arguments": {
+              "description": null,
+              "symbol": "name"
+            },
+            "name": "declares",
+            "source": {
+              "end": 276,
+              "sourceId": "examples/multi-grammar/sheet.ubnf",
+              "start": 254
+            }
+          }
+        ],
+        "body": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Sheet::Section",
+        "triviaPolicyId": "trivia:javaStyle"
+      }
+    ],
+    "scope": {
+      "effects": [
+        {
+          "events": [
+            {
+              "action": "declare",
+              "captureSiteId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef/capture/0",
+              "name": "name",
+              "when": "successAfterLeave"
+            }
+          ],
+          "mode": "sameRuleText",
+          "ruleId": "Sheet::Section"
+        }
+      ],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:Sheet",
+        "id": "Sheet::NAME",
+        "kind": "token",
+        "name": "NAME",
+        "originalName": "NAME",
+        "qualifiedSymbolId": "Sheet::NAME",
+        "source": {
+          "end": 161,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 107
+        },
+        "sourceId": "examples/multi-grammar/sheet.ubnf"
+      },
+      {
+        "grammarId": "grammar:Sheet",
+        "id": "Sheet::BODY",
+        "kind": "token",
+        "name": "BODY",
+        "originalName": "BODY",
+        "qualifiedSymbolId": "Sheet::BODY",
+        "source": {
+          "end": 191,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 164
+        },
+        "sourceId": "examples/multi-grammar/sheet.ubnf"
+      },
+      {
+        "grammarId": "grammar:Sheet",
+        "id": "Sheet::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "Sheet::Root",
+        "source": {
+          "end": 222,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 200
+        },
+        "sourceId": "examples/multi-grammar/sheet.ubnf"
+      },
+      {
+        "grammarId": "grammar:Sheet",
+        "id": "Sheet::Section",
+        "kind": "rule",
+        "name": "Section",
+        "originalName": "Section",
+        "qualifiedSymbolId": "Sheet::Section",
+        "source": {
+          "end": 330,
+          "sourceId": "examples/multi-grammar/sheet.ubnf",
+          "start": 279
+        },
+        "sourceId": "examples/multi-grammar/sheet.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaIdentifier",
+          "rust": "legacyRustIdentifier"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token NAME = org.unlaxer.parser.clang.IdentifierParser",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "既知の org.unlaxer.parser.clang.IdentifierParser の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "Identifier"
+        },
+        "symbolId": "Sheet::NAME"
+      },
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaToken",
+          "rust": "legacyRustToken"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token BODY = NEGATION('{}')",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "known deterministic builtin",
+          "success": true
+        },
+        "spec": {
+          "excluded": "{}",
+          "kind": "negation"
+        },
+        "symbolId": "Sheet::BODY"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 3,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 4,
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        }
+      ],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [
+            {
+              "codePoints": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                32
+              ],
+              "kind": "characters"
+            },
+            {
+              "kind": "lineComment",
+              "lineEndProfile": "legacyLineTerminator",
+              "open": "//"
+            },
+            {
+              "close": "*/",
+              "kind": "blockComment",
+              "open": "/*"
+            }
+          ],
+          "id": "trivia:javaStyle",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": "javaStyle"
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 333,
+      "id": "examples/multi-grammar/sheet.ubnf",
+      "path": "examples/multi-grammar/sheet.ubnf",
+      "sha256": "8ed2a5bc5d4b2ef374504131d72943b7b34b3982f167f0756be2446ac000a7e5"
+    }
+  ],
+  "version": 1
+}
