@@ -64,6 +64,8 @@ public final class LspEmitter {
     private final GrammarIr ir;
     private final String pkg;
     private final String parserPackage;
+    /** 共通部分（api・rt）の package（#270）。null なら {@link #parserPackage}。 */
+    private String supportPackage;
     private final String grammar;
     private final String entry;
     private final String parserClass;
@@ -102,6 +104,17 @@ public final class LspEmitter {
     public String packageName() { return pkg; }
     /** 生成パーサのパッケージ（{@code org.unlaxer.ubnfc.java.Main} の {@code --package}）。 */
     public String parserPackage() { return parserPackage; }
+    /**
+     * #270: パーサーを {@code org.unlaxer.ubnfc.java.Main --support-package} で生成したときの、共通部分の package。
+     * 生成する LSP は、api・rt をこの package から使う。null なら従来どおり {@code <parser-package>.api} など。
+     */
+    public LspEmitter supportPackage(String supportPackage) {
+        if (supportPackage != null) for (String part : supportPackage.split("\\.", -1)) Validation.identifier(part);
+        this.supportPackage = supportPackage;
+        return this;
+    }
+    /** 共通部分（api・rt）の package。{@link #supportPackage(String)} が無ければパーサーの package。 */
+    public String supportPackage() { return supportPackage != null ? supportPackage : parserPackage; }
     /** 生成パーサの入口クラス（FQCN）。 */
     public String parserClass() { return parserClass; }
     public String languageId() { return languageId; }
@@ -129,8 +142,8 @@ public final class LspEmitter {
     private String fill(String template) {
         return template
             .replace("__PACKAGE__", pkg)
-            .replace("__API_PACKAGE__", parserPackage + ".api")
-            .replace("__RT_PACKAGE__", parserPackage + ".rt")
+            .replace("__API_PACKAGE__", supportPackage() + ".api")
+            .replace("__RT_PACKAGE__", supportPackage() + ".rt")
             .replace("__PARSER_CLASS__", parserClass)
             .replace("__GRAMMAR__", grammar)
             .replace("__ENTRY__", entry)
