@@ -182,7 +182,9 @@ async function fakeServer() {
     await until('頑固なサーバーの起動', () => spawned.length === before + 1 && c.starting);
     const stubborn = spawned[before];
     server = good;
+    const begun = Date.now();
     await c.restart();
+    assert.ok(Date.now() - begun < 20000, `初期化の途中のサーバーを待たずに次へ進む（${Date.now() - begun} ms）`);
     assert.ok(stubborn.exitedAt !== null, 'SIGKILL で止めた');
     assert.equal(alive().length, 1);
     assert.ok(c.active && alive()[0] === spawned[spawned.length - 1]);
@@ -203,8 +205,7 @@ async function fakeServer() {
     await until('起動', () => alive().length === 1 && c.active);
     const before = spawned.length;
     host.configure({ 'fake.server.jvmArgs': ['-Xmx2g'] });
-    for (const d of context.subscriptions) d.dispose();
-    await c.dispose();
+    await c.dispose(); // context.subscriptions は片付けない（timer が残っても、dispose の後は起動しない）
     await sleep(900);
     assert.equal(spawned.length, before);
     assert.equal(alive().length, 0);
