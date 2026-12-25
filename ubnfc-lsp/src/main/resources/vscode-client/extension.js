@@ -153,8 +153,12 @@ class Connection {
     this.process.stdout.on('data', chunk => reader.push(chunk));
     this.process.stderr.on('data', chunk => handlers.log(chunk.toString('utf8').replace(/\s+$/, '')));
     this.process.stdin.on('error', () => { /* 終わったサーバーへの書き込み。exit で扱う */ });
-    // 起動に失敗すると pid がなく、exit は来ない。error でも終わったものとして扱う。
-    this.process.on('error', error => this.finish(null, error));
+    // 起動に失敗すると pid がなく、exit は来ない。そのときだけ error を終わりとして扱う
+    // （pid があるときの error は kill などの失敗で、プロセスはまだ動いている）。
+    this.process.on('error', error => {
+      if (this.process.pid === undefined) this.finish(null, error);
+      else handlers.log(`サーバー（pid ${this.process.pid}）の操作に失敗: ${error.message}`);
+    });
     this.process.on('exit', (code, signal) => this.finish(code, signal));
   }
 
@@ -214,12 +218,28 @@ class Connection {
     }
   }
 
-  kill() { try { this.process.kill(); } catch { /* 終わっている */ } }
+  /** 待っている要求をすべて失敗にする（初期化に応えないサーバーで、起動の列が詰まらないように）。 */
+  abandon(reason) {
+    for (const { reject } of this.pending.values()) reject(Object.assign(new Error(reason), { code: -32800 }));
+    this.pending.clear();
+  }
+
+  kill(signal) { try { this.process.kill(signal); } catch { /* 終わっている */ } }
+
+  /** 止める。SIGTERM で 3 秒待っても終わらなければ SIGKILL で止め、終わるのを待つ。終わったら true。 */
+  async terminate() {
+    if (this.exited || this.process.pid === undefined) return true;
+    this.kill();
+    if (await this.waitExit(3000)) return true;
+    this.kill('SIGKILL');
+    return this.waitExit(5000);
+  }
 }
 
 // ---- LSP と VS Code の型の変換 ---------------------------------------------------------
 
 const DOCUMENT_SCHEMES = ['file', 'untitled'];
+const INITIALIZE_TIMEOUT = 60000;
 
 function position(p) { return new (api().Position)(p.line, p.character); }
 function range(r) { return new (api().Range)(position(r.start), position(r.end)); }
@@ -285,6 +305,27 @@ function workspaceEdit(edit) {
     for (const [target, edits] of Object.entries(edit.changes)) for (const e of edits) out.replace(uri(target), range(e.range), e.newText);
   }
   return out;
+}
+
+/** documentChanges の版が、開いている文書の今の版と違えば、その URI を返す（古い位置を書き換えないため）。 */
+function staleVersion(edit) {
+  if (!edit || !Array.isArray(edit.documentChanges)) return null;
+  for (const change of edit.documentChanges) {
+    const version = change.textDocument && change.textDocument.version;
+    if (version === undefined || version === null) continue;
+    const key = uriKey(change.textDocument.uri);
+    const open = api().workspace.textDocuments.find(d => uriKey(d.uri.toString()) === key);
+    if (open && open.version !== version) return change.textDocument.uri;
+  }
+  return null;
+}
+
+/**
+ * サーバーの command を、VS Code の command にする。サーバーの command の名前は拡張どうしで重なりうるので、
+ * client ごとの 1 つの VS Code の command（workspace/executeCommand を送る）に通す。
+ */
+function command(c, id) {
+  return { title: c.title, command: id, arguments: [c.command, ...(c.arguments || [])] };
 }
 
 function location(l) {
@@ -371,7 +412,8 @@ const CLIENT_CAPABILITIES = {
     semanticTokens: { refreshSupport: true },
     inlayHint: { refreshSupport: true },
     configuration: false,
-    workspaceFolders: false
+    workspaceFolders: false,
+    executeCommand: {}
   },
   textDocument: {
     synchronization: { dynamicRegistration: false, didSave: true, willSave: false, willSaveWaitUntil: false },
@@ -423,7 +465,10 @@ class LanguageClient {
     this.stopped = false;
     this.crashes = [];
     this.providers = [];
+    this.commandId = `ubnfc.${options.languageId}.executeServerCommand`;
     this.disposables = [this.output, this.diagnostics, this.semanticTokensChanged, this.inlayHintsChanged,
+      v.commands.registerCommand(this.commandId, (name, ...args) =>
+        this.send('workspace/executeCommand', { command: name, arguments: args })),
       v.workspace.onDidOpenTextDocument(d => this.didOpen(d)),
       v.workspace.onDidChangeTextDocument(e => this.didChange(e)),
       v.workspace.onDidCloseTextDocument(d => this.didClose(d)),
@@ -442,11 +487,12 @@ class LanguageClient {
   stop() { return this.schedule(false); }
 
   schedule(run) {
+    if (this.disposed) return this.chain; // dispose の後に届いた頼み（設定の変更の timer など）は無視する
     const ticket = ++this.ticket;
     this.stopped = !run;
     // 初期化の途中のサーバーは待たずに止める（initialize に応えないサーバーで、次の起動が詰まらないように）。
     const starting = this.starting;
-    if (starting) { this.starting = null; starting.kill(); }
+    if (starting) { this.starting = null; starting.abandon('次の起動・停止を頼まれた'); }
     this.chain = this.chain.then(async () => {
       if (ticket !== this.ticket) return; // 後から別の頼みが来た。そちらに任せる
       await this.shutdown();
@@ -479,14 +525,18 @@ class LanguageClient {
     });
     this.starting = connection;
     let result;
+    let timer;
     try {
-      result = await connection.request('initialize', this.initializeParams());
+      result = await Promise.race([connection.request('initialize', this.initializeParams()), new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${INITIALIZE_TIMEOUT / 1000} 秒たっても応えない`)), INITIALIZE_TIMEOUT);
+      })]);
     } catch (error) {
       if (this.starting === connection) this.starting = null;
       this.log(`initialize に失敗: ${error.message || error}`);
-      connection.kill();
-      await connection.waitExit(3000);
+      if (!(await connection.terminate())) this.log(`サーバー（pid ${connection.pid}）を止められない`);
       return;
+    } finally {
+      clearTimeout(timer);
     }
     if (this.starting !== connection || ticket !== this.ticket) { // 初期化の間に次の頼みが来た
       await this.close(connection);
@@ -536,8 +586,8 @@ class LanguageClient {
     connection.notify('exit', null);
     if (!(await connection.waitExit(3000))) {
       this.log(`サーバー（pid ${connection.pid}）が終わらないので止める`);
-      connection.kill();
-      await connection.waitExit(3000);
+      // SIGTERM でも終わらなければ SIGKILL。それでも残るなら、次を起動する前に知らせる。
+      if (!(await connection.terminate())) this.log(`サーバー（pid ${connection.pid}）を止められない`);
     }
   }
 
@@ -574,7 +624,11 @@ class LanguageClient {
   async onRequest(method, params) {
     const v = api();
     switch (method) {
-      case 'workspace/applyEdit': return { applied: await v.workspace.applyEdit(workspaceEdit(params.edit)) };
+      case 'workspace/applyEdit': {
+        const stale = staleVersion(params.edit);
+        if (stale) return { applied: false, failureReason: `${stale} の版が変わっている` };
+        return { applied: await v.workspace.applyEdit(workspaceEdit(params.edit)) };
+      }
       case 'workspace/semanticTokens/refresh': this.semanticTokensChanged.fire(); return null;
       case 'workspace/inlayHint/refresh': this.inlayHintsChanged.fire(); return null;
       case 'workspace/configuration': return (params.items || []).map(() => null);
@@ -693,9 +747,15 @@ class LanguageClient {
         const result = await this.send('textDocument/codeAction', { textDocument: doc(document), range: lspRange(r),
           context: { diagnostics: context.diagnostics.map(lspDiagnostic), only: context.only ? [context.only.value] : undefined,
             triggerKind: context.triggerKind } }, token);
-        return (result || []).filter(a => a.command === undefined || typeof a.command !== 'string').map(a => {
+        return (result || []).filter(a => !a.edit || !staleVersion(a.edit)).map(a => {
+          if (typeof a.command === 'string') { // CodeAction でなく Command だけが返ったもの
+            const only = new v.CodeAction(a.title);
+            only.command = command(a, this.commandId);
+            return only;
+          }
           const action = new v.CodeAction(a.title, a.kind !== undefined ? v.CodeActionKind.Empty.append(a.kind) : undefined);
           if (a.edit) action.edit = workspaceEdit(a.edit);
+          if (a.command) action.command = command(a.command, this.commandId);
           if (a.isPreferred) action.isPreferred = true;
           if (Array.isArray(a.diagnostics)) action.diagnostics = a.diagnostics.map(diagnostic);
           return action;
@@ -752,9 +812,13 @@ class LanguageClient {
     for (const provider of this.providers.splice(0)) provider.dispose();
   }
 
+  /** 止めて片付ける。何度呼んでも 1 回だけ（deactivate と context.subscriptions の両方から呼ばれる）。 */
   dispose() {
+    if (this.disposing) return this.disposing;
     const done = this.stop();
-    return done.then(() => { this.disposeProviders(); for (const d of this.disposables) d.dispose(); });
+    this.disposed = true;
+    this.disposing = done.then(() => { this.disposeProviders(); for (const d of this.disposables) d.dispose(); });
+    return this.disposing;
   }
 }
 
@@ -807,11 +871,19 @@ function start(context, options) {
   const v = api();
   client = new LanguageClient(options);
   context.subscriptions.push({ dispose: () => { void client.dispose(); } });
-  if (options.debugAdapter) context.subscriptions.push(v.debug.registerDebugAdapterDescriptorFactory(options.languageId,
-    { createDebugAdapterDescriptor: session => options.debugAdapter(session) }));
+  if (options.debugAdapter) {
+    // package.json に debuggers が無いと VS Code は登録を拒む。LSP は動かしたいので、activate は落とさずに知らせる。
+    try {
+      context.subscriptions.push(v.debug.registerDebugAdapterDescriptorFactory(options.languageId,
+        { createDebugAdapterDescriptor: session => options.debugAdapter(session) }));
+    } catch (error) {
+      client.log(`文法デバッガを登録できない（package.json の contributes.debuggers に ${options.languageId} があるか確かめてください）: ${error.message || error}`);
+    }
+  }
   if (options.section) {
     context.subscriptions.push(v.commands.registerCommand(`${options.section}.restartServer`, () => client.restart()));
     let timer;
+    context.subscriptions.push({ dispose: () => clearTimeout(timer) });
     if (options.watch) context.subscriptions.push(v.workspace.onDidChangeConfiguration(event => {
       if (!options.watch.some(key => event.affectsConfiguration(`${options.section}.${key}`))) return;
       // 続けて変わることが多いので、少し待ってから 1 回だけ再起動する。
@@ -828,4 +900,4 @@ function deactivate() {
 }
 
 module.exports = { activate, deactivate, start, LanguageClient, parseJavaVersion, uriKey, encodeFrame, FrameReader,
-  resolveJava, javaCandidates, serverCommand };
+  resolveJava, javaCandidates, serverCommand, staleVersion };

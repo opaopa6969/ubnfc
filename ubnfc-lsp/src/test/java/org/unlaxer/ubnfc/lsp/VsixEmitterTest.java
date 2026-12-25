@@ -170,6 +170,9 @@ class VsixEmitterTest {
             () -> emit("--language-id", "demo", "--package-json", packageJson.toString()));
         for (String expected : List.of("main を ./client/extension.js", "id demo", "./syntaxes/missing.json", "ubnfcDemo.server.backend"))
             assertTrue(error.getMessage().contains(expected), error.getMessage());
+        var dap = assertThrows(IllegalArgumentException.class,
+            () -> emit("--language-id", "other", "--package-json", packageJson.toString(), "--dap-main-class", "x.DapMain"));
+        assertTrue(dap.getMessage().contains("contributes.debuggers に type other"), dap.getMessage());
     }
 
     /** scripts/build-vsix.sh と同じ引数で、例の手書きの package.json が検査を通る。 */
@@ -199,6 +202,12 @@ class VsixEmitterTest {
             () -> emit("--language-id", "demo", "--file-extension", ".d", "--ir", IR.toString(), "--tmlanguage", "x.json"));
         assertThrows(IllegalArgumentException.class, () -> emit("--language-id", "demo", "--file-extension", ".d", "--add", "x=../y"));
         assertThrows(IllegalArgumentException.class, () -> emit("--language-id", "demo", "--file-extension", ".d", "--bogus", "1"));
+        assertThrows(IllegalArgumentException.class, () -> emit("--language-id", "../../outside", "--file-extension", ".d"),
+            "languageId は VSIX の中のパスにも使うので / を許さない");
+        assertThrows(IllegalArgumentException.class, () -> emit("--language-id", "demo", "--file-extension", ".d",
+            "--add", IR + "=client/extension.js"), "同梱の client を上書きしない");
+        assertThrows(IllegalArgumentException.class, () -> emit("--language-id", "demo", "--file-extension", ".d",
+            "--add", IR + "=server/demo-lsp-server.jar"), "サーバーの jar を上書きしない");
     }
 
     @Test

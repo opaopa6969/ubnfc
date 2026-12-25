@@ -111,6 +111,9 @@ public final class VsixEmitter {
         }
         if (emitter.out == null || emitter.serverJar == null || emitter.languageId == null)
             throw new IllegalArgumentException("--emit-vsix・--server-jar・--language-id が要ります\n" + USAGE);
+        // languageId は VSIX の中のパス（syntaxes/<id>.tmLanguage.json）にも使う。
+        if (!emitter.languageId.matches("[A-Za-z0-9][A-Za-z0-9_.+-]*") || emitter.languageId.contains(".."))
+            throw new IllegalArgumentException("--language-id は英数字と _ . + - だけにしてください: " + emitter.languageId);
         if (emitter.ir != null && emitter.tmLanguage != null)
             throw new IllegalArgumentException("--ir と --tmlanguage は一緒に使えません");
         if (emitter.packageJson == null && emitter.fileExtensions.isEmpty())
@@ -173,7 +176,12 @@ public final class VsixEmitter {
         }
         files.put("language-configuration.json", languageConfiguration != null
             ? Files.readAllBytes(languageConfiguration) : DEFAULT_LANGUAGE_CONFIGURATION.getBytes(StandardCharsets.UTF_8));
-        for (var entry : added.entrySet()) files.put(entry.getKey(), Files.readAllBytes(entry.getValue()));
+        for (var entry : added.entrySet()) {
+            String target = entry.getKey();
+            if (files.containsKey(target) || target.equals("package.json") || target.startsWith("client/"))
+                throw new IllegalArgumentException("--add の行き先 " + target + " は --emit-vsix が書くファイルと重なります");
+            files.put(target, Files.readAllBytes(entry.getValue()));
+        }
 
         Map<String, Object> manifest;
         if (packageJson != null) {
@@ -229,6 +237,13 @@ public final class VsixEmitter {
         for (String key : List.of("java.path", "server.jarPath", "server.jvmArgs", "server.backend"))
             if (!properties.containsKey(resolvedSection + "." + key))
                 problems.add("contributes.configuration に " + resolvedSection + "." + key + " がありません（--config-section を確かめてください）");
+        if (dapMainClass != null) {
+            // VS Code は、package.json で宣言していない debugger の factory の登録を拒む。
+            boolean debugger = false;
+            for (Object item : Json.array(orEmptyList(contributes.get("debuggers"))))
+                if (languageId.equals(Json.object(item).get("type"))) debugger = true;
+            if (!debugger) problems.add("--dap-main-class には contributes.debuggers に type " + languageId + " が要ります");
+        }
         if (!problems.isEmpty())
             throw new IllegalArgumentException("package.json の誤り:\n  " + String.join("\n  ", problems));
     }

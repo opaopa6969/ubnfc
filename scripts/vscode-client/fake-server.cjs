@@ -4,6 +4,8 @@
 //   FAKE_LATE=1        shutdown に応えた後、止めたサーバーから遅れて診断（stale）を送る
 //   FAKE_EXIT_DELAY=n  exit を受けてから n ms 後に終わる（止め終わるのを待つかの試験）
 //   FAKE_UPPER=1       診断の URI を file:///C:/… の形で返す（Windows の URI の試験）
+// 引数:
+//   --stubborn         initialize に応えず、SIGTERM と exit を無視する（SIGKILL でしか止まらない）
 const { encodeFrame, FrameReader } = require(process.env.FAKE_CLIENT);
 const opened = new Set();
 const send = message => process.stdout.write(encodeFrame({ jsonrpc: '2.0', ...message }));
@@ -12,13 +14,17 @@ const upper = text => process.env.FAKE_UPPER ? text.replace(/^file:\/\/\/([a-z])
 const publish = (uri, message) => send({ method: 'textDocument/publishDiagnostics', params: { uri: upper(uri), diagnostics: [
   { range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 2, message, source: 'fake' }] } });
 
+const stubborn = process.argv.includes('--stubborn');
+if (stubborn) process.on('SIGTERM', () => log('SIGTERM を無視'));
 const reader = new FrameReader(message => {
   const { id, method, params } = message;
+  if (stubborn && method !== 'textDocument/didOpen') return;
   switch (method) {
     case 'initialize':
       log(`start ${process.pid}`);
-      send({ id, result: { capabilities: { textDocumentSync: 1, hoverProvider: true,
-        completionProvider: { triggerCharacters: ['.'] } }, serverInfo: { name: 'fake' } } });
+      send({ id, result: { capabilities: { textDocumentSync: 1, hoverProvider: true, codeActionProvider: true,
+        executeCommandProvider: { commands: ['fake.fix'] }, completionProvider: { triggerCharacters: ['.'] } },
+        serverInfo: { name: 'fake' } } });
       break;
     case 'textDocument/didOpen':
       opened.add(params.textDocument.uri);
@@ -36,6 +42,21 @@ const reader = new FrameReader(message => {
       break;
     case 'textDocument/completion':
       send({ id, result: { isIncomplete: false, items: [{ label: 'alpha', kind: 14 }, { label: 'beta', kind: 6, insertText: 'beta($1)', insertTextFormat: 2 }] } });
+      break;
+    case 'textDocument/codeAction': {
+      const uri = params.textDocument.uri;
+      const edit = version => ({ documentChanges: [{ textDocument: { uri, version },
+        edits: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, newText: 'x' }] }] });
+      send({ id, result: [
+        { title: 'Fix', kind: 'quickfix', command: { title: 'Fix', command: 'fake.fix', arguments: [1] } },
+        { title: 'Bare', command: 'fake.fix', arguments: [2] },
+        { title: 'Stale', kind: 'quickfix', edit: edit(params.context.only ? 1 : 0) },
+        { title: 'Current', kind: 'quickfix', edit: edit(null) }] });
+      break;
+    }
+    case 'workspace/executeCommand':
+      log(`executed ${params.command} ${JSON.stringify(params.arguments)}`);
+      send({ id, result: null });
       break;
     case 'shutdown':
       send({ id, result: null });

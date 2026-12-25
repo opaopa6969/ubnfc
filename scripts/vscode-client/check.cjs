@@ -32,7 +32,8 @@ childProcess.spawn = (...args) => {
   const child = originalSpawn(...args);
   const record = { child, command: args[0], args: args[1], at: Date.now(), exitedAt: null };
   child.on('exit', () => { record.exitedAt = Date.now(); });
-  child.on('error', () => { record.exitedAt = record.exitedAt || Date.now(); });
+  // pid があるときの error は kill などの失敗で、プロセスはまだ動いている。
+  child.on('error', () => { if (child.pid === undefined) record.exitedAt = record.exitedAt || Date.now(); });
   spawned.push(record);
   return child;
 };
@@ -162,6 +163,30 @@ async function fakeServer() {
     assert.equal(spawned.length, before + 1);
     assert.equal(alive().length, 1);
   });
+  await check('CodeAction の command を VS Code の command にし、古い版の編集は出さない', async () => {
+    const actions = await host.call('codeAction', 'provideCodeActions', a, new fake.Range(new fake.Position(0, 0), new fake.Position(0, 0)),
+      { diagnostics: [], triggerKind: 1 }, host.token);
+    assert.deepEqual(actions.map(x => x.title), ['Fix', 'Bare', 'Current'], '版 0 を指す Stale は出さない');
+    for (const action of actions.slice(0, 2)) {
+      assert.ok(host.commands[action.command.command], action.command.command);
+      await host.commands[action.command.command](...action.command.arguments);
+    }
+    await until('executeCommand', () => host.output.includes('executed fake.fix [1]') && host.output.includes('executed fake.fix [2]'));
+    assert.equal(client.staleVersion({ documentChanges: [{ textDocument: { uri: 'file:///w/a.fake', version: a.version }, edits: [] }] }), null);
+    assert.equal(client.staleVersion({ documentChanges: [{ textDocument: { uri: 'file:///w/a.fake', version: a.version - 1 }, edits: [] }] }), 'file:///w/a.fake');
+  });
+  await check('initialize に応えず SIGTERM も無視するサーバーでも、次の起動が詰まらず、前のものを残さない', async () => {
+    server = { command: process.execPath, args: [path.join(__dirname, 'fake-server.cjs'), '--stubborn'] };
+    const before = spawned.length;
+    c.restart();
+    await until('頑固なサーバーの起動', () => spawned.length === before + 1 && c.starting);
+    const stubborn = spawned[before];
+    server = good;
+    await c.restart();
+    assert.ok(stubborn.exitedAt !== null, 'SIGKILL で止めた');
+    assert.equal(alive().length, 1);
+    assert.ok(c.active && alive()[0] === spawned[spawned.length - 1]);
+  });
   await check('サーバーが落ちたら起動し直す', async () => {
     const before = spawned.length;
     alive()[0].child.kill('SIGKILL');
@@ -172,6 +197,17 @@ async function fakeServer() {
     await c.stop();
     assert.equal(alive().length, 0);
     assert.equal((host.providers.completion || []).length, 0);
+  });
+  await check('設定の変更の直後に dispose しても、後で起動し直さない', async () => {
+    c.start();
+    await until('起動', () => alive().length === 1 && c.active);
+    const before = spawned.length;
+    host.configure({ 'fake.server.jvmArgs': ['-Xmx2g'] });
+    for (const d of context.subscriptions) d.dispose();
+    await c.dispose();
+    await sleep(900);
+    assert.equal(spawned.length, before);
+    assert.equal(alive().length, 0);
   });
   for (const key of ['FAKE_LATE', 'FAKE_EXIT_DELAY', 'FAKE_UPPER']) delete process.env[key];
 }
@@ -195,7 +231,8 @@ async function generatedServer() {
   await check('VSIX の client が生成サーバーを java -jar で起動する（標準出力は UTF-8）', async () => {
     await until('起動', () => alive().length === 1);
     const started = spawned[before];
-    assert.equal(started.command, 'java');
+    // PATH の java が古ければ、client は JAVA_HOME などの新しい java の絶対パスを選ぶ。
+    assert.ok(started.command === 'java' || /[\\/]bin[\\/]java(\.exe)?$/.test(started.command), started.command);
     assert.deepEqual(started.args.slice(-2), ['-jar', path.join(extension, settings.serverJar)]);
     assert.ok(started.args.includes('-Dstdout.encoding=UTF-8'));
   });
