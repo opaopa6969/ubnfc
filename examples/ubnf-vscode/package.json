@@ -121,7 +121,32 @@
             "type": "string"
           },
           "default": [],
-          "description": "サーバ JVM への追加引数"
+          "description": "サーバ JVM への追加引数（-jar / -cp より前に入る）"
+        },
+        "ubnfcUbnf.server.lspArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Java の LSP サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: [\"--validator\", \"/絶対パス/ubnfc\"]）"
+        },
+        "ubnfcUbnf.server.dapArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Java の DAP サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: [\"--evaluator\", \"com.example.Evaluator\"]）"
+        },
+        "ubnfcUbnf.server.classpath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "description": "差し込み部品の jar などの絶対パス。サーバーの jar の後ろに classpath として足す（空でなければ LSP も -jar でなく -cp で起動する）"
         },
         "ubnfcUbnf.server.backend": {
           "type": "string",
