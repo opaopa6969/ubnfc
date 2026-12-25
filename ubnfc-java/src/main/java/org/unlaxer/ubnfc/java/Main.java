@@ -10,9 +10,9 @@ public final class Main {
     private Main() {}
     public static void main(String[] args) throws IOException {
         if (args.length == 0 || args.length == 1 && args[0].equals("--help")) {
-            System.out.println("usage: ubnfc-java --ir <grammar.ir.json> --out <dir> [--package x.y (default: grammar package, else org.unlaxer.ubnfc.generated.<grammar>)] [--emit-driver [true|false]] [--no-emit-driver] [--swar] [--emit-editor-cst]"); return;
+            System.out.println("usage: ubnfc-java --ir <grammar.ir.json> --out <dir> [--package x.y (default: grammar package, else org.unlaxer.ubnfc.generated.<grammar>)] [--emit-driver [true|false]] [--no-emit-driver] [--swar] [--emit-editor-cst] [--support-package x.y (#270: api/internal/rt を複数の文法で共有する package)]"); return;
         }
-        String ir = null, out = null, pkg = null;
+        String ir = null, out = null, pkg = null, supportPkg = null;
         boolean emitDriver = true, driverSeen = false, swar = false, editorCst = false;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
@@ -43,10 +43,11 @@ public final class Main {
                 case "--ir" -> { if (ir != null) throw new IllegalArgumentException("Duplicate --ir"); ir = value; }
                 case "--out" -> { if (out != null) throw new IllegalArgumentException("Duplicate --out"); out = value; }
                 case "--package" -> { if (pkg != null) throw new IllegalArgumentException("Duplicate --package"); pkg = value; }
+                case "--support-package" -> { if (supportPkg != null) throw new IllegalArgumentException("Duplicate --support-package"); supportPkg = value; }
                 default -> throw new IllegalArgumentException("Unknown option: " + option);
             }
         }
         if (ir == null || out == null) throw new IllegalArgumentException("--ir and --out are required");
-        new JavaEmitter(IrReader.read(Path.of(ir)), pkg, emitDriver, swar, editorCst).write(Path.of(out));
+        new JavaEmitter(IrReader.read(Path.of(ir)), pkg, emitDriver, swar, editorCst, supportPkg).write(Path.of(out));
     }
 }

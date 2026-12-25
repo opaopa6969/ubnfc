@@ -35,7 +35,7 @@ final class Mapped {
         return source.replace(from, to);
     }
     /** {@code Session} に規則の出現の記録を足す。 */
-    String session(String source, String pkg) throws IOException {
+    static String session(String source, String pkg) throws IOException {
         source = replaced(source, "import " + pkg + ".api.MappingException;\n", "import " + pkg + ".api.MappedTree;\nimport " + pkg + ".api.MappingException;\n");
         source = replaced(source, "    public record Trace(String rule, String expr, int start, int end, List<Trace> children, String token) {}\n",
             "    public record Trace(String rule, String expr, int start, int end, List<Trace> children, String token, int id, int depth, List<AstEvent> nodes) {\n"
