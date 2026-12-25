@@ -33,9 +33,26 @@ scripts/build-vsix.sh ubnf     # リポジトリ root から。p4 / ubnf / all�
 - semantic tokens（keyword / operator / string / number / variable）と TextMate 文法の下地
 - 補完（その位置に書ける終端 + それより前で宣言済みの規則名）
 
-**出ないもの**: `GrammarValidator` 相当の意味検査（`W-TOKEN-UNRESOLVED` / `E-RULE-UNDEFINED` /
+**既定では出ないもの**: `GrammarValidator` 相当の意味検査（`W-TOKEN-UNRESOLVED` / `E-RULE-UNDEFINED` /
 `W-LEFT-RECURSION` など）。旧 `unlaxer-dsl/ubnf-vscode` はこれを出す。ubnfc では front
-（`ubnfc validate`）が同じ検査を持つが、LSP サーバには載せていない。
+（`ubnfc validate`）が同じ検査を持つ。LSP サーバに `--validator <ubnfc の絶対パス>` を渡すと、
+サーバが front を呼んで、その診断を足す（診断の位置は文書の先頭 1:1）。
+
+### 意味検査（`--validator`）を設定だけで有効にする
+
+利用者の設定（`settings.json`）に、`ubnfc` の実行ファイルの絶対パスを書く。
+配列の 1 要素が 1 つの引数になる（`"--validator /opt/ubnfc/bin/ubnfc"` のように 1 つにまとめない）。
+
+```json
+{
+  "ubnfcUbnf.server.lspArgs": ["--validator", "/opt/ubnfc/bin/ubnfc"]
+}
+```
+
+Windows なら `["--validator", "C:\\tools\\ubnfc\\ubnfc.exe"]`。パスに空白や日本語があってもそのまま書ける。
+設定を変えるとサーバーが起動し直す。ほかの引数（`--signature-help` など）と、差し込み部品の jar を足す
+`ubnfcUbnf.server.classpath`、DAP の `ubnfcUbnf.server.dapArgs` は
+[Java のサーバーへの引数と差し込み部品](../../docs/vscode-java-server-args.md)を参照（#277）。
 
 ## 旧 `unlaxer-dsl/ubnf-vscode` との突き合わせ
 
@@ -51,7 +68,7 @@ scripts/ubnf-parity.sh
 
 | ファイル | 役目 |
 |---|---|
-| `package.json` | 言語 id `ubnf`（`.ubnf`）、TextMate 文法、設定（java パス / jar パス / JVM 引数） |
+| `package.json` | 言語 id `ubnf`（`.ubnf`）、TextMate 文法、設定（java パス / jar パス / JVM 引数 / サーバーの引数 / classpath / backend） |
 | （VSIX の `client/extension.js`） | 生成器に同梱の、言語によらない client（[`ubnfc-lsp/src/main/resources/vscode-client/`](../../ubnfc-lsp/src/main/resources/vscode-client/extension.js)）。VS Code の API と Node.js の標準の機能だけで `java -jar <server.jar>` を stdio 起動する。npm の package を使わない（#271） |
 | `server/pom.xml` | **生成ソースだけ**をコンパイルする。サーバ本体に第三者の依存は無い（lsp4j 0.23.1 は試験のクライアントだけが使う） |
 | `server/src/test/**` | 台本 LSP クライアント、診断 golden、capability golden、`Positions` の単体テスト |
