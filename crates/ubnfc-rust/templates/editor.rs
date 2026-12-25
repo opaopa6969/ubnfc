@@ -200,9 +200,11 @@ impl Editor<'_> {
         let diagnostics: Vec<_> = parsed.diagnostics.iter().chain(&parsed.hints).collect();
         let farthest = diagnostics.iter().map(|d| d.farthest_cp).max().unwrap_or(0);
         let mut items = BTreeMap::new();
+        // 前半がカーソル下の語の始まりまで届かなければ、載るのは手前の位置の終端なので出さない（#284）。
+        let reaches = reached(&parsed, start);
         for d in diagnostics
             .into_iter()
-            .filter(|d| d.farthest_cp == farthest)
+            .filter(|d| reaches && d.farthest_cp == farthest)
         {
             // 引用符付きは綴り、ほかは token の名前。名前は書く字ではないので候補にしない。
             for terminal in &d.expected_terminals {
@@ -210,7 +212,12 @@ impl Editor<'_> {
                     .strip_prefix('\'')
                     .and_then(|s| s.strip_suffix('\''))
                 {
-                    if !value.trim().is_empty() && !trivia_literal(value) {
+                    // 綴りで絞ってから、語の始まりに書けるものだけを残す（#284）。
+                    if !value.trim().is_empty()
+                        && !trivia_literal(value)
+                        && prefix_matches(value, &prefix)
+                        && fits(&head, value)
+                    {
                         items.insert(
                             value.to_owned(),
                             (
@@ -293,12 +300,15 @@ impl Editor<'_> {
         ])
     }
 }
-/// 前半 `head` の直後に `label` を書いたとき、解析がその終わりまで進むか（#268）。
-/// 成功（回復なし）か、失敗しても最遠位置が `label` の終わり以降なら真。
+/// 前半 `head` の直後に `label` を書いたとき、解析がその終わりまで進むか（#268・#284）。
+/// 成功するか、失敗しても最遠位置が `label` の終わり以降なら真。
 /// 直前の語とくっついて別の語になる候補や、その位置に書けない候補はここで落ちる。
-/// LSP は言語側の補完の候補をこれで確かめる。`Editor::completions` は確かめない（従来どおり）。
+/// 回復が `label` を読み飛ばすか同期の印に使ったときは、回復する前の解析が `label` を読み終えていなければ偽。
+/// `head` の中で済んだ回復（手前の文の誤り）は問わない。
+/// `Editor::completions` の終端の候補と、LSP の言語側の候補をこれで確かめる。
 pub fn fits(head: &str, label: &str) -> bool {
-    let end = head.chars().count() + label.chars().count();
+    let start = head.chars().count();
+    let end = start + label.chars().count();
     let parsed = super::parse_with_options(
         &format!("{head}{label}"),
         ParseOptions {
@@ -306,13 +316,23 @@ pub fn fits(head: &str, label: &str) -> bool {
             ..Default::default()
         },
     );
-    if parsed.ok {
-        return parsed.recoveries.is_empty();
-    }
-    parsed
+    let touched = parsed
+        .recoveries
+        .iter()
+        .any(|r| r.span[1].max(r.sync_span.map_or(0, |s| s[1])) > start);
+    let read = parsed
         .diagnostics
-        .first()
-        .is_some_and(|d| d.offset_cp.max(d.farthest_cp) >= end)
+        .iter()
+        .any(|d| d.kind == DiagnosticKind::Recovery && d.farthest_cp >= end);
+    (read || !touched) && reached(&parsed, end)
+}
+/// 解析が `end`（code point）まで進んだか。
+fn reached(parsed: &ParseResult, end: usize) -> bool {
+    parsed.ok
+        || parsed.farthest_cp >= end
+        || parsed.diagnostics.iter().any(|d| {
+            d.kind != DiagnosticKind::Recovery && d.offset_cp.max(d.farthest_cp) >= end
+        })
 }
 pub(crate) fn word_start(chars: &[char], cursor: usize) -> usize {
     let mut start = cursor.min(chars.len());

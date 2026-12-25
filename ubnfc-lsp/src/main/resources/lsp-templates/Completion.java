@@ -51,6 +51,7 @@ public final class Completion {
         int cursor = analysis.positions().offsetOf(position);
         int start = wordStart(analysis.text(), cursor);
         String prefix = word(analysis.text(), start, cursor);
+        String head = Analysis.head(analysis.text(), start);
         var items = new LinkedHashMap<String, CompletionItem>();
         var expectation = expectation(analysis.text(), start, scanners);
         var contexts = expectation.contexts();
@@ -58,6 +59,9 @@ public final class Completion {
         for (String label : expectation.labels()) {
             String literal = literal(label);
             if (literal == null || literal.isBlank() || Meta.TRIVIA_LITERALS.contains(literal)) continue;
+            if (!matches(literal, prefix)) continue;
+            // 前半がカーソル下の語より手前で止まると、手前の位置の終端が載る（#284）。語の始まりに書けるものだけを残す。
+            if (!fits(head, literal, scanners)) continue;
             items.putIfAbsent(literal, new CompletionItem(literal,
                 keyword(literal) ? CompletionItem.KEYWORD : CompletionItem.OPERATOR, "ここに書ける終端"));
         }
@@ -70,9 +74,14 @@ public final class Completion {
         }
         var out = new ArrayList<CompletionItem>();
         for (var item : items.values())
-            if (prefix.isEmpty() || item.label().regionMatches(true, 0, prefix, 0, prefix.length())) out.add(item);
+            if (matches(item.label(), prefix)) out.add(item);
         out.sort(java.util.Comparator.comparing(CompletionItem::label));
         return out;
+    }
+
+    /** カーソル下の綴りの続きか（大文字と小文字を区別しない）。 */
+    private static boolean matches(String label, String prefix) {
+        return label.regionMatches(true, 0, prefix, 0, prefix.length());
     }
 
     /**
@@ -121,7 +130,8 @@ public final class Completion {
                 }
                 if (!probed.isEmpty()) { contexts.clear(); contexts.addAll(probed); }
             }
-            return new Expectation(diagnostic.expectedTerminals(), contexts);
+            // 前半がカーソル下の語の始まりまで届かなければ、載るのは手前の位置の終端なので出さない（#284）。
+            return new Expectation(reached(result, cutCp) ? diagnostic.expectedTerminals() : List.of(), contexts);
         } catch (RuntimeException error) {
             return new Expectation(List.of(), java.util.Set.of());
         }
@@ -135,21 +145,38 @@ public final class Completion {
     }
 
     /**
-     * 前半 {@code head} の直後に {@code label} を書いたとき、解析がその終わりまで進むか（#268）。
-     * 成功（回復なし）か、失敗しても最遠位置が {@code label} の終わり以降なら真。
+     * 前半 {@code head} の直後に {@code label} を書いたとき、解析がその終わりまで進むか（#268・#284）。
+     * 成功するか、失敗しても最遠位置が {@code label} の終わり以降なら真。
      * 直前の語とくっついて別の語になる候補や、その位置に書けない候補はここで落ちる。
+     * 回復が {@code label} を読み飛ばすか同期の印に使ったときは、回復する前の解析が {@code label} を読み終えていなければ偽。
+     * {@code head} の中で済んだ回復（手前の文の誤り）は問わない。
      */
     static boolean fits(String head, String label, Map<String, TokenScanner> scanners) {
-        int end = head.codePointCount(0, head.length()) + label.codePointCount(0, label.length());
+        int start = head.codePointCount(0, head.length());
+        int end = start + label.codePointCount(0, label.length());
         try {
             var result = __PARSER_CLASS__.parseEntry(LanguageServerImpl.GRAMMAR, LanguageServerImpl.ENTRY, head + label,
                 new ParseOptions(false, true, false, true, scanners, ParseOptions.DEFAULT_MAX_DEPTH, false, false));
-            if (result.ok()) return result.recoveries().isEmpty();
-            var diagnostic = result.diagnostics();
-            return diagnostic != null && Math.max(diagnostic.offset(), diagnostic.farthestCp()) >= end;
+            boolean touched = false;
+            boolean read = false;
+            for (var recovery : result.recoveries()) {
+                touched |= Math.max(recovery.span().end(), recovery.syncSpan() == null ? 0 : recovery.syncSpan().end()) > start;
+                read |= recovery.diagnostic().farthestCp() >= end;
+            }
+            return (read || !touched) && reached(result, end);
         } catch (RuntimeException error) {
             return false;
         }
+    }
+
+    /**
+     * 解析が {@code end}（code point）まで進んだか。{@code COMMIT} などの失敗では診断の位置が演算子の始まりになるので、
+     * 最遠の失敗位置（{@code nativeFailure}）も見る。
+     */
+    private static boolean reached(__API_PACKAGE__.ParseResult<?> result, int end) {
+        if (result.ok() || result.nativeFailure() != null && result.nativeFailure().offset() >= end) return true;
+        var diagnostic = result.diagnostics();
+        return diagnostic != null && Math.max(diagnostic.offset(), diagnostic.farthestCp()) >= end;
     }
 
     /** {@code 'import'} のような綴りの終端から中身を取り出す。token の名前（NUMBER 等）は候補にしない。 */

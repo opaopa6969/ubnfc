@@ -582,6 +582,7 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         ok,
         consumed_cp,
         matched_cp,
+        farthest_cp: if ok { consumed_cp } else { self.cp(display_pos) },
         ast,
         tree,
         captures,
