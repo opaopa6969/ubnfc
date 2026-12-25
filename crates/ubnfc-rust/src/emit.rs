@@ -401,6 +401,30 @@ parse_entry_budget(grammar,entry,text,options,&mut scanner,budget)\n\
 Ok(result)\n\
 }\n";
 
+/// #270: `support_module` のとき、文法の `mod.rs` で `pub mod rt;` の代わりに置く。共通部分の `rt` を使い、
+/// 版の印をコンパイル時に照合する（別の版の ubnfc の共通部分と混ざったら、ここで止まる）。
+const SUPPORT_CHECK: &str = r#"pub use __PATH__::rt;
+// #270: 共有する共通部分の版の印を、コンパイル時に照合する（別の版の ubnfc の共通部分と混ざったら、ここで止まる）。
+const _: () = assert!(
+    ubnfc_support_matches(__PATH__::UBNFC_SUPPORT_FINGERPRINT),
+    "ubnfc の共通部分の版が合いません: このパーサーは指紋 __FINGERPRINT__ の共通部分で生成されました。同じ版の ubnfc で、共通部分と全部の文法を生成し直してください。"
+);
+const fn ubnfc_support_matches(found: &str) -> bool {
+    let (found, expected) = (found.as_bytes(), "__FINGERPRINT__".as_bytes());
+    if found.len() != expected.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < found.len() {
+        if found[i] != expected[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+"#;
+
 /// 文法によらない実行時の部品（`rt/*.rs`）。文法ごとの出力と、共有する共通部分（#270）の両方が使う。
 fn rt_files() -> BTreeMap<String, String> {
     let mut files = BTreeMap::new();
@@ -674,28 +698,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         assert!(root.contains("pub mod rt;\n"), "root module declares rt");
         *root = root.replacen(
             "pub mod rt;\n",
-            &format!(
-                "pub use {path}::rt;\n\
-// #270: 共有する共通部分の版の印を、コンパイル時に照合する（別の版の ubnfc の共通部分と混ざったら、ここで止まる）。\n\
-const _: () = assert!(\n\
-    ubnfc_support_matches({path}::UBNFC_SUPPORT_FINGERPRINT),\n\
-    \"ubnfc の共通部分の版が合いません: このパーサーは指紋 {fingerprint} の共通部分で生成されました。同じ版の ubnfc で、共通部分と全部の文法を生成し直してください。\"\n\
-);\n\
-const fn ubnfc_support_matches(found: &str) -> bool {{\n\
-    let (found, expected) = (found.as_bytes(), \"{fingerprint}\".as_bytes());\n\
-    if found.len() != expected.len() {{\n\
-        return false;\n\
-    }}\n\
-    let mut i = 0;\n\
-    while i < found.len() {{\n\
-        if found[i] != expected[i] {{\n\
-            return false;\n\
-        }}\n\
-        i += 1;\n\
-    }}\n\
-    true\n\
-}}\n"
-            ),
+            &SUPPORT_CHECK.replace("__PATH__", path).replace("__FINGERPRINT__", &fingerprint),
             1,
         );
     }
