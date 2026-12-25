@@ -1,0 +1,2171 @@
+{
+  "analysis": {
+    "expressions": [
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Robust::Root:0",
+          "scope:Robust::Let:0",
+          "scope:Robust::Use:0",
+          "scope:Robust::Root:1"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            },
+            {
+              "end": 117,
+              "start": 117
+            },
+            {
+              "end": 65279,
+              "start": 65279
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:246:253:body/0/optional",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 65279,
+              "start": 65279
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:248:251:body/0/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 65279,
+              "start": 65279
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Robust::Let:0",
+          "scope:Robust::Use:0"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": true,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Robust::Let:0",
+          "scope:Robust::Use:0"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Robust::Let:0"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:256:259:body/1/0/0/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Robust::Use:0"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:262:265:body/1/0/1/ruleRef",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Robust::Let:0"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:305:310:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 108,
+              "start": 108
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:311:318:body/1/optional",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:313:316:body/1/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:330:333:body/3/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "restore",
+          "flagEffect": "setFalse",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [
+          "scope:Robust::Use:0"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+        "mayStart": {
+          "certainty": "conservative",
+          "eof": false,
+          "includesTrivia": true,
+          "ranges": [
+            {
+              "end": 13,
+              "start": 9
+            },
+            {
+              "end": 32,
+              "start": 32
+            },
+            {
+              "end": 47,
+              "start": 47
+            },
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "effectful",
+          "reason": "保証された token と scope/recovery 効果を順序付きで再生。stateVersion を memo キーに含める。",
+          "success": true
+        },
+        "minConsume": 5,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:370:375:body/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 117,
+              "start": 117
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 3,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "mayAdvance",
+          "failure": "restore",
+          "flagEffect": "preserve",
+          "matchedMode": "mayAdvance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:376:383:body/1/optional",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": true,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "always"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 0,
+        "nullable": true,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:378:381:body/1/0/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 128512,
+              "start": 128512
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "contextual",
+          "flagEffect": "contextual",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 90,
+              "start": 65
+            },
+            {
+              "end": 95,
+              "start": 95
+            },
+            {
+              "end": 122,
+              "start": 97
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      },
+      {
+        "cursorTransition": {
+          "consumedMode": "advance",
+          "failure": "mayResetMatched",
+          "flagEffect": "preserve",
+          "matchedMode": "advance",
+          "matchedOnConsume": "resetToConsumed"
+        },
+        "effects": [],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:395:398:body/3/literal",
+        "mayStart": {
+          "certainty": "exact",
+          "eof": false,
+          "includesTrivia": false,
+          "ranges": [
+            {
+              "end": 59,
+              "start": 59
+            }
+          ],
+          "zeroConsumeCondition": "never"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": null,
+          "provenance": "derivedProof",
+          "purity": "pure",
+          "reason": "既知組込み token と純粋な規則のみ。scope、Extern、recovery はない。",
+          "success": true
+        },
+        "minConsume": 1,
+        "nullable": false,
+        "prefixTrieId": null
+      }
+    ],
+    "prefixTries": [],
+    "rules": [
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": false,
+        "ruleId": "Robust::Root",
+        "sccId": "scc:0"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Robust::Let",
+        "sccId": "scc:1"
+      },
+      {
+        "followSyncPatterns": null,
+        "leftRecursion": "none",
+        "progressProven": true,
+        "ruleId": "Robust::Use",
+        "sccId": "scc:2"
+      }
+    ],
+    "sccs": [
+      {
+        "id": "scc:0",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Robust::Root"
+        ]
+      },
+      {
+        "id": "scc:1",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Robust::Let"
+        ]
+      },
+      {
+        "id": "scc:2",
+        "memoPolicy": "provedOmissions",
+        "recursive": false,
+        "ruleIds": [
+          "Robust::Use"
+        ]
+      }
+    ]
+  },
+  "analysisVersion": "ubnfc-analysis.v1-draft1",
+  "entry": {
+    "grammarId": "grammar:Robust",
+    "ruleId": "Robust::Root"
+  },
+  "grammarUnits": [
+    {
+      "annotations": [],
+      "id": "grammar:Robust",
+      "name": "Robust",
+      "package": null,
+      "rawSettings": {
+        "comment": null,
+        "interleave": null,
+        "whitespace": "javaStyle"
+      },
+      "source": {
+        "end": 402,
+        "sourceId": "fixtures/lsp/robust.ubnf",
+        "start": 101
+      },
+      "sourceId": "fixtures/lsp/robust.ubnf"
+    }
+  ],
+  "importEdges": [],
+  "languageVersion": 1,
+  "plan": {
+    "choices": [
+      {
+        "candidateOrder": [
+          "expr:fixtures/lsp/robust.ubnf:256:259:body/1/0/0/ruleRef",
+          "expr:fixtures/lsp/robust.ubnf:262:265:body/1/0/1/ruleRef"
+        ],
+        "exprId": "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice",
+        "fallback": "none",
+        "proof": null,
+        "strategy": "ordered",
+        "trieId": null
+      }
+    ],
+    "lexical": [
+      {
+        "dfa": null,
+        "strategy": "scalar",
+        "tokenId": "Robust::NAME"
+      }
+    ],
+    "memo": {
+      "entries": [
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:246:253:body/0/optional",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:246:253:body/0/optional"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:248:251:body/0/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:246:253:body/0/optional",
+              "expr:fixtures/lsp/robust.ubnf:248:251:body/0/0/literal"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat",
+              "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:256:259:body/1/0/0/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat",
+              "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice",
+              "expr:fixtures/lsp/robust.ubnf:256:259:body/1/0/0/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:262:265:body/1/0/1/ruleRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat",
+              "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice",
+              "expr:fixtures/lsp/robust.ubnf:262:265:body/1/0/1/ruleRef"
+            ],
+            "kind": "exclusiveCandidates"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:305:310:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:305:310:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:311:318:body/1/optional",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:311:318:body/1/optional"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:313:316:body/1/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:311:318:body/1/optional",
+              "expr:fixtures/lsp/robust.ubnf:313:316:body/1/0/literal"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:330:333:body/3/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:330:333:body/3/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": true,
+          "cacheSuccess": true,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+          "omissionProof": null,
+          "reason": "defaultSafe"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:370:375:body/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:370:375:body/0/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:376:383:body/1/optional",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:376:383:body/1/optional"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:378:381:body/1/0/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:376:383:body/1/optional",
+              "expr:fixtures/lsp/robust.ubnf:378:381:body/1/0/literal"
+            ],
+            "kind": "monotoneNoRollback"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        },
+        {
+          "cacheFailure": false,
+          "cacheSuccess": false,
+          "exprId": "expr:fixtures/lsp/robust.ubnf:395:398:body/3/literal",
+          "omissionProof": {
+            "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
+            "exprIds": [
+              "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+              "expr:fixtures/lsp/robust.ubnf:395:398:body/3/literal"
+            ],
+            "kind": "singleExecutionPath"
+          },
+          "reason": "provedOmission"
+        }
+      ],
+      "referenceMode": "allEligible",
+      "replay": [
+        "endCursors",
+        "frameFlagEffects",
+        "constructionRecipe",
+        "captureOccurrences",
+        "lexicalOccurrences",
+        "scopeEffects",
+        "localDiagnostics",
+        "rebasedRuleStack"
+      ],
+      "requiredKey": [
+        "exprId",
+        "consumed",
+        "matched",
+        "mode",
+        "invertMatch",
+        "resetMatchedWithConsumed",
+        "stateVersion"
+      ]
+    },
+    "operators": [],
+    "profile": "optimized",
+    "triviaCache": {
+      "enabled": false,
+      "key": [
+        "policyId",
+        "consumed",
+        "matched",
+        "mode",
+        "resetMatchedWithConsumed"
+      ]
+    }
+  },
+  "requiredFeatures": [
+    "backendDiagnostics",
+    "captures",
+    "cursorFrameFlag",
+    "dualCursor",
+    "memoReplay",
+    "orderedChoice",
+    "scopeUndo",
+    "structuredOccurrences",
+    "triviaInsertion"
+  ],
+  "semantics": {
+    "astTypes": [],
+    "captures": [
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef",
+        "name": "name",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "Robust::Let",
+        "siteId": "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      },
+      {
+        "cardinality": "scalar",
+        "conversion": "text",
+        "exprId": "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef",
+        "name": "name",
+        "occurrenceOrder": "completionInnerBeforeOuter",
+        "ruleId": "Robust::Use",
+        "siteId": "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef/capture/0",
+        "skip": false,
+        "spanRule": "consumedExtent",
+        "valueType": {
+          "kind": "text"
+        }
+      }
+    ],
+    "catalogs": [],
+    "commonFields": [],
+    "contracts": {
+      "choice": "orderedFirstSuccess",
+      "cursor": {
+        "begin": "copy;M=flag?C:M",
+        "commit": "copyChildCursorsOnly",
+        "consume": "C+=length;M=C",
+        "coordinate": "codePoint",
+        "frameFlag": "resetMatchedWithConsumed",
+        "internalJava": "utf16",
+        "internalRust": "utf8Byte",
+        "matchOnly": "M+=length",
+        "mode": [
+          "consumed",
+          "matchOnly"
+        ],
+        "positions": [
+          "consumed",
+          "matched"
+        ],
+        "rollback": "restoreParentFrame"
+      },
+      "leftRecursion": "directRewriteExtensionIndirectError",
+      "longest": "maxConsumedThenDeclarationOrder",
+      "mappingFailure": "syntaxSuccessMappingFailure",
+      "mappingPhase": "selectedResultOnly",
+      "occurrences": {
+        "captureFields": [
+          "occurrenceId",
+          "siteId",
+          "span",
+          "completionOrder"
+        ],
+        "diagnostics": true,
+        "lexicalFields": [
+          "occurrenceId",
+          "parentOccurrenceId",
+          "ruleId",
+          "exprId",
+          "span",
+          "completionOrder"
+        ],
+        "lexicalOutput": "optional",
+        "nodeSpans": true,
+        "scopeEvents": true,
+        "selfHostTransform": "selectedStructuredOccurrences"
+      },
+      "predictive": "conservativeFilterThenFullFallback",
+      "regexPolicy": "regularDfaJavaPatternFallbackRustReject",
+      "repeat": "terminatorThenChildThenCountThenActiveCursorProgressThenMaxThenBounds",
+      "repeatZeroMax": "emptySuccessWithoutChildOrTerminator",
+      "spanUnit": "codePoint"
+    },
+    "diagnostics": {
+      "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
+      "expectedDisplay": [
+        {
+          "exprId": "expr:fixtures/lsp/robust.ubnf:248:251:body/0/0/literal",
+          "java": "'﻿'",
+          "rust": "﻿"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/robust.ubnf:305:310:body/0/literal",
+          "java": "'let'",
+          "rust": "let"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/robust.ubnf:313:316:body/1/0/literal",
+          "java": "'😀'",
+          "rust": "😀"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/robust.ubnf:330:333:body/3/literal",
+          "java": "';'",
+          "rust": ";"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/robust.ubnf:370:375:body/0/literal",
+          "java": "'use'",
+          "rust": "use"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/robust.ubnf:378:381:body/1/0/literal",
+          "java": "'😀'",
+          "rust": "😀"
+        },
+        {
+          "exprId": "expr:fixtures/lsp/robust.ubnf:395:398:body/3/literal",
+          "java": "';'",
+          "rust": ";"
+        }
+      ],
+      "javaSyntaxOffset": "maxFailedFrameConsumedMatched",
+      "merge": "farthestThenUnionHints",
+      "negativeLookahead": "discardChildFailuresOnSuccess",
+      "offsetUnit": "codePoint",
+      "retainFarthestSeparately": true,
+      "rustSyntaxOffset": "legacyRustFailureSite",
+      "successfulRuleFailures": "retain",
+      "trailingInputOffset": "acceptedConsumedEnd"
+    },
+    "expressions": [
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/robust.ubnf:246:253:body/0/optional",
+            "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Robust::Root",
+        "source": {
+          "end": 267,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 246
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:246:253:body/0/optional",
+        "node": {
+          "child": "expr:fixtures/lsp/robust.ubnf:248:251:body/0/0/literal",
+          "kind": "optional"
+        },
+        "ruleId": "Robust::Root",
+        "source": {
+          "end": 253,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 246
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'﻿'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:248:251:body/0/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "﻿",
+          "wordBoundary": false
+        },
+        "ruleId": "Robust::Root",
+        "source": {
+          "end": 251,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 248
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:254:267:body/1/repeat",
+        "node": {
+          "child": "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice",
+          "kind": "repeat",
+          "max": null,
+          "min": 0,
+          "terminator": null
+        },
+        "ruleId": "Robust::Root",
+        "source": {
+          "end": 267,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 254
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "perAlternative"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:256:265:body/1/0/choice",
+        "node": {
+          "alternatives": [
+            "expr:fixtures/lsp/robust.ubnf:256:259:body/1/0/0/ruleRef",
+            "expr:fixtures/lsp/robust.ubnf:262:265:body/1/0/1/ruleRef"
+          ],
+          "kind": "choice",
+          "selection": "ordered",
+          "tieBreak": "declarationOrder"
+        },
+        "ruleId": "Robust::Root",
+        "source": {
+          "end": 265,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 256
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:256:259:body/1/0/0/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "Robust::Let"
+        },
+        "ruleId": "Robust::Root",
+        "source": {
+          "end": 259,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 256
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:262:265:body/1/0/1/ruleRef",
+        "node": {
+          "kind": "ruleRef",
+          "symbolId": "Robust::Use"
+        },
+        "ruleId": "Robust::Root",
+        "source": {
+          "end": 265,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 262
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/robust.ubnf:305:310:body/0/literal",
+            "expr:fixtures/lsp/robust.ubnf:311:318:body/1/optional",
+            "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef",
+            "expr:fixtures/lsp/robust.ubnf:330:333:body/3/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Robust::Let",
+        "source": {
+          "end": 333,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 305
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'let'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:305:310:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "let",
+          "wordBoundary": false
+        },
+        "ruleId": "Robust::Let",
+        "source": {
+          "end": 310,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 305
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:311:318:body/1/optional",
+        "node": {
+          "child": "expr:fixtures/lsp/robust.ubnf:313:316:body/1/0/literal",
+          "kind": "optional"
+        },
+        "ruleId": "Robust::Let",
+        "source": {
+          "end": 318,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 311
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:313:316:body/1/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "ruleId": "Robust::Let",
+        "source": {
+          "end": 316,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 313
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Robust::NAME"
+        },
+        "ruleId": "Robust::Let",
+        "source": {
+          "end": 323,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 319
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:330:333:body/3/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "Robust::Let",
+        "source": {
+          "end": 333,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 330
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "setFalse",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "once"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+        "node": {
+          "items": [
+            "expr:fixtures/lsp/robust.ubnf:370:375:body/0/literal",
+            "expr:fixtures/lsp/robust.ubnf:376:383:body/1/optional",
+            "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef",
+            "expr:fixtures/lsp/robust.ubnf:395:398:body/3/literal"
+          ],
+          "kind": "seq"
+        },
+        "ruleId": "Robust::Use",
+        "source": {
+          "end": 398,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 370
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'use'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:370:375:body/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "use",
+          "wordBoundary": false
+        },
+        "ruleId": "Robust::Use",
+        "source": {
+          "end": 375,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 370
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "restoreTransaction",
+          "primitiveProfile": null,
+          "transaction": "occurs"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:376:383:body/1/optional",
+        "node": {
+          "child": "expr:fixtures/lsp/robust.ubnf:378:381:body/1/0/literal",
+          "kind": "optional"
+        },
+        "ruleId": "Robust::Use",
+        "source": {
+          "end": 383,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 376
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "'😀'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:378:381:body/1/0/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": "😀",
+          "wordBoundary": false
+        },
+        "ruleId": "Robust::Use",
+        "source": {
+          "end": 381,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 378
+        }
+      },
+      {
+        "captureSiteIds": [
+          "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef/capture/0"
+        ],
+        "diagnosticLabel": null,
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "delegate",
+          "primitiveProfile": null,
+          "transaction": "delegate"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef",
+        "node": {
+          "kind": "tokenRef",
+          "symbolId": "Robust::NAME"
+        },
+        "ruleId": "Robust::Use",
+        "source": {
+          "end": 388,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 384
+        }
+      },
+      {
+        "captureSiteIds": [],
+        "diagnosticLabel": "';'",
+        "execution": {
+          "childMode": "inherit",
+          "entryFlag": "preserve",
+          "failureCursor": "primitiveMayResetMatched",
+          "primitiveProfile": "legacyWord",
+          "transaction": "none"
+        },
+        "id": "expr:fixtures/lsp/robust.ubnf:395:398:body/3/literal",
+        "node": {
+          "caseSensitive": true,
+          "kind": "literal",
+          "value": ";",
+          "wordBoundary": false
+        },
+        "ruleId": "Robust::Use",
+        "source": {
+          "end": 398,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 395
+        }
+      }
+    ],
+    "normalizations": [],
+    "recipes": [],
+    "recovery": [],
+    "rules": [
+      {
+        "annotations": [
+          {
+            "arguments": {},
+            "name": "root",
+            "source": {
+              "end": 207,
+              "sourceId": "fixtures/lsp/robust.ubnf",
+              "start": 202
+            }
+          },
+          {
+            "arguments": {
+              "mode": "lexical"
+            },
+            "name": "scopeTree",
+            "source": {
+              "end": 234,
+              "sourceId": "fixtures/lsp/robust.ubnf",
+              "start": 210
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/robust.ubnf:246:267:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Robust::Root",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "description": null,
+              "symbol": "name"
+            },
+            "name": "declares",
+            "source": {
+              "end": 294,
+              "sourceId": "fixtures/lsp/robust.ubnf",
+              "start": 272
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Robust::Let",
+        "triviaPolicyId": "trivia:javaStyle"
+      },
+      {
+        "annotations": [
+          {
+            "arguments": {
+              "name": "name"
+            },
+            "name": "symbolRef",
+            "source": {
+              "end": 359,
+              "sourceId": "fixtures/lsp/robust.ubnf",
+              "start": 338
+            }
+          }
+        ],
+        "body": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq",
+        "eval": null,
+        "mappingParams": [],
+        "mappingTypeId": null,
+        "operator": null,
+        "skip": false,
+        "symbolId": "Robust::Use",
+        "triviaPolicyId": "trivia:javaStyle"
+      }
+    ],
+    "scope": {
+      "effects": [
+        {
+          "events": [
+            {
+              "action": "enter",
+              "captureSiteId": null,
+              "name": "Root",
+              "when": "entry"
+            },
+            {
+              "action": "leave",
+              "captureSiteId": null,
+              "name": "Root",
+              "when": "successBeforeLeave"
+            }
+          ],
+          "mode": "lexical",
+          "ruleId": "Robust::Root"
+        },
+        {
+          "events": [
+            {
+              "action": "declare",
+              "captureSiteId": "expr:fixtures/lsp/robust.ubnf:319:323:body/2/tokenRef/capture/0",
+              "name": "name",
+              "when": "successAfterLeave"
+            }
+          ],
+          "mode": "lexical",
+          "ruleId": "Robust::Let"
+        },
+        {
+          "events": [
+            {
+              "action": "use",
+              "captureSiteId": "expr:fixtures/lsp/robust.ubnf:384:388:body/2/tokenRef/capture/0",
+              "name": "name",
+              "when": "afterDeclarations"
+            }
+          ],
+          "mode": "lexical",
+          "ruleId": "Robust::Use"
+        }
+      ],
+      "rollback": "undoLog",
+      "trimMaxCodePoint": 32,
+      "versionChanges": [
+        "enter",
+        "leave",
+        "declare",
+        "clear"
+      ]
+    },
+    "symbols": [
+      {
+        "grammarId": "grammar:Robust",
+        "id": "Robust::NAME",
+        "kind": "token",
+        "name": "NAME",
+        "originalName": "NAME",
+        "qualifiedSymbolId": "Robust::NAME",
+        "source": {
+          "end": 199,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 145
+        },
+        "sourceId": "fixtures/lsp/robust.ubnf"
+      },
+      {
+        "grammarId": "grammar:Robust",
+        "id": "Robust::Root",
+        "kind": "rule",
+        "name": "Root",
+        "originalName": "Root",
+        "qualifiedSymbolId": "Robust::Root",
+        "source": {
+          "end": 269,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 237
+        },
+        "sourceId": "fixtures/lsp/robust.ubnf"
+      },
+      {
+        "grammarId": "grammar:Robust",
+        "id": "Robust::Let",
+        "kind": "rule",
+        "name": "Let",
+        "originalName": "Let",
+        "qualifiedSymbolId": "Robust::Let",
+        "source": {
+          "end": 335,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 297
+        },
+        "sourceId": "fixtures/lsp/robust.ubnf"
+      },
+      {
+        "grammarId": "grammar:Robust",
+        "id": "Robust::Use",
+        "kind": "rule",
+        "name": "Use",
+        "originalName": "Use",
+        "qualifiedSymbolId": "Robust::Use",
+        "source": {
+          "end": 400,
+          "sourceId": "fixtures/lsp/robust.ubnf",
+          "start": 362
+        },
+        "sourceId": "fixtures/lsp/robust.ubnf"
+      }
+    ],
+    "tokens": [
+      {
+        "annotations": [],
+        "diagnosticProfiles": {
+          "java": "legacyJavaIdentifier",
+          "rust": "legacyRustIdentifier"
+        },
+        "memoSafety": {
+          "assertedAlias": null,
+          "failure": true,
+          "originalDeclaration": "token NAME = org.unlaxer.parser.clang.IdentifierParser",
+          "provenance": "builtinProof",
+          "purity": "pure",
+          "reason": "既知の org.unlaxer.parser.clang.IdentifierParser の専用スキャナ。受理と診断を組込み契約で再現する。",
+          "success": true
+        },
+        "spec": {
+          "codePoints": [],
+          "kind": "builtin",
+          "which": "Identifier"
+        },
+        "symbolId": "Robust::NAME"
+      }
+    ],
+    "trivia": {
+      "insertionPlan": [
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:246:267:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:246:267:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:246:267:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 3,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:305:333:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "entry",
+            "childIndex": null,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 0,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 1,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 2,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        },
+        {
+          "boundary": {
+            "at": "afterChild",
+            "childIndex": 3,
+            "ownerExprId": "expr:fixtures/lsp/robust.ubnf:370:398:body/seq"
+          },
+          "policyId": "trivia:javaStyle"
+        }
+      ],
+      "policies": [
+        {
+          "effectiveDelimiterSet": [
+            {
+              "codePoints": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                32
+              ],
+              "kind": "characters"
+            },
+            {
+              "kind": "lineComment",
+              "lineEndProfile": "legacyLineTerminator",
+              "open": "//"
+            },
+            {
+              "close": "*/",
+              "kind": "blockComment",
+              "open": "/*"
+            }
+          ],
+          "id": "trivia:javaStyle",
+          "precedence": "ruleWhitespaceThenRuleInterleaveThenGrammar",
+          "rawSettings": {
+            "comment": null,
+            "interleave": null,
+            "whitespace": "javaStyle"
+          }
+        }
+      ]
+    },
+    "typeofConstraints": []
+  },
+  "serialization": "ubnfc-json.v1",
+  "sources": [
+    {
+      "codePointLength": 403,
+      "id": "fixtures/lsp/robust.ubnf",
+      "path": "fixtures/lsp/robust.ubnf",
+      "sha256": "fa19e0c09508b4bf2a98ff5bb98407d44dbb28e6be70bf7f72f9188d0e815bc1"
+    }
+  ],
+  "version": 1
+}

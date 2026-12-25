@@ -5,7 +5,9 @@
     "b",
     "c",
     "d",
-    "broken"
+    "broken",
+    "crash",
+    "crash-open"
   ],
   "children": {
     "outer": {
@@ -272,6 +274,12 @@
     },
     "broken": {
       "failOn": "textDocument/didClose"
+    },
+    "crash": {
+      "failOn": "textDocument/didChange"
+    },
+    "crash-open": {
+      "failOn": "textDocument/didOpen"
     }
   },
   "regions": {
@@ -337,7 +345,44 @@
         1,
         "a"
       ]
-    ]
+    ],
+    "crash 1": [
+      [
+        0,
+        7,
+        "crash-open"
+      ],
+      [
+        0,
+        3,
+        "a"
+      ]
+    ],
+    "crash 2": [
+      [
+        0,
+        7,
+        "crash"
+      ],
+      [
+        0,
+        3,
+        "a"
+      ]
+    ],
+    "crash 3": [
+      [
+        0,
+        7,
+        "crash"
+      ],
+      [
+        0,
+        3,
+        "a"
+      ]
+    ],
+    "provider": "throw"
   },
   "exchanges": [
     {
@@ -943,14 +988,286 @@
     {
       "request": {
         "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "languageId": "demo",
+            "version": 1,
+            "text": "crash 1"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 0
+                  }
+                },
+                "severity": 1,
+                "code": "unchecked",
+                "source": "ubnfc",
+                "message": "確かめられませんでした: 文法 `crash-open` のサーバーで内部エラーが起きました。この範囲の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "crash 2"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "crash 3"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 0
+                  }
+                },
+                "severity": 1,
+                "code": "unchecked",
+                "source": "ubnfc",
+                "message": "確かめられませんでした: 文法 `crash` のサーバーで内部エラーが起きました。この範囲の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": "provider"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 0
+                  }
+                },
+                "severity": 1,
+                "code": "unchecked",
+                "source": "ubnfc",
+                "message": "確かめられませんでした: 範囲を分ける処理で内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
         "id": 9,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "version": 5
+          },
+          "contentChanges": [
+            {
+              "text": "xyz"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 1
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
         "method": "shutdown",
         "params": {}
       },
       "expected": [
         {
           "jsonrpc": "2.0",
-          "id": 9,
+          "id": 10,
           "result": null
         }
       ]

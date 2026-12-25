@@ -15,5 +15,5 @@ impl SyntaxQuickFix for Fix {
 fn main() -> std::io::Result<()> {
     let mode=std::env::args().nth(1).unwrap();
     let server=if mode=="none" {Server::default()} else {Server::default().with_quick_fix(Box::new(Fix(mode)))};
-    std::process::exit(serve_with(server,std::io::stdin().lock(),std::io::stdout().lock())?)
+    std::process::exit(serve_stdio(server)?)
 }

@@ -1,0 +1,4175 @@
+{
+  "ir": "fixtures/lsp/robust.ir.json",
+  "sessions": [
+    {
+      "name": "lf",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let 😀 aa;\n\nuse 😀 aa; use aa;\nuse 😀 zz;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 参照\n\n宣言: 1 行 8 桁"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/references",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 7
+              },
+              "context": {
+                "includeDeclaration": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 15
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 17
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 15
+              },
+              "end": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ],
+          "labels": [
+            "aa"
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "let 😀 aa;\n\nuse 😀 aa; use aa;\nuse 😀 zz;\nuse 😀 aa"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 4,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 4,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Use",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 4,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 4,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Use"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 39
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 4,
+                "character": 9
+              },
+              "end": {
+                "line": 4,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "let 😀 aa\nuse 😀 aa;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Let"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "starts": [
+            {
+              "line": 1,
+              "character": 0
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "crlf",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let 😀 aa;\r\n\r\nuse 😀 aa; use aa;\r\nuse 😀 zz;\r\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 参照\n\n宣言: 1 行 8 桁"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/references",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 7
+              },
+              "context": {
+                "includeDeclaration": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 15
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 17
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 15
+              },
+              "end": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ],
+          "labels": [
+            "aa"
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "let 😀 aa;\r\n\r\nuse 😀 aa; use aa;\r\nuse 😀 zz;\r\nuse 😀 aa"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 4,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 4,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Use",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 4,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 4,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Use"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 43
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 4,
+                "character": 9
+              },
+              "end": {
+                "line": 4,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "let 😀 aa\r\nuse 😀 aa;\r\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Let"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "starts": [
+            {
+              "line": 1,
+              "character": 0
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "cr",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let 😀 aa;\r\ruse 😀 aa; use aa;\ruse 😀 zz;\r"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 参照\n\n宣言: 1 行 8 桁"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/references",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 7
+              },
+              "context": {
+                "includeDeclaration": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 15
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 17
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 7
+              },
+              "end": {
+                "line": 0,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 15
+              },
+              "end": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ],
+          "labels": [
+            "aa"
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "let 😀 aa;\r\ruse 😀 aa; use aa;\ruse 😀 zz;\ruse 😀 aa"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 4,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 4,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Use",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 4,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 4,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Use"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 39
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 4,
+                "character": 9
+              },
+              "end": {
+                "line": 4,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "let 😀 aa\ruse 😀 aa;\r"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Let"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "starts": [
+            {
+              "line": 1,
+              "character": 0
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "lf-bom",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "﻿let 😀 aa;\n\nuse 😀 aa; use aa;\nuse 😀 zz;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 参照\n\n宣言: 1 行 9 桁"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 8
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 10
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/references",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              },
+              "context": {
+                "includeDeclaration": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 15
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 17
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 15
+              },
+              "end": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ],
+          "labels": [
+            "aa"
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "﻿let 😀 aa;\n\nuse 😀 aa; use aa;\nuse 😀 zz;\nuse 😀 aa"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 4,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 4,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Use",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 4,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 4,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Use"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 40
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 4,
+                "character": 9
+              },
+              "end": {
+                "line": 4,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "﻿let 😀 aa\nuse 😀 aa;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Let"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "starts": [
+            {
+              "line": 1,
+              "character": 0
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "crlf-bom",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "﻿let 😀 aa;\r\n\r\nuse 😀 aa; use aa;\r\nuse 😀 zz;\r\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 参照\n\n宣言: 1 行 9 桁"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 8
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 10
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/references",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              },
+              "context": {
+                "includeDeclaration": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 15
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 17
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 15
+              },
+              "end": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ],
+          "labels": [
+            "aa"
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "﻿let 😀 aa;\r\n\r\nuse 😀 aa; use aa;\r\nuse 😀 zz;\r\nuse 😀 aa"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 4,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 4,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Use",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 4,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 4,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Use"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 44
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 4,
+                "character": 9
+              },
+              "end": {
+                "line": 4,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "﻿let 😀 aa\r\nuse 😀 aa;\r\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Let"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "starts": [
+            {
+              "line": 1,
+              "character": 0
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "cr-bom",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "﻿let 😀 aa;\r\ruse 😀 aa; use aa;\ruse 😀 zz;\r"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 参照\n\n宣言: 1 行 9 桁"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 7
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 9
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 8
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 10
+                  }
+                }
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/references",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              },
+              "context": {
+                "includeDeclaration": true
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 0,
+                      "character": 8
+                    },
+                    "end": {
+                      "line": 0,
+                      "character": 10
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 7
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 9
+                    }
+                  }
+                },
+                {
+                  "uri": "file:///robust.demo",
+                  "range": {
+                    "start": {
+                      "line": 2,
+                      "character": 15
+                    },
+                    "end": {
+                      "line": 2,
+                      "character": 17
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 0,
+                "character": 8
+              },
+              "end": {
+                "line": 0,
+                "character": 10
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 7
+              },
+              "end": {
+                "line": 2,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "character": 15
+              },
+              "end": {
+                "line": 2,
+                "character": 17
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ],
+          "labels": [
+            "aa"
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "﻿let 😀 aa;\r\ruse 😀 aa; use aa;\ruse 😀 zz;\ruse 😀 aa"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 4,
+                        "character": 9
+                      },
+                      "end": {
+                        "line": 4,
+                        "character": 9
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Use",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 4,
+                              "character": 9
+                            },
+                            "end": {
+                              "line": 4,
+                              "character": 9
+                            }
+                          }
+                        },
+                        "message": "最深規則: Use"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 40
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 9
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ],
+          "ranges": [
+            {
+              "start": {
+                "line": 4,
+                "character": 9
+              },
+              "end": {
+                "line": 4,
+                "character": 9
+              }
+            },
+            {
+              "start": {
+                "line": 3,
+                "character": 7
+              },
+              "end": {
+                "line": 3,
+                "character": 9
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "﻿let 😀 aa\ruse 😀 aa;\r"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: ';' を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///robust.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 0
+                            }
+                          }
+                        },
+                        "message": "最深規則: Let"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "starts": [
+            {
+              "line": 1,
+              "character": 0
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "internal",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "use zz;"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "use BOOM;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "確かめられませんでした: 解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didSave",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "確かめられませんでした: 解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "let aa; use aa;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "use BOOM;"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "確かめられませんでした: 解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "limit",
+      "args": [
+        "--max-document-chars",
+        "12"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "use 😀 abcd;"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'abcd'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 2
+              },
+              "contentChanges": [
+                {
+                  "text": "use 😀 abcdef;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "確かめられませんでした: 文書が大きすぎるため解析していません（13 文字、上限 12 文字）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 8
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/documentSymbol",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/foldingRange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": []
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/semanticTokens/full",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": {
+                "data": []
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///robust.demo",
+                "version": 3
+              },
+              "contentChanges": [
+                {
+                  "text": "use 😀 abcde;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///robust.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 7
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 12
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'abcde'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "shutdown",
+            "params": {}
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    }
+  ]
+}
