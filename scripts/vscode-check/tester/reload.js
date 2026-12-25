@@ -17,9 +17,9 @@ async function main() {
   const tracker = lib.watchDebug();
   const servers = env.UBNFC_CHECK_RUST;
   const targets = [
-    { name: 'p4', prefix: 'ubnfcP4', id: 'ubnfc.ubnfc-tinyexpression-p4', type: 'tinyexpression-p4', dap: true, file: 'a.tiny', text: 'var $price as number set 10;\n$price + 1\n' },
-    { name: 'ubnf', prefix: 'ubnfcUbnf', id: 'ubnfc.ubnfc-ubnf', type: 'ubnf', dap: true, file: 'b.ubnf', text: 'grammar G {\n  Expr ::= Term ;\n  Term ::= Expr ;\n}\n' },
-    { name: 'stax', prefix: 'ubnfcStax', id: 'ubnfc.ubnfc-stax', file: 'c.stax', text: ': square ( Int -- Int ) dup * ;\n' }
+    { name: 'p4', prefix: 'ubnfcP4', id: 'ubnfc.ubnfc-tinyexpression-p4', channel: 'TinyExpression P4 (ubnfc)', type: 'tinyexpression-p4', dap: true, file: 'a.tiny', text: 'var $price as number set 10;\n$price + 1\n' },
+    { name: 'ubnf', prefix: 'ubnfcUbnf', id: 'ubnfc.ubnfc-ubnf', channel: 'UBNF (ubnfc)', type: 'ubnf', dap: true, file: 'b.ubnf', text: 'grammar G {\n  Expr ::= Term ;\n  Term ::= Expr ;\n}\n' },
+    { name: 'stax', prefix: 'ubnfcStax', id: 'ubnfc.ubnfc-stax', channel: 'stax (ubnfc)', file: 'c.stax', text: ': square ( Int -- Int ) dup * ;\n' }
   ];
   const configure = async values => {
     for (const t of targets) for (const [key, value] of Object.entries(values(t)))
@@ -76,7 +76,9 @@ async function main() {
         const extension = vscode.extensions.getExtension(t.id);
         let error = '';
         try { await extension.activate(); } catch (e) { error = e.message; }
-        seen[t.name] = { active: extension.isActive, error, servers: lib.servers(new RegExp(`rust servers/${t.name}/|ubnfc-${t.name}-lsp-server`)).length };
+        // 同梱の client（#271）は activate を失敗させず、通知と出力チャネルで知らせる（設定を直せば再読み込みなしで起動し直す）。
+        const log = lib.channel(t.channel).split('\n').filter(line => /絶対パス/.test(line)).slice(-1)[0] || '';
+        seen[t.name] = { active: extension.isActive, error: error || log, servers: lib.servers(new RegExp(`rust servers/${t.name}/|ubnfc-${t.name}-lsp-server`)).length };
       }
       const notice = await visible('.notification-toast .notification-list-item-message');
       await run('workbench.action.closePanel');

@@ -1,0 +1,3148 @@
+{
+ "stax-java": [
+  {
+   "item": "拡張が .stax で有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "stax",
+    "active": true,
+    "servers": [
+     {
+      "pid": 3567513,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-stax-0.1.0/server/ubnfc-stax-lsp-server.jar"
+     }
+    ],
+    "path": "$W/ext/ubnfc.ubnfc-stax-0.1.0"
+   }
+  },
+  {
+   "item": "未定義語 missing に警告の波線が出る",
+   "ok": true,
+   "observed": {
+    "diagnostics": [
+     {
+      "severity": "Warning",
+      "range": "11:3-11:10",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "波線の要素数": 1
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 語 square",
+   "ok": true,
+   "observed": {
+    "from": "8:10",
+    "to": "5:3",
+    "file": "navigation.stax",
+    "期待": "5:3"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Count（宣言の行は 😀 の後ろ）",
+   "ok": true,
+   "observed": {
+    "from": "3:20",
+    "to": "2:15",
+    "file": "navigation.stax",
+    "期待": "2:15"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Point の構築",
+   "ok": true,
+   "observed": {
+    "from": "9:6",
+    "to": "3:8",
+    "file": "navigation.stax",
+    "期待": "3:8"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 局所束縛 local",
+   "ok": true,
+   "observed": {
+    "from": "8:4",
+    "to": "7:19",
+    "file": "navigation.stax",
+    "期待": "7:19"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: フィールド .x",
+   "ok": true,
+   "observed": {
+    "from": "9:12",
+    "to": "3:16",
+    "file": "navigation.stax",
+    "期待": "3:16"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: use の imported は同じ文書の明示名へ跳ぶ",
+   "ok": true,
+   "observed": {
+    "from": "10:4",
+    "to": "4:22",
+    "file": "navigation.stax",
+    "期待": "4:22"
+   }
+  },
+  {
+   "item": "library.stax を開いていても use の参照は別ファイルへ跳ばない",
+   "ok": true,
+   "observed": [
+    {
+     "file": "navigation.stax",
+     "range": "4:22-4:30"
+    }
+   ]
+  },
+  {
+   "item": "同名フィールド .x は 2 候補になり、画面に候補一覧が出る",
+   "ok": true,
+   "observed": {
+    "found": [
+     {
+      "file": "fields.stax",
+      "range": "1:12-1:13"
+     },
+     {
+      "file": "fields.stax",
+      "range": "2:12-2:13"
+     }
+    ],
+    "peek": [
+     "fields.stax\n$W/b/stax/work.iRQe\nDefinitions (2)"
+    ],
+    "diagnostics": []
+   }
+  },
+  {
+   "item": "同名の局所束縛は同じ語の中の宣言へ跳ぶ",
+   "ok": true,
+   "observed": [
+    {
+     "file": "shadow.stax",
+     "range": "2:23-2:24"
+    }
+   ]
+  },
+  {
+   "item": "@doc の hover が画面に出る",
+   "ok": true,
+   "observed": {
+    "語の宣言 square": "square — 宣言\n\n種類: WordDef\n\n語の定義。: name ( 入力 -- 出力 ) 本体 ;。本体から自分の名前は見えない（recurse を使う）",
+    "primitive dup": "dup\n\n規則: Prim\n\n組込み語。実行系が供給する固定語彙",
+    "語の参照 square": "square — 参照\n\n宣言: 5 行 3 桁\n\n語の参照。宣言のある語だけが解決する。未定義なら WARNING が出る"
+   }
+  },
+  {
+   "item": "型位置の補完は型を出し、語を出さない",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "Int",
+     "Point",
+     "Str"
+    ],
+    "server": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "Int",
+     "Point",
+     "Str"
+    ],
+    "型でない候補": []
+   }
+  },
+  {
+   "item": "本体位置の補完は語を出し、型を出さない",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">"
+    ],
+    "server": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">",
+     ">=",
+     "[",
+     "and",
+     "call",
+     "choose",
+     "concat",
+     "drop",
+     "dup",
+     "false",
+     "imported",
+     "int_to_str",
+     "let",
+     "mod",
+     "neg",
+     "newline",
+     "nip",
+     "not",
+     "or",
+     "over",
+     "Point",
+     "print",
+     "recurse",
+     "rot",
+     "str_len",
+     "swap",
+     "true"
+    ],
+    "型の候補": []
+   }
+  },
+  {
+   "item": "不完全な入力で Error になり、正常な前半の定義を保ち、直すと戻る",
+   "ok": true,
+   "observed": {
+    "broken": [
+     {
+      "severity": "Error",
+      "range": "3:12-3:12",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
+      "code": "QuotType"
+     }
+    ],
+    "前半の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "波線": 1,
+    "修正後の本文": ": before ( -- ) ;\n: middle ( -- ) before ;\n: broken ( -- ) before ;",
+    "修正後の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "修正後の波線": 0
+   }
+  },
+  {
+   "item": "references / rename は文書内の綴り単位",
+   "ok": true,
+   "observed": {
+    "references": [
+     "5:3-5:9",
+     "8:9-8:15"
+    ],
+    "rename": [
+     "navigation.stax 5:3-5:9→sq",
+     "navigation.stax 8:9-8:15→sq"
+    ]
+   }
+  },
+  {
+   "item": "折りたたみ・semantic tokens・TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-12",
+     "6-12"
+    ],
+    "semanticTokens": 49,
+    "文字色の数": 9
+   }
+  },
+  {
+   "item": "文書を閉じると診断が消える",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Warning",
+      "range": "1:15-1:22",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "after": []
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-stax-0.1.0/server/ubnfc-stax-lsp-server.jar\n"
+  }
+ ],
+ "p4-editor-java": [
+  {
+   "item": "拡張が有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "tinyexpression-p4",
+    "servers": [
+     {
+      "pid": 3583215,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar"
+     }
+    ],
+    "診断": [
+     {
+      "severity": "Warning",
+      "range": "3:24-3:30",
+      "message": "未定義のシンボル: 'double'",
+      "code": "scope"
+     }
+    ]
+   }
+  },
+  {
+   "item": "構文エラーの診断と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Error",
+     "range": "2:1-2:1",
+     "message": "構文エラー: '$' | '(' | 'abs' | 'call' | 'ceil' | 'cos' | 'exp' | 'external' ほか 17 件 を期待しました（正常な前半だけを索引化）",
+     "code": "SinFunction"
+    }
+   ]
+  },
+  {
+   "item": "scope の診断（未定義参照）と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Warning",
+     "range": "2:6-2:11",
+     "message": "未定義のシンボル: 'bonus'",
+     "code": "scope"
+    }
+   ]
+  },
+  {
+   "item": "F12 の definition",
+   "ok": true,
+   "observed": [
+    {
+     "from": "3:3",
+     "to": "1:6",
+     "期待": "1:6"
+    },
+    {
+     "from": "3:12",
+     "to": "2:6",
+     "期待": "2:6"
+    }
+   ]
+  },
+  {
+   "item": "references（Shift+F12 の一覧）",
+   "ok": true,
+   "observed": {
+    "ranges": [
+     "1:6-1:11",
+     "3:2-3:7",
+     "3:32-3:37"
+    ],
+    "画面の見出し": [
+     "declarations.tiny\n$W/b/p4-editor/work.zREz\nReferences (3)"
+    ]
+   }
+  },
+  {
+   "item": "F2 の rename が全参照へ反映され、診断が増えない",
+   "ok": true,
+   "observed": {
+    "after": "var $cost as number set 10;\nvar $count as number set 3;\n$cost * $count + call double($cost)\nfloat double($x as number) {\n  $x * 2\n}\n",
+    "件数": 3
+   }
+  },
+  {
+   "item": "folding の範囲と画面での折りたたみ",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-6",
+     "4-6"
+    ],
+    "表示行数": [
+     7,
+     2
+    ]
+   }
+  },
+  {
+   "item": "semantic tokens と TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "トークン数": 42,
+    "kinds": {
+     "keyword": 12,
+     "operator": 18,
+     "variable": 9,
+     "number": 3
+    },
+    "文字色": [
+     "rgb(175, 0, 219)",
+     "rgb(59, 59, 59)",
+     "rgb(0, 0, 0)",
+     "rgb(150, 150, 150)",
+     "rgb(0, 16, 128)",
+     "rgb(9, 134, 88)",
+     "rgb(4, 49, 250)"
+    ]
+   }
+  },
+  {
+   "item": "completion の候補一覧",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "price"
+    ],
+    "server": [
+     "price"
+    ],
+    "件数": 1
+   }
+  },
+  {
+   "item": "hover の表示",
+   "ok": true,
+   "observed": {
+    "宣言": "price — 宣言\n\n種類: NumberVariableDeclaration\n\ndesc",
+    "参照": "price — 参照\n\n宣言: 1 行 6 桁"
+   }
+  },
+  {
+   "item": "絵文字の後ろの definition",
+   "ok": true,
+   "observed": {
+    "to": "1:35",
+    "期待": "1:35",
+    "行": "var $a as string set '😀😀'; var $b as number set 1;"
+   }
+  },
+  {
+   "item": "inlay hint が token の直前に出て、絵文字の後ろでもずれず、無効にすると消える",
+   "ok": true,
+   "observed": {
+    "hints": [
+     {
+      "位置": "1:6",
+      "label": "varName:",
+      "直後": "a as string ",
+      "line": 0
+     },
+     {
+      "位置": "1:35",
+      "label": "varName:",
+      "直後": "b as number ",
+      "line": 0
+     },
+     {
+      "位置": "2:2",
+      "label": "name:",
+      "直後": "b + 1",
+      "line": 1
+     }
+    ],
+    "有効時の画面": [
+     "var $varName:a as string set '😀😀'; var $varName:b as number set 1;",
+     "$name:b + 1",
+     ""
+    ],
+    "無効時の画面": [
+     "var $a as string set '😀😀'; var $b as number set 1;",
+     "$b + 1",
+     ""
+    ],
+    "placed": [
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar\n"
+  }
+ ],
+ "p4-debug-java": [
+  {
+   "item": "launch で根の節点に止まる（stopOnEntry）",
+   "ok": true,
+   "observed": {
+    "reason": "entry",
+    "top": "FormulaExpr 1:1",
+    "dap": [
+     {
+      "pid": 3604988,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar org.unlaxer.ubnfc.examples.p4.lsp.dap.DapMain"
+     }
+    ]
+   }
+  },
+  {
+   "item": "F11 / F10 / Shift+F11 の移動",
+   "ok": true,
+   "observed": [
+    [
+     "entry",
+     "FormulaExpr 1:1",
+     1
+    ],
+    [
+     "stepIn:step",
+     "NumberVariableDeclarationExpr 1:1",
+     2
+    ],
+    [
+     "stepIn:step",
+     "BinaryExpr 1:26",
+     3
+    ],
+    [
+     "stepOut:step",
+     "NumberVariableDeclarationExpr 2:1",
+     2
+    ],
+    [
+     "next:step",
+     "ExpressionExpr 3:1",
+     2
+    ],
+    [
+     "next:step",
+     "NumberMethodDeclarationExpr 4:1",
+     2
+    ]
+   ]
+  },
+  {
+   "item": "stack / scopes / variables と画面の表示",
+   "ok": true,
+   "observed": {
+    "frames": [
+     "MethodParametersExpr 4:14-4:26",
+     "NumberMethodDeclarationExpr 4:1-7:1",
+     "FormulaExpr 1:1-7:1"
+    ],
+    "scopes": {
+     "AST node": [
+      "#type=MethodParametersExpr",
+      "#text=\"$x as number\"",
+      "#range=4:14-4:26",
+      "values=List(1)"
+     ],
+     "Symbols": [
+      "price=declared at 1:6",
+      "count=declared at 2:6",
+      "double=declared at 4:7"
+     ]
+    },
+    "画面の変数": [
+     "AST node",
+     "#type =\nMethodParametersExpr",
+     "#text =\n\"$x as number\"",
+     "#range =\n4:14-4:26",
+     "values =\nList(1)",
+     "Symbols"
+    ],
+    "画面のスタック": [
+     "MethodParametersExpr\ndeclarations.tiny\n4:14",
+     "NumberMethodDeclarationExpr\ndeclarations.tiny\n4:1",
+     "FormulaExpr\ndeclarations.tiny\n1:1"
+    ]
+   }
+  },
+  {
+   "item": "NOOP の evaluate は Debug Console に明示エラーを出す",
+   "ok": true,
+   "observed": {
+    "console": [
+     "Parsed $W/b/p4-debug/work.z8kb/declarations.tiny: 29 AST node step(s)\n",
+     "1 + 1",
+     "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+    ],
+    "response": "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+   }
+  },
+  {
+   "item": "NOOP の Watch は未対応を表示し、逆実行のボタンは出ない",
+   "ok": true,
+   "observed": {
+    "watch": [
+     "total =\nこの watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+    ],
+    "buttons": [
+     "Continue (F5)",
+     "Step Over (F10)",
+     "Step Into (F11)",
+     "Step Out (Shift+F11)",
+     "Restart (Ctrl+Shift+F5)",
+     "Stop (Shift+F5)"
+    ],
+    "response": "この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+   }
+  },
+  {
+   "item": "disconnect（Shift+F5）でセッションとプロセスが終わる",
+   "ok": true,
+   "observed": {
+    "sent": [
+     "disconnect"
+    ],
+    "終了した": {
+     "pid": 3604988,
+     "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar org.unlaxer.ubnfc.examples.p4.lsp.dap.DapMain"
+    }
+   }
+  },
+  {
+   "item": "行 breakpoint に continue で止まる",
+   "ok": true,
+   "observed": {
+    "reason": "breakpoint",
+    "top": "ExpressionExpr 3:1",
+    "verified": [
+     {
+      "verified": true,
+      "line": 3
+     }
+    ]
+   }
+  },
+  {
+   "item": "列 breakpoint: 候補を画面で選び、その列で止まる",
+   "ok": true,
+   "observed": {
+    "候補の列": [
+     1,
+     10,
+     19,
+     31
+    ],
+    "画面の候補の数": 3,
+    "置いた後": [
+     "3:1",
+     "3:31"
+    ],
+    "停止": "ArgumentsExpr 3:31",
+    "行": "$price * $count + call double($price)"
+   }
+  },
+  {
+   "item": "列 breakpoint: 絵文字のあるコメントの後ろ",
+   "ok": true,
+   "observed": {
+    "候補の列": [
+     1,
+     12,
+     16,
+     20
+    ],
+    "画面の候補の数": 3,
+    "置いた後": [
+     "1:1",
+     "1:20"
+    ],
+    "停止": "BinaryExpr 1:20",
+    "行": "/* 😀😀 */ 1 + 2 * 3"
+   }
+  },
+  {
+   "item": "non-bmp-nav.tiny の文字列と絵文字の後ろの位置",
+   "ok": true,
+   "observed": [
+    "FormulaExpr 1:1-3:1 \"var $a as string set '😀😀'; var $b as number set 1;\\n$b + 1\\n\"",
+    "StringVariableDeclarationExpr 1:1-1:30 \"var $a as string set '😀😀'; \"",
+    "StringConcatExpr 1:22-1:28 \"'😀😀'\"",
+    "NumberVariableDeclarationExpr 1:30-2:1 \"var $b as number set 1;\\n\"",
+    "BinaryExpr 1:51-1:52 \"1\"",
+    "BinaryExpr 1:51-1:52 \"1\"",
+    "BinaryExpr 1:51-1:52 \"1\"",
+    "ExpressionExpr 2:1-3:1 \"$b + 1\\n\"",
+    "BinaryExpr 2:1-3:1 \"$b + 1\\n\"",
+    "BinaryExpr 2:1-2:4 \"$b \"",
+    "VariableRefExpr 2:1-2:4 \"$b \"",
+    "BinaryExpr 2:6-3:1 \"1\\n\"",
+    "BinaryExpr 2:6-2:7 \"1\""
+   ]
+  }
+ ],
+ "ubnf-editor-java": [
+  {
+   "item": "拡張が有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "ubnf",
+    "servers": [
+     {
+      "pid": 3625797,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar"
+     }
+    ],
+    "診断": []
+   }
+  },
+  {
+   "item": "構文エラーの診断と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Error",
+     "range": "3:1-3:1",
+     "message": "構文エラー（余分な入力）: '%' | '(' | '*' | '+' | ';' | '?' | '@' | '@typeof' ほか 12 件 を期待しました",
+     "code": "TerminalElement"
+    }
+   ]
+  },
+  {
+   "item": "scope の診断（未定義参照）と波線",
+   "ok": true,
+   "observed": {
+    "既定の構成では診断なし": []
+   }
+  },
+  {
+   "item": "F12 の definition",
+   "ok": true,
+   "observed": [
+    {
+     "from": "5:13",
+     "to": "6:3",
+     "期待": "6:3"
+    },
+    {
+     "from": "4:14",
+     "to": "5:3",
+     "期待": "5:3"
+    }
+   ]
+  },
+  {
+   "item": "references（Shift+F12 の一覧）",
+   "ok": true,
+   "observed": {
+    "ranges": [
+     "4:13-4:17",
+     "4:24-4:28",
+     "5:3-5:7"
+    ],
+    "画面の見出し": [
+     "refs.ubnf\n$W/b/ubnf-editor/work.3Bu5\nReferences (3)"
+    ]
+   }
+  },
+  {
+   "item": "F2 の rename が全参照へ反映され、診断が増えない",
+   "ok": true,
+   "observed": {
+    "after": "grammar Refs {\n  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser\n  token UNSIGNED_INTEGER = org.unlaxer.parser.elementary.NumberParser\n  Start ::= Label { ',' Label } ;\n  Label ::= Name | Number ;\n  Name ::= IDENTIFIER ;\n  Number ::= UNSIGNED_INTEGER ;\n}\n",
+    "件数": 3
+   }
+  },
+  {
+   "item": "folding の範囲と画面での折りたたみ",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-4"
+    ],
+    "表示行数": [
+     13,
+     10
+    ]
+   }
+  },
+  {
+   "item": "semantic tokens と TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "トークン数": 50,
+    "kinds": {
+     "keyword": 3,
+     "variable": 24,
+     "operator": 23
+    },
+    "文字色": [
+     "rgb(175, 0, 219)",
+     "rgb(59, 59, 59)",
+     "rgb(150, 150, 150)",
+     "rgb(0, 16, 128)",
+     "rgb(4, 49, 250)",
+     "rgb(0, 0, 0)",
+     "rgb(49, 147, 49)"
+    ]
+   }
+  },
+  {
+   "item": "completion の候補一覧",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start"
+    ],
+    "server": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start",
+     "{"
+    ],
+    "件数": 13
+   }
+  },
+  {
+   "item": "hover の表示",
+   "ok": true,
+   "observed": {
+    "宣言": "Item — 宣言\n\n種類: RuleDecl",
+    "参照": "Item — 参照\n\n宣言: 5 行 3 桁"
+   }
+  },
+  {
+   "item": "絵文字の後ろの definition",
+   "ok": true,
+   "observed": {
+    "to": "3:30",
+    "期待": "3:30",
+    "行": "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;"
+   }
+  },
+  {
+   "item": "inlay hint が token の直前に出て、絵文字の後ろでもずれず、無効にすると消える",
+   "ok": true,
+   "observed": {
+    "hints": [
+     {
+      "位置": "1:9",
+      "label": "name:",
+      "直後": "Emoji {",
+      "line": 0
+     },
+     {
+      "位置": "2:9",
+      "label": "name:",
+      "直後": "IDENTIFIER =",
+      "line": 1
+     },
+     {
+      "位置": "2:22",
+      "label": "parts:",
+      "直後": "org.unlaxer.",
+      "line": 1
+     },
+     {
+      "位置": "2:26",
+      "label": "parts:",
+      "直後": "unlaxer.pars",
+      "line": 1
+     },
+     {
+      "位置": "2:34",
+      "label": "parts:",
+      "直後": "parser.clang",
+      "line": 1
+     },
+     {
+      "位置": "2:41",
+      "label": "parts:",
+      "直後": "clang.Identi",
+      "line": 1
+     },
+     {
+      "位置": "2:47",
+      "label": "parts:",
+      "直後": "IdentifierPa",
+      "line": 1
+     },
+     {
+      "位置": "3:3",
+      "label": "name:",
+      "直後": "Expr ::= Wor",
+      "line": 2
+     },
+     {
+      "位置": "3:12",
+      "label": "name:",
+      "直後": "Word ; /* 😀",
+      "line": 2
+     },
+     {
+      "位置": "3:30",
+      "label": "name:",
+      "直後": "Word ::= IDE",
+      "line": 2
+     },
+     {
+      "位置": "3:39",
+      "label": "name:",
+      "直後": "IDENTIFIER ;",
+      "line": 2
+     }
+    ],
+    "有効時の画面": [
+     "grammar name:Emoji {",
+     "  token name:IDENTIFIER = parts:org.parts:unlaxer.parts:parser.parts:clang.parts:IdentifierParser",
+     "  name:Expr ::= name:Word ; /* 😀😀 */ name:Word ::= name:IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "無効時の画面": [
+     "grammar Emoji {",
+     "  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser",
+     "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "placed": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar\n"
+  }
+ ],
+ "ubnf-debug-java": [
+  {
+   "item": "launch で根の節点に止まる（stopOnEntry）",
+   "ok": true,
+   "observed": {
+    "reason": "entry",
+    "top": "UBNFFile 1:1",
+    "dap": [
+     {
+      "pid": 3646760,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar org.unlaxer.ubnfc.examples.ubnf.lsp.dap.DapMain"
+     }
+    ]
+   }
+  },
+  {
+   "item": "F11 / F10 / Shift+F11 の移動",
+   "ok": true,
+   "observed": [
+    [
+     "entry",
+     "UBNFFile 1:1",
+     1
+    ],
+    [
+     "stepIn:step",
+     "GrammarDecl 1:1",
+     2
+    ],
+    [
+     "stepIn:step",
+     "TokenDecl 2:3",
+     3
+    ],
+    [
+     "next:step",
+     "TokenDecl 3:3",
+     3
+    ],
+    [
+     "next:step",
+     "RuleDecl 4:3",
+     3
+    ],
+    [
+     "stepIn:step",
+     "ChoiceBody 4:13",
+     4
+    ],
+    [
+     "stepOut:step",
+     "RuleDecl 5:3",
+     3
+    ]
+   ]
+  },
+  {
+   "item": "stack / scopes / variables と画面の表示",
+   "ok": true,
+   "observed": {
+    "frames": [
+     "ChoiceBody 5:12-5:26",
+     "RuleDecl 5:3-6:3",
+     "GrammarDecl 1:1-9:1",
+     "UBNFFile 1:1-9:1"
+    ],
+    "scopes": {
+     "AST node": [
+      "#type=ChoiceBody",
+      "#text=\"Name | Number \"",
+      "#range=5:12-5:26",
+      "alternatives=List(2)"
+     ]
+    },
+    "画面の変数": [
+     "AST node",
+     "#type =\nChoiceBody",
+     "#text =\n\"Name | Number \"",
+     "#range =\n5:12-5:26",
+     "alternatives =\nList(2)"
+    ],
+    "画面のスタック": [
+     "ChoiceBody\nrefs.ubnf\n5:12",
+     "RuleDecl\nrefs.ubnf\n5:3",
+     "GrammarDecl\nrefs.ubnf\n1:1",
+     "UBNFFile\nrefs.ubnf\n1:1"
+    ]
+   }
+  },
+  {
+   "item": "NOOP の evaluate は Debug Console に明示エラーを出す",
+   "ok": true,
+   "observed": {
+    "console": [
+     "Parsed $W/b/ubnf-debug/work.6ete/refs.ubnf: 31 AST node step(s)\n",
+     "1 + 1",
+     "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+    ],
+    "response": "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+   }
+  },
+  {
+   "item": "NOOP の Watch は未対応を表示し、逆実行のボタンは出ない",
+   "ok": true,
+   "observed": {
+    "watch": [
+     "total =\nこの watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+    ],
+    "buttons": [
+     "Continue (F5)",
+     "Step Over (F10)",
+     "Step Into (F11)",
+     "Step Out (Shift+F11)",
+     "Restart (Ctrl+Shift+F5)",
+     "Stop (Shift+F5)"
+    ],
+    "response": "この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+   }
+  },
+  {
+   "item": "disconnect（Shift+F5）でセッションとプロセスが終わる",
+   "ok": true,
+   "observed": {
+    "sent": [
+     "disconnect"
+    ],
+    "終了した": {
+     "pid": 3646760,
+     "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar org.unlaxer.ubnfc.examples.ubnf.lsp.dap.DapMain"
+    }
+   }
+  },
+  {
+   "item": "行 breakpoint に continue で止まる",
+   "ok": true,
+   "observed": {
+    "reason": "breakpoint",
+    "top": "RuleDecl 4:3",
+    "verified": [
+     {
+      "verified": true,
+      "line": 4
+     }
+    ]
+   }
+  },
+  {
+   "item": "列 breakpoint: 候補を画面で選び、その列で止まる",
+   "ok": true,
+   "observed": {
+    "候補の列": [
+     3,
+     13,
+     18,
+     20,
+     24
+    ],
+    "画面の候補の数": 4,
+    "置いた後": [
+     "4:1",
+     "4:24"
+    ],
+    "停止": "AnnotatedElement 4:24",
+    "行": "  Start ::= Item { ',' Item } ;"
+   }
+  },
+  {
+   "item": "列 breakpoint: 絵文字のあるコメントの後ろ",
+   "ok": true,
+   "observed": {
+    "候補の列": [
+     3,
+     12,
+     30,
+     39
+    ],
+    "画面の候補の数": 3,
+    "置いた後": [
+     "3:1",
+     "3:39"
+    ],
+    "停止": "ChoiceBody 3:39",
+    "行": "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;"
+   }
+  }
+ ],
+ "stage5-lsp": [
+  {
+   "item": "Stage5 のサーバーが差し込み部品つきで起動する",
+   "ok": true,
+   "observed": [
+    {
+     "pid": 3740166,
+     "command": "java -cp $W/stage5/classes org.unlaxer.ubnfc.examples.stage5.lsp.ServerMain --signature-help DemoSignatureHelp --formatter DemoDocumentFormatter --syntax-quick-fix DemoSyntaxQuickFix"
+    }
+   ]
+  },
+  {
+   "item": "signature help: sum(1, | は第 2 引数",
+   "ok": true,
+   "observed": {
+    "署名": "sum(left, right)",
+    "強調": "right",
+    "本文": "sum(1, ",
+    "カーソル": "1:8"
+   }
+  },
+  {
+   "item": "signature help: sum(1, inc(|2)) は内側の inc",
+   "ok": true,
+   "observed": {
+    "署名": "inc(value)",
+    "強調": "value",
+    "本文": "sum(1, inc(2))",
+    "カーソル": "1:12"
+   }
+  },
+  {
+   "item": "signature help: /* 😀 */ sum(1,|2) は外側の第 2 引数",
+   "ok": true,
+   "observed": {
+    "署名": "sum(left, right)",
+    "強調": "right",
+    "本文": "/* 😀 */ sum(1,2)",
+    "カーソル": "1:16"
+   }
+  },
+  {
+   "item": "整形: let  total=5; が let total = 5; になり、再実行で編集がない",
+   "ok": true,
+   "observed": {
+    "整形後": "let total = 5;\n",
+    "再実行で変わった": false
+   }
+  },
+  {
+   "item": "整形: ブロック・絵文字のコメント・文字列を保つ",
+   "ok": true,
+   "observed": "{\n  /* 😀 keep */\n  let total = 5;\n  note \"😀 // keep\";\n}\n"
+  },
+  {
+   "item": "整形: 未完の let total = には編集がない",
+   "ok": true,
+   "observed": {
+    "変わった": false,
+    "text": "let total ="
+   }
+  },
+  {
+   "item": "Quick Fix: 末尾に ; を挿入して診断が消える",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Error",
+      "range": "1:10-1:10",
+      "message": "構文エラー: ';' を期待しました",
+      "code": "Let"
+     }
+    ],
+    "menu": [
+     "Quick Fix",
+     "末尾に ; を挿入"
+    ],
+    "text": "let n = 1;",
+    "cleared": true
+   }
+  },
+  {
+   "item": "Quick Fix: 同じ行の前に絵文字があっても挿入位置がずれない",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Error",
+      "range": "1:21-1:21",
+      "message": "構文エラー: ';' を期待しました（正常な前半だけを索引化）",
+      "code": "Let"
+     }
+    ],
+    "menu": [
+     "Quick Fix",
+     "末尾に ; を挿入"
+    ],
+    "text": "note \"😀\"; let n = 1;",
+    "cleared": true
+   }
+  },
+  {
+   "item": "Quick Fix: let n = では候補が出ない",
+   "ok": true,
+   "observed": {
+    "found": [
+     {
+      "severity": "Error",
+      "range": "1:8-1:8",
+      "message": "構文エラー: NUMBER を期待しました",
+      "code": "Let"
+     }
+    ],
+    "actions": [],
+    "画面": [
+     "No code actions available"
+    ]
+   }
+  },
+  {
+   "item": "inlay hint: name: / value: が終端の直前に出て、絵文字の後ろでもずれない",
+   "ok": true,
+   "observed": {
+    "hints": [
+     "1:16 name:",
+     "1:24 value:",
+     "2:5 name:"
+    ],
+    "lines": [
+     "/* 😀😀 */ let name:alpha = value:2;",
+     "use name:alpha;",
+     ""
+    ]
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: java -cp $W/stage5/classes org.unlaxer.ubnfc.examples.stage5.lsp.ServerMain --signature-help DemoSignatureHelp --formatter DemoDocumentFormatter --syntax-quick-fix DemoSyntaxQuickFix\n"
+  }
+ ],
+ "stage5dap-watch": [
+  {
+   "item": "#27 Watch の total が 5、別の入力の再 launch で 7",
+   "ok": true,
+   "observed": {
+    "first": "total = 5",
+    "second": "total = 7"
+   }
+  },
+  {
+   "item": "#79 Watch の「値の設定」が有効にならず、直接の setExpression は理由つきで失敗し、状態が変わらない",
+   "ok": true,
+   "observed": {
+    "menu": [
+     {
+      "text": "Add Expression",
+      "disabled": false
+     },
+     {
+      "text": "Copy Expression\nCtrl+Alt+C",
+      "disabled": false
+     },
+     {
+      "text": "Edit Expression\nF2",
+      "disabled": false
+     },
+     {
+      "text": "Copy Value\nCtrl+C",
+      "disabled": false
+     },
+     {
+      "text": "Copy All",
+      "disabled": false
+     },
+     {
+      "text": "Remove All Expressions",
+      "disabled": false
+     }
+    ],
+    "answer": {
+     "ok": false,
+     "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+    },
+    "before": [
+     "total = 7",
+     "Program 1:1"
+    ],
+    "after": [
+     "total = 7",
+     "Program 1:1"
+    ],
+    "capability": false
+   }
+  },
+  {
+   "item": "NOOP: Watch は未対応、逆実行のボタンなし、setExpression も同じ",
+   "ok": true,
+   "observed": {
+    "value": "total = この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。",
+    "names": [
+     "Continue (F5)",
+     "Step Over (F10)",
+     "Step Into (F11)",
+     "Step Out (Shift+F11)",
+     "Restart (Ctrl+Shift+F5)",
+     "Stop (Shift+F5)"
+    ],
+    "answer": {
+     "ok": false,
+     "message": "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
+    },
+    "response": "この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+   }
+  },
+  {
+   "item": "#27 Stage5 の列 breakpoint: 絵文字のコメントの後ろの候補を選んで止まる",
+   "ok": true,
+   "observed": {
+    "候補の数": 3,
+    "置いた列": [
+     21
+    ],
+    "top": "Let 1:21",
+    "reason": "breakpoint"
+   }
+  }
+ ],
+ "stage5dap-conditions": [
+  {
+   "item": "#76 n > 0 は n = 0 を通過し、別スコープの n = 3 で止まる。例外と未知の式は通知だけ",
+   "ok": true,
+   "observed": {
+    "reason": "breakpoint",
+    "top": "Let 4:3",
+    "通知": [
+     "stderr:条件付き breakpoint の評価に失敗しました。",
+     "stderr:条件付き breakpoint の式を評価できません。"
+    ],
+    "画面": [
+     "Parsed $W/b/s5d-conditions/work.zMeT/conditions.demo: 6 AST node step(s)\n",
+     "条件付き breakpoint の評価に失敗しました。\n",
+     "条件付き breakpoint の式を評価できません。\n"
+    ],
+    "登録": [
+     {
+      "line": 1,
+      "verified": true
+     },
+     {
+      "line": 2,
+      "verified": true
+     },
+     {
+      "line": 3,
+      "verified": true
+     },
+     {
+      "line": 4,
+      "column": 3,
+      "verified": true
+     }
+    ]
+   }
+  },
+  {
+   "item": "#76 NOOP: 保存済みの条件は未検証と理由が表示され、止まらない",
+   "ok": true,
+   "observed": {
+    "続行の結果": "terminated",
+    "登録": [
+     {
+      "line": 1,
+      "verified": false,
+      "message": "条件付き breakpoint には対応する EvaluatorBridge が必要です"
+     },
+     {
+      "line": 1,
+      "verified": false,
+      "message": "条件付き breakpoint には対応する EvaluatorBridge が必要です"
+     }
+    ],
+    "印の説明": [
+     "Click to add a breakpoint\n\n条件付き breakpoint には対応する EvaluatorBridge が必要です",
+     "Click to add a breakpoint",
+     "条件付き breakpoint には対応する EvaluatorBridge が必要です"
+    ],
+    "icon": [
+     "cgmr codicon codicon codicon-debug-breakpoint-unverified codicon codicon-debug-stackframe"
+    ],
+    "capability": false,
+    "条件の入力欄": [
+     "Expression\nHit Count\nLog Message\nWait for Breakpoint\nNone\nOK"
+    ]
+   }
+  },
+  {
+   "item": "#77 ヒット回数 3 は 3 番目の候補 let b で止まり、再 launch で数え直す",
+   "ok": true,
+   "observed": {
+    "first": [
+     "breakpoint",
+     "Let 1:12"
+    ],
+    "second": [
+     "breakpoint",
+     "Let 1:12"
+    ]
+   }
+  },
+  {
+   "item": "#77 >= 3 は未検証と理由が表示される",
+   "ok": true,
+   "observed": {
+    "登録": [
+     {
+      "line": 1,
+      "verified": false,
+      "message": "hit condition には 1〜2147483647 の十進整数を指定してください"
+     }
+    ],
+    "印の説明": [
+     "Click to add a breakpoint\n\nhit condition には 1〜2147483647 の十進整数を指定してください",
+     "Click to add a breakpoint",
+     "hit condition には 1〜2147483647 の十進整数を指定してください"
+    ]
+   }
+  }
+ ],
+ "stage5dap-logpoints": [
+  {
+   "item": "#78 logpoint は total=5 / {5} を表示し、それだけでは止まらない",
+   "ok": true,
+   "observed": {
+    "reason": "terminated",
+    "通知": [
+     "console:total=5 / {5}"
+    ],
+    "画面": [
+     "Parsed $W/b/s5d-logpoints/work.STkG/logpoints.demo: 4 AST node step(s)\n",
+     "total=5 / {5}\n",
+     "Completed: $W/b/s5d-logpoints/work.STkG/logpoints.demo\n"
+    ]
+   }
+  },
+  {
+   "item": "#78 同じ候補の通常 breakpoint はログの後に止まる",
+   "ok": true,
+   "observed": {
+    "reason": "breakpoint",
+    "order": [
+     "output",
+     "stopped"
+    ],
+    "top": "Let 2:3",
+    "登録": [
+     {
+      "line": 2,
+      "verified": true
+     },
+     {
+      "line": 2,
+      "column": 3,
+      "verified": true
+     }
+    ]
+   }
+  },
+  {
+   "item": "#78 {unknown} はエラー表示の後に通過する",
+   "ok": true,
+   "observed": {
+    "reason": "terminated",
+    "通知": [
+     "stderr:logpoint の式を評価できません。"
+    ],
+    "画面": [
+     "Parsed $W/b/s5d-logpoints/work.STkG/logpoints.demo: 4 AST node step(s)\n",
+     "logpoint の式を評価できません。\n",
+     "Completed: $W/b/s5d-logpoints/work.STkG/logpoints.demo\n"
+    ]
+   }
+  },
+  {
+   "item": "#78 NOOP: 式つきは拒否、文字列だけは出力",
+   "ok": true,
+   "observed": {
+    "登録": [
+     {
+      "line": 1,
+      "verified": false,
+      "message": "式付き logpoint には対応する EvaluatorBridge が必要です"
+     },
+     {
+      "line": 2,
+      "verified": true
+     }
+    ],
+    "通知": [
+     "console:文字列だけ"
+    ],
+    "画面": [
+     "Parsed $W/b/s5d-logpoints/work.STkG/logpoints.demo: 4 AST node step(s)\n",
+     "文字列だけ\n",
+     "Completed: $W/b/s5d-logpoints/work.STkG/logpoints.demo\n"
+    ]
+   }
+  }
+ ],
+ "stage5dap-reverse": [
+  {
+   "item": "#80 ステップバックで B の 5 から A の 2 へ、逆方向の続行で B の 5 へ戻る",
+   "ok": true,
+   "observed": {
+    "entry": "Program 1:1 total = 0",
+    "A": "Let 1:1 total = 2",
+    "B": "Let 2:1 total = 5",
+    "back": "Let 1:1 total = 2",
+    "B2": "Let 2:1 total = 5",
+    "C": "Let 3:1 total = 9",
+    "reverse": "Let 2:1 total = 5",
+    "ボタン": [
+     {
+      "name": "Continue (F5)",
+      "disabled": false
+     },
+     {
+      "name": "Step Over (F10)",
+      "disabled": false
+     },
+     {
+      "name": "Step Into (F11)",
+      "disabled": false
+     },
+     {
+      "name": "Step Out (Shift+F11)",
+      "disabled": false
+     },
+     {
+      "name": "Step Back",
+      "disabled": false
+     },
+     {
+      "name": "Reverse",
+      "disabled": false
+     },
+     {
+      "name": "Restart (Ctrl+Shift+F5)",
+      "disabled": false
+     },
+     {
+      "name": "Stop (Shift+F5)",
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "item": "#80 再 launch の後は前回の停止点へ戻れず、先頭で失敗しても状態を保つ",
+   "ok": true,
+   "observed": {
+    "before": "Program 1:1 total = 0",
+    "after": "Program 1:1 total = 0",
+    "message": "復元できる以前の停止点がありません。",
+    "画面": [
+     "Parsed $W/b/s5d-reverse/work.v8io/reverse.demo: 4 AST node step(s)\n",
+     "復元できる以前の停止点がありません。"
+    ]
+   }
+  },
+  {
+   "item": "#80 復元の失敗でも停止位置と値を保つ",
+   "ok": true,
+   "observed": {
+    "before": "Let 1:1 total = 2",
+    "after": "Let 1:1 total = 2",
+    "message": "停止点の状態を復元できませんでした。",
+    "画面": [
+     "Parsed $W/b/s5d-reverse/work.v8io/reverse.demo: 4 AST node step(s)\n",
+     "停止点の状態を復元できませんでした。"
+    ]
+   }
+  },
+  {
+   "item": "#80 NOOP では両方の操作が出ない",
+   "ok": true,
+   "observed": [
+    "Continue (F5)",
+    "Step Over (F10)",
+    "Step Into (F11)",
+    "Step Out (Shift+F11)",
+    "Restart (Ctrl+Shift+F5)",
+    "Stop (Shift+F5)"
+   ]
+  }
+ ],
+ "reload": [
+  {
+   "item": "既定は Java の LSP / DAP",
+   "ok": true,
+   "observed": {
+    "p4": {
+     "lsp": [
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar"
+     ],
+     "dap": [
+      "entry",
+      "FormulaExpr 1:1",
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar org.unlaxer.ubnfc.examples.p4.lsp.dap.DapMain"
+     ]
+    },
+    "ubnf": {
+     "lsp": [
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar"
+     ],
+     "dap": [
+      "entry",
+      "UBNFFile 1:1",
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar org.unlaxer.ubnfc.examples.ubnf.lsp.dap.DapMain"
+     ]
+    },
+    "stax": {
+     "lsp": [
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-stax-0.1.0/server/ubnfc-stax-lsp-server.jar"
+     ]
+    }
+   }
+  },
+  {
+   "item": "rust に切り替えて Reload Window: 空白入りの絶対パスから Rust の LSP / DAP が起動し、Java は残らない",
+   "ok": true,
+   "observed": {
+    "p4": {
+     "lsp": [
+      "$W/rust servers/p4/target/release/lsp"
+     ],
+     "dap": [
+      "entry",
+      "FormulaExpr 1:1",
+      "$W/rust servers/p4/target/release/dap"
+     ]
+    },
+    "ubnf": {
+     "lsp": [
+      "$W/rust servers/ubnf/target/release/lsp"
+     ],
+     "dap": [
+      "entry",
+      "UBNFFile 1:1",
+      "$W/rust servers/ubnf/target/release/dap"
+     ]
+    },
+    "stax": {
+     "lsp": [
+      "$W/rust servers/stax/target/release/lsp"
+     ]
+    }
+   }
+  },
+  {
+   "item": "Rust のパスが未設定なら、起動せずにエラーを出す",
+   "ok": true,
+   "observed": {
+    "p4": {
+     "active": true,
+     "error": "Rust の LSP の実行ファイルを ubnfcP4.rust.lspPath に絶対パスで設定してください",
+     "servers": 0
+    },
+    "ubnf": {
+     "active": true,
+     "error": "Rust の LSP の実行ファイルを ubnfcUbnf.rust.lspPath に絶対パスで設定してください",
+     "servers": 0
+    },
+    "stax": {
+     "active": true,
+     "error": "Rust の LSP の実行ファイルを ubnfcStax.rust.lspPath に絶対パスで設定してください",
+     "servers": 0
+    },
+    "画面の通知": [
+     "UBNF (ubnfc): Rust の LSP の実行ファイルを ubnfcUbnf.rust.lspPath に絶対パスで設定してください",
+     "TinyExpression P4 (ubnfc): Rust の LSP の実行ファイルを ubnfcP4.rust.lspPath に絶対パスで設定してください",
+     "stax (ubnfc): Rust の LSP の実行ファイルを ubnfcStax.rust.lspPath に絶対パスで設定してください"
+    ]
+   }
+  },
+  {
+   "item": "java に戻して Reload Window: Java の LSP / DAP に戻る",
+   "ok": true,
+   "observed": {
+    "p4": {
+     "lsp": [
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar"
+     ],
+     "dap": [
+      "entry",
+      "FormulaExpr 1:1",
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-tinyexpression-p4-0.1.0/server/ubnfc-p4-lsp-server.jar org.unlaxer.ubnfc.examples.p4.lsp.dap.DapMain"
+     ]
+    },
+    "ubnf": {
+     "lsp": [
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar"
+     ],
+     "dap": [
+      "entry",
+      "UBNFFile 1:1",
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar org.unlaxer.ubnfc.examples.ubnf.lsp.dap.DapMain"
+     ]
+    },
+    "stax": {
+     "lsp": [
+      "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-stax-0.1.0/server/ubnfc-stax-lsp-server.jar"
+     ]
+    }
+   }
+  }
+ ],
+ "stax-rust": [
+  {
+   "item": "拡張が .stax で有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "stax",
+    "active": true,
+    "servers": [
+     {
+      "pid": 94003,
+      "command": "$W/rust servers/stax/target/release/lsp"
+     }
+    ],
+    "path": "$W/ext/ubnfc.ubnfc-stax-0.1.0"
+   }
+  },
+  {
+   "item": "未定義語 missing に警告の波線が出る",
+   "ok": true,
+   "observed": {
+    "diagnostics": [
+     {
+      "severity": "Warning",
+      "range": "11:3-11:10",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "波線の要素数": 1
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 語 square",
+   "ok": true,
+   "observed": {
+    "from": "8:10",
+    "to": "5:3",
+    "file": "navigation.stax",
+    "期待": "5:3"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Count（宣言の行は 😀 の後ろ）",
+   "ok": false,
+   "observed": {
+    "from": "3:20",
+    "to": "3:20",
+    "file": "navigation.stax",
+    "期待": "2:15"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Point の構築",
+   "ok": true,
+   "observed": {
+    "from": "9:6",
+    "to": "3:8",
+    "file": "navigation.stax",
+    "期待": "3:8"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 局所束縛 local",
+   "ok": true,
+   "observed": {
+    "from": "8:4",
+    "to": "7:19",
+    "file": "navigation.stax",
+    "期待": "7:19"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: フィールド .x",
+   "ok": true,
+   "observed": {
+    "from": "9:12",
+    "to": "3:16",
+    "file": "navigation.stax",
+    "期待": "3:16"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: use の imported は同じ文書の明示名へ跳ぶ",
+   "ok": true,
+   "observed": {
+    "from": "10:4",
+    "to": "4:22",
+    "file": "navigation.stax",
+    "期待": "4:22"
+   }
+  },
+  {
+   "item": "library.stax を開いていても use の参照は別ファイルへ跳ばない",
+   "ok": true,
+   "observed": [
+    {
+     "file": "navigation.stax",
+     "range": "4:22-4:30"
+    }
+   ]
+  },
+  {
+   "item": "同名フィールド .x は 2 候補になり、画面に候補一覧が出る",
+   "ok": null,
+   "observed": {
+    "既知の差 #276": [
+     {
+      "file": "fields.stax",
+      "range": "2:12-2:13"
+     }
+    ]
+   }
+  },
+  {
+   "item": "同名の局所束縛は同じ語の中の宣言へ跳ぶ",
+   "ok": true,
+   "observed": [
+    {
+     "file": "shadow.stax",
+     "range": "2:23-2:24"
+    }
+   ]
+  },
+  {
+   "item": "@doc の hover が画面に出る",
+   "ok": true,
+   "observed": {
+    "語の宣言 square": "square — 宣言\n\n種類: WordDef\n\n語の定義。: name ( 入力 -- 出力 ) 本体 ;。本体から自分の名前は見えない（recurse を使う）",
+    "primitive dup": "dup\n\n規則: Prim\n\n組込み語。実行系が供給する固定語彙",
+    "語の参照 square": "square — 参照\n\n宣言: 5 行 3 桁\n\n語の参照。宣言のある語だけが解決する。未定義なら WARNING が出る"
+   }
+  },
+  {
+   "item": "型位置の補完は型を出し、語を出さない",
+   "ok": null,
+   "observed": {
+    "rows": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "imported",
+     "Int",
+     "Point",
+     "Str",
+     "x"
+    ],
+    "server": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "imported",
+     "Int",
+     "Point",
+     "Str",
+     "x"
+    ],
+    "型でない候補": [
+     "imported",
+     "x"
+    ]
+   }
+  },
+  {
+   "item": "本体位置の補完は語を出し、型を出さない",
+   "ok": null,
+   "observed": {
+    "rows": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">"
+    ],
+    "server": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">",
+     ">=",
+     "[",
+     "and",
+     "call",
+     "choose",
+     "concat",
+     "Count",
+     "drop",
+     "dup",
+     "false",
+     "imported",
+     "int_to_str",
+     "let",
+     "mod",
+     "neg",
+     "newline",
+     "nip",
+     "not",
+     "or",
+     "over",
+     "Point",
+     "print",
+     "recurse",
+     "rot",
+     "str_len",
+     "swap",
+     "true",
+     "x"
+    ],
+    "型の候補": [
+     "Count"
+    ]
+   }
+  },
+  {
+   "item": "不完全な入力で Error になり、正常な前半の定義を保ち、直すと戻る",
+   "ok": true,
+   "observed": {
+    "broken": [
+     {
+      "severity": "Error",
+      "range": "3:12-3:12",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
+      "code": "QuotType"
+     }
+    ],
+    "前半の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "波線": 1,
+    "修正後の本文": ": before ( -- ) ;\n: middle ( -- ) before ;\n: broken ( -- ) before ;",
+    "修正後の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "修正後の波線": 0
+   }
+  },
+  {
+   "item": "references / rename は文書内の綴り単位",
+   "ok": true,
+   "observed": {
+    "references": [
+     "5:3-5:9",
+     "8:9-8:15"
+    ],
+    "rename": [
+     "navigation.stax 5:3-5:9→sq",
+     "navigation.stax 8:9-8:15→sq"
+    ]
+   }
+  },
+  {
+   "item": "折りたたみ・semantic tokens・TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-12",
+     "6-12"
+    ],
+    "semanticTokens": 49,
+    "文字色の数": 9
+   }
+  },
+  {
+   "item": "文書を閉じると診断が消える",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Warning",
+      "range": "1:15-1:22",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "after": []
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: $W/rust servers/stax/target/release/lsp \n"
+  }
+ ],
+ "stax-rust2": [
+  {
+   "item": "拡張が .stax で有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "stax",
+    "active": true,
+    "servers": [
+     {
+      "pid": 205320,
+      "command": "$W/rust servers/stax/target/release/lsp"
+     }
+    ],
+    "path": "$W/ext/ubnfc.ubnfc-stax-0.1.0"
+   }
+  },
+  {
+   "item": "未定義語 missing に警告の波線が出る",
+   "ok": true,
+   "observed": {
+    "diagnostics": [
+     {
+      "severity": "Warning",
+      "range": "11:3-11:10",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "波線の要素数": 1
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 語 square",
+   "ok": true,
+   "observed": {
+    "from": "8:10",
+    "to": "5:3",
+    "file": "navigation.stax",
+    "期待": "5:3"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Count（宣言の行は 😀 の後ろ）",
+   "ok": true,
+   "observed": {
+    "from": "3:20",
+    "to": "2:15",
+    "file": "navigation.stax",
+    "期待": "2:15"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Point の構築",
+   "ok": true,
+   "observed": {
+    "from": "9:6",
+    "to": "3:8",
+    "file": "navigation.stax",
+    "期待": "3:8"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 局所束縛 local",
+   "ok": true,
+   "observed": {
+    "from": "8:4",
+    "to": "7:19",
+    "file": "navigation.stax",
+    "期待": "7:19"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: フィールド .x",
+   "ok": true,
+   "observed": {
+    "from": "9:12",
+    "to": "3:16",
+    "file": "navigation.stax",
+    "期待": "3:16"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: use の imported は同じ文書の明示名へ跳ぶ",
+   "ok": true,
+   "observed": {
+    "from": "10:4",
+    "to": "4:22",
+    "file": "navigation.stax",
+    "期待": "4:22"
+   }
+  },
+  {
+   "item": "library.stax を開いていても use の参照は別ファイルへ跳ばない",
+   "ok": true,
+   "observed": [
+    {
+     "file": "navigation.stax",
+     "range": "4:22-4:30"
+    }
+   ]
+  },
+  {
+   "item": "同名フィールド .x は 2 候補になり、画面に候補一覧が出る",
+   "ok": null,
+   "observed": {
+    "既知の差 #276": [
+     {
+      "file": "fields.stax",
+      "range": "2:12-2:13"
+     }
+    ]
+   }
+  },
+  {
+   "item": "同名の局所束縛は同じ語の中の宣言へ跳ぶ",
+   "ok": true,
+   "observed": [
+    {
+     "file": "shadow.stax",
+     "range": "2:23-2:24"
+    }
+   ]
+  },
+  {
+   "item": "@doc の hover が画面に出る",
+   "ok": true,
+   "observed": {
+    "語の宣言 square": "square — 宣言\n\n種類: WordDef\n\n語の定義。: name ( 入力 -- 出力 ) 本体 ;。本体から自分の名前は見えない（recurse を使う）",
+    "primitive dup": "dup\n\n規則: Prim\n\n組込み語。実行系が供給する固定語彙",
+    "語の参照 square": "square — 参照\n\n宣言: 5 行 3 桁\n\n語の参照。宣言のある語だけが解決する。未定義なら WARNING が出る"
+   }
+  },
+  {
+   "item": "型位置の補完は型を出し、語を出さない",
+   "ok": null,
+   "observed": {
+    "rows": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "imported",
+     "Int",
+     "Point",
+     "Str",
+     "x"
+    ],
+    "server": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "imported",
+     "Int",
+     "Point",
+     "Str",
+     "x"
+    ],
+    "型でない候補": [
+     "imported",
+     "x"
+    ]
+   }
+  },
+  {
+   "item": "本体位置の補完は語を出し、型を出さない",
+   "ok": null,
+   "observed": {
+    "rows": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">"
+    ],
+    "server": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">",
+     ">=",
+     "[",
+     "and",
+     "call",
+     "choose",
+     "concat",
+     "Count",
+     "drop",
+     "dup",
+     "false",
+     "imported",
+     "int_to_str",
+     "let",
+     "mod",
+     "neg",
+     "newline",
+     "nip",
+     "not",
+     "or",
+     "over",
+     "Point",
+     "print",
+     "recurse",
+     "rot",
+     "str_len",
+     "swap",
+     "true",
+     "x"
+    ],
+    "型の候補": [
+     "Count"
+    ]
+   }
+  },
+  {
+   "item": "不完全な入力で Error になり、正常な前半の定義を保ち、直すと戻る",
+   "ok": true,
+   "observed": {
+    "broken": [
+     {
+      "severity": "Error",
+      "range": "3:12-3:12",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
+      "code": "QuotType"
+     }
+    ],
+    "前半の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "波線": 1,
+    "修正後の本文": ": before ( -- ) ;\n: middle ( -- ) before ;\n: broken ( -- ) before ;",
+    "修正後の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "修正後の波線": 0
+   }
+  },
+  {
+   "item": "references / rename は文書内の綴り単位",
+   "ok": true,
+   "observed": {
+    "references": [
+     "5:3-5:9",
+     "8:9-8:15"
+    ],
+    "rename": [
+     "navigation.stax 5:3-5:9→sq",
+     "navigation.stax 8:9-8:15→sq"
+    ]
+   }
+  },
+  {
+   "item": "折りたたみ・semantic tokens・TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-12",
+     "6-12"
+    ],
+    "semanticTokens": 49,
+    "文字色の数": 9
+   }
+  },
+  {
+   "item": "文書を閉じると診断が消える",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Warning",
+      "range": "1:15-1:22",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "after": []
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: $W/rust servers/stax/target/release/lsp \n"
+  }
+ ],
+ "stax-rust3": [
+  {
+   "item": "拡張が .stax で有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "stax",
+    "active": true,
+    "servers": [
+     {
+      "pid": 232531,
+      "command": "$W/rust servers/stax/target/release/lsp"
+     }
+    ],
+    "path": "$W/ext/ubnfc.ubnfc-stax-0.1.0"
+   }
+  },
+  {
+   "item": "未定義語 missing に警告の波線が出る",
+   "ok": true,
+   "observed": {
+    "diagnostics": [
+     {
+      "severity": "Warning",
+      "range": "11:3-11:10",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "波線の要素数": 1
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 語 square",
+   "ok": true,
+   "observed": {
+    "from": "8:10",
+    "to": "5:3",
+    "file": "navigation.stax",
+    "期待": "5:3"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Count（宣言の行は 😀 の後ろ）",
+   "ok": true,
+   "observed": {
+    "from": "3:20",
+    "to": "2:15",
+    "file": "navigation.stax",
+    "期待": "2:15"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Point の構築",
+   "ok": true,
+   "observed": {
+    "from": "9:6",
+    "to": "3:8",
+    "file": "navigation.stax",
+    "期待": "3:8"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 局所束縛 local",
+   "ok": true,
+   "observed": {
+    "from": "8:4",
+    "to": "7:19",
+    "file": "navigation.stax",
+    "期待": "7:19"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: フィールド .x",
+   "ok": true,
+   "observed": {
+    "from": "9:12",
+    "to": "3:16",
+    "file": "navigation.stax",
+    "期待": "3:16"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: use の imported は同じ文書の明示名へ跳ぶ",
+   "ok": true,
+   "observed": {
+    "from": "10:4",
+    "to": "4:22",
+    "file": "navigation.stax",
+    "期待": "4:22"
+   }
+  },
+  {
+   "item": "library.stax を開いていても use の参照は別ファイルへ跳ばない",
+   "ok": true,
+   "observed": [
+    {
+     "file": "navigation.stax",
+     "range": "4:22-4:30"
+    }
+   ]
+  },
+  {
+   "item": "同名フィールド .x は 2 候補になり、画面に候補一覧が出る",
+   "ok": null,
+   "observed": {
+    "既知の差 #276": [
+     {
+      "file": "fields.stax",
+      "range": "2:12-2:13"
+     }
+    ]
+   }
+  },
+  {
+   "item": "同名の局所束縛は同じ語の中の宣言へ跳ぶ",
+   "ok": true,
+   "observed": [
+    {
+     "file": "shadow.stax",
+     "range": "2:23-2:24"
+    }
+   ]
+  },
+  {
+   "item": "@doc の hover が画面に出る",
+   "ok": true,
+   "observed": {
+    "語の宣言 square": "square — 宣言\n\n種類: WordDef\n\n語の定義。: name ( 入力 -- 出力 ) 本体 ;。本体から自分の名前は見えない（recurse を使う）",
+    "primitive dup": "dup\n\n規則: Prim\n\n組込み語。実行系が供給する固定語彙",
+    "語の参照 square": "square — 参照\n\n宣言: 5 行 3 桁\n\n語の参照。宣言のある語だけが解決する。未定義なら WARNING が出る"
+   }
+  },
+  {
+   "item": "型位置の補完は型を出し、語を出さない",
+   "ok": null,
+   "observed": {
+    "rows": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "imported",
+     "Int",
+     "Point",
+     "Str",
+     "x"
+    ],
+    "server": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "imported",
+     "Int",
+     "Point",
+     "Str",
+     "x"
+    ],
+    "型でない候補": [
+     "imported",
+     "x"
+    ]
+   }
+  },
+  {
+   "item": "本体位置の補完は語を出し、型を出さない",
+   "ok": null,
+   "observed": {
+    "rows": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">"
+    ],
+    "server": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">",
+     ">=",
+     "[",
+     "and",
+     "call",
+     "choose",
+     "concat",
+     "Count",
+     "drop",
+     "dup",
+     "false",
+     "imported",
+     "int_to_str",
+     "let",
+     "mod",
+     "neg",
+     "newline",
+     "nip",
+     "not",
+     "or",
+     "over",
+     "Point",
+     "print",
+     "recurse",
+     "rot",
+     "str_len",
+     "swap",
+     "true",
+     "x"
+    ],
+    "型の候補": [
+     "Count"
+    ]
+   }
+  },
+  {
+   "item": "不完全な入力で Error になり、正常な前半の定義を保ち、直すと戻る",
+   "ok": true,
+   "observed": {
+    "broken": [
+     {
+      "severity": "Error",
+      "range": "3:12-3:12",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
+      "code": "QuotType"
+     }
+    ],
+    "前半の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "波線": 1,
+    "修正後の本文": ": before ( -- ) ;\n: middle ( -- ) before ;\n: broken ( -- ) before ;",
+    "修正後の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "修正後の波線": 0
+   }
+  },
+  {
+   "item": "references / rename は文書内の綴り単位",
+   "ok": true,
+   "observed": {
+    "references": [
+     "5:3-5:9",
+     "8:9-8:15"
+    ],
+    "rename": [
+     "navigation.stax 5:3-5:9→sq",
+     "navigation.stax 8:9-8:15→sq"
+    ]
+   }
+  },
+  {
+   "item": "折りたたみ・semantic tokens・TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-12",
+     "6-12"
+    ],
+    "semanticTokens": 49,
+    "文字色の数": 9
+   }
+  },
+  {
+   "item": "文書を閉じると診断が消える",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Warning",
+      "range": "1:15-1:22",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "after": []
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: $W/rust servers/stax/target/release/lsp \n"
+  }
+ ],
+ "p4-editor-rust": [
+  {
+   "item": "拡張が有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "tinyexpression-p4",
+    "servers": [
+     {
+      "pid": 128321,
+      "command": "$W/rust servers/p4/target/release/lsp"
+     }
+    ],
+    "診断": [
+     {
+      "severity": "Warning",
+      "range": "3:24-3:30",
+      "message": "未定義のシンボル: 'double'",
+      "code": "scope"
+     }
+    ]
+   }
+  },
+  {
+   "item": "構文エラーの診断と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Error",
+     "range": "2:1-2:1",
+     "message": "構文エラー: '$' | '(' | 'abs' | 'call' | 'ceil' | 'cos' | 'exp' | 'external' ほか 17 件 を期待しました（正常な前半だけを索引化）",
+     "code": "SinFunction"
+    }
+   ]
+  },
+  {
+   "item": "scope の診断（未定義参照）と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Warning",
+     "range": "2:6-2:11",
+     "message": "未定義のシンボル: 'bonus'",
+     "code": "scope"
+    }
+   ]
+  },
+  {
+   "item": "F12 の definition",
+   "ok": true,
+   "observed": [
+    {
+     "from": "3:3",
+     "to": "1:6",
+     "期待": "1:6"
+    },
+    {
+     "from": "3:12",
+     "to": "2:6",
+     "期待": "2:6"
+    }
+   ]
+  },
+  {
+   "item": "references（Shift+F12 の一覧）",
+   "ok": true,
+   "observed": {
+    "ranges": [
+     "1:6-1:11",
+     "3:2-3:7",
+     "3:32-3:37"
+    ],
+    "画面の見出し": [
+     "declarations.tiny\n$W/b/p4-rust/work.L7na\nReferences (3)"
+    ]
+   }
+  },
+  {
+   "item": "F2 の rename が全参照へ反映され、診断が増えない",
+   "ok": true,
+   "observed": {
+    "after": "var $cost as number set 10;\nvar $count as number set 3;\n$cost * $count + call double($cost)\nfloat double($x as number) {\n  $x * 2\n}\n",
+    "件数": 3
+   }
+  },
+  {
+   "item": "folding の範囲と画面での折りたたみ",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-6",
+     "4-6"
+    ],
+    "表示行数": [
+     7,
+     2
+    ]
+   }
+  },
+  {
+   "item": "semantic tokens と TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "トークン数": 42,
+    "kinds": {
+     "keyword": 12,
+     "operator": 18,
+     "variable": 9,
+     "number": 3
+    },
+    "文字色": [
+     "rgb(175, 0, 219)",
+     "rgb(59, 59, 59)",
+     "rgb(0, 0, 0)",
+     "rgb(150, 150, 150)",
+     "rgb(0, 16, 128)",
+     "rgb(9, 134, 88)",
+     "rgb(4, 49, 250)"
+    ]
+   }
+  },
+  {
+   "item": "completion の候補一覧",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "price"
+    ],
+    "server": [
+     "price"
+    ],
+    "件数": 1
+   }
+  },
+  {
+   "item": "hover の表示",
+   "ok": true,
+   "observed": {
+    "宣言": "price — 宣言\n\n種類: NumberVariableDeclaration\n\ndesc",
+    "参照": "price — 参照\n\n宣言: 1 行 6 桁"
+   }
+  },
+  {
+   "item": "絵文字の後ろの definition",
+   "ok": true,
+   "observed": {
+    "to": "1:35",
+    "期待": "1:35",
+    "行": "var $a as string set '😀😀'; var $b as number set 1;"
+   }
+  },
+  {
+   "item": "inlay hint が token の直前に出て、絵文字の後ろでもずれず、無効にすると消える",
+   "ok": true,
+   "observed": {
+    "hints": [
+     {
+      "位置": "1:6",
+      "label": "varName:",
+      "直後": "a as string ",
+      "line": 0
+     },
+     {
+      "位置": "1:35",
+      "label": "varName:",
+      "直後": "b as number ",
+      "line": 0
+     },
+     {
+      "位置": "2:2",
+      "label": "name:",
+      "直後": "b + 1",
+      "line": 1
+     }
+    ],
+    "有効時の画面": [
+     "var $varName:a as string set '😀😀'; var $varName:b as number set 1;",
+     "$name:b + 1",
+     ""
+    ],
+    "無効時の画面": [
+     "var $a as string set '😀😀'; var $b as number set 1;",
+     "$b + 1",
+     ""
+    ],
+    "placed": [
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: $W/rust servers/p4/target/release/lsp \n"
+  }
+ ],
+ "ubnf-editor-rust": [
+  {
+   "item": "拡張が有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "ubnf",
+    "servers": [
+     {
+      "pid": 157487,
+      "command": "$W/rust servers/ubnf/target/release/lsp"
+     }
+    ],
+    "診断": []
+   }
+  },
+  {
+   "item": "構文エラーの診断と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Error",
+     "range": "3:1-3:1",
+     "message": "構文エラー（余分な入力）: '%' | '(' | '*' | '+' | ';' | '?' | '@' | '@typeof' ほか 12 件 を期待しました",
+     "code": "OwnedCaptureElement"
+    }
+   ]
+  },
+  {
+   "item": "scope の診断（未定義参照）と波線",
+   "ok": true,
+   "observed": {
+    "既定の構成では診断なし": []
+   }
+  },
+  {
+   "item": "F12 の definition",
+   "ok": true,
+   "observed": [
+    {
+     "from": "5:13",
+     "to": "6:3",
+     "期待": "6:3"
+    },
+    {
+     "from": "4:14",
+     "to": "5:3",
+     "期待": "5:3"
+    }
+   ]
+  },
+  {
+   "item": "references（Shift+F12 の一覧）",
+   "ok": true,
+   "observed": {
+    "ranges": [
+     "4:13-4:17",
+     "4:24-4:28",
+     "5:3-5:7"
+    ],
+    "画面の見出し": [
+     "refs.ubnf\n$W/b/ubnf-rust/work.5LyC\nReferences (3)"
+    ]
+   }
+  },
+  {
+   "item": "F2 の rename が全参照へ反映され、診断が増えない",
+   "ok": true,
+   "observed": {
+    "after": "grammar Refs {\n  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser\n  token UNSIGNED_INTEGER = org.unlaxer.parser.elementary.NumberParser\n  Start ::= Label { ',' Label } ;\n  Label ::= Name | Number ;\n  Name ::= IDENTIFIER ;\n  Number ::= UNSIGNED_INTEGER ;\n}\n",
+    "件数": 3
+   }
+  },
+  {
+   "item": "folding の範囲と画面での折りたたみ",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-4"
+    ],
+    "表示行数": [
+     13,
+     10
+    ]
+   }
+  },
+  {
+   "item": "semantic tokens と TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "トークン数": 50,
+    "kinds": {
+     "keyword": 3,
+     "variable": 24,
+     "operator": 23
+    },
+    "文字色": [
+     "rgb(175, 0, 219)",
+     "rgb(59, 59, 59)",
+     "rgb(150, 150, 150)",
+     "rgb(0, 16, 128)",
+     "rgb(4, 49, 250)",
+     "rgb(0, 0, 0)",
+     "rgb(49, 147, 49)"
+    ]
+   }
+  },
+  {
+   "item": "completion の候補一覧",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start"
+    ],
+    "server": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start",
+     "{"
+    ],
+    "件数": 13
+   }
+  },
+  {
+   "item": "hover の表示",
+   "ok": true,
+   "observed": {
+    "宣言": "Item — 宣言\n\n種類: RuleDecl",
+    "参照": "Item — 参照\n\n宣言: 5 行 3 桁"
+   }
+  },
+  {
+   "item": "絵文字の後ろの definition",
+   "ok": true,
+   "observed": {
+    "to": "3:30",
+    "期待": "3:30",
+    "行": "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;"
+   }
+  },
+  {
+   "item": "inlay hint が token の直前に出て、絵文字の後ろでもずれず、無効にすると消える",
+   "ok": true,
+   "observed": {
+    "hints": [
+     {
+      "位置": "1:9",
+      "label": "name:",
+      "直後": "Emoji {",
+      "line": 0
+     },
+     {
+      "位置": "2:9",
+      "label": "name:",
+      "直後": "IDENTIFIER =",
+      "line": 1
+     },
+     {
+      "位置": "2:22",
+      "label": "parts:",
+      "直後": "org.unlaxer.",
+      "line": 1
+     },
+     {
+      "位置": "2:26",
+      "label": "parts:",
+      "直後": "unlaxer.pars",
+      "line": 1
+     },
+     {
+      "位置": "2:34",
+      "label": "parts:",
+      "直後": "parser.clang",
+      "line": 1
+     },
+     {
+      "位置": "2:41",
+      "label": "parts:",
+      "直後": "clang.Identi",
+      "line": 1
+     },
+     {
+      "位置": "2:47",
+      "label": "parts:",
+      "直後": "IdentifierPa",
+      "line": 1
+     },
+     {
+      "位置": "3:3",
+      "label": "name:",
+      "直後": "Expr ::= Wor",
+      "line": 2
+     },
+     {
+      "位置": "3:12",
+      "label": "name:",
+      "直後": "Word ; /* 😀",
+      "line": 2
+     },
+     {
+      "位置": "3:30",
+      "label": "name:",
+      "直後": "Word ::= IDE",
+      "line": 2
+     },
+     {
+      "位置": "3:39",
+      "label": "name:",
+      "直後": "IDENTIFIER ;",
+      "line": 2
+     }
+    ],
+    "有効時の画面": [
+     "grammar name:Emoji {",
+     "  token name:IDENTIFIER = parts:org.parts:unlaxer.parts:parser.parts:clang.parts:IdentifierParser",
+     "  name:Expr ::= name:Word ; /* 😀😀 */ name:Word ::= name:IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "無効時の画面": [
+     "grammar Emoji {",
+     "  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser",
+     "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "placed": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: $W/rust servers/ubnf/target/release/lsp \n"
+  }
+ ]
+}
