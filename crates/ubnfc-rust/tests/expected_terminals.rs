@@ -21,7 +21,7 @@ macro_rules! check {
             let failed = $parser::parse_with_options(input, $parser::ParseOptions { diagnostics: false, ..wanted });
             assert_eq!(failed.diagnostics, asked.diagnostics, "{input:?}");
             // ほかの値は、頼んでも変わらない。
-            for d in asked.diagnostics.iter_mut().chain(&mut asked.hints) { d.expected_terminals.clear(); }
+            for d in asked.diagnostics.iter_mut().chain(&mut asked.hints) { d.expected_terminals.clear(); d.expected_contexts.clear(); }
             assert_eq!(plain.diagnostics, asked.diagnostics, "{input:?}");
             assert_eq!(plain.hints, asked.hints, "{input:?}");
             assert_eq!((plain.ok, plain.consumed_cp, plain.ast), (asked.ok, asked.consumed_cp, asked.ast), "{input:?}");
