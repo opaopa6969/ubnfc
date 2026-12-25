@@ -370,6 +370,12 @@ impl Server {
                     provider.trigger_characters().as_slice().to_json(),
                 )]),
             );
+        } else if super::editor_support::HAS_CAPTURE_DOCS {
+            // #269: 言語側の口が無くても、capture の説明を書いた文法では組み込みの signature help を出す。
+            caps.insert(
+                "signatureHelpProvider".into(),
+                Json::object([("triggerCharacters", Json::Array(vec![" ".to_json()]))]),
+            );
         }
         if self.formatter.is_some() {
             caps.insert("documentFormattingProvider".into(), Json::Bool(true));
@@ -465,6 +471,9 @@ impl Server {
                     &Analysis::new(uri, text),
                     params.get("position").unwrap_or(&Json::Null),
                 ),
+                (None, Some(text)) => {
+                    capture_signature_help(text, params.get("position").unwrap_or(&Json::Null))
+                }
                 _ => Json::Null,
             },
             "textDocument/formatting" => match (&self.formatter, self.documents.get(uri)) {
@@ -489,10 +498,13 @@ impl Server {
                         }
                         None => result,
                     },
-                    ("textDocument/hover", Some(text)) => match &self.hover_provider {
-                        Some(provider) => provided_hover(provider.as_ref(), text, position, result),
-                        None => result,
-                    },
+                    ("textDocument/hover", Some(text)) => {
+                        let result = capture_hover(text, result);
+                        match &self.hover_provider {
+                            Some(provider) => provided_hover(provider.as_ref(), text, position, result),
+                            None => result,
+                        }
+                    }
                     _ => result,
                 }
             }

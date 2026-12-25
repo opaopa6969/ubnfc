@@ -559,3 +559,90 @@ pub(crate) fn provided_hover(
         )]),
     }
 }
+
+/// #269: カーソルの文脈のうち、説明を持つ規則の capture（説明のある capture を先に選ぶ）。Java の
+/// `CaptureHelp.context` と同じ。
+fn capture_context(text: &str, cursor: usize) -> Option<super::super::CursorContext> {
+    use super::super::editor_support::{capture_doc, capture_params, HAS_CAPTURE_DOCS};
+    if !HAS_CAPTURE_DOCS {
+        return None;
+    }
+    let contexts = super::super::cursor_contexts(text, cursor);
+    let documented = contexts
+        .iter()
+        .find(|c| c.capture.is_some_and(|capture| capture_doc(c.rule, capture).is_some()));
+    documented
+        .or_else(|| contexts.iter().find(|c| c.capture.is_some() && capture_params(c.rule).is_some()))
+        .copied()
+}
+fn markdown(text: Option<&str>) -> Option<Json> {
+    text.map(|value| Json::object([("kind", "markdown".to_json()), ("value", value.to_json())]))
+}
+/// #269: capture の説明を出す組み込みの signature help（言語側の口が無いとき）。Java の
+/// `CaptureHelp.signatureHelp` と同じ形。引数のラベルは signature のラベルの中の UTF-16 の位置。
+pub(crate) fn capture_signature_help(text: &str, position: &Json) -> Json {
+    use super::super::editor_support::{capture_doc, capture_params, capture_rule_doc};
+    let Some(context) = capture_context(text, offset(text, position)) else {
+        return Json::Null;
+    };
+    let names = capture_params(context.rule).unwrap_or(&[]);
+    let mut label = format!("{}(", context.rule);
+    let mut parameters = Vec::new();
+    let mut active = None;
+    for (i, name) in names.iter().enumerate() {
+        if i > 0 {
+            label.push_str(", ");
+        }
+        let start = label.encode_utf16().count();
+        label.push_str(name);
+        let mut parameter = std::collections::BTreeMap::from([(
+            "label".to_owned(),
+            Json::Array(vec![start.to_json(), label.encode_utf16().count().to_json()]),
+        )]);
+        if let Some(doc) = markdown(capture_doc(context.rule, name)) {
+            parameter.insert("documentation".into(), doc);
+        }
+        parameters.push(Json::Object(parameter));
+        if Some(*name) == context.capture {
+            active = Some(i);
+        }
+    }
+    label.push(')');
+    let mut signature = std::collections::BTreeMap::from([
+        ("label".to_owned(), label.to_json()),
+        ("parameters".to_owned(), Json::Array(parameters)),
+    ]);
+    if let Some(doc) = markdown(capture_rule_doc(context.rule)) {
+        signature.insert("documentation".into(), doc);
+    }
+    let mut result = std::collections::BTreeMap::from([
+        ("signatures".to_owned(), Json::Array(vec![Json::Object(signature)])),
+        ("activeSignature".to_owned(), 0usize.to_json()),
+    ]);
+    if let Some(active) = active {
+        result.insert("activeParameter".into(), active.to_json());
+    }
+    Json::Object(result)
+}
+/// #269: hover に、記号・終端の始まりで書いている capture の説明を足す。Java の `CaptureHelp.hover` と同じ。
+pub(crate) fn capture_hover(text: &str, hover: Json) -> Json {
+    use super::super::editor_support::capture_doc;
+    let Json::Object(mut object) = hover else {
+        return hover;
+    };
+    let Some(start) = object.get("range").and_then(|r| r.get("start")).map(|p| offset(text, p)) else {
+        return Json::Object(object);
+    };
+    let Some(context) = capture_context(text, start) else {
+        return Json::Object(object);
+    };
+    let Some((capture, doc)) = context.capture.and_then(|c| capture_doc(context.rule, c).map(|d| (c, d))) else {
+        return Json::Object(object);
+    };
+    if let Some(Json::Object(contents)) = object.get_mut("contents") {
+        if let Some(Json::String(value)) = contents.get_mut("value") {
+            value.push_str(&format!("\n\n`{}.{capture}`: {doc}", context.rule));
+        }
+    }
+    Json::Object(object)
+}
