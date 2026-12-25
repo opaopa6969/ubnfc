@@ -119,7 +119,7 @@ jobs:
       - uses: actions/setup-java@v6
         if: steps.jdk.outputs.available != 'true'
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '21'
           overwrite-settings: false
 
