@@ -14,6 +14,14 @@
 - 解析が失敗した位置で実際に書ける終端を返す値。Java は `ParseOptions.withExpectedTerminals()` と `Diagnostic.expectedTerminals()`、
   Rust は `ParseOptions::expected_terminals` と `Diagnostic::expected_terminals`。頼んだときだけ付き、
   `expected` / `farthestExpected` は変わらない（#266、D-171）。
+- カーソルの位置で今書いている規則と capture を返す API（#269、D-174）。Java は `<G>Parser.cursorContexts(source, cursorCp)`
+  （入口と方針を選ぶ版も）と `ParseResult.CursorContext`、Rust は `cursor_contexts(text, cursor_cp)`・`cursor_contexts_entry` と
+  `CursorContext`。書きかけの入力でも、最遠の失敗位置で書ける終端を囲む capture から返す。`Diagnostic.expectedContexts` /
+  `expected_contexts` にも同じ値が載る（`expectedTerminals` を頼んだ解析だけ）。
+- capture の説明を、規則の注釈 `@doc('@名前 説明')` に書ける（#269）。Classic がそのまま受理する綴りで、新しい構文は無い。
+  IR では規則の `doc` 注釈の引数 `capture`。生成 LSP（Java と Rust）は、説明を書いた文法で組み込みの signature help
+  （`Item(name, value)` の形、引数の説明が capture の説明）を出し、hover にも capture の説明を足す。説明を書いていない文法の
+  IR と LSP の応答は変わらない。Java の LSP の生成物は `CaptureHelp.java` が増えて 28 ファイルになった。
 - 生成 LSP（Java と Rust）に、意味の診断・補完の候補・hover・意味の直し方の 4 つの口（#268）。
   Java は `SemanticValidator`・`CompletionProvider`・`HoverProvider`・`SemanticQuickFix`（起動の引数
   `--semantic-validator`・`--completion-provider`・`--hover-provider`・`--semantic-quick-fix`、組み込みは `LanguageServerImpl.with…`）。

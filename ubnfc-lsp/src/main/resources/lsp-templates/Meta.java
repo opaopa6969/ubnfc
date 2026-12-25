@@ -19,6 +19,15 @@ public final class Meta {
     /** 規則 → {@code @doc('…')} の文。hover の第 1 の出所。 */
     public static final Map<String, String> RULE_DOC = map(__RULE_DOC__);
 
+    /** #269: {@code 規則.capture} → capture の説明（{@code @doc('@名前 説明')}）。signature help と hover に出す。 */
+    public static final Map<String, String> CAPTURE_DOC = map(__CAPTURE_DOC__);
+
+    /** #269: capture の説明を持つ規則 → capture の名前（文法の順、カンマ区切り）。signature help の引数。 */
+    public static final Map<String, String> CAPTURE_PARAMS = map(__CAPTURE_PARAMS__);
+
+    /** #269: capture の説明を持つ規則 → 規則の {@code @doc}。signature help の説明。 */
+    public static final Map<String, String> CAPTURE_RULE_DOC = map(__CAPTURE_RULE_DOC__);
+
     /** 規則 → {@code @declares(description='…')} の文。hover の第 2 の出所。 */
     public static final Map<String, String> RULE_DESCRIPTION = map(__RULE_DESCRIPTION__);
 

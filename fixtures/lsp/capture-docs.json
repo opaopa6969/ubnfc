@@ -1,0 +1,378 @@
+{
+  "ir": "fixtures/cursor-context/basic.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "capabilities": {
+              "hoverProvider": true,
+              "signatureHelpProvider": {
+                "triggerCharacters": [
+                  " "
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-0.demo",
+            "version": 1,
+            "languageId": "parity",
+            "text": "a is "
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///capture-0.demo",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 5
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 5
+                  }
+                },
+                "severity": 1,
+                "code": "Item",
+                "source": "ubnfc",
+                "message": "構文エラー: 'false' | 'missing' | 'true' を期待しました",
+                "relatedInformation": [
+                  {
+                    "location": {
+                      "uri": "file:///capture-0.demo",
+                      "range": {
+                        "start": {
+                          "line": 0,
+                          "character": 5
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 5
+                        }
+                      }
+                    },
+                    "message": "最深規則: Item"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/signatureHelp",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-0.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": {
+            "signatures": [
+              {
+                "label": "Item(name, value)",
+                "documentation": {
+                  "kind": "markdown",
+                  "value": "名前と値の組"
+                },
+                "parameters": [
+                  {
+                    "label": [
+                      5,
+                      9
+                    ],
+                    "documentation": {
+                      "kind": "markdown",
+                      "value": "項目の名前"
+                    }
+                  },
+                  {
+                    "label": [
+                      11,
+                      16
+                    ],
+                    "documentation": {
+                      "kind": "markdown",
+                      "value": "ここには missing・true・false のどれかを書く"
+                    }
+                  }
+                ]
+              }
+            ],
+            "activeSignature": 0,
+            "activeParameter": 1
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/signatureHelp",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-0.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "signatures": [
+              {
+                "label": "Doc(items)",
+                "documentation": {
+                  "kind": "markdown",
+                  "value": "項目を and でつなぎ、; で終える文書"
+                },
+                "parameters": [
+                  {
+                    "label": [
+                      4,
+                      9
+                    ],
+                    "documentation": {
+                      "kind": "markdown",
+                      "value": "項目。「名前 is 値」の形"
+                    }
+                  }
+                ]
+              }
+            ],
+            "activeSignature": 0,
+            "activeParameter": 0
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-1.demo",
+            "version": 1,
+            "languageId": "parity",
+            "text": "a is missing;"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///capture-1.demo",
+            "diagnostics": []
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-1.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 6
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "`missing`\n\n規則: `Item`\n\n名前と値の組\n\n`Item.value`: ここには missing・true・false のどれかを書く"
+            },
+            "range": {
+              "start": {
+                "line": 0,
+                "character": 5
+              },
+              "end": {
+                "line": 0,
+                "character": 12
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-1.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "`a`\n\n規則: `Item`\n\n名前と値の組\n\n`Item.name`: 項目の名前"
+            },
+            "range": {
+              "start": {
+                "line": 0,
+                "character": 0
+              },
+              "end": {
+                "line": 0,
+                "character": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "textDocument/signatureHelp",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-1.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 13
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "textDocument/hover",
+        "params": {
+          "textDocument": {
+            "uri": "file:///capture-1.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "contents": {
+              "kind": "markdown",
+              "value": "`;`\n\n規則: `Doc`\n\n項目を and でつなぎ、; で終える文書"
+            },
+            "range": {
+              "start": {
+                "line": 0,
+                "character": 12
+              },
+              "end": {
+                "line": 0,
+                "character": 13
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "shutdown",
+        "id": 99,
+        "params": {}
+      },
+      "expected": [
+        {
+          "id": 99,
+          "jsonrpc": "2.0",
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}

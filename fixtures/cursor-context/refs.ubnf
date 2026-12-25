@@ -1,0 +1,15 @@
+// #269: capture が規則の参照に付く形。書いている終端は内側の規則（Value・Flag）にあり、
+// capture は外側の規則（Pair.value）にある。説明は書かない（API は説明が無くても名前を返す）。
+grammar CursorRefs {
+  @package: demo.cursorrefs
+  @whitespace: javaStyle
+
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token END = EOF
+
+  @root
+  Doc ::= Pair @pairs { ',' Pair @pairs } END ;
+  Pair ::= NAME @key '=' Value @value ;
+  Value ::= 'missing' | Flag | '[' [ Value @first ] ']' ;
+  Flag ::= 'true' | 'false' ;
+}

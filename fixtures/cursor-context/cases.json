@@ -1,0 +1,20 @@
+[
+  {"grammar": "basic", "rows": [
+    {"input": "a is ", "cursor": 5, "contexts": ["Item.value"]},
+    {"input": "a is mis", "cursor": 8, "contexts": ["Item.value"]},
+    {"input": "a is missing;", "cursor": 5, "contexts": ["Item.value"]},
+    {"input": "", "cursor": 0, "contexts": ["Item.name"]},
+    {"input": "a ", "cursor": 2, "contexts": ["Doc.items"]},
+    {"input": "a is missing and ", "cursor": 17, "contexts": ["Item.name"]},
+    {"input": "a is missing ", "cursor": 13, "contexts": ["Doc"]},
+    {"input": "a is missing; x", "cursor": 15, "contexts": []},
+    {"input": "a xx is ", "cursor": 8, "contexts": []}
+  ]},
+  {"grammar": "refs", "rows": [
+    {"input": "a = ", "cursor": 4, "contexts": ["Pair.value"]},
+    {"input": "a = [", "cursor": 5, "contexts": ["Pair.value", "Value.first"]},
+    {"input": "a", "cursor": 1, "contexts": ["Doc.pairs"]},
+    {"input": "", "cursor": 0, "contexts": ["Pair.key"]},
+    {"input": "a = true, b = ", "cursor": 14, "contexts": ["Pair.value"]}
+  ]}
+]

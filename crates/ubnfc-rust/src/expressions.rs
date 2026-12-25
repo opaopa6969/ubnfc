@@ -43,9 +43,25 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             | ExprNode::Replay { .. }
     );
     let mut s = format!("fn e{i}_{suf}(&mut self,state:State)->Step {{\n");
+    // #269: 終端は、書いた規則と自身の capture の文脈も渡す。capture を持つほかの式は、終端を頼んだ解析で
+    // だけ文脈を積む。文脈は `\u{1}規則\u{1}capture` か `\u{1}規則`（先頭の U+0001 でほかの label と分ける）。
+    let rule_name = g
+        .ir
+        .semantics
+        .symbols
+        .iter()
+        .find(|symbol| symbol.id == expr.rule_id)
+        .map_or(expr.rule_id.as_str(), |symbol| symbol.name.as_str());
+    let own = expr.capture_site_ids.first().and_then(|site| {
+        g.ir.semantics.captures.iter().find(|c| &c.site_id == site).map(|c| format!("\u{1}{rule_name}\u{1}{}", c.name))
+    });
     if let Some(terminal) = g.display.written_terminal(expr.id.as_str()) {
         // D-171: 頼まれたときだけ、失敗した終端を書ける終端として残す。
-        writeln!(s, "if self.wants_terminals() {{return self.terminal(state,{terminal:?},Self::e{i}_{suf});}}").unwrap();
+        let rule = format!("\u{1}{rule_name}");
+        let own = own.unwrap_or_default();
+        writeln!(s, "if self.wants_terminals() {{return self.terminal(state,{terminal:?},{rule:?},{own:?},Self::e{i}_{suf});}}").unwrap();
+    } else if let Some(own) = own {
+        writeln!(s, "if self.frames() {{return self.frame(state,{own:?},Self::e{i}_{suf});}}").unwrap();
     }
     let owned = g.owned.contains(&expr.id);
     let raising = g.raising.contains(&expr.id);

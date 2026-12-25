@@ -40,6 +40,35 @@ public record ParseResult<N>(boolean ok, int consumedCp, int matchedCp, Optional
             this(declarations, references, diagnostics, List.of(), 0, Map.of());
         }
     }
+    /**
+     * #269: カーソルの位置で今書いている規則と capture。{@code capture} は、その位置で書ける終端を囲む最も内側の
+     * capture の名前（規則の参照に付いた capture も含む）で、{@code rule} はその capture を書いた規則。囲む capture が
+     * 無ければ {@code capture} は null で、{@code rule} は終端を書いた規則。名前はどちらも診断と同じ規則の名前。
+     */
+    public record CursorContext(String rule, String capture) {
+        /**
+         * 文書 {@code source} のカーソル {@code cursorCp}（code point）より前だけを {@code parse} で解析し、
+         * 最遠の失敗位置で書ける終端の文脈を返す。書きかけの入力でも AST は要らない。最遠位置とカーソルの間が
+         * 書きかけの語（文字・数字・{@code _}）だけでないとき（手前に誤りがあるとき）と、前半が誤りなく
+         * 解析できたときは空。{@code parse} には {@link #options} で作った方針を渡す。
+         */
+        public static List<CursorContext> at(CharSequence source, int cursorCp, java.util.function.Function<String, ParseResult<?>> parse) {
+            String text = source.toString();
+            int cursor = Math.max(0, Math.min(cursorCp, text.codePointCount(0, text.length())));
+            String head = text.substring(0, text.offsetByCodePoints(0, cursor));
+            Diagnostic diagnostic = parse.apply(head).diagnostics();
+            if (diagnostic == null || diagnostic.farthestCp() < 0 || diagnostic.farthestCp() > cursor) return List.of();
+            int[] points = head.codePoints().toArray();
+            for (int i = diagnostic.farthestCp(); i < cursor; i++)
+                if (!Character.isLetterOrDigit(points[i]) && points[i] != '_') return List.of();
+            return diagnostic.expectedContexts();
+        }
+        /** 文脈を求める解析の方針。AST・字句・出現は作らず、入力の終わりまでを求め、書ける終端とその文脈を頼む。 */
+        public static ParseOptions options(ParseOptions base) {
+            return new ParseOptions(false, true, false, base.memo(), base.scanners(), base.maxDepth(), false, true,
+                base.ll1(), false, base.bindings(), base.lexingMode(), false, true, true);
+        }
+    }
     public record ScopeEvent(long order, String action, String mode, String name, int offsetCp, int lengthCp) {}
     public ParseResult {
         nodeSpans = Collections.unmodifiableMap(copySpans(nodeSpans));
