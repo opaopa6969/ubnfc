@@ -1,0 +1,610 @@
+{
+ "stax-java": [
+  {
+   "item": "拡張が .stax で有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "stax",
+    "active": true,
+    "servers": [
+     {
+      "pid": 4177959,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar <作業>/ext/ubnfc.ubnfc-stax-0.1.0/server/ubnfc-stax-lsp-server.jar"
+     }
+    ],
+    "path": "<作業>/ext/ubnfc.ubnfc-stax-0.1.0"
+   }
+  },
+  {
+   "item": "未定義語 missing に警告の波線が出る",
+   "ok": true,
+   "observed": {
+    "diagnostics": [
+     {
+      "severity": "Warning",
+      "range": "11:3-11:10",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "波線の要素数": 1
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 語 square",
+   "ok": true,
+   "observed": {
+    "from": "8:10",
+    "to": "5:3",
+    "file": "navigation.stax",
+    "期待": "5:3"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Count（宣言の行は 😀 の後ろ）",
+   "ok": true,
+   "observed": {
+    "from": "3:20",
+    "to": "2:15",
+    "file": "navigation.stax",
+    "期待": "2:15"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Point の構築",
+   "ok": true,
+   "observed": {
+    "from": "9:6",
+    "to": "3:8",
+    "file": "navigation.stax",
+    "期待": "3:8"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 局所束縛 local",
+   "ok": true,
+   "observed": {
+    "from": "8:4",
+    "to": "7:19",
+    "file": "navigation.stax",
+    "期待": "7:19"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: フィールド .x",
+   "ok": true,
+   "observed": {
+    "from": "9:12",
+    "to": "3:16",
+    "file": "navigation.stax",
+    "期待": "3:16"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: use の imported は同じ文書の明示名へ跳ぶ",
+   "ok": true,
+   "observed": {
+    "from": "10:4",
+    "to": "4:22",
+    "file": "navigation.stax",
+    "期待": "4:22"
+   }
+  },
+  {
+   "item": "library.stax を開いていても use の参照は別ファイルへ跳ばない",
+   "ok": true,
+   "observed": [
+    {
+     "file": "navigation.stax",
+     "range": "4:22-4:30"
+    }
+   ]
+  },
+  {
+   "item": "同名フィールド .x は 2 候補になり、画面に候補一覧が出る",
+   "ok": true,
+   "observed": {
+    "found": [
+     {
+      "file": "fields.stax",
+      "range": "1:12-1:13"
+     },
+     {
+      "file": "fields.stax",
+      "range": "2:12-2:13"
+     }
+    ],
+    "peek": [
+     "fields.stax\n<入力>\nDefinitions (2)"
+    ],
+    "diagnostics": []
+   }
+  },
+  {
+   "item": "同名の局所束縛は同じ語の中の宣言へ跳ぶ",
+   "ok": true,
+   "observed": [
+    {
+     "file": "shadow.stax",
+     "range": "2:23-2:24"
+    }
+   ]
+  },
+  {
+   "item": "@doc の hover が画面に出る",
+   "ok": true,
+   "observed": {
+    "語の宣言 square": "square — 宣言\n\n種類: WordDef\n\n語の定義。: name ( 入力 -- 出力 ) 本体 ;。本体から自分の名前は見えない（recurse を使う）",
+    "primitive dup": "dup\n\n規則: Prim\n\n組込み語。実行系が供給する固定語彙",
+    "語の参照 square": "square — 参照\n\n宣言: 5 行 3 桁\n\n語の参照。宣言のある語だけが解決する。未定義なら WARNING が出る"
+   }
+  },
+  {
+   "item": "型位置の補完は型を出し、語を出さない",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "Int",
+     "Point",
+     "Str"
+    ],
+    "server": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "Int",
+     "Point",
+     "Str"
+    ],
+    "型でない候補": []
+   }
+  },
+  {
+   "item": "本体位置の補完は語を出し、型を出さない",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">"
+    ],
+    "server": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">",
+     ">=",
+     "[",
+     "and",
+     "call",
+     "choose",
+     "concat",
+     "drop",
+     "dup",
+     "false",
+     "imported",
+     "int_to_str",
+     "let",
+     "mod",
+     "neg",
+     "newline",
+     "nip",
+     "not",
+     "or",
+     "over",
+     "Point",
+     "print",
+     "recurse",
+     "rot",
+     "str_len",
+     "swap",
+     "true"
+    ],
+    "型の候補": []
+   }
+  },
+  {
+   "item": "不完全な入力で Error になり、正常な前半の定義を保ち、直すと戻る",
+   "ok": true,
+   "observed": {
+    "broken": [
+     {
+      "severity": "Error",
+      "range": "3:12-3:12",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
+      "code": "QuotType"
+     }
+    ],
+    "前半の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "波線": 1,
+    "修正後の本文": ": before ( -- ) ;\n: middle ( -- ) before ;\n: broken ( -- ) before ;",
+    "修正後の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "修正後の波線": 0
+   }
+  },
+  {
+   "item": "references / rename は文書内の綴り単位",
+   "ok": true,
+   "observed": {
+    "references": [
+     "5:3-5:9",
+     "8:9-8:15"
+    ],
+    "rename": [
+     "navigation.stax 5:3-5:9→sq",
+     "navigation.stax 8:9-8:15→sq"
+    ]
+   }
+  },
+  {
+   "item": "折りたたみ・semantic tokens・TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-12",
+     "6-12"
+    ],
+    "semanticTokens": 49,
+    "文字色の数": 9
+   }
+  },
+  {
+   "item": "文書を閉じると診断が消える",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Warning",
+      "range": "1:15-1:22",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "after": []
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar <作業>/ext/ubnfc.ubnfc-stax-0.1.0/server/ubnfc-stax-lsp-server.jar\n"
+  }
+ ],
+ "stax-rust": [
+  {
+   "item": "拡張が .stax で有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "stax",
+    "active": true,
+    "servers": [
+     {
+      "pid": 4169379,
+      "command": "<作業>/rust servers/stax/target/release/lsp"
+     }
+    ],
+    "path": "<作業>/ext/ubnfc.ubnfc-stax-0.1.0"
+   }
+  },
+  {
+   "item": "未定義語 missing に警告の波線が出る",
+   "ok": true,
+   "observed": {
+    "diagnostics": [
+     {
+      "severity": "Warning",
+      "range": "11:3-11:10",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "波線の要素数": 1
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 語 square",
+   "ok": true,
+   "observed": {
+    "from": "8:10",
+    "to": "5:3",
+    "file": "navigation.stax",
+    "期待": "5:3"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Count（宣言の行は 😀 の後ろ）",
+   "ok": true,
+   "observed": {
+    "from": "3:20",
+    "to": "2:15",
+    "file": "navigation.stax",
+    "期待": "2:15"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 型 Point の構築",
+   "ok": true,
+   "observed": {
+    "from": "9:6",
+    "to": "3:8",
+    "file": "navigation.stax",
+    "期待": "3:8"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: 局所束縛 local",
+   "ok": true,
+   "observed": {
+    "from": "8:4",
+    "to": "7:19",
+    "file": "navigation.stax",
+    "期待": "7:19"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: フィールド .x",
+   "ok": true,
+   "observed": {
+    "from": "9:12",
+    "to": "3:16",
+    "file": "navigation.stax",
+    "期待": "3:16"
+   }
+  },
+  {
+   "item": "F12 の定義ジャンプ: use の imported は同じ文書の明示名へ跳ぶ",
+   "ok": true,
+   "observed": {
+    "from": "10:4",
+    "to": "4:22",
+    "file": "navigation.stax",
+    "期待": "4:22"
+   }
+  },
+  {
+   "item": "library.stax を開いていても use の参照は別ファイルへ跳ばない",
+   "ok": true,
+   "observed": [
+    {
+     "file": "navigation.stax",
+     "range": "4:22-4:30"
+    }
+   ]
+  },
+  {
+   "item": "同名フィールド .x は 2 候補になり、画面に候補一覧が出る",
+   "ok": true,
+   "observed": {
+    "found": [
+     {
+      "file": "fields.stax",
+      "range": "1:12-1:13"
+     },
+     {
+      "file": "fields.stax",
+      "range": "2:12-2:13"
+     }
+    ],
+    "peek": [
+     "fields.stax\n<入力>\nDefinitions (2)"
+    ],
+    "diagnostics": []
+   }
+  },
+  {
+   "item": "同名の局所束縛は同じ語の中の宣言へ跳ぶ",
+   "ok": true,
+   "observed": [
+    {
+     "file": "shadow.stax",
+     "range": "2:23-2:24"
+    }
+   ]
+  },
+  {
+   "item": "@doc の hover が画面に出る",
+   "ok": true,
+   "observed": {
+    "語の宣言 square": "square — 宣言\n\n種類: WordDef\n\n語の定義。: name ( 入力 -- 出力 ) 本体 ;。本体から自分の名前は見えない（recurse を使う）",
+    "primitive dup": "dup\n\n規則: Prim\n\n組込み語。実行系が供給する固定語彙",
+    "語の参照 square": "square — 参照\n\n宣言: 5 行 3 桁\n\n語の参照。宣言のある語だけが解決する。未定義なら WARNING が出る"
+   }
+  },
+  {
+   "item": "型位置の補完は型を出し、語を出さない",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "Int",
+     "Point",
+     "Str"
+    ],
+    "server": [
+     "--",
+     "[",
+     "Bool",
+     "Count",
+     "Float",
+     "Int",
+     "Point",
+     "Str"
+    ],
+    "型でない候補": []
+   }
+  },
+  {
+   "item": "本体位置の補完は語を出し、型を出さない",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">"
+    ],
+    "server": [
+     "!",
+     "*",
+     "+",
+     "-",
+     ".",
+     "/",
+     ";",
+     "<",
+     "<=",
+     "<>",
+     "=",
+     ">",
+     ">=",
+     "[",
+     "and",
+     "call",
+     "choose",
+     "concat",
+     "drop",
+     "dup",
+     "false",
+     "imported",
+     "int_to_str",
+     "let",
+     "mod",
+     "neg",
+     "newline",
+     "nip",
+     "not",
+     "or",
+     "over",
+     "Point",
+     "print",
+     "recurse",
+     "rot",
+     "str_len",
+     "swap",
+     "true"
+    ],
+    "型の候補": []
+   }
+  },
+  {
+   "item": "不完全な入力で Error になり、正常な前半の定義を保ち、直すと戻る",
+   "ok": true,
+   "observed": {
+    "broken": [
+     {
+      "severity": "Error",
+      "range": "3:12-3:12",
+      "message": "構文エラー: '--' | 'Bool' | 'Float' | 'Int' | 'Str' | '[' | IDENT を期待しました（正常な前半だけを索引化）",
+      "code": "QuotType"
+     }
+    ],
+    "前半の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "波線": 1,
+    "修正後の本文": ": before ( -- ) ;\n: middle ( -- ) before ;\n: broken ( -- ) before ;",
+    "修正後の定義": [
+     {
+      "file": "broken.stax",
+      "range": "1:3-1:9"
+     }
+    ],
+    "修正後の波線": 0
+   }
+  },
+  {
+   "item": "references / rename は文書内の綴り単位",
+   "ok": true,
+   "observed": {
+    "references": [
+     "5:3-5:9",
+     "8:9-8:15"
+    ],
+    "rename": [
+     "navigation.stax 5:3-5:9→sq",
+     "navigation.stax 8:9-8:15→sq"
+    ]
+   }
+  },
+  {
+   "item": "折りたたみ・semantic tokens・TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-12",
+     "6-12"
+    ],
+    "semanticTokens": 49,
+    "文字色の数": 9
+   }
+  },
+  {
+   "item": "文書を閉じると診断が消える",
+   "ok": true,
+   "observed": {
+    "before": [
+     {
+      "severity": "Warning",
+      "range": "1:15-1:22",
+      "message": "未定義のシンボル: 'missing'",
+      "code": "scope"
+     }
+    ],
+    "after": []
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: <作業>/rust servers/stax/target/release/lsp \n"
+  }
+ ]
+}

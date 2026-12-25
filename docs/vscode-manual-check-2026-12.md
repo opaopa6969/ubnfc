@@ -4,6 +4,8 @@
 JSON-RPC の自動試験の結果は、この報告の合否に使っていない。
 
 **結果**: 17 本の台本・173 項目のうち 170 項目が期待どおり。残り 3 項目は Rust 版 stax の既知の差（#276）。
+#276 で Rust の生成器に宣言の種別を足し、2026-12-26 に stax の台本を流し直して、その 3 項目も期待どおりになった
+（下の「[#276 の後の確認](#276-の後の確認2026-12-26)」）。いまは 173 項目とも期待どおり。
 途中で不具合を 3 件見つけて直した。特に 1 件目は、**直す前は 3 つの拡張とも LSP サーバーが起動しなかった**。
 
 ## 環境
@@ -136,7 +138,37 @@ LSP と DAP の各項目は、上の表の台本を Rust でも流して確か�
 ## stax（#48）
 
 結果は [`examples/stax/vscode/README.md`](../examples/stax/vscode/README.md#実機での確認結果2026-12-25) に書いた。
-Rust 版は宣言の種別を持たないため、同名フィールドの候補と補完の 3 項目が Java 版と違う（#276）。
+2026-12-25 の時点では、Rust 版は宣言の種別を持たないため、同名フィールドの候補と補完の 3 項目が Java 版と違った（#276）。
+#276 で直した（次の節）。
+
+### #276 の後の確認（2026-12-26）
+
+Rust の生成器（`ubnfc-rust --emit-lsp`）が Java と同じ `--declaration-context` を受け取るようにし、
+`scripts/build-rust-vscode-servers.sh stax` が Java の VSIX と同じ種別（`examples/stax/lsp/declaration-contexts.txt`）を渡す。
+台本 `stax` からは、Rust 版だけを「既知の差」（`ok: null`）として扱う分岐を外した。
+
+環境は上の表と同じ（VS Code 1.151.1 の公式 tar.gz を一時ディレクトリに展開、WSLg の `DISPLAY=:0`、専用の
+user-data / extensions、`--password-store=basic`）。生成 commit は `229502a46161`（#276 の作業ブランチ）。
+
+```sh
+bash examples/stax/scripts/build-lsp.sh --vsix
+bash scripts/build-rust-vscode-servers.sh stax "$W/rust servers/stax"
+UBNFC_CHECK_EXT="$W/ext" UBNFC_CHECK_BACKEND=rust bash scripts/vscode-check/run.sh "$APP" "$W/b/stax-rust" "$W/out" stax stax-rust \
+  '{"ubnfcStax.server.backend":"rust","ubnfcStax.rust.lspPath":"'"$W"'/rust servers/stax/target/release/lsp"}'
+UBNFC_CHECK_EXT="$W/ext" bash scripts/vscode-check/run.sh "$APP" "$W/b/stax-java" "$W/out" stax stax-java
+```
+
+| 項目 | 2026-12-25 の Rust 版 | 2026-12-26 の Rust 版（Java 版と同じ） |
+|---|---|---|
+| `fields.stax` の `.x` の定義（F12） | 後の 1 候補（2:12）へ直接跳ぶ | 2 候補（1:12、2:12）。候補の一覧（Definitions (2)）が開く |
+| `navigation.stax` の型位置の補完 | `imported` と `x` も混ざる | 型だけ（`--` `[` `Bool` `Count` `Float` `Int` `Point` `Str`） |
+| 同じ文書の本体位置の補完 | 型の `Count` も混ざる | 語だけ（`Count` と `x` は出ない。型と語の両方の `Point` は出る） |
+
+Rust 版・Java 版とも 19 項目すべて期待どおりで、出力チャネルに例外はない。
+観測値は [`results.json`](reports/evidence/2026-12-26-vscode-276/results.json)（作業ディレクトリは `<作業>` と `<入力>` に置き換えた）、
+画面は [同名フィールドの候補一覧](reports/evidence/2026-12-26-vscode-276/stax-rust-field-candidates.png)と
+[型位置の補完](reports/evidence/2026-12-26-vscode-276/stax-rust-completion-type.png)（どちらも Rust 版）。
+同じ入力は共通 fixture `fixtures/lsp/declaration-context.json` に入れ、`RustParityTest` と `crates/ubnfc-rust/tests/lsp.rs` で照合する。
 
 ## 未確認
 

@@ -23,6 +23,8 @@ scripts/build-rust-vscode-servers.sh stax "$BANTO_WORK/rust-servers/stax"
 ```
 
 `BANTO_WORK` がない環境では自分の作業ディレクトリの絶対パスを指定する。
+stax は Java の VSIX と同じ宣言の補完種別（`examples/stax/lsp/declaration-contexts.txt`）を
+`--declaration-context` で渡す（#276）。
 生成器のビルド先は `CARGO_TARGET_DIR`、各生成サーバのビルド先は指定した出力先の
 `target`。OS のネイティブ実行物を VSIX に追加する処理やクロスコンパイルは行わない。
 npm パッケージ、Node.js の依存、Marketplace 公開手段は使わない。

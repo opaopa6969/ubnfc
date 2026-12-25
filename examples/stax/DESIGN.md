@@ -560,7 +560,8 @@ VM は Rust の再帰呼出しで語を評価せず、明示的な作業スタ�
 他の語の局所名・自己名・前方名を補完に出さない。同名 let は後勝ち。
 引用は新しい scope を作らず、入れ子引用内の let も語 scope を更新する。
 既存 catalog は参照側の context しか持たないため、宣言側の分類は
-`--declaration-context Rule=context[,context]` で明示する。StructDef は type と word、
+`--declaration-context Rule=context[,context]` で明示する（Java の `ubnfc-lsp` と Rust の `ubnfc-rust` の両方。#276）。
+一覧は `examples/stax/lsp/declaration-contexts.txt`。StructDef は type と word、
 FieldDecl は field、TypeDef は type、語・macro・let・import・和の枝は word。
 これは LSP だけの設定であり、IR / parser の名前空間・rollback・memo・AST を変えない。
 未指定の文法は従来の無分類候補を維持する。references / rename の綴り単位の契約は維持する。
