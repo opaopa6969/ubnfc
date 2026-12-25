@@ -797,10 +797,13 @@ function activate(context) {
 
 /**
  * client を作って起動する。activate のほか、設定ファイルを使わずに組みたいとき（試験用の拡張など）に呼ぶ。
- * options は LanguageClient の値に加えて、debugAdapter（DAP の DebugAdapterDescriptor を返す関数）と
- * watch（変わったら再起動する設定の鍵。section からの相対）を受ける。
+ * options は LanguageClient の値に加えて、debugAdapter（DAP の DebugAdapterDescriptor を返す関数）、
+ * watch（変わったら再起動する設定の鍵。section からの相対）と vscode（呼ぶ側の API）を受ける。
  */
 function start(context, options) {
+  // VS Code は require('vscode') を、読んだファイルのある拡張に結び付ける。拡張のフォルダーの外にあるこの
+  // ファイルを読んで使うとき（試験用の拡張など）は、呼ぶ側の vscode を options.vscode で渡す。
+  if (options.vscode) vscode = options.vscode;
   const v = api();
   client = new LanguageClient(options);
   context.subscriptions.push({ dispose: () => { void client.dispose(); } });

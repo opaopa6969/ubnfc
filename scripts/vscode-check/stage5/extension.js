@@ -10,6 +10,7 @@ exports.activate = context => {
   const server = { command: 'java', args: ['-cp', classpath, 'org.unlaxer.ubnfc.examples.stage5.lsp.ServerMain',
     '--signature-help', 'DemoSignatureHelp', '--formatter', 'DemoDocumentFormatter', '--syntax-quick-fix', 'DemoSyntaxQuickFix'] };
   client.start(context, {
+    vscode, // client は拡張のフォルダーの外にあるので、この拡張の API を渡す
     languageId: 'stage5',
     name: 'Stage5 (ubnfc)',
     server: async () => server,
