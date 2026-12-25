@@ -49,6 +49,13 @@ UBNFC_CHECK_EXT="$W/ext" bash scripts/vscode-check/run.sh "$APP" "$W/b/stax" "$W
 [Stage5 の quick fix](evidence/2026-12-25-vsix-without-npm/stage5-quickfix.png)、
 [Rust のパスが未設定のときの通知](evidence/2026-12-25-vsix-without-npm/reload-no-path.png)。
 
+### レビューの指摘を直した後の再確認
+
+別のモデル（codex）のレビューで client の 10 件の指摘（初期化に応えないサーバーで起動の列が詰まる、SIGTERM で終わらないサーバーが残る、
+kill の失敗を終了と取り違える、dispose の後に設定の変更の timer が起動する、debuggers の宣言が無いと activate が落ちる、
+古い版を指す編集を出す、CodeAction の command が動かない、languageId と `--add` から VSIX の外や同梱物を指せる、試験が PATH の java を前提にする）を直した後、
+組み直した VSIX で `stax`（19）・`editor` P4（13）・`debug` P4（10）・`stage5`（12）・`reload`（4）をもう一度動かし、すべて期待どおりだった。
+
 ## 前の client（`vscode-languageclient`）との違い
 
 - **Rust のパスが未設定のとき**: 前は activate が例外で失敗した。今は activate を失敗させず、通知と出力チャネルで
