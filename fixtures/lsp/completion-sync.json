@@ -1,0 +1,2184 @@
+{
+  "ir": "fixtures/lsp/completion-sync.ir.json",
+  "exchanges": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "capabilities": {}
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "capabilities": {
+              "completionProvider": {
+                "resolveProvider": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialized",
+        "params": {}
+      },
+      "expected": []
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo",
+            "version": 1,
+            "languageId": "completion-sync",
+            "text": "let a = new b; le"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///completion-sync.demo"
+          }
+        }
+      ],
+      "projection": "uri"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 3
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 4
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 6
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "result": [
+            {
+              "label": "=",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 7
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 8
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 11,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 9
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 10
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 13,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 14,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 15,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 15,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 13
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 16,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 17,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 14
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 17,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 18,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 15
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 18,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 16
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 20,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 17
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 20,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "let a = ; let b = ne"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///completion-sync.demo"
+          }
+        }
+      ],
+      "projection": "uri"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 22,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 22,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 23,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 23,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 24,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 24,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 25,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 3
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 25,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 26,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 4
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 26,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 27,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 27,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 28,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 6
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 28,
+          "result": [
+            {
+              "label": "=",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 29,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 7
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 29,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 30,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 8
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 30,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 31,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 9
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 31,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 32,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 10
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 32,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 33,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 33,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 34,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 34,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 35,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 13
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 35,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 36,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 14
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 36,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 37,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 15
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 37,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 38,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 16
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 38,
+          "result": [
+            {
+              "label": "=",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 39,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 17
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 39,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 40,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 18
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 40,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 41,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 19
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 41,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 42,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 20
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 42,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "/ let a = 1;"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///completion-sync.demo"
+          }
+        }
+      ],
+      "projection": "uri"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 44,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 44,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 45,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 45,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 46,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 46,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 47,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 3
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 47,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 48,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 4
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 48,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 49,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 49,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 50,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 6
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 50,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 51,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 7
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 51,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 52,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 8
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 52,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 53,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 9
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 53,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 54,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 10
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 54,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 55,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 55,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 56,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 56,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": "let a = 1; ? print b;"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///completion-sync.demo"
+          }
+        }
+      ],
+      "projection": "uri"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 58,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 0
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 58,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 59,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 59,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 60,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 60,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 61,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 3
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 61,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 62,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 4
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 62,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 63,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 63,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 64,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 6
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 64,
+          "result": [
+            {
+              "label": "=",
+              "kind": 24,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 65,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 7
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 65,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 66,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 8
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 66,
+          "result": [
+            {
+              "label": "new",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 67,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 9
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 67,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 68,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 10
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 68,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 69,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 11
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 69,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 70,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 12
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 70,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 71,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 13
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 71,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 72,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 14
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 72,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 73,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 15
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 73,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 74,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 16
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 74,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 75,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 17
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 75,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 76,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 18
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 76,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 77,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 19
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 77,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 78,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 20
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 78,
+          "result": []
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 79,
+        "method": "textDocument/completion",
+        "params": {
+          "textDocument": {
+            "uri": "file:///completion-sync.demo"
+          },
+          "position": {
+            "line": 0,
+            "character": 21
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 79,
+          "result": [
+            {
+              "label": "let",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            },
+            {
+              "label": "print",
+              "kind": 14,
+              "detail": "ここに書ける終端"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 80,
+        "method": "shutdown",
+        "params": {}
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 80,
+          "result": null
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "exit",
+        "params": {}
+      },
+      "expected": []
+    }
+  ]
+}

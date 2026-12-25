@@ -35,6 +35,10 @@ class RustParityTest {
     @Test void language(@TempDir Path work) throws Exception {
         for (String name : List.of("language-doc", "language-ubnf", "language-p4", "language-scope")) run(work.resolve(name), name, name);
     }
+    /** 補完の候補は、カーソル下の語の始まりに書けるものだけ（#284）。回復と COMMIT のある文法。 */
+    @Test void completion(@TempDir Path work) throws Exception {
+        for (String name : List.of("completion-sync", "completion-auto", "completion-commit")) run(work.resolve(name), name, name);
+    }
     @Test void vscodeExamples(@TempDir Path work) throws Exception {
         for (String name : List.of("vscode-p4", "vscode-ubnf", "vscode-stax"))
             run(work.resolve(name), name, name);

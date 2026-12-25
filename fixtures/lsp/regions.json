@@ -1172,6 +1172,35 @@
           "request": {
             "jsonrpc": "2.0",
             "id": 20,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.sheet"
+              },
+              "position": {
+                "line": 4,
+                "character": 16
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "宣言済みの記号（正常前半の部分索引）"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 21,
             "method": "textDocument/documentSymbol",
             "params": {
               "textDocument": {
@@ -1182,7 +1211,7 @@
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 20,
+              "id": 21,
               "result": [
                 {
                   "name": "Section",
@@ -1409,7 +1438,7 @@
         {
           "request": {
             "jsonrpc": "2.0",
-            "id": 21,
+            "id": 22,
             "method": "textDocument/documentSymbol",
             "params": {
               "textDocument": {
@@ -1420,7 +1449,7 @@
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 21,
+              "id": 22,
               "result": []
             }
           ]
@@ -1428,14 +1457,14 @@
         {
           "request": {
             "jsonrpc": "2.0",
-            "id": 22,
+            "id": 23,
             "method": "shutdown",
             "params": {}
           },
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 22,
+              "id": 23,
               "result": null
             }
           ]
@@ -1834,6 +1863,35 @@
           "request": {
             "jsonrpc": "2.0",
             "id": 5,
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 3,
+                "character": 0
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": [
+                {
+                  "label": "item",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 6,
             "method": "textDocument/hover",
             "params": {
               "textDocument": {
@@ -1848,7 +1906,7 @@
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 5,
+              "id": 6,
               "result": {
                 "contents": {
                   "kind": "markdown",
@@ -1871,7 +1929,7 @@
         {
           "request": {
             "jsonrpc": "2.0",
-            "id": 6,
+            "id": 7,
             "method": "textDocument/hover",
             "params": {
               "textDocument": {
@@ -1886,7 +1944,7 @@
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 6,
+              "id": 7,
               "result": {
                 "contents": {
                   "kind": "markdown",
@@ -1909,14 +1967,14 @@
         {
           "request": {
             "jsonrpc": "2.0",
-            "id": 7,
+            "id": 8,
             "method": "shutdown",
             "params": {}
           },
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 7,
+              "id": 8,
               "result": null
             }
           ]
@@ -2244,14 +2302,14 @@
           "request": {
             "jsonrpc": "2.0",
             "id": 5,
-            "method": "textDocument/hover",
+            "method": "textDocument/completion",
             "params": {
               "textDocument": {
                 "uri": "file:///demo.items"
               },
               "position": {
                 "line": 3,
-                "character": 6
+                "character": 0
               }
             }
           },
@@ -2259,7 +2317,13 @@
             {
               "jsonrpc": "2.0",
               "id": 5,
-              "result": null
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "宣言済みの記号（正常前半の部分索引）"
+                }
+              ]
             }
           ]
         },
@@ -2273,8 +2337,8 @@
                 "uri": "file:///demo.items"
               },
               "position": {
-                "line": 0,
-                "character": 99
+                "line": 3,
+                "character": 6
               }
             }
           },
@@ -2290,13 +2354,36 @@
           "request": {
             "jsonrpc": "2.0",
             "id": 7,
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///demo.items"
+              },
+              "position": {
+                "line": 0,
+                "character": 99
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "id": 8,
             "method": "shutdown",
             "params": {}
           },
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 7,
+              "id": 8,
               "result": null
             }
           ]

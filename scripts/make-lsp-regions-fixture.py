@@ -139,6 +139,8 @@ def regions():
     s.whole("textDocument/semanticTokens/full")
     s.change(2, CHANGED)
     s.at("textDocument/completion", CHANGED, at(CHANGED, "item pe"))
+    # 区画の前半が書きかけの行で止まる位置。手前の位置の終端を出さない（#284）。
+    s.at("textDocument/completion", CHANGED, at(CHANGED, "x;", 2))
     s.whole("textDocument/documentSymbol")
     s.notify("textDocument/didClose", {"textDocument": {"uri": SHEET}})
     s.whole("textDocument/documentSymbol")
@@ -153,6 +155,8 @@ def sections(provider):
     s.change(2, AFTER, note="after")
     s.whole("textDocument/documentSymbol")
     s.at("textDocument/completion", AFTER, at(AFTER, "item pe"))
+    # plain は前半が書きかけの行で止まるので候補が無く、sections は次の区画なので出る（#284）。
+    s.at("textDocument/completion", AFTER, at(AFTER, "item kiwi"))
     s.at("textDocument/hover", AFTER, at(AFTER, "kiwi", 1))
     # 行末を越えた桁は行末に丸める（区画に切ると、次の行は別の区画）。
     s.request("textDocument/hover", {"textDocument": {"uri": s.uri}, "position": {"line": 0, "character": 99}})

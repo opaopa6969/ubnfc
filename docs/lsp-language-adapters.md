@@ -116,7 +116,8 @@ Rust の意味の診断・補完の候補・hover の trait は、Editor（wasm�
 - **補完の候補** — `identifiers(document, cursorCp)` がカーソル位置の名前の候補を返す。サーバーは、カーソル下の綴りで絞り、
   生成した候補と重なるものを除き、**カーソル下の語の前までの前半にその名前を書いて、解析がその名前の終わりまで進むものだけ**を
   `kind: 6`・`detail: "識別子"` の候補として足す。これで、名前の直後（例: `price` の直後）に別の語を出して 1 語にくっつける候補や、
-  数を書く位置の名前は出ない。前半が手前の位置で通らない文書では、言語側の候補は出ない。
+  数を書く位置の名前は出ない。前半が手前の位置で通らない文書では、言語側の候補は出ない
+  （`@recovery` で回復できた誤りより後ろの位置では出る。#284）。
 - **hover** — `documentation(document, cursorCp)` が markdown を返す。生成した説明の後ろに段落として足す。
   生成した説明が無い位置では、範囲なしの hover になる。`null`（Rust は `None`）や空白だけなら何も足さない。
 - **意味の直し方** — `forDiagnostic(document, diagnostic)` が、意味の診断 1 件に対して
@@ -133,7 +134,10 @@ Rust の意味の診断・補完の候補・hover の trait は、Editor（wasm�
 
 補完の候補の確かめ方は、[生成 crate の試験](../crates/ubnfc-rust/tests/support/lsp_semantic_assertions.rs)が
 fixture の全位置で確かめている: 候補はカーソル下の語の続きであり（直前の語とくっつかない）、その場に書いた全文の解析が
-候補の終わりより手前で止まらない。生成した候補（書ける終端）は、前半が通る位置でだけこの確かめに入れている（前半が手前で止まる位置の弱点は #284）。
+候補の終わりより手前で止まらない。生成した終端の候補にも同じ確かめが入っていて、前半の解析がカーソル下の語の始まりまで
+届かない位置では出ない（#284）。`@recovery` のある文法では、手前の誤りを回復した後の位置は届いた位置として扱う。
+回復と `COMMIT` のある文法は、`fixtures/lsp/completion-{sync,auto,commit}.json`
+（[`scripts/make-lsp-completion-fixture.py`](../scripts/make-lsp-completion-fixture.py)）の全位置で Java と Rust の応答を比べる。
 fixture の要求は [`scripts/make-lsp-semantic-fixture.py`](../scripts/make-lsp-semantic-fixture.py) で作り、
 期待値は Java の応答で埋める（`-Dubnfc.golden.update=true`）。
 

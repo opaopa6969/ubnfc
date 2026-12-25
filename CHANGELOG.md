@@ -81,12 +81,16 @@
   その位置で書けない終端は補完の候補から外れる。
 - Rust の生成 parser で `ParseOptions` / `Diagnostic` を全フィールド指定で組み立てているコードは、新しいフィールドの追加が要る
   （`..Default::default()` を使う `ParseOptions` はそのままでよい）。Java は従来の引数のコンストラクタを残した。
+- Rust の生成 parser の `ParseResult` に、最遠の失敗位置 `farthest_cp` が増えた（#284。Java の `ParseResult.Failure.offset` と同じ値）。
 
 ### 直したもの
 
 - 生成した LSP サーバー（Java・Rust）が `--stdio` を拒否し、`vscode-languageclient` から起動できなかった。
 - 生成した Java の LSP サーバーが `exit` 通知で終了せず、エディターを閉じた後も残っていた。
 - 生成した Java の LSP サーバーが `$/setTrace` を受けるたびに、例外を出力していた。
+- 補完で、前半の解析がカーソル下の語の始まりより手前で止まると、手前の位置で書ける終端が候補に出ていた（#284）。
+  生成 LSP（Java・Rust）と Rust の `editor::completions` は、終端の候補も、その場に書いて構文の誤りにならないものだけを出す。
+  `@recovery` で手前の誤りから回復した後の位置では、言語側の補完の候補（#268）も出るようになった。
 
 ## [0.1.0] - 2026-12-20
 

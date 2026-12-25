@@ -328,6 +328,22 @@ fn presentation_matches_java() {
     }
 }
 
+/// #284: 補完の候補は、カーソル下の語の始まりに書けるものだけ。回復と COMMIT のある文法。
+#[test]
+fn completion_matches_java() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for name in ["completion-sync", "completion-auto", "completion-commit"] {
+        let fixture: Value = serde_json::from_str(
+            &fs::read_to_string(root.join(format!("fixtures/lsp/{name}.json"))).unwrap(),
+        )
+        .unwrap();
+        let ir = fs::read_to_string(root.join(fixture["ir"].as_str().unwrap())).unwrap();
+        let base = generate(name, &ir, false);
+        exchange(&base.join("target/debug/lsp"), &[], &fixture["exchanges"]);
+        fs::remove_dir_all(base).unwrap();
+    }
+}
+
 #[test]
 fn quickfix_matches_shared_java_fixture() {
     let fixture: Value =

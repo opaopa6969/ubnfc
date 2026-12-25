@@ -635,13 +635,7 @@
         {
           "jsonrpc": "2.0",
           "id": 18,
-          "result": [
-            {
-              "label": "d",
-              "kind": 14,
-              "detail": "ここに書ける終端"
-            }
-          ]
+          "result": []
         }
       ]
     },

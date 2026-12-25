@@ -26,7 +26,7 @@ CR、LF、CRLF とサロゲートペアは Java LSP の Positions と同じ規�
 | 関数 | JSON の形 |
 |---|---|
 | `diagnostics(text)` | 配列。`kind`, `message`, `severity`（1〜4）, `rangeCp`, `range`。構文診断には `expected`（書ける終端。D-171）、回復には `recoveryId`, `mode`, `skippedRangeCp`, `skippedRange`、同期終端があれば `syncRangeCp`, `syncRange` |
-| `completions(text, cursor_cp)` | `label`, `kind`, `detail` の配列。最遠位置で書ける終端（`expected_terminals`）から綴りを選び、識別子の前半で絞る。kind は keyword=14、operator=24、variable=6。重複を除いて UTF-16 のラベル順 |
+| `completions(text, cursor_cp)` | `label`, `kind`, `detail` の配列。最遠位置で書ける終端（`expected_terminals`）から綴りを選び、識別子の前半で絞る。kind は keyword=14、operator=24、variable=6。終端の候補は、カーソル下の語の始まりに書いて構文の誤りにならないもの（`editor::fits`）だけで、前半の解析がそこまで届かなければ出さない（#284）。重複を除いて UTF-16 のラベル順 |
 | `semantic_tokens(text)` | `tokenTypes: ["keyword","operator","string","number","variable"]` と `data`。data は LSP の deltaLine / deltaStart / UTF-16 length / type index / modifiers=0 の5つ組。複数行の終端は改行を除いて分割 |
 | `hover(text, cursor_cp)` | `contents: {kind:"markdown", value:...}`, `rangeCp`, `range`、または null。終端の綴り、規則名、規則の `@doc` |
 
@@ -69,7 +69,7 @@ let candidates = editor.completions("cu", 2); // customer
   `ubnfc_editor_request` には口が無い。wasm で口を使うときは、生成 crate に依存する自分の crate から `Editor { … }.request` を呼ぶ。
 - 同じ 3 つの trait は生成 LSP にも渡せる（`lsp::Server::with_semantic_validator` など、#268）。
   LSP は言語側の補完の候補を `editor::fits` で確かめ、その場に書いて構文の誤りになる名前を出さない。
-  Editor の `completions` は従来どおり確かめない。詳しくは [生成 LSP の言語アダプター](lsp-language-adapters.md) の
+  Editor の `completions` は、終端の候補だけをこれで確かめ、言語側の候補は確かめない。詳しくは [生成 LSP の言語アダプター](lsp-language-adapters.md) の
   「意味の診断・補完の候補・hover・意味の直し方」。
 
 #100 の scope/capture/context 契約のうち既存の公開 scope 診断は利用する。
