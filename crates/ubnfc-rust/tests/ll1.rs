@@ -127,7 +127,8 @@ fn generated_table_matches_the_reference_including_partial_failure_unicode_and_l
         }
         generated.write_to(temp.0.join("src").join(name)).unwrap();
     }
-    fs::write(temp.0.join("Cargo.toml"), "[workspace]\n[package]\nname=\"ll1-check\"\nversion=\"0.0.0\"\nedition=\"2021\"\n[features]\njson=[]\n").unwrap();
+    // 最適化しない arm64 では、39 段の括弧がスタックの番兵（256 KiB）を超える。ここで見るのは LL(1) の表の答え。
+    fs::write(temp.0.join("Cargo.toml"), "[workspace]\n[package]\nname=\"ll1-check\"\nversion=\"0.0.0\"\nedition=\"2021\"\n[features]\njson=[]\n[profile.dev]\nopt-level=1\n").unwrap();
     fs::write(
         temp.0.join("src/main.rs"),
         include_str!("support/ll1_assertions.rs"),
