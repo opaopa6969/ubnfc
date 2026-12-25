@@ -1,0 +1,739 @@
+{
+ "settings(args の 2 本)": {
+  "ubnfcUbnf.server.lspArgs": [
+   "--validator",
+   "$W/検査 ツール/ubnfc"
+  ],
+  "ubnfcUbnf.server.dapArgs": [
+   "--evaluator",
+   "demo.plugin.Eval"
+  ],
+  "ubnfcUbnf.server.classpath": [
+   "$W/部品 置き場/eval plugin.jar"
+  ]
+ },
+ "ubnf-editor-default": [
+  {
+   "item": "拡張が有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "ubnf",
+    "servers": [
+     {
+      "pid": 1941452,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar"
+     }
+    ],
+    "診断": []
+   }
+  },
+  {
+   "item": "構文エラーの診断と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Error",
+     "range": "3:1-3:1",
+     "message": "構文エラー（余分な入力）: '%' | '(' | '*' | '+' | ';' | '?' | '@' | '@typeof' ほか 12 件 を期待しました",
+     "code": "TerminalElement"
+    }
+   ]
+  },
+  {
+   "item": "scope の診断（未定義参照）と波線",
+   "ok": true,
+   "observed": {
+    "既定の構成では診断なし": []
+   }
+  },
+  {
+   "item": "F12 の definition",
+   "ok": true,
+   "observed": [
+    {
+     "from": "5:13",
+     "to": "6:3",
+     "期待": "6:3"
+    },
+    {
+     "from": "4:14",
+     "to": "5:3",
+     "期待": "5:3"
+    }
+   ]
+  },
+  {
+   "item": "references（Shift+F12 の一覧）",
+   "ok": true,
+   "observed": {
+    "ranges": [
+     "4:13-4:17",
+     "4:24-4:28",
+     "5:3-5:7"
+    ],
+    "画面の見出し": [
+     "refs.ubnf\n$W/b/ubnf/work.LH2h\nReferences (3)"
+    ]
+   }
+  },
+  {
+   "item": "F2 の rename が全参照へ反映され、診断が増えない",
+   "ok": true,
+   "observed": {
+    "after": "grammar Refs {\n  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser\n  token UNSIGNED_INTEGER = org.unlaxer.parser.elementary.NumberParser\n  Start ::= Label { ',' Label } ;\n  Label ::= Name | Number ;\n  Name ::= IDENTIFIER ;\n  Number ::= UNSIGNED_INTEGER ;\n}\n",
+    "件数": 3
+   }
+  },
+  {
+   "item": "folding の範囲と画面での折りたたみ",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-4"
+    ],
+    "表示行数": [
+     13,
+     10
+    ]
+   }
+  },
+  {
+   "item": "semantic tokens と TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "トークン数": 50,
+    "kinds": {
+     "keyword": 3,
+     "variable": 24,
+     "operator": 23
+    },
+    "文字色": [
+     "rgb(175, 0, 219)",
+     "rgb(59, 59, 59)",
+     "rgb(150, 150, 150)",
+     "rgb(0, 16, 128)",
+     "rgb(4, 49, 250)",
+     "rgb(0, 0, 0)",
+     "rgb(49, 147, 49)"
+    ]
+   }
+  },
+  {
+   "item": "completion の候補一覧",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start"
+    ],
+    "server": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start",
+     "{"
+    ],
+    "件数": 13
+   }
+  },
+  {
+   "item": "hover の表示",
+   "ok": true,
+   "observed": {
+    "宣言": "Item — 宣言\n\n種類: RuleDecl",
+    "参照": "Item — 参照\n\n宣言: 5 行 3 桁"
+   }
+  },
+  {
+   "item": "絵文字の後ろの definition",
+   "ok": true,
+   "observed": {
+    "to": "3:30",
+    "期待": "3:30",
+    "行": "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;"
+   }
+  },
+  {
+   "item": "inlay hint が token の直前に出て、絵文字の後ろでもずれず、無効にすると消える",
+   "ok": true,
+   "observed": {
+    "hints": [
+     {
+      "位置": "1:9",
+      "label": "name:",
+      "直後": "Emoji {",
+      "line": 0
+     },
+     {
+      "位置": "2:9",
+      "label": "name:",
+      "直後": "IDENTIFIER =",
+      "line": 1
+     },
+     {
+      "位置": "2:22",
+      "label": "parts:",
+      "直後": "org.unlaxer.",
+      "line": 1
+     },
+     {
+      "位置": "2:26",
+      "label": "parts:",
+      "直後": "unlaxer.pars",
+      "line": 1
+     },
+     {
+      "位置": "2:34",
+      "label": "parts:",
+      "直後": "parser.clang",
+      "line": 1
+     },
+     {
+      "位置": "2:41",
+      "label": "parts:",
+      "直後": "clang.Identi",
+      "line": 1
+     },
+     {
+      "位置": "2:47",
+      "label": "parts:",
+      "直後": "IdentifierPa",
+      "line": 1
+     },
+     {
+      "位置": "3:3",
+      "label": "name:",
+      "直後": "Expr ::= Wor",
+      "line": 2
+     },
+     {
+      "位置": "3:12",
+      "label": "name:",
+      "直後": "Word ; /* 😀",
+      "line": 2
+     },
+     {
+      "位置": "3:30",
+      "label": "name:",
+      "直後": "Word ::= IDE",
+      "line": 2
+     },
+     {
+      "位置": "3:39",
+      "label": "name:",
+      "直後": "IDENTIFIER ;",
+      "line": 2
+     }
+    ],
+    "有効時の画面": [
+     "grammar name:Emoji {",
+     "  token name:IDENTIFIER = parts:org.parts:unlaxer.parts:parser.parts:clang.parts:IdentifierParser",
+     "  name:Expr ::= name:Word ; /* 😀😀 */ name:Word ::= name:IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "無効時の画面": [
+     "grammar Emoji {",
+     "  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser",
+     "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "placed": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar\n"
+  }
+ ],
+ "ubnf-editor-args": [
+  {
+   "item": "拡張が有効になりサーバーが起動する",
+   "ok": true,
+   "observed": {
+    "languageId": "ubnf",
+    "servers": [
+     {
+      "pid": 1955839,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar:$W/部品 置き場/eval plugin.jar org.unlaxer.ubnfc.examples.ubnf.lsp.ServerMain --validator $W/検査 ツール/ubnfc"
+     }
+    ],
+    "診断": [
+     {
+      "severity": "Warning",
+      "range": "1:1-1:1",
+      "message": "grammar Refs has no @root rule（Add @root to at least one entry rule.）",
+      "code": "W-GENERAL-NO-ROOT"
+     }
+    ]
+   }
+  },
+  {
+   "item": "構文エラーの診断と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Error",
+     "range": "3:1-3:1",
+     "message": "構文エラー（余分な入力）: '%' | '(' | '*' | '+' | ';' | '?' | '@' | '@typeof' ほか 12 件 を期待しました",
+     "code": "TerminalElement"
+    },
+    {
+     "severity": "Error",
+     "range": "1:1-1:1",
+     "message": "予期しないトークン: Eof (bytes 32..32); expected ;（UBNF の構文を修正してください。）",
+     "code": "E-SYNTAX"
+    }
+   ]
+  },
+  {
+   "item": "scope の診断（未定義参照）と波線",
+   "ok": true,
+   "observed": [
+    {
+     "severity": "Error",
+     "range": "1:1-1:1",
+     "message": "rule Expr references undefined rule or token 'Missing'（Define a rule or token named 'Missing'.）",
+     "code": "E-RULE-UNDEFINED"
+    }
+   ]
+  },
+  {
+   "item": "F12 の definition",
+   "ok": true,
+   "observed": [
+    {
+     "from": "5:13",
+     "to": "6:3",
+     "期待": "6:3"
+    },
+    {
+     "from": "4:14",
+     "to": "5:3",
+     "期待": "5:3"
+    }
+   ]
+  },
+  {
+   "item": "references（Shift+F12 の一覧）",
+   "ok": true,
+   "observed": {
+    "ranges": [
+     "4:13-4:17",
+     "4:24-4:28",
+     "5:3-5:7"
+    ],
+    "画面の見出し": [
+     "refs.ubnf\n$W/b/ubnf/work.FrzV\nReferences (3)"
+    ]
+   }
+  },
+  {
+   "item": "F2 の rename が全参照へ反映され、診断が増えない",
+   "ok": true,
+   "observed": {
+    "after": "grammar Refs {\n  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser\n  token UNSIGNED_INTEGER = org.unlaxer.parser.elementary.NumberParser\n  Start ::= Label { ',' Label } ;\n  Label ::= Name | Number ;\n  Name ::= IDENTIFIER ;\n  Number ::= UNSIGNED_INTEGER ;\n}\n",
+    "件数": 3
+   }
+  },
+  {
+   "item": "folding の範囲と画面での折りたたみ",
+   "ok": true,
+   "observed": {
+    "folding": [
+     "1-4"
+    ],
+    "表示行数": [
+     13,
+     10
+    ]
+   }
+  },
+  {
+   "item": "semantic tokens と TextMate の色分け",
+   "ok": true,
+   "observed": {
+    "トークン数": 50,
+    "kinds": {
+     "keyword": 3,
+     "variable": 24,
+     "operator": 23
+    },
+    "文字色": [
+     "rgb(175, 0, 219)",
+     "rgb(59, 59, 59)",
+     "rgb(150, 150, 150)",
+     "rgb(0, 16, 128)",
+     "rgb(4, 49, 250)",
+     "rgb(0, 0, 0)",
+     "rgb(49, 147, 49)"
+    ]
+   }
+  },
+  {
+   "item": "completion の候補一覧",
+   "ok": true,
+   "observed": {
+    "rows": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start"
+    ],
+    "server": [
+     "(",
+     "@typeof",
+     "[",
+     "CAPTURE(",
+     "CAPTURE_SCOPE(",
+     "CATCH(",
+     "COMMIT(",
+     "ERROR",
+     "Item",
+     "LABEL(",
+     "SAME_AS(",
+     "Start",
+     "{"
+    ],
+    "件数": 13
+   }
+  },
+  {
+   "item": "hover の表示",
+   "ok": true,
+   "observed": {
+    "宣言": "Item — 宣言\n\n種類: RuleDecl",
+    "参照": "Item — 参照\n\n宣言: 5 行 3 桁"
+   }
+  },
+  {
+   "item": "絵文字の後ろの definition",
+   "ok": true,
+   "observed": {
+    "to": "3:30",
+    "期待": "3:30",
+    "行": "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;"
+   }
+  },
+  {
+   "item": "inlay hint が token の直前に出て、絵文字の後ろでもずれず、無効にすると消える",
+   "ok": true,
+   "observed": {
+    "hints": [
+     {
+      "位置": "1:9",
+      "label": "name:",
+      "直後": "Emoji {",
+      "line": 0
+     },
+     {
+      "位置": "2:9",
+      "label": "name:",
+      "直後": "IDENTIFIER =",
+      "line": 1
+     },
+     {
+      "位置": "2:22",
+      "label": "parts:",
+      "直後": "org.unlaxer.",
+      "line": 1
+     },
+     {
+      "位置": "2:26",
+      "label": "parts:",
+      "直後": "unlaxer.pars",
+      "line": 1
+     },
+     {
+      "位置": "2:34",
+      "label": "parts:",
+      "直後": "parser.clang",
+      "line": 1
+     },
+     {
+      "位置": "2:41",
+      "label": "parts:",
+      "直後": "clang.Identi",
+      "line": 1
+     },
+     {
+      "位置": "2:47",
+      "label": "parts:",
+      "直後": "IdentifierPa",
+      "line": 1
+     },
+     {
+      "位置": "3:3",
+      "label": "name:",
+      "直後": "Expr ::= Wor",
+      "line": 2
+     },
+     {
+      "位置": "3:12",
+      "label": "name:",
+      "直後": "Word ; /* 😀",
+      "line": 2
+     },
+     {
+      "位置": "3:30",
+      "label": "name:",
+      "直後": "Word ::= IDE",
+      "line": 2
+     },
+     {
+      "位置": "3:39",
+      "label": "name:",
+      "直後": "IDENTIFIER ;",
+      "line": 2
+     }
+    ],
+    "有効時の画面": [
+     "grammar name:Emoji {",
+     "  token name:IDENTIFIER = parts:org.parts:unlaxer.parts:parser.parts:clang.parts:IdentifierParser",
+     "  name:Expr ::= name:Word ; /* 😀😀 */ name:Word ::= name:IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "無効時の画面": [
+     "grammar Emoji {",
+     "  token IDENTIFIER = org.unlaxer.parser.clang.IdentifierParser",
+     "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;",
+     "}",
+     ""
+    ],
+    "placed": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "item": "出力チャネルに例外がない",
+   "ok": true,
+   "observed": "起動: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar:$W/部品 置き場/eval plugin.jar org.unlaxer.ubnfc.examples.ubnf.lsp.ServerMain --validator $W/検査 ツール/ubnfc\n"
+  }
+ ],
+ "ubnf-debug-args": [
+  {
+   "item": "launch で根の節点に止まる（stopOnEntry）",
+   "ok": true,
+   "observed": {
+    "reason": "entry",
+    "top": "UBNFFile 1:1",
+    "dap": [
+     {
+      "pid": 1970963,
+      "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar:$W/部品 置き場/eval plugin.jar org.unlaxer.ubnfc.examples.ubnf.lsp.dap.DapMain --evaluator demo.plugin.Eval"
+     }
+    ]
+   }
+  },
+  {
+   "item": "F11 / F10 / Shift+F11 の移動",
+   "ok": true,
+   "observed": [
+    [
+     "entry",
+     "UBNFFile 1:1",
+     1
+    ],
+    [
+     "stepIn:step",
+     "GrammarDecl 1:1",
+     2
+    ],
+    [
+     "stepIn:step",
+     "TokenDecl 2:3",
+     3
+    ],
+    [
+     "next:step",
+     "TokenDecl 3:3",
+     3
+    ],
+    [
+     "next:step",
+     "RuleDecl 4:3",
+     3
+    ],
+    [
+     "stepIn:step",
+     "ChoiceBody 4:13",
+     4
+    ],
+    [
+     "stepOut:step",
+     "RuleDecl 5:3",
+     3
+    ]
+   ]
+  },
+  {
+   "item": "stack / scopes / variables と画面の表示",
+   "ok": true,
+   "observed": {
+    "frames": [
+     "ChoiceBody 5:12-5:26",
+     "RuleDecl 5:3-6:3",
+     "GrammarDecl 1:1-9:1",
+     "UBNFFile 1:1-9:1"
+    ],
+    "scopes": {
+     "AST node": [
+      "#type=ChoiceBody",
+      "#text=\"Name | Number \"",
+      "#range=5:12-5:26",
+      "alternatives=List(2)"
+     ]
+    },
+    "画面の変数": [
+     "AST node",
+     "#type =\nChoiceBody",
+     "#text =\n\"Name | Number \"",
+     "#range =\n5:12-5:26",
+     "alternatives =\nList(2)"
+    ],
+    "画面のスタック": [
+     "ChoiceBody\nrefs.ubnf\n5:12",
+     "RuleDecl\nrefs.ubnf\n5:3",
+     "GrammarDecl\nrefs.ubnf\n1:1",
+     "UBNFFile\nrefs.ubnf\n1:1"
+    ]
+   }
+  },
+  {
+   "item": "NOOP の evaluate は Debug Console に明示エラーを出す",
+   "ok": true,
+   "observed": {
+    "console": [
+     "Parsed $W/b/ubnf/work.08f7/refs.ubnf: 31 AST node step(s)\n",
+     "1 + 1",
+     "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+    ],
+    "response": "evaluate は文法デバッガでは未対応です（値を計算する評価器を持っていません）。言語の評価器を差し込むには EvaluatorBridge を実装し、DebugAdapter に渡してください（生成された EvaluatorBridge.java の Javadoc に例があります）。"
+   }
+  },
+  {
+   "item": "NOOP の Watch は未対応を表示し、逆実行のボタンは出ない",
+   "ok": true,
+   "observed": {
+    "watch": [
+     "total =\nこの watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+    ],
+    "buttons": [
+     "Continue (F5)",
+     "Step Over (F10)",
+     "Step Into (F11)",
+     "Step Out (Shift+F11)",
+     "Restart (Ctrl+Shift+F5)",
+     "Stop (Shift+F5)"
+    ],
+    "response": "この watch 式を評価できません。EvaluatorBridge が読み取り専用の評価に対応する必要があります。"
+   }
+  },
+  {
+   "item": "disconnect（Shift+F5）でセッションとプロセスが終わる",
+   "ok": true,
+   "observed": {
+    "sent": [
+     "disconnect"
+    ],
+    "終了した": {
+     "pid": 1970963,
+     "command": "java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp $W/ext/ubnfc.ubnfc-ubnf-0.1.0/server/ubnfc-ubnf-lsp-server.jar:$W/部品 置き場/eval plugin.jar org.unlaxer.ubnfc.examples.ubnf.lsp.dap.DapMain --evaluator demo.plugin.Eval"
+    }
+   }
+  },
+  {
+   "item": "行 breakpoint に continue で止まる",
+   "ok": true,
+   "observed": {
+    "reason": "breakpoint",
+    "top": "RuleDecl 4:3",
+    "verified": [
+     {
+      "verified": true,
+      "line": 4
+     }
+    ]
+   }
+  },
+  {
+   "item": "列 breakpoint: 候補を画面で選び、その列で止まる",
+   "ok": true,
+   "observed": {
+    "候補の列": [
+     3,
+     13,
+     18,
+     20,
+     24
+    ],
+    "画面の候補の数": 4,
+    "置いた後": [
+     "4:1",
+     "4:24"
+    ],
+    "停止": "AnnotatedElement 4:24",
+    "行": "  Start ::= Item { ',' Item } ;"
+   }
+  },
+  {
+   "item": "列 breakpoint: 絵文字のあるコメントの後ろ",
+   "ok": true,
+   "observed": {
+    "候補の列": [
+     3,
+     12,
+     30,
+     39
+    ],
+    "画面の候補の数": 3,
+    "置いた後": [
+     "3:1",
+     "3:39"
+    ],
+    "停止": "ChoiceBody 3:39",
+    "行": "  Expr ::= Word ; /* 😀😀 */ Word ::= IDENTIFIER ;"
+   }
+  }
+ ]
+}
