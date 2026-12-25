@@ -39,11 +39,8 @@
             }
             return error(f, "valid ADAPTER result");
         }
-        int length = switch (result) {
-            case generated.api.TokenAdapter.Match match -> match.length();
-            case generated.api.TokenAdapter.Mismatch mismatch -> mismatch.offset();
-            case null, default -> -1;
-        };
+        int length = result instanceof generated.api.TokenAdapter.Match match ? match.length()
+            : result instanceof generated.api.TokenAdapter.Mismatch mismatch ? mismatch.offset() : -1;
         if (length >= 0 && length <= total - position) {
             int end = input.utf16Index(position + length);
             if (result instanceof generated.api.TokenAdapter.Match
