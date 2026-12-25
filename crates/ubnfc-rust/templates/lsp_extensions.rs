@@ -567,7 +567,10 @@ fn capture_context(text: &str, cursor: usize) -> Option<super::super::CursorCont
     if !HAS_CAPTURE_DOCS {
         return None;
     }
-    let contexts = super::super::cursor_contexts(text, cursor);
+    // crate の `parse_with_options` を通す（scanner を結線したサーバーではその版になる）。
+    let contexts = super::super::CursorContext::at(text, cursor, |head| {
+        parse_with_options(head, super::super::CursorContext::options(ParseOptions::default()))
+    });
     let documented = contexts
         .iter()
         .find(|c| c.capture.is_some_and(|capture| capture_doc(c.rule, capture).is_some()));

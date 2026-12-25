@@ -266,7 +266,8 @@ pub struct CursorContext {
 }
 impl CursorContext {
     /// 文脈の印（`\u{1}規則\u{1}capture` か `\u{1}規則`）を、規則・capture の順の値にする。
-    pub(crate) fn decode(labels: &[&'static str]) -> Vec<CursorContext> {
+    #[doc(hidden)]
+    pub fn decode(labels: &[&'static str]) -> Vec<CursorContext> {
         let mut out: Vec<CursorContext> = labels
             .iter()
             .map(|label| {
