@@ -21,13 +21,19 @@
           },
           "expected": [
             {
-              "id": 1,
               "jsonrpc": "2.0",
+              "id": 1,
               "result": {
                 "capabilities": {
                   "hoverProvider": true,
-                  "completionProvider": true,
-                  "codeActionProvider": true
+                  "completionProvider": {
+                    "resolveProvider": false
+                  },
+                  "codeActionProvider": {
+                    "codeActionKinds": [
+                      "quickfix"
+                    ]
+                  }
                 }
               }
             }
@@ -55,7 +61,75 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 11
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`pearr` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 0
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 14
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 15
+                      }
+                    },
+                    "severity": 3,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "値段が 0 です",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 1
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 3,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 3,
+                        "character": 10
+                      }
+                    },
+                    "severity": 2,
+                    "code": "semantic",
+                    "source": "ubnfc",
+                    "message": "`kiwi` は品目の一覧にありません",
+                    "data": {
+                      "quickFixDiagnosticId": "1",
+                      "semanticIndex": 2
+                    }
+                  }
+                ]
+              }
+            }
           ]
         },
         {
@@ -74,7 +148,26 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`apple`\n\n規則: `Item`\n\n品目 `apple` は一覧にあります"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 11
+                  }
+                }
+              }
+            }
           ]
         },
         {
@@ -93,7 +186,26 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`pearr`\n\n規則: `Item`"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 11
+                  }
+                }
+              }
+            }
           ]
         },
         {
@@ -112,7 +224,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": null
+            }
           ]
         },
         {
@@ -131,7 +247,26 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`120`\n\n規則: `Item`"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 14
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 17
+                  }
+                }
+              }
+            }
           ]
         },
         {
@@ -150,7 +285,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -169,7 +314,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -188,7 +343,37 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -207,7 +392,37 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -226,7 +441,37 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -245,7 +490,37 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 11,
+              "result": [
+                {
+                  "label": "9lives",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -264,7 +539,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 12,
+              "result": []
+            }
           ]
         },
         {
@@ -283,7 +562,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 13,
+              "result": []
+            }
           ]
         },
         {
@@ -302,7 +585,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 14,
+              "result": []
+            }
           ]
         },
         {
@@ -321,7 +608,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 15,
+              "result": []
+            }
           ]
         },
         {
@@ -340,7 +631,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 16,
+              "result": []
+            }
           ]
         },
         {
@@ -359,7 +654,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 17,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -378,7 +683,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 18,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -397,7 +712,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 19,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -416,7 +741,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 20,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -435,7 +770,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 21,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -454,7 +799,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 22,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -473,7 +828,27 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 23,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -492,7 +867,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 24,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -511,7 +896,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 25,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -530,7 +925,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 26,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -549,7 +954,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 27,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -568,7 +983,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 28,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -587,7 +1012,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 29,
+              "result": [
+                {
+                  "label": "=",
+                  "kind": 24,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -606,7 +1041,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 30,
+              "result": []
+            }
           ]
         },
         {
@@ -625,7 +1064,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 31,
+              "result": []
+            }
           ]
         },
         {
@@ -644,7 +1087,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 32,
+              "result": []
+            }
           ]
         },
         {
@@ -663,7 +1110,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 33,
+              "result": []
+            }
           ]
         },
         {
@@ -682,7 +1133,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 34,
+              "result": []
+            }
           ]
         },
         {
@@ -701,7 +1156,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 35,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -720,7 +1185,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 36,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -739,7 +1214,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 37,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -758,7 +1243,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 38,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -777,7 +1272,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 39,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -796,7 +1301,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 40,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -815,7 +1330,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 41,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -834,7 +1359,27 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 42,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -853,7 +1398,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 43,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -872,7 +1427,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 44,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -891,7 +1456,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 45,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -910,7 +1485,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 46,
+              "result": [
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -929,7 +1514,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 47,
+              "result": []
+            }
           ]
         },
         {
@@ -948,7 +1537,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 48,
+              "result": [
+                {
+                  "label": "=",
+                  "kind": 24,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -967,7 +1566,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 49,
+              "result": []
+            }
           ]
         },
         {
@@ -986,7 +1589,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 50,
+              "result": []
+            }
           ]
         },
         {
@@ -1005,7 +1612,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 51,
+              "result": []
+            }
           ]
         },
         {
@@ -1024,7 +1635,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 52,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1043,7 +1664,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 53,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1062,7 +1693,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 54,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1081,7 +1722,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 55,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1100,7 +1751,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 56,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1119,7 +1780,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 57,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1138,7 +1809,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 58,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1157,7 +1838,27 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 59,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1176,7 +1877,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 60,
+              "result": []
+            }
           ]
         },
         {
@@ -1195,7 +1900,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 61,
+              "result": []
+            }
           ]
         },
         {
@@ -1214,7 +1923,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 62,
+              "result": []
+            }
           ]
         },
         {
@@ -1233,7 +1946,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 63,
+              "result": []
+            }
           ]
         },
         {
@@ -1252,7 +1969,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 64,
+              "result": [
+                {
+                  "label": "=",
+                  "kind": 24,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1271,7 +1998,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 65,
+              "result": []
+            }
           ]
         },
         {
@@ -1290,7 +2021,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 66,
+              "result": []
+            }
           ]
         },
         {
@@ -1309,7 +2044,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 67,
+              "result": []
+            }
           ]
         },
         {
@@ -1328,7 +2067,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 68,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1347,7 +2096,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 69,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1396,7 +2155,63 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 70,
+              "result": [
+                {
+                  "title": "`pear` に直す",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 2,
+                          "character": 6
+                        },
+                        "end": {
+                          "line": 2,
+                          "character": 11
+                        }
+                      },
+                      "severity": 2,
+                      "code": "semantic",
+                      "source": "ubnfc",
+                      "message": "`pearr` は品目の一覧にありません",
+                      "data": {
+                        "quickFixDiagnosticId": "1",
+                        "semanticIndex": 0
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 1,
+                          "uri": "file:///semantic.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 2,
+                                "character": 6
+                              },
+                              "end": {
+                                "line": 2,
+                                "character": 11
+                              }
+                            },
+                            "newText": "pear"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
           ]
         },
         {
@@ -1445,7 +2260,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 71,
+              "result": []
+            }
           ]
         },
         {
@@ -1494,7 +2313,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 72,
+              "result": []
+            }
           ]
         },
         {
@@ -1546,7 +2369,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 73,
+              "result": []
+            }
           ]
         },
         {
@@ -1595,7 +2422,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 74,
+              "result": []
+            }
           ]
         },
         {
@@ -1644,7 +2475,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 75,
+              "result": []
+            }
           ]
         },
         {
@@ -1733,7 +2568,63 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 76,
+              "result": [
+                {
+                  "title": "`pear` に直す",
+                  "kind": "quickfix",
+                  "diagnostics": [
+                    {
+                      "range": {
+                        "start": {
+                          "line": 2,
+                          "character": 6
+                        },
+                        "end": {
+                          "line": 2,
+                          "character": 11
+                        }
+                      },
+                      "severity": 2,
+                      "code": "semantic",
+                      "source": "ubnfc",
+                      "message": "`pearr` は品目の一覧にありません",
+                      "data": {
+                        "quickFixDiagnosticId": "1",
+                        "semanticIndex": 0
+                      }
+                    }
+                  ],
+                  "edit": {
+                    "documentChanges": [
+                      {
+                        "textDocument": {
+                          "version": 1,
+                          "uri": "file:///semantic.demo"
+                        },
+                        "edits": [
+                          {
+                            "range": {
+                              "start": {
+                                "line": 2,
+                                "character": 6
+                              },
+                              "end": {
+                                "line": 2,
+                                "character": 11
+                              }
+                            },
+                            "newText": "pear"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
           ]
         },
         {
@@ -1753,7 +2644,53 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 5
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 5
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NAME を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///semantic.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 5
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 5
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 17
+                    }
+                  }
+                ]
+              }
+            }
           ]
         },
         {
@@ -1772,7 +2709,17 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 77,
+              "result": [
+                {
+                  "label": "price",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1792,7 +2739,53 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 6
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NAME を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///semantic.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 6
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 6
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 17
+                    }
+                  }
+                ]
+              }
+            }
           ]
         },
         {
@@ -1811,7 +2804,27 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 78,
+              "result": [
+                {
+                  "label": "apple",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "melon",
+                  "kind": 6,
+                  "detail": "識別子"
+                },
+                {
+                  "label": "pear",
+                  "kind": 6,
+                  "detail": "識別子"
+                }
+              ]
+            }
           ]
         },
         {
@@ -1831,7 +2844,53 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 14
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 14
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Item",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NUMBER を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///semantic.demo",
+                          "range": {
+                            "start": {
+                              "line": 1,
+                              "character": 14
+                            },
+                            "end": {
+                              "line": 1,
+                              "character": 14
+                            }
+                          }
+                        },
+                        "message": "最深規則: Item"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 17
+                    }
+                  }
+                ]
+              }
+            }
           ]
         },
         {
@@ -1850,7 +2909,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 79,
+              "result": []
+            }
           ]
         },
         {
@@ -1861,7 +2924,11 @@
             "params": {}
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 80,
+              "result": null
+            }
           ]
         },
         {
@@ -1894,12 +2961,14 @@
           },
           "expected": [
             {
-              "id": 1,
               "jsonrpc": "2.0",
+              "id": 1,
               "result": {
                 "capabilities": {
                   "hoverProvider": true,
-                  "completionProvider": true
+                  "completionProvider": {
+                    "resolveProvider": false
+                  }
                 }
               }
             }
@@ -1927,7 +2996,14 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///semantic.demo",
+                "diagnostics": []
+              }
+            }
           ]
         },
         {
@@ -1946,7 +3022,26 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`apple`\n\n規則: `Item`"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 6
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 11
+                  }
+                }
+              }
+            }
           ]
         },
         {
@@ -1965,7 +3060,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": []
+            }
           ]
         },
         {
@@ -2014,7 +3113,11 @@
             }
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": []
+            }
           ]
         },
         {
@@ -2025,7 +3128,11 @@
             "params": {}
           },
           "expected": [
-            {}
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
           ]
         },
         {
