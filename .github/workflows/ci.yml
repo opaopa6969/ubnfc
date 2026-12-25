@@ -5,8 +5,9 @@ on:
     branches: [master]
   pull_request:
 
-# Both jobs run on the repository-scoped self-hosted runner (labels: ubnfc-ci); this
-# repository does not use GitHub-hosted runners.
+# Every job runs on a repository-scoped self-hosted runner (label: ubnfc-ci); this
+# repository does not use GitHub-hosted runners. No architecture is requested: x86_64 machines
+# and the arm64 Linux VM on a Mac both take these jobs (opaopa6969/kuchiire #21).
 #
 # The repository is public and the runner is a persistent machine, so pull requests from
 # forks must never run on it. Each job therefore runs only for pushes and for pull requests
@@ -38,7 +39,7 @@ jobs:
   wasm32:
     name: wasm32-unknown-unknown build (issue #65 / D-070)
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, ubnfc-ci]
+    runs-on: [self-hosted, Linux, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
       - name: prepare and check stable Rust
@@ -90,7 +91,7 @@ jobs:
   differences-issues:
     name: 差の表の未解決項目が open の issue を指す（issue #241）
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, ubnfc-ci]
+    runs-on: [self-hosted, Linux, ubnfc-ci]
     permissions:
       contents: read
       issues: read
@@ -106,7 +107,7 @@ jobs:
   native:
     name: native workspace tests
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, ubnfc-ci]
+    runs-on: [self-hosted, Linux, ubnfc-ci]
     steps:
       - uses: actions/checkout@v4
       - name: check for JDK 21
