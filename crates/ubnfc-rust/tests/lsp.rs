@@ -10,7 +10,12 @@ fn generate(name: &str, ir: &str, extension: bool) -> PathBuf {
     generate_with(name, ir, extension, &[])
 }
 /// `declaration_contexts` は Java の `--declaration-context` と同じ指定（#276）。
-fn generate_with(name: &str, ir: &str, extension: bool, declaration_contexts: &[String]) -> PathBuf {
+fn generate_with(
+    name: &str,
+    ir: &str,
+    extension: bool,
+    declaration_contexts: &[String],
+) -> PathBuf {
     let base =
         PathBuf::from(std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "../../target".into()))
             .join(format!("lsp-{name}-{}", std::process::id()));
@@ -570,8 +575,14 @@ fn declaration_contexts_are_validated_and_optional() {
     assert!(!plain.files["editor_support.rs"].contains("fn declaration_contexts"));
     let classified = emit(&["StructDef=type,word", "Stax::FieldDecl=field"], true).unwrap();
     let support = &classified.files["editor_support.rs"];
-    assert!(support.contains("\"Stax::StructDef\" => &[\"type\", \"word\"],"), "{support}");
-    assert!(support.contains("\"Stax::FieldDecl\" => true,"), "{support}");
+    assert!(
+        support.contains("\"Stax::StructDef\" => &[\"type\", \"word\"],"),
+        "{support}"
+    );
+    assert!(
+        support.contains("\"Stax::FieldDecl\" => true,"),
+        "{support}"
+    );
     assert!(classified.files["lsp_navigation.rs"].contains("fn completion_contexts("));
     for (name, contents) in &plain.files {
         if name != "lsp_navigation.rs" && name != "editor_support.rs" {
@@ -579,10 +590,16 @@ fn declaration_contexts_are_validated_and_optional() {
         }
     }
     for (contexts, message) in [
-        (&["WordRef=word"][..], "宣言規則ではありません: Stax::WordRef"),
+        (
+            &["WordRef=word"][..],
+            "宣言規則ではありません: Stax::WordRef",
+        ),
         (&["WordDef=unknown"], "catalog に無い context です: unknown"),
         (&["WordDef=word,"], "catalog に無い context です: "),
-        (&["StructDef=type", "StructDef=word"], "宣言 context の重複: Stax::StructDef"),
+        (
+            &["StructDef=type", "StructDef=word"],
+            "宣言 context の重複: Stax::StructDef",
+        ),
         (&["StructDef"], "Rule=context[,context]"),
         (&["StructDef= "], "Rule=context[,context]"),
         (&["StructDef=type=word"], "Rule=context[,context]"),

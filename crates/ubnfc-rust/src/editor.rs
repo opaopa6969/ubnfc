@@ -107,7 +107,9 @@ pub(crate) fn generate(
             support.push_str("_ => &[] }}\n#[allow(clippy::match_single_binding)]\npub fn catalog_context(rule: &str) -> Option<&'static str> { match rule {\n");
             let mut catalogs = BTreeMap::new();
             for cat in semantics["catalogs"].as_array().into_iter().flatten() {
-                if let (Some(rule), Some(context)) = (cat["ruleId"].as_str(), cat["context"].as_str()) {
+                if let (Some(rule), Some(context)) =
+                    (cat["ruleId"].as_str(), cat["context"].as_str())
+                {
                     catalogs.insert(rule.rsplit("::").next().unwrap(), context);
                 }
             }
@@ -122,7 +124,11 @@ pub(crate) fn generate(
                 .iter()
                 .find(|g| g.id == ir.entry.grammar_id)
                 .map_or("", |g| g.name.as_str());
-            writeln!(support, "pub const DECLARATION_GRAMMAR: &str = {grammar:?};").unwrap();
+            writeln!(
+                support,
+                "pub const DECLARATION_GRAMMAR: &str = {grammar:?};"
+            )
+            .unwrap();
         }
         writeln!(
             support,
@@ -479,9 +485,11 @@ pub(crate) fn declaration_contexts(
             format!("{grammar}::{}", parts[0])
         };
         let declaration = ir.semantics.scope.effects.iter().any(|effect| {
-            effect.rule_id == rule && effect.events.iter().any(|e| {
-                matches!(e.action, ubnfc_front::ir::ScopeEffectEventsAction::Declare)
-            })
+            effect.rule_id == rule
+                && effect
+                    .events
+                    .iter()
+                    .any(|e| matches!(e.action, ubnfc_front::ir::ScopeEffectEventsAction::Declare))
         });
         if !declaration {
             return Err(invalid(format!("宣言規則ではありません: {rule}")));
