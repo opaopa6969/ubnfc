@@ -175,5 +175,7 @@ code --password-store=basic --user-data-dir "$stax_code_work/user" \
 問題パネルで missing の警告、F12 で語・型・局所名の移動、hover、型/本体位置の補完、
 壊した文書を修正後の復帰を確認する。Java は JDK 21 以上。
 必要なら `ubnfcStax.java.path` / `ubnfcStax.server.jarPath` / `ubnfcStax.server.jvmArgs` を設定する。
+LSP の引数は `ubnfcStax.server.lspArgs`、差し込み部品の jar は `ubnfcStax.server.classpath`
+（[Java のサーバーへの引数と差し込み部品](../../../docs/vscode-java-server-args.md)、#277）。
 終了後に専用ディレクトリを削除する。
 Marketplace 等への公開は含めない。

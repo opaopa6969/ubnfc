@@ -94,6 +94,88 @@ async function parts() {
   });
 }
 
+/** Java のサーバーへの引数（server.lspArgs・server.dapArgs）と差し込み部品の classpath（server.classpath）、#277。 */
+async function javaLaunch() {
+  const client = fresh();
+  const { javaServerArgs: j } = client;
+  const jvm = ['-Dfile.encoding=UTF-8'];
+  const jar = '/ext/server/s.jar';
+  const odd = ['--signature-help', 'com.example.署名', '空白 を 含む 値', '', '"引用符"', '$HOME', 'a;b:c', '--x=1 2'];
+  await check('Java の起動行: 既定（引数も classpath も空）は今までと同じ', () => {
+    assert.deepEqual(j('lsp', { jvm, jar, mainClass: 'x.ServerMain' }), [...jvm, '-jar', jar]);
+    assert.deepEqual(j('lsp', { jvm, jar, mainClass: 'x.ServerMain', classpath: [], serverArgs: [] }), [...jvm, '-jar', jar]);
+    assert.deepEqual(j('lsp', { jvm, jar }), [...jvm, '-jar', jar], 'main class が無くても -jar なら起動できる');
+    assert.deepEqual(j('dap', { jvm, jar, mainClass: 'x.dap.DapMain' }), [...jvm, '-cp', jar, 'x.dap.DapMain']);
+  });
+  await check('Java の起動行: 複数の引数を、空白・日本語・記号・空文字ごと 1 要素ずつ末尾に渡す', () => {
+    assert.deepEqual(j('lsp', { jvm, jar, serverArgs: odd }), [...jvm, '-jar', jar, ...odd]);
+    assert.deepEqual(j('dap', { jvm, jar, mainClass: 'x.dap.DapMain', serverArgs: ['--evaluator', 'x.評価'] }),
+      [...jvm, '-cp', jar, 'x.dap.DapMain', '--evaluator', 'x.評価']);
+  });
+  await check('Java の起動行: classpath は jar の後ろに区切りでつなぎ、LSP も -cp と main class で起動する（Linux・Windows）', () => {
+    const posix = ['/opt/部品 置き場/a.jar', '/opt/b.jar'];
+    assert.deepEqual(j('lsp', { jvm, jar, mainClass: 'x.ServerMain', classpath: [...posix, ''], serverArgs: ['--validator', '/opt/ubnfc'] }, ':', path.posix),
+      [...jvm, '-cp', `${jar}:/opt/部品 置き場/a.jar:/opt/b.jar`, 'x.ServerMain', '--validator', '/opt/ubnfc'], '空の要素は捨てる');
+    const winJar = 'C:\\Users\\山田 太郎\\.vscode\\extensions\\x\\server\\s.jar';
+    const windows = ['C:\\Program Files\\部品\\a.jar', '\\\\server\\share\\b.jar'];
+    assert.deepEqual(j('lsp', { jvm, jar: winJar, mainClass: 'x.ServerMain', classpath: windows }, ';', path.win32),
+      [...jvm, '-cp', `${winJar};C:\\Program Files\\部品\\a.jar;\\\\server\\share\\b.jar`, 'x.ServerMain'], 'ドライブの「:」は区切りでない');
+    assert.deepEqual(j('dap', { jvm, jar: winJar, mainClass: 'x.dap.DapMain', classpath: windows.slice(0, 1) }, ';', path.win32),
+      [...jvm, '-cp', `${winJar};C:\\Program Files\\部品\\a.jar`, 'x.dap.DapMain']);
+  });
+  await check('Java の起動行: classpath・引数の誤りを起動の前に知らせる', () => {
+    const base = { jvm, jar, mainClass: 'x.ServerMain', section: 'demo' };
+    assert.throws(() => j('lsp', { ...base, classpath: ['lib/a.jar'] }, ':', path.posix), /demo\.server\.classpath は絶対パス/);
+    assert.throws(() => j('lsp', { ...base, classpath: ['/a.jar:/b.jar'] }, ':', path.posix), /区切りの「:」/);
+    assert.throws(() => j('lsp', { ...base, classpath: ['C:\\a.jar;C:\\b.jar'] }, ';', path.win32), /区切りの「;」/);
+    assert.throws(() => j('lsp', { ...base, classpath: ['/a.jar'], mainClass: null }, ':', path.posix), /lspMainClass/);
+    assert.throws(() => j('lsp', { ...base, serverArgs: '--validator /x' }), /demo\.server\.lspArgs は文字列の配列/);
+    assert.throws(() => j('dap', { ...base, serverArgs: [1] }), /demo\.server\.dapArgs は文字列の配列/);
+  });
+  await check('設定の server.lspArgs・server.dapArgs・server.classpath を Java の起動行に使う', async () => {
+    const settings = { section: 'demo', serverJar: 'server/s.jar', lspMainClass: 'x.ServerMain', dapMainClass: 'x.dap.DapMain' };
+    const java = path.join(work, 'jdk', 'bin', 'java');
+    host.configure({ 'demo.java.path': java });
+    const lsp = await client.serverCommand(settings, 'lsp', '/ext', () => {});
+    assert.deepEqual(lsp, { command: java, args: [...lsp.args.slice(0, 3), '-jar', path.join('/ext', 'server/s.jar')] }, '未設定なら今までと同じ');
+    const plugin = path.join(work, '部品 置き場', 'plugin.jar');
+    host.configure({ 'demo.server.lspArgs': odd, 'demo.server.dapArgs': ['--evaluator', 'x.Eval'],
+      'demo.server.classpath': [plugin], 'demo.server.jvmArgs': ['-Xmx256m'] });
+    const cp = `${path.join('/ext', 'server/s.jar')}${path.delimiter}${plugin}`;
+    assert.deepEqual((await client.serverCommand(settings, 'lsp', '/ext', () => {})).args.slice(3),
+      ['-Xmx256m', '-cp', cp, 'x.ServerMain', ...odd]);
+    assert.deepEqual((await client.serverCommand(settings, 'dap', '/ext', () => {})).args.slice(3),
+      ['-Xmx256m', '-cp', cp, 'x.dap.DapMain', '--evaluator', 'x.Eval']);
+    host.configure({ 'demo.server.backend': 'rust', 'demo.rust.lspPath': path.join(work, 'lsp'), 'demo.rust.lspArgs': ['--r'] });
+    assert.deepEqual(await client.serverCommand(settings, 'lsp', '/ext', () => {}), { command: path.join(work, 'lsp'), args: ['--r'] },
+      'Rust を選んだときは server.lspArgs を使わない');
+  });
+  if (process.platform !== 'win32') await check('起動したプロセスが、設定の引数を分けられず変えられずに受け取る（shell を通さない）', async () => {
+    // java の代わりに、受け取った引数を書き出してから試験用の LSP サーバーとして振る舞う script を使う。
+    const directory = path.join(work, 'java の 置き場');
+    fs.mkdirSync(directory, { recursive: true });
+    const java = path.join(directory, 'java');
+    const record = path.join(work, 'argv.json');
+    fs.writeFileSync(java, `#!/usr/bin/env node\nrequire('fs').writeFileSync(${JSON.stringify(record)}, JSON.stringify(process.argv.slice(2)));\n` +
+      `require(${JSON.stringify(path.join(__dirname, 'fake-server.cjs'))});\n`, { mode: 0o755 });
+    process.env.FAKE_CLIENT = clientPath;
+    const plugin = path.join(work, '部品 置き場', 'plugin.jar');
+    host.configure({ 'argv.java.path': java, 'argv.server.lspArgs': odd, 'argv.server.classpath': [plugin] });
+    const settings = { section: 'argv', serverJar: 'server/s.jar', lspMainClass: 'x.ServerMain' };
+    const before = spawned.length;
+    const { client: c } = client.start({ subscriptions: [], extensionPath: work }, { languageId: 'argv', name: 'Argv', section: 'argv',
+      server: () => client.serverCommand(settings, 'lsp', work, () => {}) });
+    try {
+      await until('起動', () => c.active && fs.existsSync(record));
+      assert.equal(spawned.length, before + 1);
+      assert.deepEqual(JSON.parse(fs.readFileSync(record, 'utf8')).slice(3),
+        ['-cp', `${path.join(work, 'server/s.jar')}${path.delimiter}${plugin}`, 'x.ServerMain', ...odd]);
+    } finally {
+      await c.dispose();
+    }
+  });
+}
+
 async function fakeServer() {
   const client = fresh();
   process.env.FAKE_CLIENT = clientPath;
@@ -264,6 +346,37 @@ async function generatedServer() {
     const edit = await host.call('rename', 'provideRenameEdits', document, at('square', 1, 1), 'sq', host.token);
     assert.equal(edit.entries.length, 2);
   });
+  await check('server.classpath の jar（空白と日本語を含むパス）の差し込み部品を、server.lspArgs で生成サーバーに読ませる（#277）', async () => {
+    assert.equal(settings.lspMainClass, 'org.example.stax.lsp.ServerMain', 'VSIX の client の設定に jar の Main-Class がある');
+    const source = path.join(work, 'plugin-src', 'demo', 'plugin');
+    fs.mkdirSync(source, { recursive: true });
+    fs.writeFileSync(path.join(source, 'Hover.java'), `package demo.plugin;
+public final class Hover implements org.example.stax.lsp.HoverProvider {
+    public String documentation(org.example.stax.lsp.Analysis document, int cursorCp) { return "差し込み部品の hover"; }
+}
+`);
+    const classes = path.join(work, 'plugin-classes');
+    const serverJar = path.join(extension, settings.serverJar);
+    childProcess.execFileSync('javac', ['-encoding', 'UTF-8', '-d', classes, '-cp', serverJar, path.join(source, 'Hover.java')]);
+    const pluginDirectory = path.join(work, '部品 置き場');
+    fs.mkdirSync(pluginDirectory, { recursive: true });
+    const plugin = path.join(pluginDirectory, 'hover plugin.jar');
+    childProcess.execFileSync('jar', ['cf', plugin, '-C', classes, '.']);
+    const before = spawned.length;
+    host.configure({ 'ubnfcStax.server.classpath': [plugin], 'ubnfcStax.server.lspArgs': ['--hover-provider', 'demo.plugin.Hover'] });
+    await until('再起動', () => spawned.length === before + 1 && alive().length === 1 && alive()[0] === spawned[before]);
+    assert.deepEqual(spawned[before].args.slice(-5), ['-cp', `${serverJar}${path.delimiter}${plugin}`,
+      'org.example.stax.lsp.ServerMain', '--hover-provider', 'demo.plugin.Hover']);
+    const hover = await until('hover', async () => {
+      const found = await host.call('hover', 'provideHover', document, at('square', 0, 1), host.token).catch(() => null);
+      return found && found.contents.some(c => String(c.value || c).includes('差し込み部品の hover')) && found;
+    });
+    assert.ok(hover);
+    const after = spawned.length;
+    host.configure({ 'ubnfcStax.server.classpath': [], 'ubnfcStax.server.lspArgs': [] });
+    await until('既定へ戻して再起動', () => spawned.length === after + 1 && alive().length === 1 && alive()[0] === spawned[after]);
+    assert.deepEqual(spawned[after].args.slice(-2), ['-jar', serverJar], '空に戻すと今までの起動行');
+  });
   await check('起動の設定: Rust の backend と DAP', async () => {
     host.settings['ubnfcStax.server.backend'] = 'rust';
     await assert.rejects(client.serverCommand(settings, 'lsp', extension, () => {}), /rust\.lspPath/);
@@ -273,9 +386,11 @@ async function generatedServer() {
     host.settings['ubnfcStax.server.backend'] = 'java';
     host.settings['ubnfcStax.java.path'] = path.join(work, 'jdk/bin/java');
     host.settings['ubnfcStax.server.jvmArgs'] = ['-Xmx256m'];
+    host.settings['ubnfcStax.server.dapArgs'] = ['--evaluator', 'x.評価 器'];
     const dap = await client.serverCommand({ ...settings, dapMainClass: 'org.example.stax.lsp.dap.DapMain' }, 'dap', extension, () => {});
     assert.equal(dap.command, path.join(work, 'jdk/bin/java'), '明示した java.path はそのまま使う');
-    assert.deepEqual(dap.args.slice(-4), ['-Xmx256m', '-cp', path.join(extension, settings.serverJar), 'org.example.stax.lsp.dap.DapMain']);
+    assert.deepEqual(dap.args.slice(-6), ['-Xmx256m', '-cp', path.join(extension, settings.serverJar), 'org.example.stax.lsp.dap.DapMain',
+      '--evaluator', 'x.評価 器']);
     assert.equal(host.factories.stax, undefined, 'dapMainClass が無ければ DAP を登録しない');
   });
   await check('deactivate でサーバーが残らない', async () => {
@@ -287,7 +402,8 @@ async function generatedServer() {
 (async () => {
   try {
     await parts();
-    await fakeServer();
+    await fakeServer(); // 起動の数を 0 から数えるので、ほかのサーバーを起動する試験より先に動かす
+    await javaLaunch();
     if (vsix) await generatedServer();
   } finally {
     for (const s of alive()) s.child.kill('SIGKILL');

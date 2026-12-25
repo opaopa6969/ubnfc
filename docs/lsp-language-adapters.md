@@ -1,5 +1,10 @@
 # 生成 Java LSP の言語アダプター
 
+アダプターを別の jar に置くときは、`java -jar` では classpath を足せないので
+`java -cp server.jar<区切り>adapters.jar <LSP の main class> --signature-help …` で起動する。
+VS Code の拡張では `<section>.server.classpath` と `<section>.server.lspArgs` の設定で同じことができる
+（[Java のサーバーへの引数と差し込み部品](vscode-java-server-args.md)、#277）。
+
 ## Signature help
 
 言語側で、生成 LSP パッケージの `SignatureHelpProvider` を実装する。

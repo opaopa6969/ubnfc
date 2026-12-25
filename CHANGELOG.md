@@ -6,6 +6,11 @@
 
 ### 追加
 
+- VS Code の拡張の設定から、Java の LSP / DAP サーバーへ引数を渡せる（#277）。`<section>.server.lspArgs`・
+  `<section>.server.dapArgs`（文字列の配列、既定は空。起動行の末尾にそのまま入る。名前は `rust.*Args` に揃えた）と、
+  差し込み部品の jar を足す `<section>.server.classpath`（scope は `machine`。空でなければ LSP も `-jar` でなく
+  `-cp <jar><区切り><jar…> <main class>` で起動する）。P4・UBNF の package.json と、`--emit-vsix` が生成する package.json（stax）にある。
+  `--emit-vsix` は jar の `Main-Class` を `client/ubnfc-client.json` の `lspMainClass` に書く。どれも空なら起動行は変わらない。
 - 解析が失敗した位置で実際に書ける終端を返す値。Java は `ParseOptions.withExpectedTerminals()` と `Diagnostic.expectedTerminals()`、
   Rust は `ParseOptions::expected_terminals` と `Diagnostic::expected_terminals`。頼んだときだけ付き、
   `expected` / `farthestExpected` は変わらない（#266、D-171）。

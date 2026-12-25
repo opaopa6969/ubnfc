@@ -50,7 +50,7 @@ code --install-extension examples/p4-vscode/target/ubnfc-tinyexpression-p4-0.1.0
 
 | ファイル | 役目 |
 |---|---|
-| `package.json` | 言語 id `tinyexpression-p4`（`.tiny`）、設定（java パス / jar パス / JVM 引数） |
+| `package.json` | 言語 id `tinyexpression-p4`（`.tiny`）、設定（java パス / jar パス / JVM 引数 / サーバーの引数 / classpath / backend） |
 | （VSIX の `client/extension.js`） | 生成器に同梱の、言語によらない client（[`ubnfc-lsp/src/main/resources/vscode-client/`](../../ubnfc-lsp/src/main/resources/vscode-client/extension.js)）。VS Code の API と Node.js の標準の機能だけで `java -jar <server.jar>` を stdio 起動する。npm の package を使わない（#271） |
 | `server/pom.xml` | **生成ソースだけ**をコンパイルする（`sourceDirectory` は `target/generated-sources/ubnfc`）。サーバ本体に第三者の依存は無い（lsp4j 0.23.1 は試験のクライアントだけが使う） |
 | `server/src/test/**` | 台本 LSP クライアント（`ScriptedClient`）、診断 golden、capability golden（`probes/<fixture>.txt` の位置ごとに definition / references / hover / completion）、`Positions` の単体テスト |
@@ -96,6 +96,12 @@ scripts/build-vsix.sh --with-dap p4
 `stackTrace` は根から現在の節点までの鎖、`variables` は節点の欄と（scope を持つ文法なら）可視の宣言。
 **式の値は出ない**——値が要るなら生成される `EvaluatorBridge` を実装して `DebugAdapter` に渡す。
 詳しくは [`docs/reports/2026-09-24-dap-stage4.md`](../../docs/reports/2026-09-24-dap-stage4.md)。
+
+## Java のサーバーへの引数と差し込み部品
+
+`ubnfcP4.server.lspArgs`・`ubnfcP4.server.dapArgs`（文字列の配列）が Java の LSP / DAP の起動行の末尾に入り、
+`ubnfcP4.server.classpath` が差し込み部品の jar を足す（#277）。例と注意は
+[Java のサーバーへの引数と差し込み部品](../../docs/vscode-java-server-args.md)。
 
 ## Rust 生成サーバの選択
 
