@@ -1,7 +1,7 @@
 package __PACKAGE__;
 
 /**
- * LSP が編集者に見せる文（#272、D-176）。Rust の {@code messages.rs} と同じ鍵・同じ文で、
+ * LSP が編集者に見せる文（#272、D-177）。Rust の {@code messages.rs} と同じ鍵・同じ文で、
  * どちらも生成器の 1 つの一覧（{@code messages.txt}）から埋め込む。
  *
  * <p>言語は LSP の {@code initialize} の {@code locale} で選ぶ。無い・知らない言語なら日本語。

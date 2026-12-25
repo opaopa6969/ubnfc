@@ -239,3 +239,28 @@ Rust の生成サーバーは、要求の処理が panic しても終わらず�
 [`fixtures/lsp/robust.json`](../fixtures/lsp/robust.json) を使う。fixture の位置は、サーバーと別に数えた正解
 （[`scripts/make-lsp-robust-fixture.py`](../scripts/make-lsp-robust-fixture.py)）と照らす。誤りが多い文書は、5 千件と 2 万件の CPU 時間を
 比べ、ほぼ線形で終わることを確かめる。
+
+## 文の言語（#272）
+
+生成 LSP（Java と Rust）は、`initialize` の `locale`（client の表示言語）で、編集者に見せる文の言語を選ぶ。
+
+| `locale` | 文 |
+| --- | --- |
+| `en`・`en-US`・`en-GB` など、先頭の部分が `en`（大文字と小文字は区別しない） | 英語 |
+| `ja`・`ja-JP`・ほかの言語・無い・文字列でない | 日本語 |
+
+選ぶのは、診断の文と関連情報、補完の候補の説明（`detail`）、hover の見出し。VS Code の拡張に同梱の client は `vscode.env.language` を送る。
+`RegionServer` は受けた `initialize` を子のサーバーにもそのまま渡すので、範囲の診断も同じ言語になる。
+
+次の文は言語を変えず、元のまま出す。
+
+- 言語側の口が返した文（意味の診断、hover の説明、直し方の題）、文法の作者が書いた `@doc`・`ERROR('…')`、`--validator` の検査が返した文。
+- パーサーが返す値（`expected` の `NAME`・`predicate …`・`maximum parse depth exceeded` など）。診断の `data.expected` は機械が読む値でもある。
+- 起動の引数の誤り、JSON-RPC の形の誤り、標準エラーの記録。client や拡張を作る人に向けた文で、`initialize` の前にも出る。
+
+生成パーサーの実行時が作る「未定義のシンボル: '…'」は、パーサーの API の値を変えず、LSP が形を見て書き直す。
+
+**文を足す・直すとき**は [`crates/ubnfc-rust/templates/messages.txt`](../crates/ubnfc-rust/templates/messages.txt) だけを変える。
+Java の生成器（jar に同じファイルを入れる）と Rust の生成器がこれを読み、`Messages.java` と `messages.rs` に同じ鍵で埋め込む。
+[`scripts/test_lsp_messages.py`](../scripts/test_lsp_messages.py) が書式・引数の番号・ひな形への直書きを、`LocaleRustParityTest` が
+両方の生成物の一覧の一致を、共通の fixture [`fixtures/lsp/locale.json`](../fixtures/lsp/locale.json) が両方のサーバーの応答を確かめる。

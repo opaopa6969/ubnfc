@@ -557,176 +557,6 @@
               },
               "contentChanges": [
                 {
-                  "text": "use {0}{1};"
-                }
-              ]
-            }
-          },
-          "expected": [
-            {
-              "jsonrpc": "2.0",
-              "method": "textDocument/publishDiagnostics",
-              "params": {
-                "uri": "file:///locale.demo",
-                "diagnostics": [
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 10
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 10
-                      }
-                    },
-                    "severity": 1,
-                    "code": "Let",
-                    "source": "ubnfc",
-                    "message": "構文エラー（余分な入力）: 'color' | 'let' | 'use' | '{' を期待しました（正常な前半だけを索引化）",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "file:///locale.demo",
-                          "range": {
-                            "start": {
-                              "line": 0,
-                              "character": 10
-                            },
-                            "end": {
-                              "line": 0,
-                              "character": 10
-                            }
-                          }
-                        },
-                        "message": "最深規則: Let"
-                      }
-                    ],
-                    "data": {
-                      "analysis": "prefix",
-                      "indexedThroughCp": 10
-                    }
-                  },
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 0
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 7
-                      }
-                    },
-                    "severity": 1,
-                    "code": "recovery",
-                    "source": "ubnfc",
-                    "message": "回復した領域: 構文エラー: '{' を期待しました",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "file:///locale.demo",
-                          "range": {
-                            "start": {
-                              "line": 0,
-                              "character": 0
-                            },
-                            "end": {
-                              "line": 0,
-                              "character": 7
-                            }
-                          }
-                        },
-                        "message": "回復規則: LocaleDemo::Block"
-                      }
-                    ],
-                    "data": {
-                      "origin": "recovery",
-                      "ruleId": "LocaleDemo::Block",
-                      "mode": "SYNC",
-                      "expected": [
-                        "'{'"
-                      ],
-                      "skippedRange": {
-                        "start": {
-                          "line": 0,
-                          "character": 0
-                        },
-                        "end": {
-                          "line": 0,
-                          "character": 6
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 7
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 10
-                      }
-                    },
-                    "severity": 1,
-                    "code": "recovery",
-                    "source": "ubnfc",
-                    "message": "回復した領域: 構文エラー: 'skip' を期待しました",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "file:///locale.demo",
-                          "range": {
-                            "start": {
-                              "line": 0,
-                              "character": 7
-                            },
-                            "end": {
-                              "line": 0,
-                              "character": 10
-                            }
-                          }
-                        },
-                        "message": "回復規則: LocaleDemo::Block"
-                      }
-                    ],
-                    "data": {
-                      "origin": "recovery",
-                      "ruleId": "LocaleDemo::Block",
-                      "mode": "SYNC",
-                      "expected": [
-                        "'skip'"
-                      ],
-                      "skippedRange": {
-                        "start": {
-                          "line": 0,
-                          "character": 7
-                        },
-                        "end": {
-                          "line": 0,
-                          "character": 9
-                        }
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "request": {
-            "jsonrpc": "2.0",
-            "method": "textDocument/didChange",
-            "params": {
-              "textDocument": {
-                "uri": "file:///locale.demo",
-                "version": 13
-              },
-              "contentChanges": [
-                {
                   "text": "use BOOM;"
                 }
               ]
@@ -767,7 +597,7 @@
             "params": {
               "textDocument": {
                 "uri": "file:///locale.demo",
-                "version": 14
+                "version": 13
               },
               "contentChanges": [
                 {
@@ -867,7 +697,7 @@
             "params": {
               "settings": {
                 "catalogs": {
-                  "colors": "/ubnfc-missing/colors.tecatalog"
+                  "{1}{0}": "/ubnfc-missing/colors.tecatalog"
                 }
               }
             }
@@ -909,7 +739,7 @@
                     "severity": 2,
                     "code": "catalog-missing",
                     "source": "ubnfc-catalog",
-                    "message": "カタログが見つかりません: colors"
+                    "message": "カタログが見つかりません: {1}{0}"
                   }
                 ]
               }
@@ -921,12 +751,12 @@
             "jsonrpc": "2.0",
             "method": "shutdown",
             "params": {},
-            "id": 18
+            "id": 17
           },
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 18,
+              "id": 17,
               "result": null
             }
           ]
@@ -1498,176 +1328,6 @@
               },
               "contentChanges": [
                 {
-                  "text": "use {0}{1};"
-                }
-              ]
-            }
-          },
-          "expected": [
-            {
-              "jsonrpc": "2.0",
-              "method": "textDocument/publishDiagnostics",
-              "params": {
-                "uri": "file:///locale.demo",
-                "diagnostics": [
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 10
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 10
-                      }
-                    },
-                    "severity": 1,
-                    "code": "Let",
-                    "source": "ubnfc",
-                    "message": "Syntax error (extra input): expected 'color' | 'let' | 'use' | '{' (only the valid beginning is indexed)",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "file:///locale.demo",
-                          "range": {
-                            "start": {
-                              "line": 0,
-                              "character": 10
-                            },
-                            "end": {
-                              "line": 0,
-                              "character": 10
-                            }
-                          }
-                        },
-                        "message": "Deepest rule: Let"
-                      }
-                    ],
-                    "data": {
-                      "analysis": "prefix",
-                      "indexedThroughCp": 10
-                    }
-                  },
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 0
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 7
-                      }
-                    },
-                    "severity": 1,
-                    "code": "recovery",
-                    "source": "ubnfc",
-                    "message": "Recovered region: Syntax error: expected '{'",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "file:///locale.demo",
-                          "range": {
-                            "start": {
-                              "line": 0,
-                              "character": 0
-                            },
-                            "end": {
-                              "line": 0,
-                              "character": 7
-                            }
-                          }
-                        },
-                        "message": "Recovery rule: LocaleDemo::Block"
-                      }
-                    ],
-                    "data": {
-                      "origin": "recovery",
-                      "ruleId": "LocaleDemo::Block",
-                      "mode": "SYNC",
-                      "expected": [
-                        "'{'"
-                      ],
-                      "skippedRange": {
-                        "start": {
-                          "line": 0,
-                          "character": 0
-                        },
-                        "end": {
-                          "line": 0,
-                          "character": 6
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "range": {
-                      "start": {
-                        "line": 0,
-                        "character": 7
-                      },
-                      "end": {
-                        "line": 0,
-                        "character": 10
-                      }
-                    },
-                    "severity": 1,
-                    "code": "recovery",
-                    "source": "ubnfc",
-                    "message": "Recovered region: Syntax error: expected 'skip'",
-                    "relatedInformation": [
-                      {
-                        "location": {
-                          "uri": "file:///locale.demo",
-                          "range": {
-                            "start": {
-                              "line": 0,
-                              "character": 7
-                            },
-                            "end": {
-                              "line": 0,
-                              "character": 10
-                            }
-                          }
-                        },
-                        "message": "Recovery rule: LocaleDemo::Block"
-                      }
-                    ],
-                    "data": {
-                      "origin": "recovery",
-                      "ruleId": "LocaleDemo::Block",
-                      "mode": "SYNC",
-                      "expected": [
-                        "'skip'"
-                      ],
-                      "skippedRange": {
-                        "start": {
-                          "line": 0,
-                          "character": 7
-                        },
-                        "end": {
-                          "line": 0,
-                          "character": 9
-                        }
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "request": {
-            "jsonrpc": "2.0",
-            "method": "textDocument/didChange",
-            "params": {
-              "textDocument": {
-                "uri": "file:///locale.demo",
-                "version": 13
-              },
-              "contentChanges": [
-                {
                   "text": "use BOOM;"
                 }
               ]
@@ -1708,7 +1368,7 @@
             "params": {
               "textDocument": {
                 "uri": "file:///locale.demo",
-                "version": 14
+                "version": 13
               },
               "contentChanges": [
                 {
@@ -1808,7 +1468,7 @@
             "params": {
               "settings": {
                 "catalogs": {
-                  "colors": "/ubnfc-missing/colors.tecatalog"
+                  "{1}{0}": "/ubnfc-missing/colors.tecatalog"
                 }
               }
             }
@@ -1850,7 +1510,7 @@
                     "severity": 2,
                     "code": "catalog-missing",
                     "source": "ubnfc-catalog",
-                    "message": "Catalog not found: colors"
+                    "message": "Catalog not found: {1}{0}"
                   }
                 ]
               }
@@ -1862,12 +1522,12 @@
             "jsonrpc": "2.0",
             "method": "shutdown",
             "params": {},
-            "id": 18
+            "id": 17
           },
           "expected": [
             {
               "jsonrpc": "2.0",
-              "id": 18,
+              "id": 17,
               "result": null
             }
           ]

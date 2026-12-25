@@ -52,11 +52,10 @@ def session(locale, kind="full"):
         at("completion", 1, 4)  # 正常な前半の記号
         change("color ;")  # 期待値が 8 個を超える
         change("{ bad }")  # 回復
-        change("use {0}{1};")  # 引数の印に見える本文
         change("use BOOM;")  # 解析器の内部エラー（試験用の仕掛け）
         change(GOOD)
-        for catalogs in ({"colors": "relative.tecatalog"}, {"colors": "/ubnfc-missing/colors.tecatalog"}):
-            add("workspace/didChangeConfiguration", {"settings": {"catalogs": catalogs}})  # カタログの誤り
+        for catalogs in ({"colors": "relative.tecatalog"}, {"{1}{0}": "/ubnfc-missing/colors.tecatalog"}):
+            add("workspace/didChangeConfiguration", {"settings": {"catalogs": catalogs}})  # カタログの誤り（名前が引数の印に見えるものも）
     add("shutdown", {}, request=True)
     add("exit", {}, responses=0)
     return {"name": f"{kind} {json.dumps(locale)}", "args": ["--max-document-chars", "12"] if kind == "limit" else [],
