@@ -6,5 +6,6 @@ grammar Sheet {
   @root Root ::= { Section } ;
   @doc('区画。中身は外の表で選んだ文法で読む')
   @declares(symbol=name)
+  @scopeTree(mode=lexical)
   Section ::= 'section' NAME @name '{' { BODY } '}' ;
 }

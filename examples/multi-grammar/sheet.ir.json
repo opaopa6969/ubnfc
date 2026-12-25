@@ -10,7 +10,9 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [
-          "scope:Sheet::Section:0"
+          "scope:Sheet::Section:0",
+          "scope:Sheet::Section:1",
+          "scope:Sheet::Section:2"
         ],
         "exprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/seq",
         "mayStart": {
@@ -59,7 +61,9 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [
-          "scope:Sheet::Section:0"
+          "scope:Sheet::Section:0",
+          "scope:Sheet::Section:1",
+          "scope:Sheet::Section:2"
         ],
         "exprId": "expr:examples/multi-grammar/sheet.ubnf:209:220:body/0/repeat",
         "mayStart": {
@@ -108,7 +112,9 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [
-          "scope:Sheet::Section:0"
+          "scope:Sheet::Section:0",
+          "scope:Sheet::Section:1",
+          "scope:Sheet::Section:2"
         ],
         "exprId": "expr:examples/multi-grammar/sheet.ubnf:211:218:body/0/0/ruleRef",
         "mayStart": {
@@ -157,9 +163,11 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [
-          "scope:Sheet::Section:0"
+          "scope:Sheet::Section:0",
+          "scope:Sheet::Section:1",
+          "scope:Sheet::Section:2"
         ],
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
         "mayStart": {
           "certainty": "conservative",
           "eof": false,
@@ -206,7 +214,7 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [],
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:327:body/0/literal",
         "mayStart": {
           "certainty": "exact",
           "eof": false,
@@ -241,7 +249,7 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [],
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef",
         "mayStart": {
           "certainty": "exact",
           "eof": false,
@@ -284,7 +292,7 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [],
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:339:342:body/2/literal",
         "mayStart": {
           "certainty": "exact",
           "eof": false,
@@ -319,7 +327,7 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [],
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat",
         "mayStart": {
           "certainty": "exact",
           "eof": true,
@@ -362,7 +370,7 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [],
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:345:349:body/3/0/tokenRef",
         "mayStart": {
           "certainty": "exact",
           "eof": false,
@@ -405,7 +413,7 @@
           "matchedOnConsume": "resetToConsumed"
         },
         "effects": [],
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:352:355:body/4/literal",
         "mayStart": {
           "certainty": "exact",
           "eof": false,
@@ -485,7 +493,7 @@
         "whitespace": "javaStyle"
       },
       "source": {
-        "end": 332,
+        "end": 359,
         "sourceId": "examples/multi-grammar/sheet.ubnf",
         "start": 64
       },
@@ -549,19 +557,19 @@
         {
           "cacheFailure": true,
           "cacheSuccess": true,
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
           "omissionProof": null,
           "reason": "defaultSafe"
         },
         {
           "cacheFailure": false,
           "cacheSuccess": false,
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:327:body/0/literal",
           "omissionProof": {
             "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
             "exprIds": [
-              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
-              "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal"
+              "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:318:327:body/0/literal"
             ],
             "kind": "singleExecutionPath"
           },
@@ -570,12 +578,12 @@
         {
           "cacheFailure": false,
           "cacheSuccess": false,
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef",
           "omissionProof": {
             "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
             "exprIds": [
-              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
-              "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef"
+              "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef"
             ],
             "kind": "singleExecutionPath"
           },
@@ -584,12 +592,12 @@
         {
           "cacheFailure": false,
           "cacheSuccess": false,
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:339:342:body/2/literal",
           "omissionProof": {
             "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
             "exprIds": [
-              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
-              "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal"
+              "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:339:342:body/2/literal"
             ],
             "kind": "singleExecutionPath"
           },
@@ -598,12 +606,12 @@
         {
           "cacheFailure": false,
           "cacheSuccess": false,
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat",
           "omissionProof": {
             "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
             "exprIds": [
-              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
-              "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat"
+              "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat"
             ],
             "kind": "singleExecutionPath"
           },
@@ -612,13 +620,13 @@
         {
           "cacheFailure": false,
           "cacheSuccess": false,
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:345:349:body/3/0/tokenRef",
           "omissionProof": {
             "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
             "exprIds": [
-              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
-              "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
-              "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef"
+              "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat",
+              "expr:examples/multi-grammar/sheet.ubnf:345:349:body/3/0/tokenRef"
             ],
             "kind": "monotoneNoRollback"
           },
@@ -627,12 +635,12 @@
         {
           "cacheFailure": false,
           "cacheSuccess": false,
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:352:355:body/4/literal",
           "omissionProof": {
             "explanation": "rule 本体の memo を保持。本体の局所木で単一所有の部分式は本体 1 回の評価内で同じ key を再訪しない（choice の候補は 1 回、反復の各周回は消費前進、予測 fallback 付き choice の下は保持）。",
             "exprIds": [
-              "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
-              "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal"
+              "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
+              "expr:examples/multi-grammar/sheet.ubnf:352:355:body/4/literal"
             ],
             "kind": "singleExecutionPath"
           },
@@ -675,12 +683,12 @@
             }
           ]
         },
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat",
         "kind": "charClassRepetition",
         "proof": {
           "explanation": "領域は終端だけで構成され、capture site・scope 効果・recovery・Extern token・trivia 挿入・mapping 節点を 1 つも含まない。よって評価が残す観測は「受理したか」と「どこまで消費したか」だけで、1 本の走査が同じ受理と同じカーソルを返す。失敗した解析は D-023 により診断 session が非最適化経路で解析し直すので、主診断 DAG と expected は構成上変わらない。",
           "exprIds": [
-            "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat"
+            "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat"
           ],
           "kind": "terminalOnlyScan"
         },
@@ -715,11 +723,11 @@
       {
         "cardinality": "scalar",
         "conversion": "text",
-        "exprId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+        "exprId": "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef",
         "name": "name",
         "occurrenceOrder": "completionInnerBeforeOuter",
         "ruleId": "Sheet::Section",
-        "siteId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef/capture/0",
+        "siteId": "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef/capture/0",
         "skip": false,
         "spanRule": "consumedExtent",
         "valueType": {
@@ -785,17 +793,17 @@
       "deepestRule": "javaTrialMaxConsumedElseDeepestStack",
       "expectedDisplay": [
         {
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:318:327:body/0/literal",
           "java": "'section'",
           "rust": "section"
         },
         {
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:339:342:body/2/literal",
           "java": "'{'",
           "rust": "{"
         },
         {
-          "exprId": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+          "exprId": "expr:examples/multi-grammar/sheet.ubnf:352:355:body/4/literal",
           "java": "'}'",
           "rust": "}"
         }
@@ -891,22 +899,22 @@
           "primitiveProfile": null,
           "transaction": "once"
         },
-        "id": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+        "id": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
         "node": {
           "items": [
-            "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
-            "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
-            "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
-            "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
-            "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal"
+            "expr:examples/multi-grammar/sheet.ubnf:318:327:body/0/literal",
+            "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef",
+            "expr:examples/multi-grammar/sheet.ubnf:339:342:body/2/literal",
+            "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat",
+            "expr:examples/multi-grammar/sheet.ubnf:352:355:body/4/literal"
           ],
           "kind": "seq"
         },
         "ruleId": "Sheet::Section",
         "source": {
-          "end": 328,
+          "end": 355,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 291
+          "start": 318
         }
       },
       {
@@ -919,7 +927,7 @@
           "primitiveProfile": "legacyWord",
           "transaction": "none"
         },
-        "id": "expr:examples/multi-grammar/sheet.ubnf:291:300:body/0/literal",
+        "id": "expr:examples/multi-grammar/sheet.ubnf:318:327:body/0/literal",
         "node": {
           "caseSensitive": true,
           "kind": "literal",
@@ -928,14 +936,14 @@
         },
         "ruleId": "Sheet::Section",
         "source": {
-          "end": 300,
+          "end": 327,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 291
+          "start": 318
         }
       },
       {
         "captureSiteIds": [
-          "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef/capture/0"
+          "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef/capture/0"
         ],
         "diagnosticLabel": null,
         "execution": {
@@ -945,16 +953,16 @@
           "primitiveProfile": null,
           "transaction": "delegate"
         },
-        "id": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef",
+        "id": "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef",
         "node": {
           "kind": "tokenRef",
           "symbolId": "Sheet::NAME"
         },
         "ruleId": "Sheet::Section",
         "source": {
-          "end": 305,
+          "end": 332,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 301
+          "start": 328
         }
       },
       {
@@ -967,7 +975,7 @@
           "primitiveProfile": "legacyWord",
           "transaction": "none"
         },
-        "id": "expr:examples/multi-grammar/sheet.ubnf:312:315:body/2/literal",
+        "id": "expr:examples/multi-grammar/sheet.ubnf:339:342:body/2/literal",
         "node": {
           "caseSensitive": true,
           "kind": "literal",
@@ -976,9 +984,9 @@
         },
         "ruleId": "Sheet::Section",
         "source": {
-          "end": 315,
+          "end": 342,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 312
+          "start": 339
         }
       },
       {
@@ -991,9 +999,9 @@
           "primitiveProfile": null,
           "transaction": "occurs"
         },
-        "id": "expr:examples/multi-grammar/sheet.ubnf:316:324:body/3/repeat",
+        "id": "expr:examples/multi-grammar/sheet.ubnf:343:351:body/3/repeat",
         "node": {
-          "child": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+          "child": "expr:examples/multi-grammar/sheet.ubnf:345:349:body/3/0/tokenRef",
           "kind": "repeat",
           "max": null,
           "min": 0,
@@ -1001,9 +1009,9 @@
         },
         "ruleId": "Sheet::Section",
         "source": {
-          "end": 324,
+          "end": 351,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 316
+          "start": 343
         }
       },
       {
@@ -1016,16 +1024,16 @@
           "primitiveProfile": null,
           "transaction": "delegate"
         },
-        "id": "expr:examples/multi-grammar/sheet.ubnf:318:322:body/3/0/tokenRef",
+        "id": "expr:examples/multi-grammar/sheet.ubnf:345:349:body/3/0/tokenRef",
         "node": {
           "kind": "tokenRef",
           "symbolId": "Sheet::BODY"
         },
         "ruleId": "Sheet::Section",
         "source": {
-          "end": 322,
+          "end": 349,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 318
+          "start": 345
         }
       },
       {
@@ -1038,7 +1046,7 @@
           "primitiveProfile": "legacyWord",
           "transaction": "none"
         },
-        "id": "expr:examples/multi-grammar/sheet.ubnf:325:328:body/4/literal",
+        "id": "expr:examples/multi-grammar/sheet.ubnf:352:355:body/4/literal",
         "node": {
           "caseSensitive": true,
           "kind": "literal",
@@ -1047,9 +1055,9 @@
         },
         "ruleId": "Sheet::Section",
         "source": {
-          "end": 328,
+          "end": 355,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 325
+          "start": 352
         }
       }
     ],
@@ -1102,9 +1110,20 @@
               "sourceId": "examples/multi-grammar/sheet.ubnf",
               "start": 254
             }
+          },
+          {
+            "arguments": {
+              "mode": "lexical"
+            },
+            "name": "scopeTree",
+            "source": {
+              "end": 303,
+              "sourceId": "examples/multi-grammar/sheet.ubnf",
+              "start": 279
+            }
           }
         ],
-        "body": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq",
+        "body": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq",
         "eval": null,
         "mappingParams": [],
         "mappingTypeId": null,
@@ -1119,13 +1138,25 @@
         {
           "events": [
             {
+              "action": "enter",
+              "captureSiteId": null,
+              "name": "Section",
+              "when": "entry"
+            },
+            {
+              "action": "leave",
+              "captureSiteId": null,
+              "name": "Section",
+              "when": "successBeforeLeave"
+            },
+            {
               "action": "declare",
-              "captureSiteId": "expr:examples/multi-grammar/sheet.ubnf:301:305:body/1/tokenRef/capture/0",
+              "captureSiteId": "expr:examples/multi-grammar/sheet.ubnf:328:332:body/1/tokenRef/capture/0",
               "name": "name",
               "when": "successAfterLeave"
             }
           ],
-          "mode": "sameRuleText",
+          "mode": "lexical",
           "ruleId": "Sheet::Section"
         }
       ],
@@ -1189,9 +1220,9 @@
         "originalName": "Section",
         "qualifiedSymbolId": "Sheet::Section",
         "source": {
-          "end": 330,
+          "end": 357,
           "sourceId": "examples/multi-grammar/sheet.ubnf",
-          "start": 279
+          "start": 306
         },
         "sourceId": "examples/multi-grammar/sheet.ubnf"
       }
@@ -1263,7 +1294,7 @@
           "boundary": {
             "at": "entry",
             "childIndex": null,
-            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq"
           },
           "policyId": "trivia:javaStyle"
         },
@@ -1271,7 +1302,7 @@
           "boundary": {
             "at": "afterChild",
             "childIndex": 0,
-            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq"
           },
           "policyId": "trivia:javaStyle"
         },
@@ -1279,7 +1310,7 @@
           "boundary": {
             "at": "afterChild",
             "childIndex": 1,
-            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq"
           },
           "policyId": "trivia:javaStyle"
         },
@@ -1287,7 +1318,7 @@
           "boundary": {
             "at": "afterChild",
             "childIndex": 2,
-            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq"
           },
           "policyId": "trivia:javaStyle"
         },
@@ -1295,7 +1326,7 @@
           "boundary": {
             "at": "afterChild",
             "childIndex": 3,
-            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq"
           },
           "policyId": "trivia:javaStyle"
         },
@@ -1303,7 +1334,7 @@
           "boundary": {
             "at": "afterChild",
             "childIndex": 4,
-            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:291:328:body/seq"
+            "ownerExprId": "expr:examples/multi-grammar/sheet.ubnf:318:355:body/seq"
           },
           "policyId": "trivia:javaStyle"
         }
@@ -1348,10 +1379,10 @@
   "serialization": "ubnfc-json.v1",
   "sources": [
     {
-      "codePointLength": 333,
+      "codePointLength": 360,
       "id": "examples/multi-grammar/sheet.ubnf",
       "path": "examples/multi-grammar/sheet.ubnf",
-      "sha256": "8ed2a5bc5d4b2ef374504131d72943b7b34b3982f167f0756be2446ac000a7e5"
+      "sha256": "e189081a4cd89cd13394a5baff868378b8aa5fa924da116a7650c6721d58474f"
     }
   ],
   "version": 1

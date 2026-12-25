@@ -25,6 +25,9 @@ import __PACKAGE__.Protocol.TextEdit;
  * <p>言語側の口: signature help・整形・構文の直し方（コンストラクタ）と、意味の診断・補完の候補・hover・
  * 意味の直し方（{@code with…}、#268）。
  *
+ * <p>1 つの文書を範囲ごとに別の文法で読む言語では、{@link RegionServer} がこのサーバーを子として
+ * {@link #exchange} で呼ぶ（#275）。
+ *
  * <p>生成パーサと同じく、標準ライブラリだけで動く。通信は {@link JsonRpc}、JSON は {@link Json} が受け持ち、
  * このクラスは要求の振り分けと文書の同期を行う。応答は JSON の値（{@link Protocol} の record か {@code Map}）で返す。
  *
@@ -57,6 +60,16 @@ public final class LanguageServerImpl {
     private boolean versionedEdits;
     private boolean shutdown;
     private JsonRpc client;
+    /** {@link #exchange} の間だけ、送る通知をここに溜める。 */
+    private List<Object> outbox;
+    private final JsonRpc.Handler handler = new JsonRpc.Handler() {
+        @Override public Object request(String method, Map<String, Object> params) {
+            return LanguageServerImpl.this.request(method, params);
+        }
+        @Override public void notify(String method, Map<String, Object> params) throws IOException {
+            LanguageServerImpl.this.notify(method, params);
+        }
+    };
 
     public LanguageServerImpl() { this(scanners(SCANNER_CLASS)); }
 
@@ -130,15 +143,37 @@ public final class LanguageServerImpl {
      */
     public int serve(InputStream input, OutputStream output) throws IOException {
         client = new JsonRpc(output);
-        client.serve(input, new JsonRpc.Handler() {
-            @Override public Object request(String method, Map<String, Object> params) throws IOException {
-                return LanguageServerImpl.this.request(method, params);
-            }
-            @Override public void notify(String method, Map<String, Object> params) throws IOException {
-                LanguageServerImpl.this.notify(method, params);
-            }
-        });
+        client.serve(input, handler);
         return shutdown ? 0 : 1;
+    }
+
+    /**
+     * JSON-RPC の 1 通（要求か通知）を処理し、出す通（応答と、診断などの通知）を JSON の文字列で返す（#275）。
+     * stdio を使わずに、{@link RegionServer} が子のサーバーとして呼ぶ。応答の形は {@link #serve} と同じ。
+     * {@code exit} と、クライアントからの応答（{@code method} の無い通）は何もしない。
+     */
+    public synchronized List<String> exchange(String message) {
+        Object json;
+        try {
+            json = Json.read(message);
+        } catch (IllegalArgumentException error) {
+            return List.of(Json.write(Json.of("jsonrpc", "2.0", "id", null,
+                "error", Json.of("code", JsonRpc.PARSE_ERROR, "message", error.getMessage()))));
+        }
+        if (!(json instanceof Map<?, ?>) || !(Json.object(json).get("method") instanceof String method)) return List.of();
+        var object = Json.object(json);
+        var out = new ArrayList<String>();
+        outbox = new ArrayList<>();
+        try {
+            if (object.containsKey("id")) out.add(Json.write(JsonRpc.answer(object.get("id"), method, object.get("params"), handler)));
+            else if (!method.equals("exit")) JsonRpc.announce(method, object.get("params"), handler);
+            for (Object notification : outbox) out.add(Json.write(notification));
+        } catch (IOException error) {
+            throw new java.io.UncheckedIOException(error);
+        } finally {
+            outbox = null;
+        }
+        return out;
     }
 
     private Object request(String method, Map<String, Object> params) {
@@ -420,6 +455,8 @@ public final class LanguageServerImpl {
     }
 
     private void publish(String uri, List<Diagnostic> diagnostics) throws IOException {
-        client.send("textDocument/publishDiagnostics", Json.of("uri", uri, "diagnostics", diagnostics));
+        var params = Json.of("uri", uri, "diagnostics", diagnostics);
+        if (outbox != null) outbox.add(Json.of("jsonrpc", "2.0", "method", "textDocument/publishDiagnostics", "params", params));
+        else client.send("textDocument/publishDiagnostics", params);
     }
 }

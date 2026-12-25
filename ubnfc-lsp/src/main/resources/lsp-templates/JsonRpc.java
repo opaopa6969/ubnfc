@@ -30,6 +30,16 @@ final class JsonRpc {
         UnknownMethod(String method) { super("Unsupported request method: " + method, null, false, false); }
     }
 
+    /** 子のサーバーが返した誤りを、そのまま要求の応答にする（範囲の振り分け、#275）。 */
+    static final class Failure extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        final int code;
+        Failure(int code, String message) {
+            super(message, null, false, false);
+            this.code = code;
+        }
+    }
+
     interface Handler {
         /** 要求の結果（JSON の値）。知らない method は {@link UnknownMethod}。 */
         Object request(String method, Map<String, Object> params) throws IOException;
@@ -133,10 +143,20 @@ final class JsonRpc {
     }
 
     private void handle(Message message, Handler handler) throws IOException {
+        var response = message.cancelled ? null : answer(message.id, message.method, message.params, handler);
+        if (message.id != null) waiting.remove(message.id, message);
+        if (message.cancelled) response = response(message.id, "error", error(REQUEST_CANCELLED, "The request has been cancelled"));
+        StdioFrames.write(output, response);
+    }
+
+    /** 要求 1 つを処理した応答（{@code jsonrpc}・{@code id} と、{@code result} か {@code error}）。 */
+    static Map<String, Object> answer(Object id, String method, Object params, Handler handler) throws IOException {
         Object result = null;
         Object error = null;
         try {
-            if (!message.cancelled) result = handler.request(message.method, Json.object(message.params));
+            result = handler.request(method, Json.object(params));
+        } catch (Failure failure) {
+            error = error(failure.code, failure.getMessage());
         } catch (UnknownMethod unknown) {
             error = error(METHOD_NOT_FOUND, unknown.getMessage());
         } catch (Json.ShapeException shape) {
@@ -145,17 +165,19 @@ final class JsonRpc {
             failure.printStackTrace();
             error = error(INTERNAL_ERROR, "Internal error.");
         }
-        if (message.id != null) waiting.remove(message.id, message);
-        if (message.cancelled) error = error(REQUEST_CANCELLED, "The request has been cancelled");
-        if (error == null) reply(message.id, "result", result);
-        else reply(message.id, "error", error);
+        return error == null ? response(id, "result", result) : response(id, "error", error);
     }
 
     private static void announce(Message message, Handler handler) throws IOException {
+        announce(message.method, message.params, handler);
+    }
+
+    /** 通知 1 つを処理する。通知には応答できないので、誤りは標準エラーに書いて続ける。 */
+    static void announce(String method, Object params, Handler handler) throws IOException {
         try {
-            handler.notify(message.method, Json.object(message.params));
+            handler.notify(method, Json.object(params));
         } catch (Json.ShapeException shape) {
-            System.err.println(message.method + ": " + shape.getMessage());
+            System.err.println(method + ": " + shape.getMessage());
         } catch (RuntimeException | StackOverflowError failure) {
             // 通知には応答できない。サーバーは続ける。
             failure.printStackTrace();
@@ -166,10 +188,14 @@ final class JsonRpc {
 
     /** {@code id} と {@code result} は null でも書く。 */
     private void reply(Object id, String key, Object value) throws IOException {
+        StdioFrames.write(output, response(id, key, value));
+    }
+
+    private static Map<String, Object> response(Object id, String key, Object value) {
         var response = new LinkedHashMap<String, Object>();
         response.put("jsonrpc", "2.0");
         response.put("id", id);
         response.put(key, value);
-        StdioFrames.write(output, response);
+        return response;
     }
 }
