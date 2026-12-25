@@ -1706,6 +1706,404 @@
     {
       "validator": "relative",
       "reject": true
+    },
+    {
+      "validator": "bad-json",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "en"
+            },
+            "id": 1
+          },
+          "responses": 1,
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf",
+                "languageId": "ubnf",
+                "version": 1,
+                "text": "grammar Demo { @root Start ::= Missing ; }"
+              }
+            }
+          },
+          "responses": 1,
+          "codes": [
+            "front-unavailable"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "front-unavailable",
+                    "message": "Cannot run the semantic check of the grammar (check the executable and its JSON output)",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 1,
+                    "source": "ubnfc-front"
+                  }
+                ],
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          },
+          "responses": 1,
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 99
+          },
+          "responses": 1,
+          "expected": [
+            {
+              "id": 99,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "responses": 0,
+          "expected": []
+        }
+      ]
+    },
+    {
+      "validator": "failed",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "en"
+            },
+            "id": 1
+          },
+          "responses": 1,
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf",
+                "languageId": "ubnf",
+                "version": 1,
+                "text": "grammar Demo { @root Start ::= Missing ; }"
+              }
+            }
+          },
+          "responses": 1,
+          "codes": [
+            "front-failed"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "front-failed",
+                    "message": "The semantic check of the grammar failed",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 1,
+                    "source": "ubnfc-front"
+                  }
+                ],
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          },
+          "responses": 1,
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 99
+          },
+          "responses": 1,
+          "expected": [
+            {
+              "id": 99,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "responses": 0,
+          "expected": []
+        }
+      ]
+    },
+    {
+      "validator": "report",
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "en"
+            },
+            "id": 1
+          },
+          "responses": 1,
+          "expected": [
+            {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "textDocumentSync": {
+                    "change": 1,
+                    "openClose": true,
+                    "save": {
+                      "includeText": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf",
+                "languageId": "ubnf",
+                "version": 1,
+                "text": "grammar Demo { @root Start ::= Missing ; }"
+              }
+            }
+          },
+          "responses": 1,
+          "codes": [
+            "W-FIRST",
+            "E-SECOND"
+          ],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [
+                  {
+                    "code": "W-FIRST",
+                    "message": "😀\r\n一番目 (補足)",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 2,
+                    "source": "ubnfc-front"
+                  },
+                  {
+                    "code": "E-SECOND",
+                    "message": "二番目",
+                    "range": {
+                      "end": {
+                        "character": 0,
+                        "line": 0
+                      },
+                      "start": {
+                        "character": 0,
+                        "line": 0
+                      }
+                    },
+                    "severity": 1,
+                    "source": "ubnfc-front"
+                  }
+                ],
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didClose",
+            "params": {
+              "textDocument": {
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          },
+          "responses": 1,
+          "codes": [],
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "diagnostics": [],
+                "uri": "$ROOT_URI/project/sub/%E6%96%87%E6%B3%95%20%F0%9F%98%80.ubnf"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 99
+          },
+          "responses": 1,
+          "expected": [
+            {
+              "id": 99,
+              "jsonrpc": "2.0",
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "responses": 0,
+          "expected": []
+        }
+      ]
     }
   ]
 }

@@ -67,6 +67,16 @@ fn semantic_extensions_and_json_errors() {
     assert!(editor
         .request(r#"{"method":"diagnostics","text":"/* 😀 */"}"#)
         .contains("スキーマの検査"));
+    // 説明の文の言語（#272）。無い・知らない言語なら日本語。
+    for (locale, message) in [
+        ("", "構文エラー"),
+        (r#","locale":"fr""#, "構文エラー"),
+        (r#","locale":"en-US""#, "Syntax error"),
+    ] {
+        let request = format!(r#"{{"method":"diagnostics","text":"\u0001"{locale}}}"#);
+        let rows = ubnfc_generated::editor::request(&request);
+        assert!(rows.contains(message), "{request}: {rows}");
+    }
     for request in [
         "{",
         r#"{"method":"hover","text":"","cursor":-1}"#,

@@ -49,19 +49,21 @@ public final class Analysis {
     private final int cutCp;
     private final RuntimeException failure;
     private final boolean skipped;
+    private final Messages.Locale locale;
     private volatile Symbols symbols;
     private volatile List<ParseResult.Lexical> lexical;
     private volatile Map<String, List<__API_PACKAGE__.Capture>> catalogs;
 
     private Analysis(String uri, String text, Positions positions, Map<String, TokenScanner> scanners,
                      ParseResult<?> primary, ParseResult<?> scoped, String scopedText, boolean scopedIsPrefix,
-                     int cutCp, RuntimeException failure) {
-        this(uri, text, positions, scanners, primary, scoped, scopedText, scopedIsPrefix, cutCp, failure, false);
+                     int cutCp, RuntimeException failure, Messages.Locale locale) {
+        this(uri, text, positions, scanners, primary, scoped, scopedText, scopedIsPrefix, cutCp, failure, locale, false);
     }
 
     private Analysis(String uri, String text, Positions positions, Map<String, TokenScanner> scanners,
                      ParseResult<?> primary, ParseResult<?> scoped, String scopedText, boolean scopedIsPrefix,
-                     int cutCp, RuntimeException failure, boolean skipped) {
+                     int cutCp, RuntimeException failure, Messages.Locale locale, boolean skipped) {
+        this.locale = locale;
         this.skipped = skipped;
         this.uri = uri; this.text = text; this.positions = positions; this.scanners = scanners;
         this.primary = primary; this.scoped = scoped; this.scopedText = scopedText;
@@ -69,11 +71,17 @@ public final class Analysis {
     }
 
     /** 大きすぎるので解析しない文書（#280）。位置の表も作らない。 */
-    static Analysis skipped(String uri, String text) {
-        return new Analysis(uri, text, new Positions(""), Map.of(), null, null, text, false, -1, null, true);
+    static Analysis skipped(String uri, String text, Messages.Locale locale) {
+        return new Analysis(uri, text, new Positions(""), Map.of(), null, null, text, false, -1, null, locale, true);
     }
 
+    /** 説明の文は日本語。 */
     public static Analysis of(String uri, String text, Map<String, TokenScanner> scanners) {
+        return of(uri, text, scanners, Messages.Locale.JA);
+    }
+
+    /** {@code locale} は、この文書の診断・補完・hover の文の言語（#272）。 */
+    static Analysis of(String uri, String text, Map<String, TokenScanner> scanners, Messages.Locale locale) {
         var positions = new Positions(text);
         ParseResult<?> primary;
         try {
@@ -81,10 +89,10 @@ public final class Analysis {
         } catch (RuntimeException | StackOverflowError error) {
             error.printStackTrace();
             return new Analysis(uri, text, positions, scanners, null, null, text, false, -1,
-                error instanceof RuntimeException runtime ? runtime : new IllegalStateException(error.toString()));
+                error instanceof RuntimeException runtime ? runtime : new IllegalStateException(error.toString()), locale);
         }
         if (primary.ok())
-            return new Analysis(uri, text, positions, scanners, primary, primary, text, false, -1, null);
+            return new Analysis(uri, text, positions, scanners, primary, primary, text, false, -1, null, locale);
         var diagnostic = primary.diagnostics();
         int farthest = diagnostic == null ? positions.lengthCp()
             : Math.max(diagnostic.offset(), diagnostic.farthestCp());
@@ -97,13 +105,13 @@ public final class Analysis {
             try {
                 var prefix = parse(head, options(scanners, true, false));
                 if (prefix.ok())
-                    return new Analysis(uri, text, positions, scanners, primary, prefix, head, true, cut, null);
+                    return new Analysis(uri, text, positions, scanners, primary, prefix, head, true, cut, null, locale);
             } catch (RuntimeException | StackOverflowError ignored) {
                 // 前半の索引が得られなくても、全文の診断は保持する。
             }
             utf16 -= Character.charCount(text.codePointBefore(utf16));
         }
-        return new Analysis(uri, text, positions, scanners, primary, null, text, false, -1, null);
+        return new Analysis(uri, text, positions, scanners, primary, null, text, false, -1, null, locale);
     }
 
     private static ParseResult<?> parse(String source, ParseOptions options) {
@@ -119,6 +127,8 @@ public final class Analysis {
     }
 
     public String uri() { return uri; }
+    /** 編集者に見せる文の言語。 */
+    Messages.Locale locale() { return locale; }
     public String text() { return text; }
     public Positions positions() { return positions; }
     public ParseResult<?> primary() { return primary; }

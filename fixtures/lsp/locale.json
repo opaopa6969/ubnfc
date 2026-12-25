@@ -1,0 +1,3276 @@
+{
+  "ir": "fixtures/lsp/locale.ir.json",
+  "sessions": [
+    {
+      "name": "full null",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 参照\n\n宣言: 1 行 5 桁"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 4
+              }
+            },
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**zz** — 参照\n\n宣言が見つかりません。"
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 0
+              }
+            },
+            "id": 6
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`color`\n\n規則: `Color`"
+                },
+                "range": {
+                  "start": {
+                    "line": 3,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 3,
+                    "character": 5
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 7
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 4,
+                "character": 0
+              }
+            },
+            "id": 8
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                },
+                {
+                  "label": "color",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                },
+                {
+                  "label": "let",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                },
+                {
+                  "label": "use",
+                  "kind": 14,
+                  "detail": "ここに書ける終端"
+                },
+                {
+                  "label": "{",
+                  "kind": 24,
+                  "detail": "ここに書ける終端"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 8
+              },
+              "contentChanges": [
+                {
+                  "text": "let aa = 1;\nuse zz;\nlet = 2;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 4
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: NAME を期待しました（正常な前半だけを索引化）",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///locale.demo",
+                          "range": {
+                            "start": {
+                              "line": 2,
+                              "character": 4
+                            },
+                            "end": {
+                              "line": 2,
+                              "character": 4
+                            }
+                          }
+                        },
+                        "message": "最深規則: Let"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 20
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'（構文エラーより前の範囲だけを見た結果）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 10
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号（正常前半の部分索引）"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 10
+              },
+              "contentChanges": [
+                {
+                  "text": "color ;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 6
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Color",
+                    "source": "ubnfc",
+                    "message": "構文エラー（余分な入力）: 'blue' | 'cyan' | 'gold' | 'gray' | 'green' | 'navy' | 'pink' | 'red' ほか 1 件 を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///locale.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 6
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 6
+                            }
+                          }
+                        },
+                        "message": "最深規則: Color"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 11
+              },
+              "contentChanges": [
+                {
+                  "text": "{ bad }"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 7
+                      }
+                    },
+                    "severity": 1,
+                    "code": "recovery",
+                    "source": "ubnfc",
+                    "message": "回復した領域: 構文エラー: 'skip' を期待しました",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///locale.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 7
+                            }
+                          }
+                        },
+                        "message": "回復規則: LocaleDemo::Block"
+                      }
+                    ],
+                    "data": {
+                      "origin": "recovery",
+                      "ruleId": "LocaleDemo::Block",
+                      "mode": "SYNC",
+                      "expected": [
+                        "'skip'"
+                      ],
+                      "skippedRange": {
+                        "start": {
+                          "line": 0,
+                          "character": 0
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 6
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 12
+              },
+              "contentChanges": [
+                {
+                  "text": "use BOOM;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "確かめられませんでした: 解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 13
+              },
+              "contentChanges": [
+                {
+                  "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "colors": "relative.tecatalog"
+                }
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 2,
+                    "code": "catalog-config",
+                    "source": "ubnfc-catalog",
+                    "message": "catalogs は context と .tecatalog の絶対パスの対応表で指定してください"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "{1}{0}": "/ubnfc-missing/colors.tecatalog"
+                }
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 2,
+                    "code": "catalog-missing",
+                    "source": "ubnfc-catalog",
+                    "message": "カタログが見つかりません: {1}{0}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 17
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 17,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "full \"en\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "en"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — declaration\n\nKind: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — reference\n\nDeclared at line 1, column 5"
+                },
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 2,
+                "character": 4
+              }
+            },
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**zz** — reference\n\nNo declaration found."
+                },
+                "range": {
+                  "start": {
+                    "line": 2,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 2,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 3,
+                "character": 0
+              }
+            },
+            "id": 6
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "`color`\n\nRule: `Color`"
+                },
+                "range": {
+                  "start": {
+                    "line": 3,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 3,
+                    "character": 5
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 7
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "Declared symbol"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 4,
+                "character": 0
+              }
+            },
+            "id": 8
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "Declared symbol"
+                },
+                {
+                  "label": "color",
+                  "kind": 14,
+                  "detail": "Terminal allowed here"
+                },
+                {
+                  "label": "let",
+                  "kind": 14,
+                  "detail": "Terminal allowed here"
+                },
+                {
+                  "label": "use",
+                  "kind": 14,
+                  "detail": "Terminal allowed here"
+                },
+                {
+                  "label": "{",
+                  "kind": 24,
+                  "detail": "Terminal allowed here"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 8
+              },
+              "contentChanges": [
+                {
+                  "text": "let aa = 1;\nuse zz;\nlet = 2;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 4
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Let",
+                    "source": "ubnfc",
+                    "message": "Syntax error (extra input): expected NAME (only the valid beginning is indexed)",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///locale.demo",
+                          "range": {
+                            "start": {
+                              "line": 2,
+                              "character": 4
+                            },
+                            "end": {
+                              "line": 2,
+                              "character": 4
+                            }
+                          }
+                        },
+                        "message": "Deepest rule: Let"
+                      }
+                    ],
+                    "data": {
+                      "analysis": "prefix",
+                      "indexedThroughCp": 20
+                    }
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 1,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 1,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope-prefix",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz' (only the part before the syntax error was checked)"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 10
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 10,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "Declared symbol (partial index of the valid beginning)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 10
+              },
+              "contentChanges": [
+                {
+                  "text": "color ;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 6
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 6
+                      }
+                    },
+                    "severity": 1,
+                    "code": "Color",
+                    "source": "ubnfc",
+                    "message": "Syntax error (extra input): expected 'blue' | 'cyan' | 'gold' | 'gray' | 'green' | 'navy' | 'pink' | 'red' or 1 more",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///locale.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 6
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 6
+                            }
+                          }
+                        },
+                        "message": "Deepest rule: Color"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 11
+              },
+              "contentChanges": [
+                {
+                  "text": "{ bad }"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 7
+                      }
+                    },
+                    "severity": 1,
+                    "code": "recovery",
+                    "source": "ubnfc",
+                    "message": "Recovered region: Syntax error: expected 'skip'",
+                    "relatedInformation": [
+                      {
+                        "location": {
+                          "uri": "file:///locale.demo",
+                          "range": {
+                            "start": {
+                              "line": 0,
+                              "character": 0
+                            },
+                            "end": {
+                              "line": 0,
+                              "character": 7
+                            }
+                          }
+                        },
+                        "message": "Recovery rule: LocaleDemo::Block"
+                      }
+                    ],
+                    "data": {
+                      "origin": "recovery",
+                      "ruleId": "LocaleDemo::Block",
+                      "mode": "SYNC",
+                      "expected": [
+                        "'skip'"
+                      ],
+                      "skippedRange": {
+                        "start": {
+                          "line": 0,
+                          "character": 0
+                        },
+                        "end": {
+                          "line": 0,
+                          "character": 6
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 12
+              },
+              "contentChanges": [
+                {
+                  "text": "use BOOM;"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "Could not check: An internal error occurred while parsing. Errors in this document are not shown (see the server's standard error for details)"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "version": 13
+              },
+              "contentChanges": [
+                {
+                  "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+                }
+              ]
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "colors": "relative.tecatalog"
+                }
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz'"
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 2,
+                    "code": "catalog-config",
+                    "source": "ubnfc-catalog",
+                    "message": "catalogs must map each context to the absolute path of a .tecatalog file"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": {
+              "settings": {
+                "catalogs": {
+                  "{1}{0}": "/ubnfc-missing/colors.tecatalog"
+                }
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz'"
+                  },
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 2,
+                    "code": "catalog-missing",
+                    "source": "ubnfc-catalog",
+                    "message": "Catalog not found: {1}{0}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 17
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 17,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short null",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"ja\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "ja"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"ja-JP\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "ja-JP"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"fr\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "fr"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"eng\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "eng"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": ""
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short 1",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": 1
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "未定義のシンボル: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — 宣言\n\n種類: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "宣言済みの記号"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"en\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "en"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — declaration\n\nKind: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "Declared symbol"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"en-US\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "en-US"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — declaration\n\nKind: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "Declared symbol"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "short \"EN_gb\"",
+      "args": [],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "EN_gb"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 2,
+                        "character": 4
+                      },
+                      "end": {
+                        "line": 2,
+                        "character": 6
+                      }
+                    },
+                    "severity": 2,
+                    "code": "scope",
+                    "source": "ubnfc",
+                    "message": "Undefined symbol: 'zz'"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/hover",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 0,
+                "character": 4
+              }
+            },
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "contents": {
+                  "kind": "markdown",
+                  "value": "**aa** — declaration\n\nKind: `Let`\n\n名前を付ける文"
+                },
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 4
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 6
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/completion",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo"
+              },
+              "position": {
+                "line": 1,
+                "character": 4
+              }
+            },
+            "id": 4
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": [
+                {
+                  "label": "aa",
+                  "kind": 6,
+                  "detail": "Declared symbol"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 5
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "limit null",
+      "args": [
+        "--max-document-chars",
+        "12"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {}
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "確かめられませんでした: 文書が大きすぎるため解析していません（39 文字、上限 12 文字）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "limit \"en\"",
+      "args": [
+        "--max-document-chars",
+        "12"
+      ],
+      "exchanges": [
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "params": {
+              "capabilities": {},
+              "locale": "en"
+            },
+            "id": 1
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": {
+              "textDocument": {
+                "uri": "file:///locale.demo",
+                "languageId": "demo",
+                "version": 1,
+                "text": "let aa = 1;\nuse aa;\nuse zz;\ncolor red;\n"
+              }
+            }
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "method": "textDocument/publishDiagnostics",
+              "params": {
+                "uri": "file:///locale.demo",
+                "diagnostics": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 0,
+                        "character": 0
+                      },
+                      "end": {
+                        "line": 0,
+                        "character": 0
+                      }
+                    },
+                    "severity": 1,
+                    "code": "unchecked",
+                    "source": "ubnfc",
+                    "message": "Could not check: The document is too large to parse (39 characters, limit 12)"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "shutdown",
+            "params": {},
+            "id": 3
+          },
+          "expected": [
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": null
+            }
+          ]
+        },
+        {
+          "request": {
+            "jsonrpc": "2.0",
+            "method": "exit",
+            "params": {}
+          },
+          "expected": []
+        }
+      ]
+    }
+  ]
+}

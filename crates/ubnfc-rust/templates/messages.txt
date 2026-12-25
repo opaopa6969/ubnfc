@@ -1,0 +1,190 @@
+# 生成 LSP が編集者に見せる文の一覧（#272、D-177）。Java と Rust の生成器がどちらもこのファイルを読み、
+# 生成物の Messages.java / messages.rs に同じ鍵で埋め込む。文を足す・直すときは、ここだけを変える。
+#
+# 書式: 鍵の行、`ja: ` の行、`en: ` の行を 1 組とし、空行で区切る。`#` で始まる行は注釈。
+# {0} {1} … は引数。日本語と英語で同じ番号を使う。鍵は両版の生成物の定数の名前になる。
+
+# ---- 診断 ----
+
+UNCHECKED
+ja: 確かめられませんでした: {0}
+en: Could not check: {0}
+
+INTERNAL
+ja: 解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）
+en: An internal error occurred while parsing. Errors in this document are not shown (see the server's standard error for details)
+
+SEMANTIC_FAILED
+ja: 意味の検査で内部エラーが起きました。意味の誤りは表示されていません（詳しくはサーバーの標準エラー）
+en: An internal error occurred in the semantic check. Semantic errors are not shown (see the server's standard error for details)
+
+TOO_LARGE
+ja: 文書が大きすぎるため解析していません（{0} 文字、上限 {1} 文字）
+en: The document is too large to parse ({0} characters, limit {1})
+
+SYNTAX
+ja: 構文エラー
+en: Syntax error
+
+SYNTAX_HERE
+ja: 構文エラー: ここでは解析できません
+en: Syntax error: cannot parse here
+
+SYNTAX_END
+ja: 構文エラー: 入力の終わりを期待しました（余分な入力）
+en: Syntax error: expected end of input (extra input)
+
+SYNTAX_EXPECTED
+ja: 構文エラー: {0} を期待しました
+en: Syntax error: expected {0}
+
+SYNTAX_EXPECTED_MORE
+ja: 構文エラー: {0} ほか {1} 件 を期待しました
+en: Syntax error: expected {0} or {1} more
+
+TRAILING_EXPECTED
+ja: 構文エラー（余分な入力）: {0} を期待しました
+en: Syntax error (extra input): expected {0}
+
+TRAILING_EXPECTED_MORE
+ja: 構文エラー（余分な入力）: {0} ほか {1} 件 を期待しました
+en: Syntax error (extra input): expected {0} or {1} more
+
+PREFIX_INDEXED
+ja: {0}（正常な前半だけを索引化）
+en: {0} (only the valid beginning is indexed)
+
+DEEPEST_RULE
+ja: 最深規則: {0}
+en: Deepest rule: {0}
+
+RECOVERED
+ja: 回復した領域: {0}
+en: Recovered region: {0}
+
+RECOVERY_RULE
+ja: 回復規則: {0}
+en: Recovery rule: {0}
+
+BEFORE_ERROR
+ja: {0}（構文エラーより前の範囲だけを見た結果）
+en: {0} (only the part before the syntax error was checked)
+
+# 日本語の文は、生成パーサーの実行時（Session.java・runtime.rs）が作る文と同じにする。
+# パーサーの API は文字列しか返さないので、LSP はこの形に合う文から名前を取り出して選んだ言語で書き直す。
+UNDEFINED_SYMBOL
+ja: 未定義のシンボル: '{0}'
+en: Undefined symbol: '{0}'
+
+# Rust の Editor::diagnostics だけが使う（LSP の診断は RECOVERED）。
+EDITOR_RECOVERED
+ja: 構文エラーから回復しました
+en: Recovered from a syntax error
+
+# ---- 外部カタログ ----
+
+CATALOG_CONFIG
+ja: catalogs は context と .tecatalog の絶対パスの対応表で指定してください
+en: catalogs must map each context to the absolute path of a .tecatalog file
+
+CATALOG_MISSING
+ja: カタログが見つかりません: {0}
+en: Catalog not found: {0}
+
+CATALOG_IO
+ja: カタログを読めません: {0}
+en: Cannot read the catalog: {0}
+
+CATALOG_INVALID
+ja: カタログの内容が不正です: {0}
+en: The catalog is malformed: {0}
+
+CATALOG_UNKNOWN
+ja: カタログにない値: {0}（{1}）
+en: Value not in the catalog: {0} ({1})
+
+# ---- 文法の意味検査（--validator） ----
+
+FRONT_TIMEOUT
+ja: 文法の意味検査が制限時間を超えました
+en: The semantic check of the grammar timed out
+
+FRONT_FAILED
+ja: 文法の意味検査に失敗しました
+en: The semantic check of the grammar failed
+
+# Java だけが使う（検査を待つスレッドへの割り込み）。
+FRONT_CANCELLED
+ja: 文法の意味検査が中断されました
+en: The semantic check of the grammar was interrupted
+
+FRONT_UNAVAILABLE
+ja: 文法の意味検査を実行できません（実行ファイル・JSON 応答を確認してください）
+en: Cannot run the semantic check of the grammar (check the executable and its JSON output)
+
+# 検査の文とヒントは、検査の実行ファイルが返したものをそのまま入れる。
+FRONT_HINT
+ja: {0}（{1}）
+en: {0} ({1})
+
+# ---- 範囲ごとに文法を選ぶサーバー ----
+
+REGIONS_FAILED
+ja: 範囲を分ける処理で内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）
+en: An internal error occurred while splitting the document into regions. Errors in this document are not shown (see the server's standard error for details)
+
+REGION_UNKNOWN
+ja: この範囲の文法 `{0}` は登録されていません
+en: The grammar `{0}` of this region is not registered
+
+REGION_FAILED
+ja: 文法 `{0}` のサーバーで内部エラーが起きました。この範囲の誤りは表示されていません（詳しくはサーバーの標準エラー）
+en: An internal error occurred in the server for grammar `{0}`. Errors in this region are not shown (see the server's standard error for details)
+
+REGION_NO_RESPONSE
+ja: 文法 {0} のサーバーが応答しません
+en: The server for grammar {0} does not respond
+
+# ---- 補完の説明 ----
+
+COMPLETION_TERMINAL
+ja: ここに書ける終端
+en: Terminal allowed here
+
+COMPLETION_DECLARED
+ja: 宣言済みの記号
+en: Declared symbol
+
+COMPLETION_DECLARED_PREFIX
+ja: 宣言済みの記号（正常前半の部分索引）
+en: Declared symbol (partial index of the valid beginning)
+
+COMPLETION_IDENTIFIER
+ja: 識別子
+en: Identifier
+
+# ---- hover ----
+
+HOVER_DECLARATION
+ja: **{0}** — 宣言
+en: **{0}** — declaration
+
+HOVER_REFERENCE
+ja: **{0}** — 参照
+en: **{0}** — reference
+
+HOVER_UNDECLARED
+ja: 宣言が見つかりません。
+en: No declaration found.
+
+HOVER_DECLARED_AT
+ja: 宣言: {0} 行 {1} 桁
+en: Declared at line {0}, column {1}
+
+HOVER_KIND
+ja: 種類: `{0}`
+en: Kind: `{0}`
+
+HOVER_RULE
+ja: 規則: `{0}`
+en: Rule: `{0}`

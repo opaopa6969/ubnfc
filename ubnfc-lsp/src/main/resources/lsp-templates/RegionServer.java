@@ -48,6 +48,8 @@ public final class RegionServer {
     private final Map<String, Change> changes = new LinkedHashMap<>();
     private int diagnosticsDelay = LanguageServerImpl.DEFAULT_DIAGNOSTICS_DELAY_MS;
     private long nextId;
+    /** 編集者に見せる文の言語（{@code initialize} の {@code locale}、#272）。子にも同じ {@code initialize} を渡す。 */
+    private Messages.Locale locale = Messages.Locale.JA;
     private JsonRpc client;
 
     private record Change(String text, Object version) {}
@@ -144,6 +146,7 @@ public final class RegionServer {
     }
 
     private Object initialize(Map<String, Object> params) throws IOException {
+        locale = Messages.Locale.of(params.get("locale"));
         Map<String, Object> first = null;
         var capabilities = new LinkedHashMap<String, Object>();
         for (String language : languages.keySet()) {
@@ -541,13 +544,13 @@ public final class RegionServer {
         if (document == null) return;
         var out = new ArrayList<Object>();
         if (document.failed)
-            out.add(Diagnostics.unchecked("範囲を分ける処理で内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）"));
+            out.add(Diagnostics.unchecked(locale, Messages.REGIONS_FAILED));
         for (int index = 0; index < document.regions.size(); index++) {
             var child = document.regions.get(index);
             if (!languages.containsKey(child.language())) {
                 out.add(Json.of("range", document.positions.rangeOf(child.startCp(), child.endCp()), "severity", 2,
                     "source", "ubnfc", "code", "region",
-                    "message", "この範囲の文法 `" + child.language() + "` は登録されていません"));
+                    "message", Messages.REGION_UNKNOWN.in(locale, child.language())));
                 continue;
             }
             for (Object item : document.diagnostics.getOrDefault(index, List.of())) {
@@ -578,7 +581,7 @@ public final class RegionServer {
         Map<String, Object> response = null;
         for (var output : send(language, message(id, method, params)))
             if (!output.containsKey("method") && output.get("id") instanceof BigDecimal number && number.longValue() == id) response = output;
-        if (response == null) throw new JsonRpc.Failure(JsonRpc.INTERNAL_ERROR, "文法 " + language + " のサーバーが応答しません");
+        if (response == null) throw new JsonRpc.Failure(JsonRpc.INTERNAL_ERROR, Messages.REGION_NO_RESPONSE.in(locale, language));
         if (response.get("error") != null) {
             var error = object(response.get("error"));
             throw new JsonRpc.Failure(integer(error.get("code")), String.valueOf(error.get("message")));
@@ -625,8 +628,8 @@ public final class RegionServer {
         var slot = owners.get(uriOf(object(message.get("params"))));
         var document = slot == null ? null : documents.get(slot.uri());
         if (document != null)
-            document.diagnostics.put(slot.index(), List.of(Json.read(Json.write(Diagnostics.unchecked(
-                "文法 `" + language + "` のサーバーで内部エラーが起きました。この範囲の誤りは表示されていません（詳しくはサーバーの標準エラー）")))));
+            document.diagnostics.put(slot.index(), List.of(Json.read(Json.write(Diagnostics.unchecked(locale,
+                Messages.REGION_FAILED, language)))));
     }
 
     // ---- 位置の写し ---------------------------------------------------------

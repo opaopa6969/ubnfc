@@ -1,6 +1,6 @@
 //! 言語側が注入する signature help と全文整形。
 use super::super::{parse_with_options, ParseOptions, ParseResult};
-use super::{range, Json, ToJson};
+use super::{messages, range, Json, Locale, ToJson};
 
 pub struct Analysis<'a> {
     pub uri: &'a str,
@@ -305,8 +305,6 @@ pub trait SemanticQuickFix {
         diagnostic: &SemanticDiagnostic,
     ) -> Option<Replacement>;
 }
-/// 言語側の名前の候補に付ける説明。Editor と同じ。
-const IDENTIFIER_DETAIL: &str = "識別子";
 
 /// 意味の診断の元の列。validator には AST を含む解析結果を渡す（Editor と同じ）。
 pub(crate) fn semantic_rows(validator: &dyn Validator, text: &str) -> Vec<SemanticDiagnostic> {
@@ -465,6 +463,7 @@ pub(crate) fn provided_completions(
     text: &str,
     position: &Json,
     items: Json,
+    locale: Locale,
 ) -> Json {
     let Json::Array(mut items) = items else {
         return items;
@@ -493,7 +492,7 @@ pub(crate) fn provided_completions(
         items.push(Json::object([
             ("label", name.to_json()),
             ("kind", 6usize.to_json()),
-            ("detail", IDENTIFIER_DETAIL.to_json()),
+            ("detail", messages::COMPLETION_IDENTIFIER.text(locale).to_json()),
         ]));
         labels.insert(name);
     }

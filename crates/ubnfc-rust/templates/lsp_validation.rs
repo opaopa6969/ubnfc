@@ -1,5 +1,6 @@
 //! D-101: 明示された front の JSON CLI で未保存文書を検査する。
 use super::super::editor_json;
+use super::super::messages::{self, Locale};
 use super::{range, Json, ToJson};
 use std::{
     fs, io,
@@ -43,13 +44,13 @@ fn problem(text: &str, code: &str, message: &str, severity: usize) -> Json {
         ("message", message.to_json()),
     ])
 }
-pub fn diagnostics(text: &str, uri: &str, executable: &Path) -> Vec<Json> {
-    match run(text, uri, executable) {
+pub fn diagnostics(text: &str, uri: &str, executable: &Path, locale: Locale) -> Vec<Json> {
+    match run(text, uri, executable, locale) {
         Ok(rows) => rows,
         Err(_) => vec![problem(
             text,
             "front-unavailable",
-            "文法の意味検査を実行できません（実行ファイル・JSON 応答を確認してください）",
+            messages::FRONT_UNAVAILABLE.text(locale),
             1,
         )],
     }
@@ -64,7 +65,7 @@ fn scalar(value: Option<&Json>) -> io::Result<String> {
         _ => Err(invalid()),
     }
 }
-fn run(text: &str, uri: &str, executable: &Path) -> io::Result<Vec<Json>> {
+fn run(text: &str, uri: &str, executable: &Path, locale: Locale) -> io::Result<Vec<Json>> {
     let work = work()?;
     let source = work.0.join("document.ubnf");
     fs::write(&source, snapshot(text, uri)?)?;
@@ -94,7 +95,7 @@ fn run(text: &str, uri: &str, executable: &Path) -> io::Result<Vec<Json>> {
                 return Ok(vec![problem(
                     text,
                     "front-timeout",
-                    "文法の意味検査が制限時間を超えました",
+                    messages::FRONT_TIMEOUT.text(locale),
                     1,
                 )]);
             }
@@ -104,7 +105,7 @@ fn run(text: &str, uri: &str, executable: &Path) -> io::Result<Vec<Json>> {
         return Ok(vec![problem(
             text,
             "front-failed",
-            "文法の意味検査に失敗しました",
+            messages::FRONT_FAILED.text(locale),
             1,
         )]);
     }
@@ -117,7 +118,7 @@ fn run(text: &str, uri: &str, executable: &Path) -> io::Result<Vec<Json>> {
         let mut message = scalar(issue.get("message"))?;
         let hint = scalar(issue.get("hint"))?;
         if !super::java_blank(&hint) {
-            message.push_str(&format!("（{hint}）"));
+            message = messages::FRONT_HINT.format(locale, &[&message, &hint]);
         }
         rows.push(problem(
             text,

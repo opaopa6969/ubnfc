@@ -366,6 +366,7 @@ v2 の表層機能は front が v1 の正規形へ脱糖するので、backend �
   TextMate 文法の生成**（[`docs/reports/2026-09-24-lsp-vsix-stage3.md`](docs/reports/2026-09-24-lsp-vsix-stage3.md) §1 の表）。
   **無いもの**: 増分解析、rename、文法の意味検査（`GrammarValidator` 相当。ubnfc では front が持つ）、
   外部カタログの照合、folding / inlay hints。
+  文は client の表示言語（`initialize` の `locale`）で日本語と英語から選ぶ（既定は日本語、#272）。
   signature help、document formatting、構文診断の quick fix は
   [言語アダプター](docs/lsp-language-adapters.md)を指定して有効にする。
   打鍵ごとに全文を再解析する（同報告 §8 に実測。P4 の 325 code point で 0.29 ms、20,923 code point で 6.6 ms、

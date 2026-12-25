@@ -37,7 +37,7 @@ public final class LspEmitter {
     public static final List<String> TOKEN_TYPES = List.of("keyword", "operator", "string", "number", "variable");
 
     private static final List<String> TEMPLATES = List.of(
-        "Json", "StdioFrames", "JsonRpc", "Protocol", "Positions", "Meta", "Analysis", "Symbols", "Diagnostics", "DocumentStore",
+        "Json", "StdioFrames", "JsonRpc", "Protocol", "Messages", "Positions", "Meta", "Analysis", "Symbols", "Diagnostics", "DocumentStore",
         "Completion", "Hovers", "SemanticTokens", "FoldingRanges", "FrontValidation", "CatalogDiagnostics",
         "SignatureHelpProvider", "CaptureHelp", "DocumentFormatter", "SyntaxQuickFix", "CodeActions",
         "SemanticValidator", "CompletionProvider", "HoverProvider", "SemanticQuickFix", "Semantics",
@@ -140,8 +140,9 @@ public final class LspEmitter {
         }
     }
 
-    private String fill(String template) {
+    private String fill(String template) throws IOException {
         return template
+            .replace("__MESSAGE_TABLE__", messageTable())
             .replace("__PACKAGE__", pkg)
             .replace("__API_PACKAGE__", supportPackage() + ".api")
             .replace("__RT_PACKAGE__", supportPackage() + ".rt")
@@ -172,6 +173,20 @@ public final class LspEmitter {
             .replace("__TRIVIA_LITERALS__", list(triviaLiterals()))
             .replace("__MESSAGES__", list(messages()))
             .replace("__COMMENT_DELIMITERS__", commentDelimiters());
+    }
+
+    // ---- 編集者に見せる文 --------------------------------------------------
+
+    /** 文の一覧（#272）。Rust の生成器と同じファイルで、書式はその先頭にある。enum の定数の並びにして返す。 */
+    private static String messageTable() throws IOException {
+        var rows = resourceText("messages.txt").lines().filter(line -> !line.isEmpty() && !line.startsWith("#")).toList();
+        var out = new ArrayList<String>();
+        for (int i = 0; i < rows.size(); i += 3) {
+            if (i + 2 >= rows.size() || !rows.get(i + 1).startsWith("ja: ") || !rows.get(i + 2).startsWith("en: "))
+                throw new IllegalStateException("messages.txt の書式: " + rows.get(i));
+            out.add(rows.get(i) + "(" + q(rows.get(i + 1).substring(4)) + ",\n        " + q(rows.get(i + 2).substring(4)) + ")");
+        }
+        return "\n    " + String.join(",\n    ", out);
     }
 
     // ---- IR から畳み込む表 -------------------------------------------------
@@ -439,8 +454,10 @@ public final class LspEmitter {
         return out.append('"').toString();
     }
 
-    private static String resource(String name) throws IOException {
-        try (var stream = LspEmitter.class.getResourceAsStream("/lsp-templates/" + name + ".java")) {
+    private static String resource(String name) throws IOException { return resourceText(name + ".java"); }
+
+    private static String resourceText(String name) throws IOException {
+        try (var stream = LspEmitter.class.getResourceAsStream("/lsp-templates/" + name)) {
             if (stream == null) throw new IOException("Missing bundled template " + name);
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }

@@ -20,6 +20,7 @@ public final class Hovers {
 
     public static Hover at(Analysis analysis, Position position) {
         int offset = analysis.positions().offsetOf(position);
+        var locale = analysis.locale();
         var symbols = analysis.symbols();
         var symbol = symbols.at(offset);
         var lines = new ArrayList<String>();
@@ -28,19 +29,19 @@ public final class Hovers {
         if (symbol != null) {
             startCp = symbol.offsetCp();
             endCp = symbol.endCp();
-            lines.add("**" + symbol.name() + "** — " + (symbol.declaration() ? "宣言" : "参照"));
+            lines.add((symbol.declaration() ? Messages.HOVER_DECLARATION : Messages.HOVER_REFERENCE).in(locale, symbol.name()));
             String ruleId = symbols.ruleAt(symbol.offsetCp());
             var declarations = symbols.definitions(symbol);
             if (!symbol.declaration()) {
-                if (declarations.isEmpty()) lines.add("宣言が見つかりません。");
+                if (declarations.isEmpty()) lines.add(Messages.HOVER_UNDECLARED.in(locale));
                 else for (var declaration : declarations) {
                     var at = analysis.positions().positionOf(declaration.offsetCp());
-                    lines.add("宣言: " + (at.line() + 1) + " 行 " + (at.character() + 1) + " 桁");
+                    lines.add(Messages.HOVER_DECLARED_AT.in(locale, at.line() + 1, at.character() + 1));
                     if (ruleId == null) ruleId = symbols.ruleAt(declaration.offsetCp());
                 }
             }
             String kind = Meta.RULE_KIND.get(ruleId);
-            if (kind != null) lines.add("種類: `" + kind + "`");
+            if (kind != null) lines.add(Messages.HOVER_KIND.in(locale, kind));
             String documentation = documentation(ruleId);
             if (documentation != null) lines.add(documentation);
         } else {
@@ -50,7 +51,7 @@ public final class Hovers {
             endCp = terminal.span().end();
             lines.add("`" + terminal.token() + "`");
             String rule = Meta.localName(terminal.ruleId());
-            if (rule != null) lines.add("規則: `" + rule + "`");
+            if (rule != null) lines.add(Messages.HOVER_RULE.in(locale, rule));
             String documentation = documentation(terminal.ruleId());
             if (documentation != null) lines.add(documentation);
         }

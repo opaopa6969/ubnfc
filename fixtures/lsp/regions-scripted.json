@@ -382,7 +382,14 @@
         "a"
       ]
     ],
-    "provider": "throw"
+    "provider": "throw",
+    "nowhere": [
+      [
+        0,
+        4,
+        "nowhere"
+      ]
+    ]
   },
   "exchanges": [
     {
@@ -1251,6 +1258,323 @@
                 "code": "x",
                 "source": "a",
                 "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///nowhere",
+            "languageId": "demo",
+            "version": 1,
+            "text": "nowhere"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///nowhere",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 4
+                  }
+                },
+                "severity": 2,
+                "source": "ubnfc",
+                "code": "region",
+                "message": "この範囲の文法 `nowhere` は登録されていません"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 100,
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "locale": "en"
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "id": 100,
+          "result": {
+            "capabilities": {
+              "hoverProvider": true,
+              "documentSymbolProvider": true,
+              "documentFormattingProvider": true,
+              "inlayHintProvider": true,
+              "codeActionProvider": {
+                "codeActionKinds": [
+                  "quickfix"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///nowhere",
+            "languageId": "demo",
+            "version": 2,
+            "text": "nowhere"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///nowhere",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 4
+                  }
+                },
+                "severity": 2,
+                "source": "ubnfc",
+                "code": "region",
+                "message": "The grammar `nowhere` of this region is not registered"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "languageId": "demo",
+            "version": 1,
+            "text": "crash 1"
+          }
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 0
+                  }
+                },
+                "severity": 1,
+                "code": "unchecked",
+                "source": "ubnfc",
+                "message": "Could not check: An internal error occurred in the server for grammar `crash-open`. Errors in this region are not shown (see the server's standard error for details)"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "version": 2
+          },
+          "contentChanges": [
+            {
+              "text": "crash 2"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "version": 3
+          },
+          "contentChanges": [
+            {
+              "text": "crash 3"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 0
+                  }
+                },
+                "severity": 1,
+                "code": "unchecked",
+                "source": "ubnfc",
+                "message": "Could not check: An internal error occurred in the server for grammar `crash`. Errors in this region are not shown (see the server's standard error for details)"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 1
+                  }
+                },
+                "severity": 1,
+                "code": "x",
+                "source": "a",
+                "message": "a の誤り"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didChange",
+        "params": {
+          "textDocument": {
+            "uri": "file:///t3",
+            "version": 4
+          },
+          "contentChanges": [
+            {
+              "text": "provider"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "jsonrpc": "2.0",
+          "method": "textDocument/publishDiagnostics",
+          "params": {
+            "uri": "file:///t3",
+            "diagnostics": [
+              {
+                "range": {
+                  "start": {
+                    "line": 0,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 0,
+                    "character": 0
+                  }
+                },
+                "severity": 1,
+                "code": "unchecked",
+                "source": "ubnfc",
+                "message": "Could not check: An internal error occurred while splitting the document into regions. Errors in this document are not shown (see the server's standard error for details)"
               }
             ]
           }

@@ -63,6 +63,12 @@
         <directory>src/main/resources</directory>
         <filtering>false</filtering>
       </resource>
+      <!-- 編集者に見せる文の一覧（#272）。Rust の生成器と同じ 1 つのファイルを jar に入れる。 -->
+      <resource>
+        <directory>../crates/ubnfc-rust/templates</directory>
+        <includes><include>messages.txt</include></includes>
+        <targetPath>lsp-templates</targetPath>
+      </resource>
       <resource><directory>..</directory><includes><include>LICENSE</include><include>NOTICE</include></includes><targetPath>META-INF</targetPath></resource>
     </resources>
     <plugins>

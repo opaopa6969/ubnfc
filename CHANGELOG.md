@@ -6,6 +6,13 @@
 
 ### 追加
 
+- 生成 LSP（Java と Rust）の文を、client の表示言語に合わせて日本語と英語から選ぶ（#272、D-177）。`initialize` の `locale` が
+  `en`・`en-US` のように `en` で始まるタグなら英語、`ja`・`ja-JP`・ほかの言語・指定なしなら日本語。対象は診断・関連情報・
+  補完の説明・hover と、範囲ごとに文法を選ぶ `RegionServer` の文。VS Code の拡張に同梱の client は表示言語を送るので、
+  **英語表示の VS Code では、LSP の文が英語に変わる**。`locale` を送らない client への応答は変わらない。
+  文の一覧は `crates/ubnfc-rust/templates/messages.txt` の 1 つだけで、両方の生成器がこれを読む。Java の LSP の生成物は
+  `Messages.java` が増えて 31 ファイル、Rust は `messages.rs` が増えた。Rust の Editor の JSON 境界（wasm の
+  `ubnfc_editor_request` も）は、任意の `"locale"` で同じように選べる。DAP と拡張の client の文は日本語のまま（#297）。
 - Rust の生成 LSP にも宣言規則の補完種別（#276）。`ubnfc-rust --emit-lsp --declaration-context Rule=context[,context]`
   （反復指定可、API は `EmitOptions::declaration_contexts`）。書式と拒否の条件（宣言規則でない・catalog に無い context・
   同じ規則の重複）は Java の `--declaration-context` と同じで、`--emit-lsp` なしの指定も拒否する。指定すると、補完は

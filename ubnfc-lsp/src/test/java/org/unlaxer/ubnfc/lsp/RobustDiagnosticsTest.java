@@ -28,7 +28,7 @@ class RobustDiagnosticsTest {
         check(List.of("many", "😀;"), server(work, Path.of("../ubnfc-java/src/test/resources/ir/m3/recovery-sync.ir.json"), false));
     }
 
-    private static List<String> server(Path work, Path ir, boolean faults) throws Exception {
+    static List<String> server(Path work, Path ir, boolean faults) throws Exception {
         Path sources = work.resolve("sources"), classes = work.resolve("classes");
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir", ir.toString(), "--out", sources.toString(),
             "--package", "robust.generated", "--no-emit-driver"});

@@ -31,23 +31,23 @@ public final class Diagnostics {
     static final String QUICK_FIX_ID = "quickFixDiagnosticId";
     /** 確かめられなかった（誤りが無いのではない）ことを示す診断の {@code code}（#280）。 */
     static final String UNCHECKED = "unchecked";
-    static final String INTERNAL = "解析中に内部エラーが起きました。この文書の誤りは表示されていません（詳しくはサーバーの標準エラー）";
 
     private Diagnostics() {}
 
     public static List<Diagnostic> of(Analysis analysis) { return of(analysis, null); }
 
     /** 文書の先頭に出す「確かめられませんでした」。Rust の {@code unchecked} と同じ文。 */
-    static Diagnostic unchecked(String reason) {
+    static Diagnostic unchecked(Messages.Locale locale, Messages reason, Object... args) {
         var start = new Protocol.Position(0, 0);
-        return new Diagnostic(new Range(start, start), DiagnosticSeverity.Error, UNCHECKED, SOURCE, "確かめられませんでした: " + reason);
+        return new Diagnostic(new Range(start, start), DiagnosticSeverity.Error, UNCHECKED, SOURCE,
+            Messages.UNCHECKED.in(locale, reason.in(locale, args)));
     }
 
     static List<Diagnostic> of(Analysis analysis, String diagnosticId) {
         var out = new ArrayList<Diagnostic>();
         var positions = analysis.positions();
         if (analysis.failure() != null) {
-            out.add(unchecked(INTERNAL));
+            out.add(unchecked(analysis.locale(), Messages.INTERNAL));
             return out;
         }
         var primary = analysis.primary();
@@ -58,7 +58,7 @@ public final class Diagnostics {
         }
         var scope = analysis.scope();
         if (scope != null)
-            for (var diagnostic : scope.diagnostics()) out.add(scope(positions, diagnostic, analysis.scopedIsPrefix()));
+            for (var diagnostic : scope.diagnostics()) out.add(scope(analysis, diagnostic));
         return out;
     }
 
@@ -66,10 +66,10 @@ public final class Diagnostics {
         var primary = analysis.primary();
         if (primary == null || primary.ok()) return null;
         var info = primary.diagnostics();
-        String message = message(info);
+        String message = message(info, analysis.locale());
         var data = new LinkedHashMap<String, Object>();
         if (analysis.scopedIsPrefix()) {
-            message += "（正常な前半だけを索引化）";
+            message = Messages.PREFIX_INDEXED.in(analysis.locale(), message);
             data.put("analysis", "prefix");
             data.put("indexedThroughCp", analysis.cutCp());
         }
@@ -77,7 +77,7 @@ public final class Diagnostics {
         var range = syntaxRange(analysis.positions(), info);
         String rule = info == null ? null : info.deepestRule();
         return new Diagnostic(range, DiagnosticSeverity.Error, rule != null ? rule : info == null ? null : info.kind(),
-            SOURCE, message, rule == null ? null : related(analysis, range, "最深規則: " + rule),
+            SOURCE, message, rule == null ? null : related(analysis, range, Messages.DEEPEST_RULE.in(analysis.locale(), rule)),
             data.isEmpty() ? null : data);
     }
 
@@ -103,13 +103,16 @@ public final class Diagnostics {
             "expected", info.diagnostic() == null ? List.of() : written(info.diagnostic()),
             "skippedRange", positions.rangeOf(info.skippedSpan().start(), info.skippedSpan().end()));
         return new Diagnostic(range, DiagnosticSeverity.Error, "recovery", SOURCE,
-            "回復した領域: " + message(info.diagnostic()), related(analysis, range, "回復規則: " + info.ruleId()), data);
+            Messages.RECOVERED.in(analysis.locale(), message(info.diagnostic(), analysis.locale())),
+            related(analysis, range, Messages.RECOVERY_RULE.in(analysis.locale(), info.ruleId())), data);
     }
 
-    private static Diagnostic scope(Positions positions, __RT_PACKAGE__.ScopeStore.Diagnostic info, boolean prefix) {
-        return new Diagnostic(positions.rangeOf(info.offset(), info.offset() + Math.max(0, info.len())),
+    private static Diagnostic scope(Analysis analysis, __RT_PACKAGE__.ScopeStore.Diagnostic info) {
+        boolean prefix = analysis.scopedIsPrefix();
+        String message = Messages.scope(analysis.locale(), info.msg());
+        return new Diagnostic(analysis.positions().rangeOf(info.offset(), info.offset() + Math.max(0, info.len())),
             severity(info.severity()), prefix ? "scope-prefix" : "scope", SOURCE,
-            prefix ? info.msg() + "（構文エラーより前の範囲だけを見た結果）" : info.msg());
+            prefix ? Messages.BEFORE_ERROR.in(analysis.locale(), message) : message);
     }
 
     static DiagnosticSeverity severity(Severity severity) {
@@ -141,20 +144,17 @@ public final class Diagnostics {
     }
 
     /** 期待値（{@link #written}）からメッセージを組む。 */
-    static String message(__API_PACKAGE__.Diagnostic info) {
-        if (info == null) return "構文エラー";
+    static String message(__API_PACKAGE__.Diagnostic info, Messages.Locale locale) {
+        if (info == null) return Messages.SYNTAX.in(locale);
         boolean trailing = "trailing_input".equals(info.kind());
         List<String> expected = written(info);
         if (trailing && expected.isEmpty())
-            return "構文エラー: 入力の終わりを期待しました（余分な入力）";
-        if (expected.isEmpty()) return "構文エラー: ここでは解析できません";
-        var text = new StringBuilder(trailing ? "構文エラー（余分な入力）: " : "構文エラー: ");
+            return Messages.SYNTAX_END.in(locale);
+        if (expected.isEmpty()) return Messages.SYNTAX_HERE.in(locale);
         int shown = Math.min(MAX_EXPECTED, expected.size());
-        for (int i = 0; i < shown; i++) {
-            if (i > 0) text.append(" | ");
-            text.append(expected.get(i));
-        }
-        if (expected.size() > shown) text.append(" ほか ").append(expected.size() - shown).append(" 件");
-        return text.append(" を期待しました").toString();
+        String labels = String.join(" | ", expected.subList(0, shown));
+        if (expected.size() > shown)
+            return (trailing ? Messages.TRAILING_EXPECTED_MORE : Messages.SYNTAX_EXPECTED_MORE).in(locale, labels, expected.size() - shown);
+        return (trailing ? Messages.TRAILING_EXPECTED : Messages.SYNTAX_EXPECTED).in(locale, labels);
     }
 }

@@ -1,5 +1,6 @@
 //! Java Symbols と同じ文書内索引。綴りによる編集と scope による解決を分ける。
 use super::super::{editor, editor_support::*, parse_with_options, ParseOptions, ParseResult};
+use super::super::messages::{self, Locale};
 use super::{offset, range, Json, ToJson};
 use std::collections::BTreeMap;
 
@@ -205,22 +206,24 @@ impl<'a> Index<'a> {
             .filter(|t| t.span[0] <= cp && cp <= t.span[1])
             .min_by_key(|t| t.span[1] - t.span[0])
     }
-    fn hover(&self, cp: usize) -> Json {
+    fn hover(&self, cp: usize, locale: Locale) -> Json {
         if let Some(s) = self.at(cp) {
-            let mut lines = vec![format!(
-                "**{}** — {}",
-                s.name,
-                if s.declaration { "宣言" } else { "参照" }
-            )];
+            let title = if s.declaration {
+                messages::HOVER_DECLARATION
+            } else {
+                messages::HOVER_REFERENCE
+            };
+            let mut lines = vec![title.format(locale, &[&s.name])];
             let mut rule = self.terminal_at(s.start).map(|t| t.rule_id);
             if !s.declaration {
                 let declarations = self.definitions(s);
                 if declarations.is_empty() {
-                    lines.push("宣言が見つかりません。".into());
+                    lines.push(messages::HOVER_UNDECLARED.text(locale).into());
                 }
                 for d in declarations {
                     let (line, column) = Positions::new(self.text).at(d.start);
-                    lines.push(format!("宣言: {} 行 {} 桁", line + 1, column + 1));
+                    let at = [line + 1, column + 1].map(|n| n.to_string());
+                    lines.push(messages::HOVER_DECLARED_AT.format(locale, &[&at[0], &at[1]]));
                     if rule.is_none() {
                         rule = self.terminal_at(d.start).map(|t| t.rule_id);
                     }
@@ -228,7 +231,7 @@ impl<'a> Index<'a> {
             }
             if let Some(rule) = rule {
                 if let Some(kind) = rule_kind(rule) {
-                    lines.push(format!("種類: `{kind}`"));
+                    lines.push(messages::HOVER_KIND.format(locale, &[kind]));
                 }
                 if let Some(doc) = rule_doc(rule).or_else(|| rule_description(rule)) {
                     lines.push(doc.into());
@@ -249,7 +252,7 @@ impl<'a> Index<'a> {
             return Json::Null;
         };
         // LSP は終端の右端も含めて最短の終端を選ぶ。本文と @doc は共通 API に任せる。
-        let mut value = editor::hover(self.text, t.span[0]);
+        let mut value = editor::Editor::default().hover_in(self.text, t.span[0], locale);
         if let Json::Object(ref mut object) = value {
             object.remove("rangeCp");
             if rule_doc(t.rule_id).is_none() {
@@ -265,13 +268,13 @@ impl<'a> Index<'a> {
         }
         value
     }
-    fn completions(&self, cp: usize) -> Json {
+    fn completions(&self, cp: usize, locale: Locale) -> Json {
         let chars: Vec<_> = self.text.chars().collect();
         let cursor = cp.min(chars.len());
         let start = editor::word_start(&chars, cursor);
         let prefix: String = chars[start..cursor].iter().collect();
         let mut items = BTreeMap::new();
-        if let Json::Array(expected) = editor::completions(self.text, cp) {
+        if let Json::Array(expected) = editor::Editor::default().completions_in(self.text, cp, locale) {
             for item in expected {
                 let name = item
                     .get("label")
@@ -291,10 +294,11 @@ impl<'a> Index<'a> {
                 (
                     "detail",
                     if self.primary_ok {
-                        "宣言済みの記号"
+                        messages::COMPLETION_DECLARED
                     } else {
-                        "宣言済みの記号（正常前半の部分索引）"
+                        messages::COMPLETION_DECLARED_PREFIX
                     }
+                    .text(locale)
                     .to_json(),
                 ),
             ]);
@@ -387,7 +391,13 @@ impl<'a> Index<'a> {
         Json::Array(roots)
     }
 }
-pub fn request(method: &str, uri: &str, text: Option<&str>, params: &Json) -> Json {
+pub fn request(
+    method: &str,
+    uri: &str,
+    text: Option<&str>,
+    params: &Json,
+    locale: Locale,
+) -> Json {
     let empty_edit = || Json::object([("changes", Json::Object(BTreeMap::new()))]);
     let Some(text) = text else {
         return if method == "textDocument/hover" {
@@ -404,10 +414,10 @@ pub fn request(method: &str, uri: &str, text: Option<&str>, params: &Json) -> Js
     }
     let cp = offset(text, params.get("position").unwrap_or(&Json::Null));
     if method == "textDocument/hover" {
-        return index.hover(cp);
+        return index.hover(cp, locale);
     }
     if method == "textDocument/completion" {
-        return index.completions(cp);
+        return index.completions(cp, locale);
     }
     let symbol = index.at(cp);
     if method == "textDocument/rename" {

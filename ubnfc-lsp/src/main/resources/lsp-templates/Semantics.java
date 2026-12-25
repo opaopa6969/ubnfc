@@ -29,9 +29,6 @@ import __PACKAGE__.Protocol.TextEdit;
 final class Semantics {
     static final String CODE = "semantic";
     static final String INDEX = "semanticIndex";
-    private static final String FAILED = "意味の検査で内部エラーが起きました。意味の誤りは表示されていません（詳しくはサーバーの標準エラー）";
-    /** 言語側の名前の候補に付ける説明。Rust の Editor と同じ。 */
-    static final String IDENTIFIER_DETAIL = "識別子";
 
     private Semantics() {}
 
@@ -57,7 +54,7 @@ final class Semantics {
             rows = validate(analysis, validator);
         } catch (RuntimeException | StackOverflowError error) {
             error.printStackTrace();
-            return List.of(Diagnostics.unchecked(FAILED));
+            return List.of(Diagnostics.unchecked(analysis.locale(), Messages.SEMANTIC_FAILED));
         }
         var out = new ArrayList<Diagnostic>();
         for (int i = 0; i < rows.size(); i++) out.add(diagnostic(analysis, rows.get(i), i, diagnosticId));
@@ -161,7 +158,7 @@ final class Semantics {
             if (!prefix.isEmpty() && !name.regionMatches(true, 0, prefix, 0, prefix.length())) continue;
             if (!Completion.fits(head, name, scanners)) continue;
             labels.add(name);
-            out.add(new CompletionItem(name, CompletionItem.VARIABLE, IDENTIFIER_DETAIL));
+            out.add(new CompletionItem(name, CompletionItem.VARIABLE, Messages.COMPLETION_IDENTIFIER.in(analysis.locale())));
         }
         out.sort(java.util.Comparator.comparing(CompletionItem::label));
         return out;

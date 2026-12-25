@@ -86,6 +86,7 @@ node scripts/check-editor-wasm.mjs /path/to/generated/target/wasm32-unknown-unkn
 
 JSON 要求は `{"method":"hover","text":": main ( -- ) ;","cursor":0}`。
 method は上記4関数名、`text` は必須、hover/completions の `cursor` は非負整数。
+任意の `"locale":"en-US"` を足すと、診断・補完・hover の説明の文が英語になる（無い・知らない言語なら日本語、#272）。
 応答は上表の JSON。不正 JSON・UTF-8・要求は `{"error":"..."}`。
 標準の wasm 入口は既定の Editor を使う。言語側で trait を注入する場合は Rust 側の呼び出し口を組み立てる。
 
