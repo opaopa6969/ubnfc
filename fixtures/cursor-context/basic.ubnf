@@ -1,0 +1,19 @@
+// #269: issue の文法。カーソル位置で書いている規則と capture、capture の説明（@doc('@名前 説明')）。
+grammar CursorContext {
+  @package: demo.cursor
+  @whitespace: javaStyle
+
+  token NAME = org.unlaxer.parser.clang.IdentifierParser
+  token END = EOF
+
+  @root
+  @mapping(Doc, params=[items])
+  @doc('項目を and でつなぎ、; で終える文書')
+  @doc('@items 項目。「名前 is 値」の形')
+  Doc ::= Item @items { 'and' Item @items } ';' END ;
+  @mapping(Item, params=[name, value])
+  @doc('名前と値の組')
+  @doc('@name 項目の名前')
+  @doc('@value ここには missing・true・false のどれかを書く')
+  Item ::= NAME @name 'is' ( 'missing' | 'true' | 'false' ) @value ;
+}

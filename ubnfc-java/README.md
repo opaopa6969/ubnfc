@@ -64,6 +64,8 @@ done
 
 `ParseOptions` に `withExpectedTerminals()` を付けると、最遠位置で実際に書ける終端が
 `Diagnostic.expectedTerminals()` に入る（D-171。`expected` は表示用のまま変わらない）。
+`{Grammar}Parser.cursorContexts(source, cursorCp)` は、カーソルの位置で今書いている規則と capture
+（`ParseResult.CursorContext`）を返す。カーソルより前だけを解析するので、書きかけの入力でもよい（D-174）。
 `ParseOptions.RECOGNIZE.withLl1(true)` は、検証済みの `plan.ll1` を持つ閉領域で認識表を試す。
 旧 IR や未対応の表、scope / recovery を持つ文法では従来の式評価を使う。
 同じ API で `withLl1(false)` にすると表駆動を切り替えられる。既定は false。

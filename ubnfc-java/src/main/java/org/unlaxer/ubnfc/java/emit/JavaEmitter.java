@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -330,6 +331,15 @@ public final class JavaEmitter {
     private String kLabels(List<String> list) { return constant("Label[]", "new Label[]{" + list.stream().map(t -> "Label.of(" + q(t) + ")").collect(Collectors.joining(",")) + "}"); }
     private String method(String id) { return "e" + exprIds.get(id); }
     private String call(String id) { return parser + "::" + method(id); }
+    /** 規則の名前（診断の {@code deepestRule} と同じ、記号の名前）。 */
+    private String ruleName(String id) {
+        if (symbolNames == null) {
+            symbolNames = new HashMap<>();
+            for (Symbol symbol : ir.semantics().symbols()) symbolNames.putIfAbsent(symbol.id(), symbol.name());
+        }
+        return symbolNames.getOrDefault(id, id);
+    }
+    private Map<String, String> symbolNames;
     private String calls(List<String> ids) { return constant("Call[]", "new Call[]{" + ids.stream().map(this::call).collect(Collectors.joining(",")) + "}"); }
     private String ruleMethod(String id) {
         String name = ir.semantics().symbols().stream().filter(s -> s.id().equals(id)).map(Symbol::name).findFirst().orElse("Rule" + ruleIds.get(id));
@@ -585,6 +595,11 @@ public final class JavaEmitter {
             .append("        return parseEntryInternal(grammar, entry, source, options, false").append(none).append(");\n    }\n")
             .append("    public static ParseResult<").append(ast).append("> parseEntryRollback(String grammar, String entry, CharSequence source, ParseOptions options) {\n")
             .append("        return parseEntryInternal(grammar, entry, source, options, true").append(none).append(");\n    }\n")
+            // #269: カーソルの位置で書いている規則と capture。
+            .append("    public static List<ParseResult.CursorContext> cursorContexts(CharSequence source, int cursorCp) {\n")
+            .append("        return cursorContexts(").append(q(grammar)).append(", ").append(q(defaultEntry)).append(", source, cursorCp, ParseOptions.DEFAULT);\n    }\n")
+            .append("    public static List<ParseResult.CursorContext> cursorContexts(String grammar, String entry, CharSequence source, int cursorCp, ParseOptions options) {\n")
+            .append("        return ParseResult.CursorContext.at(source, cursorCp, head -> parseEntry(grammar, entry, head, ParseResult.CursorContext.options(options)));\n    }\n")
             .append(semanticPredicates ? predicateEntries() : "")
             .append(mapped == null ? "" : mapped.entries(grammar, defaultEntry, ast, semanticPredicates))
             .append(embedding.map(this::embeddedEntry).orElse(""))
@@ -1024,7 +1039,12 @@ public final class JavaEmitter {
         String method = method(expr.id());
         out.append("    private static Match ").append(method).append("(Session s, Frame f) {\n");
         String terminal = diagnosticPlan.terminal(expr.id());
-        if (terminal != null) out.append("        if (s.terminals) return s.terminal(f, ").append(q(terminal)).append(", ").append(call(expr.id())).append(");\n");
+        // #269: 終端は、書いた規則と自身の capture も渡す。capture を持つほかの式は、終端を頼んだ解析でだけ文脈を積む。
+        String ownCapture = expr.captureSiteIds().isEmpty() ? null : captures.get(expr.captureSiteIds().get(0)).name();
+        if (terminal != null) out.append("        if (s.terminals) return s.terminal(f, ").append(q(terminal)).append(", ").append(q(ruleName(expr.ruleId())))
+            .append(", ").append(ownCapture == null ? "null" : q(ownCapture)).append(", ").append(call(expr.id())).append(");\n");
+        else if (ownCapture != null) out.append("        if (s.frames()) return s.frame(f, ").append(q(ruleName(expr.ruleId()))).append(", ").append(q(ownCapture))
+            .append(", ").append(call(expr.id())).append(");\n");
         var memo = ir.plan().memo().entries().stream().filter(e -> e.exprId().equals(expr.id())).findFirst().orElse(null);
         // A rule body is memoized by Session.rule with the same key and flags; wrapping it again only doubles the table.
         boolean ruleBody = rules.values().stream().anyMatch(r -> r.body().equals(expr.id()));

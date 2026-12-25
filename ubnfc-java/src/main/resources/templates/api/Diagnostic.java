@@ -7,13 +7,21 @@ import java.util.List;
  * 最遠の失敗位置（{@link ParseResult.Failure#offset()}）で実際に書ける終端を返す。literal は引用符付きの綴り
  * （{@code 'is'}）、それ以外は token の名前（{@code NAME}）で、空白・コメントと入力の終わりは含まない。
  * {@code expectedRules} は、その位置から始めて失敗した規則の名前。回復の診断では、どちらも回復した規則の中の最遠位置の値。
+ *
+ * <p>{@code expectedContexts}（#269）は、同じ終端を書いている規則と capture（{@link ParseResult.CursorContext}）。
+ * {@code expectedTerminals} と同じく頼んだ解析だけが持つ。規則・capture の順に並べ、重複は除く。
  */
 public record Diagnostic(String kind, int offset, int farthestCp, List<String> expected,
                          String deepestRule, List<String> ruleStack, List<String> farthestExpected,
                          String severity, int length, String origin,
-                         List<String> expectedTerminals, List<String> expectedRules) {
+                         List<String> expectedTerminals, List<String> expectedRules, List<ParseResult.CursorContext> expectedContexts) {
     public Diagnostic { expected = List.copyOf(expected); ruleStack = List.copyOf(ruleStack); farthestExpected = List.copyOf(farthestExpected);
-        expectedTerminals = List.copyOf(expectedTerminals); expectedRules = List.copyOf(expectedRules); }
+        expectedTerminals = List.copyOf(expectedTerminals); expectedRules = List.copyOf(expectedRules); expectedContexts = List.copyOf(expectedContexts); }
+    public Diagnostic(String kind, int offset, int farthestCp, List<String> expected,
+                      String deepestRule, List<String> ruleStack, List<String> farthestExpected,
+                      String severity, int length, String origin, List<String> expectedTerminals, List<String> expectedRules) {
+        this(kind, offset, farthestCp, expected, deepestRule, ruleStack, farthestExpected, severity, length, origin, expectedTerminals, expectedRules, List.of());
+    }
     public Diagnostic(String kind, int offset, int farthestCp, List<String> expected,
                       String deepestRule, List<String> ruleStack, List<String> farthestExpected,
                       String severity, int length, String origin) {

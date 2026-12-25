@@ -9,6 +9,7 @@
 //   name          出力チャネルと通知に出す名前
 //   serverJar     拡張のフォルダーからの相対パス（server.jarPath が空のとき使う）
 //   dapMainClass  文法デバッガの main class（無ければ DAP を登録しない）
+//   lspMainClass  LSP の main class（jar の Main-Class。server.classpath があるときは -jar の代わりに使う）
 //   javaVersion   サーバーに要る Java の版（既定 21）
 //
 // 手で直さない。生成器の resource（ubnfc-lsp/src/main/resources/vscode-client/extension.js）が正本。
@@ -824,6 +825,38 @@ class LanguageClient {
 
 // ---- 拡張の入口 ----------------------------------------------------------------------
 
+/**
+ * Java のサーバーの引数を組む（#277）。protocol は 'lsp' か 'dap'。
+ *   jvm        JVM への引数（server.jvmArgs。-jar / -cp より前）
+ *   jar        サーバーの jar
+ *   classpath  差し込み部品の jar など、jar の後ろに足す classpath（server.classpath）。絶対パスの配列
+ *   mainClass  -cp で起動するときの main class（DAP は dapMainClass、LSP は lspMainClass）
+ *   serverArgs main class へ渡す引数（server.lspArgs / server.dapArgs）。起動行の末尾にそのまま足す
+ * LSP は classpath が空なら今までどおり `-jar <jar>`。classpath があると -jar は -cp を無視するので、
+ * `-cp <jar><区切り><classpath…> <lspMainClass>` にする（差し込み部品は Class.forName で読むため、同じ class loader に要る）。
+ * 引数は 1 要素ずつ spawn に渡す（shell を通さない）ので、空白や日本語を含んでも分かれない。
+ * delimiter と pathApi は試験で Windows の形（';' と path.win32）を確かめるためのもの。
+ */
+function javaServerArgs(protocol, options, delimiter = path.delimiter, pathApi = path) {
+  const { jvm = [], jar, classpath = [], mainClass, serverArgs = [], section = '<section>' } = options;
+  for (const [key, value] of [['server.classpath', classpath], [`server.${protocol}Args`, serverArgs], ['server.jvmArgs', jvm]])
+    if (!Array.isArray(value) || value.some(item => typeof item !== 'string'))
+      throw new Error(`${section}.${key} は文字列の配列にしてください`);
+  const extra = classpath.filter(entry => entry !== '');
+  for (const entry of extra) {
+    if (!pathApi.isAbsolute(entry))
+      throw new Error(`${section}.server.classpath は絶対パスにしてください: ${entry}`);
+    if (entry.includes(delimiter))
+      throw new Error(`${section}.server.classpath の 1 つの要素に区切りの「${delimiter}」を含められません（jar ごとに要素を分けてください）: ${entry}`);
+  }
+  if (protocol === 'lsp' && !extra.length) return [...jvm, '-jar', jar, ...serverArgs];
+  if (!mainClass)
+    throw new Error(protocol === 'lsp'
+      ? `${section}.server.classpath を使うには LSP の main class が要ります（ubnfc-client.json の lspMainClass。--emit-vsix で組み直してください）`
+      : 'DAP の main class がありません（ubnfc-client.json の dapMainClass）');
+  return [...jvm, '-cp', [jar, ...extra].join(delimiter), mainClass, ...serverArgs];
+}
+
 /** 設定から、Java か Rust のサーバーの起動の仕方を決める。protocol は 'lsp' か 'dap'。 */
 async function serverCommand(settings, protocol, extensionPath, log) {
   const config = api().workspace.getConfiguration(settings.section);
@@ -834,11 +867,17 @@ async function serverCommand(settings, protocol, extensionPath, log) {
     return { command, args: config.get(`rust.${protocol}Args`) || [] };
   }
   const java = await resolveJava(config.get('java.path') || 'java', settings.javaVersion || 21, log);
-  const jar = config.get('server.jarPath') || path.join(extensionPath, settings.serverJar);
-  const jvm = [...UTF8_JVM, ...(config.get('server.jvmArgs') || [])];
-  return protocol === 'lsp'
-    ? { command: java, args: [...jvm, '-jar', jar] }
-    : { command: java, args: [...jvm, '-cp', jar, settings.dapMainClass] };
+  return {
+    command: java,
+    args: javaServerArgs(protocol, {
+      section: settings.section,
+      jvm: [...UTF8_JVM, ...(config.get('server.jvmArgs') || [])],
+      jar: config.get('server.jarPath') || path.join(extensionPath, settings.serverJar),
+      classpath: config.get('server.classpath') || [],
+      mainClass: protocol === 'lsp' ? settings.lspMainClass : settings.dapMainClass,
+      serverArgs: config.get(`server.${protocol}Args`) || []
+    })
+  };
 }
 
 let client;
@@ -900,4 +939,4 @@ function deactivate() {
 }
 
 module.exports = { activate, deactivate, start, LanguageClient, parseJavaVersion, uriKey, encodeFrame, FrameReader,
-  resolveJava, javaCandidates, serverCommand, staleVersion };
+  resolveJava, javaCandidates, serverCommand, javaServerArgs, staleVersion };

@@ -262,7 +262,7 @@ pub(crate) fn generate(
                 .as_array()
                 .unwrap()
                 .iter()
-                .filter(|a| a["name"] == "doc")
+                .filter(|a| a["name"] == "doc" && a["arguments"].get("capture").is_none())
                 .filter_map(|a| a["arguments"]["text"].as_str())
                 .collect();
             if !docs.is_empty() {
@@ -275,6 +275,7 @@ pub(crate) fn generate(
                 .unwrap();
             }
         }
+        capture_docs(&semantics, &mut support);
         let keywords: std::collections::BTreeSet<_> = semantics["expressions"]
             .as_array()
             .unwrap()
@@ -337,4 +338,75 @@ fn is_word(s: &str) -> bool {
         .next()
         .is_some_and(|c| c.is_alphabetic() || c == '_')
         && s.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// #269: capture の説明（`@doc('@名前 説明')`、IR では規則の `doc` 注釈の `capture` 引数）の表。
+/// `capture_doc` は（規則の名前, capture）→ 説明、`capture_params` は説明を持つ規則 → capture の名前
+/// （文法の順、重複なし）、`capture_rule_doc` はその規則の `@doc`。規則の名前は記号の名前で、生成パーサーの
+/// `CursorContext::rule` と同じ。Java の `Meta.CAPTURE_DOC` などと同じ値。
+fn capture_docs(semantics: &serde_json::Value, support: &mut String) {
+    let name = |id: &str| -> String {
+        semantics["symbols"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["id"] == id)
+            .and_then(|s| s["name"].as_str())
+            .unwrap_or_else(|| id.rsplit("::").next().unwrap_or(id))
+            .to_owned()
+    };
+    let mut docs: Vec<(String, String, String)> = Vec::new();
+    let mut rule_docs: Vec<(String, String)> = Vec::new();
+    let mut params: Vec<(String, Vec<String>)> = Vec::new();
+    for r in semantics["rules"].as_array().unwrap() {
+        let id = r["symbolId"].as_str().unwrap();
+        let rule = name(id);
+        let mut documented = false;
+        let mut plain = None;
+        for a in r["annotations"].as_array().unwrap().iter().filter(|a| a["name"] == "doc") {
+            let Some(text) = a["arguments"]["text"].as_str().filter(|t| !t.trim().is_empty()) else {
+                continue;
+            };
+            match a["arguments"].get("capture").and_then(|c| c.as_str()) {
+                Some(capture) => {
+                    documented = true;
+                    match docs.iter_mut().find(|(r, c, _)| *r == rule && c == capture) {
+                        Some(entry) => {
+                            entry.2.push_str("\n\n");
+                            entry.2.push_str(text);
+                        }
+                        None => docs.push((rule.clone(), capture.to_owned(), text.to_owned())),
+                    }
+                }
+                // Java の RULE_DOC と同じく、規則の説明が複数あれば最後のもの。
+                None => plain = Some(text.to_owned()),
+            }
+        }
+        if documented {
+            let mut names: Vec<String> = Vec::new();
+            for c in semantics["captures"].as_array().unwrap().iter().filter(|c| c["ruleId"] == id) {
+                let capture = c["name"].as_str().unwrap().to_owned();
+                if !names.contains(&capture) {
+                    names.push(capture);
+                }
+            }
+            params.push((rule.clone(), names));
+            if let Some(plain) = plain {
+                rule_docs.push((rule, plain));
+            }
+        }
+    }
+    writeln!(support, "_ => None }}}}\npub const HAS_CAPTURE_DOCS: bool = {};", !docs.is_empty()).unwrap();
+    support.push_str("#[allow(clippy::match_single_binding)]\npub fn capture_doc(rule: &str, capture: &str) -> Option<&'static str> { match (rule, capture) {\n");
+    for (rule, capture, text) in &docs {
+        writeln!(support, "({rule:?}, {capture:?}) => Some({text:?}),").unwrap();
+    }
+    support.push_str("_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn capture_params(rule: &str) -> Option<&'static [&'static str]> { match rule {\n");
+    for (rule, names) in &params {
+        writeln!(support, "{rule:?} => Some(&{names:?}),").unwrap();
+    }
+    support.push_str("_ => None }}\n#[allow(clippy::match_single_binding)]\npub fn capture_rule_doc(rule: &str) -> Option<&'static str> { match rule {\n");
+    for (rule, text) in &rule_docs {
+        writeln!(support, "{rule:?} => Some({text:?}),").unwrap();
+    }
 }

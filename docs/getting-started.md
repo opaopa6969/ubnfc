@@ -378,6 +378,11 @@ Rust は `ParseOptions { expected_terminals: true, ..Default::default() }` で�
 Java は `ParseOptions` の `withExpectedTerminals()` を付けて `d.expectedTerminals()` を読む。
 値は両方で同じで、綴りは引用符付き（`'+'`）、token は宣言の名前（`NUMBER`）になる（決定 D-171）。
 
+カーソルの位置で今書いている規則と capture は、Rust の `cursor_contexts(text, cursor_cp)`、Java の
+`<G>Parser.cursorContexts(source, cursorCp)` で引ける。`Item ::= NAME @name 'is' ( 'missing' | 'true' | 'false' ) @value ;`
+なら、`a is ` の末尾で規則 `Item`・capture `value` が返る。capture の説明は規則の注釈 `@doc('@value 説明')` に書き、
+生成 LSP の signature help と hover に出る（決定 D-174、`docs/design/06-ubnf-v2.md` §9）。
+
 ---
 
 ## 3. Java パーサを生成して動かす

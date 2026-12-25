@@ -107,6 +107,8 @@ driver の `lexical` は両表を結合して公開する。未 capture の `a b
 成功した投機的失敗は `ParseResult.hints` / driver `hints` に保持し、主診断へ混ぜない。
 trailing の主位置・expected と farthest、`deepestRule` / `rulePath` は別フィールド。
 `ParseOptions::expected_terminals` を付けると、最遠位置で実際に書ける終端が `Diagnostic::expected_terminals` に入る（D-171）。
+`cursor_contexts(text, cursor_cp)` は、カーソルの位置で今書いている規則と capture（`CursorContext`）を返す。
+カーソルより前だけを解析するので、書きかけの入力でもよい（D-174）。
 
 `metadata::CATALOGS` は rule/context/site IDs と重複除去・ソート済み capture 名を公開する。
 context の空白は保存する。enum は IR の名前変換を維持し、同じ名前は一つの variant、

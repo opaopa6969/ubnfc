@@ -47,7 +47,8 @@ backend の切り替えは、VSIX に同梱の言語によらない client（`ub
 同じ backend を使う。引数は `rust.lspArgs` / `rust.dapArgs` の文字列配列で渡せる。
 パスに引用符を含めず、shell のコマンド文字列を書かない。Rust 選択時の空・相対パスは
 起動前にエラーにする。切り戻しは `server.backend` を `java` にして再読み込みする。
-Java の jarPath・jvmArgs・java.path の挙動は維持する。
+Java の jarPath・jvmArgs・java.path の挙動は維持する。Java のサーバーへの引数は `server.lspArgs` / `server.dapArgs`、
+差し込み部品の jar は `server.classpath`（[Java のサーバーへの引数と差し込み部品](vscode-java-server-args.md)、#277）。
 
 CI の対応 OS は既存ランナーの Linux x64。macOS / Windows は各 OS でビルドした
 実行物を明示する（Windows のパスは `.exe`）。これらの OS の実機結果はまだ主張しない。

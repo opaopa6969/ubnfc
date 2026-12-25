@@ -22,6 +22,8 @@ class RustParityTest {
     @Test void semantic(@TempDir Path work) throws Exception { run(work,"semantic","semantic"); }
     @Test void navigationScope(@TempDir Path work) throws Exception { run(work,"navigation-scope","navigation-scope"); }
     @Test void navigationLexical(@TempDir Path work) throws Exception { run(work,"navigation-lexical","navigation-lexical"); }
+    /** capture の説明を signature help と hover に出す（#269）。 */
+    @Test void captureDocs(@TempDir Path work) throws Exception { run(work,"capture-docs","capture-docs"); }
 
     @Test void diagnostics(@TempDir Path work) throws Exception {
         for (String name : List.of("diagnostics", "line-diagnostics", "expected-terminals", "recovery-auto", "recovery-sync", "recovery-skip"))
