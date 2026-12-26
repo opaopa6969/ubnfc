@@ -1,0 +1,19 @@
+{
+  "description": "ubnfc が UBNF 自身の文法（ubnf.ubnf）から生成したパーサを LSP で使う（診断 / 定義・参照 / アウトライン / semantic tokens / 補完 / hover）",
+  "debugger.program": "デバッグする .ubnf ファイル（生成パーサで解析し、型付き AST を前順で歩く）",
+  "debugger.stopOnEntry": "根の AST 節点で止まる",
+  "debugger.snippet.label": "UBNF (ubnfc): 文法デバッガ",
+  "debugger.snippet.description": "生成パーサで解析し、型付き AST をステップ実行する（式の値は出ない）",
+  "command.restartServer": "UBNF (ubnfc): サーバーを再起動",
+  "config.java.path": "サーバ jar を起動する java 実行ファイル",
+  "config.server.jarPath": "サーバ jar のパス（空なら拡張同梱の server/ubnfc-ubnf-lsp-server.jar）",
+  "config.server.jvmArgs": "サーバ JVM への追加引数（-jar / -cp より前に入る）",
+  "config.server.lspArgs": "Java の LSP サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: [\"--validator\", \"/絶対パス/ubnfc\"]）",
+  "config.server.dapArgs": "Java の DAP サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: [\"--evaluator\", \"com.example.Evaluator\"]）",
+  "config.server.classpath": "差し込み部品の jar などの絶対パス。サーバーの jar の後ろに classpath として足す（空でなければ LSP も -jar でなく -cp で起動する）",
+  "config.server.backend": "LSP / DAP の backend。変えるとサーバーを起動し直す",
+  "config.rust.lspPath": "生成 Rust LSP 実行ファイルの絶対パス（Rust 選択時は必須）",
+  "config.rust.lspArgs": "Rust LSP への追加引数（配列の各要素をそのまま渡す）",
+  "config.rust.dapPath": "生成 Rust DAP 実行ファイルの絶対パス（Rust 選択時は必須）",
+  "config.rust.dapArgs": "Rust DAP への追加引数（配列の各要素をそのまま渡す）"
+}

@@ -21,10 +21,19 @@ class LocaleRustParityTest {
         RobustDiagnosticsTest.check(command, RobustDiagnosticsTest.server(work, IR, true));
     }
 
-    /** 両方の生成器が実際に出したソースから鍵と文を読み、互いに、また一覧のファイルと比べる。 */
+    /**
+     * 両方の生成器が実際に出したソースから鍵と文を読み、互いに、また一覧のファイルと比べる。Java は LSP の {@code Messages} と
+     * 文法デバッガの package の {@code Messages}（鍵が {@code DAP_} で始まる文だけ、#297）に分かれるので、つないで比べる。
+     */
     @Test void sameTableInJavaAndRust(@TempDir Path work) throws Exception {
-        var java = table(new LspEmitter(IrReader.read(IR), "demo.lsp", "demo", null, null, null, null).sources()
-            .get("demo/lsp/Messages.java"), "(?m)^    ([A-Z_]+)\\((\".*\"),\\n\\s+(\".*\")\\)[,;]");
+        var lsp = new LspEmitter(IrReader.read(IR), "demo.lsp", "demo", null, null, null, null);
+        String constant = "(?m)^    ([A-Z_]+)\\((\".*\"),\\n\\s+(\".*\")\\)[,;]";
+        var java = table(lsp.sources().get("demo/lsp/Messages.java"), constant);
+        var dap = table(new DapEmitter(lsp, null).sources().get("demo/lsp/dap/Messages.java"), constant);
+        assertFalse(dap.isEmpty());
+        assertTrue(dap.keySet().stream().allMatch(key -> key.startsWith("DAP_")), dap.keySet().toString());
+        assertTrue(java.keySet().stream().noneMatch(key -> key.startsWith("DAP_")), "LSP の Messages に DAP の文が入っている");
+        java.putAll(dap);
         var rust = table(rustMessages(work), "(?m)^pub const ([A-Z_]+): Message = Message \\{\\n    ja: (\".*\"),\\n    en: (\".*\"),");
         assertEquals(java, rust);
         var listed = Files.readAllLines(Path.of("../crates/ubnfc-rust/templates/messages.txt")).stream()

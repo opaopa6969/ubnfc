@@ -1,0 +1,62 @@
+[
+ {
+  "item": "VS Code の表示言語が en",
+  "ok": true,
+  "observed": {
+   "language": "en"
+  }
+ },
+ {
+  "item": "package.json の説明・コマンドの題・設定の説明が表示言語の文（package.nls）",
+  "ok": true,
+  "observed": {
+   "description": "Use the parser that ubnfc generated from the grammar of UBNF itself (ubnf.ubnf) through LSP (diagnostics / definitions and references / outline / semantic tokens / completion / hover)",
+   "title": {
+    "value": "UBNF (ubnfc): Restart the server",
+    "original": "UBNF (ubnfc): サーバーを再起動"
+   },
+   "stopOnEntry": "Stop at the root AST node",
+   "ubnfcUbnf.server.backend": "The backend of LSP / DAP. Changing it restarts the server"
+  }
+ },
+ {
+  "item": "コマンドパレットに表示言語の題が出る",
+  "ok": true,
+  "observed": [
+   "UBNF (ubnfc): Restart the server"
+  ]
+ },
+ {
+  "item": "client の出力チャネルの文が表示言語",
+  "ok": true,
+  "observed": "Starting: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar <作業>/ext/ubnfc.ubnfc-ubnf-0.1.0/server"
+ },
+ {
+  "item": "DAP の initialize に表示言語が渡り、未対応の evaluate の文が表示言語で Debug Console に出る",
+  "ok": true,
+  "observed": {
+   "reason": "entry",
+   "locale": "en",
+   "message": "evaluate is not supported by the grammar debugger (it has no evaluator that computes values). To plug in a language evaluator, implement EvaluatorBridge and pass it to DebugAdapter (the Javadoc of the generated EvaluatorBridge.java has an example).",
+   "console": [
+    "1 + 1",
+    "evaluate is not supported by the grammar debugger (it has no evaluator that computes values). To plug in a language evaluator, implement EvaluatorBridge and pass it to DebugAdapter (the Javadoc of the generated EvaluatorBridge.java has an example)."
+   ]
+  }
+ },
+ {
+  "item": "止まらない breakpoint の理由が表示言語（画面の breakpoint の一覧）",
+  "ok": true,
+  "observed": {
+   "message": "No AST node starts on this line (the grammar debugger stops on the line where a node starts)",
+   "rows": [
+    "refs.ubnf 9, No AST node starts on this line (the grammar debugger stops on the line where a node starts)"
+   ]
+  }
+ },
+ {
+  "item": "client の通知（設定の誤り）が表示言語",
+  "ok": true,
+  "observed": "UBNF (ubnfc): Make ubnfcUbnf.server.classpath an absolute path: lib/a.jar"
+ }
+]

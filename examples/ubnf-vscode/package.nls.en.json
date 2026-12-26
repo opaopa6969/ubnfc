@@ -1,0 +1,19 @@
+{
+  "description": "Use the parser that ubnfc generated from the grammar of UBNF itself (ubnf.ubnf) through LSP (diagnostics / definitions and references / outline / semantic tokens / completion / hover)",
+  "debugger.program": "The .ubnf file to debug (parsed by the generated parser; the typed AST is walked in preorder)",
+  "debugger.stopOnEntry": "Stop at the root AST node",
+  "debugger.snippet.label": "UBNF (ubnfc): Grammar debugger",
+  "debugger.snippet.description": "Parse with the generated parser and step through the typed AST (no expression values)",
+  "command.restartServer": "UBNF (ubnfc): Restart the server",
+  "config.java.path": "The java executable that starts the server jar",
+  "config.server.jarPath": "The path of the server jar (when empty, server/ubnfc-ubnf-lsp-server.jar bundled with the extension)",
+  "config.server.jvmArgs": "Extra arguments to the server JVM (placed before -jar / -cp)",
+  "config.server.lspArgs": "Extra arguments to the Java LSP server (each element is passed as is at the end of the command line, e.g. [\"--validator\", \"/absolute/path/ubnfc\"])",
+  "config.server.dapArgs": "Extra arguments to the Java DAP server (each element is passed as is at the end of the command line, e.g. [\"--evaluator\", \"com.example.Evaluator\"])",
+  "config.server.classpath": "Absolute paths of jars such as plug-in parts, added to the classpath after the server jar (when not empty, the LSP server is also started with -cp instead of -jar)",
+  "config.server.backend": "The backend of LSP / DAP. Changing it restarts the server",
+  "config.rust.lspPath": "The absolute path of the generated Rust LSP executable (required when Rust is selected)",
+  "config.rust.lspArgs": "Extra arguments to the Rust LSP (each element is passed as is)",
+  "config.rust.dapPath": "The absolute path of the generated Rust DAP executable (required when Rust is selected)",
+  "config.rust.dapArgs": "Extra arguments to the Rust DAP (each element is passed as is)"
+}

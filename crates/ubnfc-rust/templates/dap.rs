@@ -2,6 +2,7 @@
 use super::ast::tree::NodeRef;
 use super::editor_json::{Json, ToJson};
 use super::editor_support::Positions;
+use super::messages::{self, Locale};
 use super::protocol_stdio::{read_frame, write_frame};
 use super::{AstTree, Decl, ParseOptions, Span};
 #[path = "dap_breakpoints.rs"]
@@ -164,6 +165,8 @@ struct Adapter<B> {
     column_base: usize,
     stop_on_entry: bool,
     terminated: bool,
+    /// 利用者に見せる文の言語。`initialize` の `locale` で選ぶ（#297）。
+    locale: Locale,
 }
 
 impl<B: EvaluatorBridge> Adapter<B> {
@@ -184,6 +187,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
             column_base: 1,
             stop_on_entry: true,
             terminated: false,
+            locale: Locale::default(),
         }
     }
 
@@ -198,6 +202,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 self.line_base = usize::from(args.get("linesStartAt1") != Some(&Json::Bool(false)));
                 self.column_base =
                     usize::from(args.get("columnsStartAt1") != Some(&Json::Bool(false)));
+                self.locale = Locale::from_json(args.get("locale"));
                 Some(self.capabilities())
             }
             "launch" => {
@@ -263,10 +268,9 @@ impl<B: EvaluatorBridge> Adapter<B> {
             "variables" => Some(self.variables(args)),
             "evaluate" => return Ok(self.evaluate(args)),
             "setVariable" => return Ok(self.set_variable(args)),
-            "setExpression" => return Ok(Err(
-                "setExpression は未対応です（代入を検証して状態を一括更新する契約がありません）。"
-                    .into(),
-            )),
+            "setExpression" => {
+                return Ok(Err(messages::DAP_SET_EXPRESSION.text(self.locale).into()))
+            }
             "disconnect" => None,
             _ => return Ok(Err(format!("Unsupported request: {command}"))),
         };
@@ -313,7 +317,8 @@ impl<B: EvaluatorBridge> Adapter<B> {
             .into();
         self.stop_on_entry = args.get("stopOnEntry") != Some(&Json::Bool(false));
         if self.program.trim().is_empty() {
-            wire.output("stderr", "program が指定されていません\n")?;
+            let message = messages::DAP_NO_PROGRAM.text(self.locale);
+            wire.output("stderr", &format!("{message}\n"))?;
             return self.terminate(wire);
         }
         let text = match fs::read_to_string(&self.program) {
@@ -327,7 +332,10 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 };
                 wire.output(
                     "stderr",
-                    &format!("入力を読めません: {} ({class})\n", self.program),
+                    &format!(
+                        "{}\n",
+                        messages::DAP_UNREADABLE.format(self.locale, &[&self.program, class])
+                    ),
                 )?;
                 return self.terminate(wire);
             }
@@ -359,7 +367,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 ),
             );
         }
-        let Json::Array(diagnostics) = super::lsp::diagnostics(&text, "") else {
+        let Json::Array(diagnostics) = super::lsp::diagnostics_in(&text, "", self.locale) else {
             unreachable!();
         };
         for diagnostic in diagnostics {

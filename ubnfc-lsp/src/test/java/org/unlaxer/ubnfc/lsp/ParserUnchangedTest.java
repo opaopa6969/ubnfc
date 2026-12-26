@@ -129,7 +129,7 @@ class ParserUnchangedTest {
             "org.unlaxer.ubnfc.examples.p4.generated", "tinyexpression-p4", "org.unlaxer.ubnfc.examples.p4.P4Scanners", null, null);
         var dap = new DapEmitter(lsp, null);
         var sources = dap.sources();
-        assertEquals(5, sources.size());
+        assertEquals(6, sources.size(), "AstWalk・Steps・Messages（#297）・EvaluatorBridge・DebugAdapter・DapMain");
         assertEquals("org.unlaxer.ubnfc.examples.p4.lsp.dap", dap.packageName());
         assertEquals("org.unlaxer.ubnfc.examples.p4.lsp.dap.DapMain", dap.mainClass());
         for (var entry : sources.entrySet()) {

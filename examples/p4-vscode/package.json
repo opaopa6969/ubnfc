@@ -1,7 +1,7 @@
 {
   "name": "ubnfc-tinyexpression-p4",
   "displayName": "TinyExpression P4 (ubnfc)",
-  "description": "ubnfc が生成した TinyExpression P4 パーサを LSP で使う（診断 / 定義・参照 / アウトライン / semantic tokens / 補完 / hover）",
+  "description": "%description%",
   "version": "0.1.0",
   "publisher": "ubnfc",
   "license": "MIT",
@@ -61,12 +61,12 @@
             "properties": {
               "program": {
                 "type": "string",
-                "description": "デバッグする .tiny ファイル（生成パーサで解析し、型付き AST を前順で歩く）",
+                "description": "%debugger.program%",
                 "default": "${file}"
               },
               "stopOnEntry": {
                 "type": "boolean",
-                "description": "根の AST 節点で止まる",
+                "description": "%debugger.stopOnEntry%",
                 "default": true
               }
             }
@@ -83,8 +83,8 @@
         ],
         "configurationSnippets": [
           {
-            "label": "TinyExpression P4 (ubnfc): 文法デバッガ",
-            "description": "生成パーサで解析し、型付き AST をステップ実行する（式の値は出ない）",
+            "label": "%debugger.snippet.label%",
+            "description": "%debugger.snippet.description%",
             "body": {
               "type": "tinyexpression-p4",
               "request": "launch",
@@ -99,7 +99,7 @@
     "commands": [
       {
         "command": "ubnfcP4.restartServer",
-        "title": "TinyExpression P4 (ubnfc): サーバーを再起動"
+        "title": "%command.restartServer%"
       }
     ],
     "configuration": {
@@ -108,12 +108,12 @@
         "ubnfcP4.java.path": {
           "type": "string",
           "default": "java",
-          "description": "サーバ jar を起動する java 実行ファイル"
+          "description": "%config.java.path%"
         },
         "ubnfcP4.server.jarPath": {
           "type": "string",
           "default": "",
-          "description": "サーバ jar のパス（空なら拡張同梱の server/ubnfc-p4-lsp-server.jar）"
+          "description": "%config.server.jarPath%"
         },
         "ubnfcP4.server.jvmArgs": {
           "type": "array",
@@ -121,7 +121,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "サーバ JVM への追加引数（-jar / -cp より前に入る）"
+          "description": "%config.server.jvmArgs%"
         },
         "ubnfcP4.server.lspArgs": {
           "type": "array",
@@ -129,7 +129,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "Java の LSP サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: [\"--signature-help\", \"com.example.Signatures\"]）"
+          "description": "%config.server.lspArgs%"
         },
         "ubnfcP4.server.dapArgs": {
           "type": "array",
@@ -137,7 +137,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "Java の DAP サーバーへの追加の引数（起動行の末尾に、配列の各要素をそのまま渡す。例: [\"--evaluator\", \"com.example.Evaluator\"]）"
+          "description": "%config.server.dapArgs%"
         },
         "ubnfcP4.server.classpath": {
           "type": "array",
@@ -146,7 +146,7 @@
           },
           "default": [],
           "scope": "machine",
-          "description": "差し込み部品の jar などの絶対パス。サーバーの jar の後ろに classpath として足す（空でなければ LSP も -jar でなく -cp で起動する）"
+          "description": "%config.server.classpath%"
         },
         "ubnfcP4.server.backend": {
           "type": "string",
@@ -156,13 +156,13 @@
           ],
           "default": "java",
           "scope": "window",
-          "description": "LSP / DAP の backend。変えるとサーバーを起動し直す"
+          "description": "%config.server.backend%"
         },
         "ubnfcP4.rust.lspPath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "生成 Rust LSP 実行ファイルの絶対パス（Rust 選択時は必須）"
+          "description": "%config.rust.lspPath%"
         },
         "ubnfcP4.rust.lspArgs": {
           "type": "array",
@@ -170,13 +170,13 @@
             "type": "string"
           },
           "default": [],
-          "description": "Rust LSP への追加引数（配列の各要素をそのまま渡す）"
+          "description": "%config.rust.lspArgs%"
         },
         "ubnfcP4.rust.dapPath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "生成 Rust DAP 実行ファイルの絶対パス（Rust 選択時は必須）"
+          "description": "%config.rust.dapPath%"
         },
         "ubnfcP4.rust.dapArgs": {
           "type": "array",
@@ -184,7 +184,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "Rust DAP への追加引数（配列の各要素をそのまま渡す）"
+          "description": "%config.rust.dapArgs%"
         }
       }
     }

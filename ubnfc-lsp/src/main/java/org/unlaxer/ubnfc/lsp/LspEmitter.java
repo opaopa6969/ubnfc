@@ -142,7 +142,7 @@ public final class LspEmitter {
 
     private String fill(String template) throws IOException {
         return template
-            .replace("__MESSAGE_TABLE__", messageTable())
+            .replace("__MESSAGE_TABLE__", messageTable(false))
             .replace("__PACKAGE__", pkg)
             .replace("__API_PACKAGE__", supportPackage() + ".api")
             .replace("__RT_PACKAGE__", supportPackage() + ".rt")
@@ -177,13 +177,18 @@ public final class LspEmitter {
 
     // ---- 編集者に見せる文 --------------------------------------------------
 
-    /** 文の一覧（#272）。Rust の生成器と同じファイルで、書式はその先頭にある。enum の定数の並びにして返す。 */
-    private static String messageTable() throws IOException {
+    /**
+     * 文の一覧（#272）。Rust の生成器と同じファイルで、書式はその先頭にある。enum の定数の並びにして返す。
+     * {@code dap} が真なら鍵が {@code DAP_} で始まる文（生成 DAP の {@code Messages}、#297）だけ、偽ならそれ以外。
+     * LSP の {@code Messages} に DAP の文を入れないので、{@code --emit-dap} の有無で LSP のファイルは変わらない。
+     */
+    static String messageTable(boolean dap) throws IOException {
         var rows = resourceText("messages.txt").lines().filter(line -> !line.isEmpty() && !line.startsWith("#")).toList();
         var out = new ArrayList<String>();
         for (int i = 0; i < rows.size(); i += 3) {
             if (i + 2 >= rows.size() || !rows.get(i + 1).startsWith("ja: ") || !rows.get(i + 2).startsWith("en: "))
                 throw new IllegalStateException("messages.txt の書式: " + rows.get(i));
+            if (rows.get(i).startsWith("DAP_") != dap) continue;
             out.add(rows.get(i) + "(" + q(rows.get(i + 1).substring(4)) + ",\n        " + q(rows.get(i + 2).substring(4)) + ")");
         }
         return "\n    " + String.join(",\n    ", out);

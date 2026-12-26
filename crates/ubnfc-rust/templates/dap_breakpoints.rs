@@ -1,3 +1,4 @@
+use super::messages::{self, Locale};
 use super::{integer, text, Adapter, EvaluatorBridge, Json, NodeRef, ToJson, Wire};
 use std::{
     collections::BTreeSet,
@@ -136,14 +137,14 @@ impl<B: EvaluatorBridge> Adapter<B> {
         matches_source: bool,
     ) -> Result<RegisteredBreakpoint, &'static str> {
         if !matches_source {
-            return Err("このソースは現在の入力ファイルではありません");
+            return Err(messages::DAP_OTHER_SOURCE.text(self.locale));
         }
         let condition = text(request, "condition");
         if condition.is_some() && !self.bridge.supports_conditional_breakpoints() {
-            return Err("条件付き breakpoint には対応する EvaluatorBridge が必要です");
+            return Err(messages::DAP_CONDITION_NEEDS_BRIDGE.text(self.locale));
         }
         let hit_condition = text(request, "hitCondition")
-            .map(parse_hit_condition)
+            .map(|value| parse_hit_condition(value, self.locale))
             .transpose()?;
         if self.terminated
             || !self
@@ -152,21 +153,21 @@ impl<B: EvaluatorBridge> Adapter<B> {
                 .any(|step| target.matches(self.breakpoint_site(step.span[0])))
         {
             return Err(if target.column.is_none() {
-                "この行から始まる AST 節点がありません（文法デバッガは節点の開始行で止まります）"
+                messages::DAP_NO_NODE_ON_LINE.text(self.locale)
             } else {
-                "この位置から始まる AST 節点がありません"
+                messages::DAP_NO_NODE_AT.text(self.locale)
             });
         }
         let log_message = text(request, "logMessage")
             .map(|message| {
-                let parts =
-                    parse_log_message(message).ok_or("logpoint の波括弧または式が不正です")?;
+                let parts = parse_log_message(message)
+                    .ok_or(messages::DAP_LOGPOINT_SYNTAX.text(self.locale))?;
                 if parts
                     .iter()
                     .any(|part| matches!(part, LogPart::Expression(_)))
                     && !self.bridge.supports_logpoint_expressions()
                 {
-                    return Err("式付き logpoint には対応する EvaluatorBridge が必要です");
+                    return Err(messages::DAP_LOGPOINT_NEEDS_BRIDGE.text(self.locale));
                 }
                 Ok(parts)
             })
@@ -182,6 +183,7 @@ impl<B: EvaluatorBridge> Adapter<B> {
 
     pub(super) fn resume(&mut self, wire: &mut Wire<impl Write>) -> io::Result<()> {
         if !self.breakpoints.is_empty() {
+            let locale = self.locale;
             for at in self.cursor.map_or(0, |at| at + 1)..self.steps.len() {
                 let site = self.breakpoint_site(self.steps[at].span[0]);
                 let candidate = self.tree.node(self.steps[at].node).unwrap();
@@ -192,11 +194,12 @@ impl<B: EvaluatorBridge> Adapter<B> {
                     }
                     let condition = breakpoint.condition.as_deref();
                     if let Some(parts) = &breakpoint.log_message {
-                        if condition_matches(&self.bridge, condition, candidate, wire)? {
-                            emit_logpoint(&self.bridge, parts, candidate, wire)?;
+                        if condition_matches(&self.bridge, condition, candidate, locale, wire)? {
+                            emit_logpoint(&self.bridge, parts, candidate, locale, wire)?;
                         }
                     } else if !should_stop {
-                        should_stop = condition_matches(&self.bridge, condition, candidate, wire)?;
+                        should_stop =
+                            condition_matches(&self.bridge, condition, candidate, locale, wire)?;
                     }
                 }
                 if should_stop {
@@ -229,16 +232,16 @@ impl<B: EvaluatorBridge> Adapter<B> {
     }
 }
 
-fn parse_hit_condition(value: &str) -> Result<i32, &'static str> {
-    const ERROR: &str = "hit condition には 1〜2147483647 の十進整数を指定してください";
+fn parse_hit_condition(value: &str, locale: Locale) -> Result<i32, &'static str> {
+    let error = messages::DAP_HIT_CONDITION.text(locale);
     if !value.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(ERROR);
+        return Err(error);
     }
     value
         .parse::<i32>()
         .ok()
         .filter(|&value| value > 0)
-        .ok_or(ERROR)
+        .ok_or(error)
 }
 
 fn normalized(cwd: &Path, path: &str) -> PathBuf {
@@ -268,6 +271,7 @@ fn condition_matches(
     bridge: &impl EvaluatorBridge,
     condition: Option<&str>,
     candidate: NodeRef<'_>,
+    locale: Locale,
     wire: &mut Wire<impl Write>,
 ) -> io::Result<bool> {
     let Some(condition) = condition else {
@@ -275,10 +279,10 @@ fn condition_matches(
     };
     let message = match bridge.evaluate_condition(condition, candidate) {
         Ok(Some(value)) => return Ok(value),
-        Ok(None) => "条件付き breakpoint の式を評価できません。\n",
-        Err(_) => "条件付き breakpoint の評価に失敗しました。\n",
+        Ok(None) => &messages::DAP_CONDITION_UNKNOWN,
+        Err(_) => &messages::DAP_CONDITION_FAILED,
     };
-    wire.output("stderr", message)?;
+    wire.output("stderr", &format!("{}\n", message.text(locale)))?;
     Ok(false)
 }
 
@@ -286,6 +290,7 @@ fn emit_logpoint(
     bridge: &impl EvaluatorBridge,
     parts: &[LogPart],
     candidate: NodeRef<'_>,
+    locale: Locale,
     wire: &mut Wire<impl Write>,
 ) -> io::Result<()> {
     let mut message = String::new();
@@ -293,11 +298,15 @@ fn emit_logpoint(
         match part {
             LogPart::Literal(text) => message.push_str(text),
             LogPart::Expression(expression) => {
-                match bridge.evaluate_logpoint_expression(expression, candidate) {
-                    Ok(Some(value)) => message.push_str(&value),
-                    Ok(None) => return wire.output("stderr", "logpoint の式を評価できません。\n"),
-                    Err(_) => return wire.output("stderr", "logpoint の評価に失敗しました。\n"),
-                }
+                let failure = match bridge.evaluate_logpoint_expression(expression, candidate) {
+                    Ok(Some(value)) => {
+                        message.push_str(&value);
+                        continue;
+                    }
+                    Ok(None) => &messages::DAP_LOGPOINT_UNKNOWN,
+                    Err(_) => &messages::DAP_LOGPOINT_FAILED,
+                };
+                return wire.output("stderr", &format!("{}\n", failure.text(locale)));
             }
         }
     }

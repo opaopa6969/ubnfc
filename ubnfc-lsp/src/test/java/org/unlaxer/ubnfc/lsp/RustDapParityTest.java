@@ -48,6 +48,11 @@ class RustDapParityTest {
         run(work, "vscode-p4");
     }
 
+    /** 文の言語（#297）。要求の並びは scripts/make-dap-locale-fixture.py が作る。 */
+    @Test void locale(@TempDir Path work) throws Exception {
+        run(work, "locale");
+    }
+
     private static void run(Path work, String name) throws Exception {
         Path path = Path.of("../fixtures/dap", name + ".json");
         var fixture = JsonParser.parseString(Files.readString(path)).getAsJsonObject();

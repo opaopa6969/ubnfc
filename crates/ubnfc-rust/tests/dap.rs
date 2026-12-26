@@ -204,3 +204,8 @@ fn generated_dap_reverse_execution_matches_java() {
 fn vscode_p4_dap_matches_shared_java_fixture() {
     run("vscode-p4");
 }
+
+#[test]
+fn generated_dap_locale_matches_java() {
+    run("locale");
+}

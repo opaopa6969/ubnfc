@@ -170,6 +170,40 @@ Rust 版・Java 版とも 19 項目すべて期待どおりで、出力チャネ
 [型位置の補完](reports/evidence/2026-12-26-vscode-276/stax-rust-completion-type.png)（どちらも Rust 版）。
 同じ入力は共通 fixture `fixtures/lsp/declaration-context.json` に入れ、`RustParityTest` と `crates/ubnfc-rust/tests/lsp.rs` で照合する。
 
+## 表示言語（#297、2026-12-26）
+
+拡張の題・設定の説明（`package.nls*.json`）、同梱の client の文、DAP の文が VS Code の表示言語で変わることを、
+UBNF の拡張（Java の LSP と DAP）で確かめた。環境は上の表と同じ（VS Code 1.151.1 の公式 tar.gz を一時ディレクトリに展開、
+WSLg の `DISPLAY=:0`、専用の user-data / extensions、`--password-store=basic`）。日本語には
+`MS-CEINTL.vscode-language-pack-ja`（1.148.2026121910）を専用の extensions に入れた。生成 commit は #297 の作業ブランチ。
+
+```sh
+bash scripts/build-vsix.sh --with-dap ubnf
+"$APP/bin/code" --user-data-dir "$W/user0" --extensions-dir "$W/ext" --install-extension MS-CEINTL.vscode-language-pack-ja
+"$APP/bin/code" --user-data-dir "$W/user0" --extensions-dir "$W/ext" --install-extension examples/ubnf-vscode/target/ubnfc-ubnf-0.1.0.vsix
+# 一度起動して書かれた languagepacks.json を渡す（run.sh は毎回新しい user-data を作るため）
+for l in en ja; do UBNFC_CHECK_EXT="$W/ext" UBNFC_CHECK_LANGUAGE_PACKS="$W/languagepacks.json" UBNFC_CHECK_TARGET=ubnf \
+  UBNFC_CHECK_LOCALE=$l bash scripts/vscode-check/run.sh "$APP" "$W/b-$l" "$W/out" locale ubnf-locale-$l; done
+```
+
+| 項目 | `--locale en` | `--locale ja` |
+|---|---|---|
+| `vscode.env.language` | `en` | `ja` |
+| コマンドパレットの題 | UBNF (ubnfc): Restart the server | UBNF (ubnfc): サーバーを再起動 |
+| 説明・デバッグ設定・設定の説明（`packageJSON`） | 英語（`%鍵%` は残らない） | 日本語 |
+| 出力チャネル（client） | `Starting: java …` | `起動: java …` |
+| DAP の `initialize` の `locale` と、Debug Console の evaluate の誤り | `en`、evaluate is not supported by the grammar debugger … | `ja`、evaluate は文法デバッガでは未対応です … |
+| 止まらない breakpoint の理由（breakpoint の一覧） | No AST node starts on this line … | この行から始まる AST 節点がありません … |
+| 設定の誤りの通知（`server.classpath` に相対パス） | Make ubnfcUbnf.server.classpath an absolute path: lib/a.jar | ubnfcUbnf.server.classpath は絶対パスにしてください: lib/a.jar |
+
+両方の言語とも 7 項目すべて期待どおり。観測値は [`results-en.json`](reports/evidence/2026-12-26-vscode-297/results-en.json)・
+[`results-ja.json`](reports/evidence/2026-12-26-vscode-297/results-ja.json)（作業ディレクトリは `<作業>` に置き換えた）、画面は
+Debug Console（[英語](reports/evidence/2026-12-26-vscode-297/evaluate-en.png)・[日本語](reports/evidence/2026-12-26-vscode-297/evaluate-ja.png)）と
+コマンドパレット（[英語](reports/evidence/2026-12-26-vscode-297/palette-en.png)・[日本語](reports/evidence/2026-12-26-vscode-297/palette-ja.png)）。
+`languagepacks.json` を渡さずに `--locale ja` で起動した 1 回目は、language pack があっても `vscode.env.language` が `en` で、
+拡張の文もすべて英語だった（VS Code は、使える language pack の無い表示言語を `en` として扱う）。Rust の backend の DAP は、
+同じ文を共通 fixture `fixtures/dap/locale.json` で Java と照合し、実機では試していない。
+
 ## 未確認
 
 - **macOS・Windows**: 実機がないので未実施。Rust の実行物も Linux x64 だけを確かめた。

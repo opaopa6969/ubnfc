@@ -108,6 +108,7 @@ build_one() {
 
   echo "[6/6] VSIX（$target、JDK だけで組む）"
   # 手書きの package.json（debuggers の説明などを持つ）をそのまま入れ、client と jar と文法を足す。
+  # 説明とコマンドの題は %鍵% で、文は package.nls.json（日本語）と package.nls.en.json（英語）にある（#297）。
   # DAP の main class は、--with-dap を付けずに組んだ jar では見つからない（デバッガを起こしたときに誤りになる）。
   java -cp "$repo/ubnfc-lsp/target/ubnfc-lsp-$version.jar:$repo/ubnfc-java/target/ubnfc-java-$version.jar" \
     org.unlaxer.ubnfc.lsp.Main --emit-vsix "$example/target/$vsix" \
@@ -116,7 +117,7 @@ build_one() {
     --dap-main-class "$lsp_package.dap.DapMain" \
     --tmlanguage "$example/syntaxes/$language_id.tmLanguage.json" \
     --language-configuration "$example/language-configuration.json" \
-    --add "$example/README.md"
+    --add "$example/README.md" --add "$example/package.nls.json" --add "$example/package.nls.en.json"
   echo "できた: $example/target/$vsix"
 }
 
