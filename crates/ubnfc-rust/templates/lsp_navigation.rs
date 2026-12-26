@@ -35,12 +35,10 @@ impl<'a> Index<'a> {
                 .map(|d| d.offset_cp.max(d.farthest_cp))
                 .max()
                 .unwrap_or(chars.len());
-            for cut in (1..=chars.len().saturating_sub(1).min(farthest)).rev() {
-                let prefix = parse_with_options(&chars[..cut].iter().collect::<String>(), options);
-                if prefix.ok {
-                    parsed = prefix;
-                    break;
-                }
+            if let Some((_, prefix)) =
+                longest_prefix(&chars, chars.len().saturating_sub(1).min(farthest), options)
+            {
+                parsed = prefix;
             }
         }
         let mut symbols = Vec::new();

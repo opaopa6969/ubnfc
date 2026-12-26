@@ -25,6 +25,14 @@ import __API_PACKAGE__.TokenScanner;
  * 解析は決定的なので、この再解析の観測は「その前半だけを書いた文書」の観測と完全に一致する。
  * 失敗時は切断位置を code point ごとに後退して探索する。全文が通る場合の追加解析は無い。
  *
+ * <p><b>前半探しの量</b>（#294）。全部試すと、どの前半も成功しない文書（閉じていない括弧など）で文書の長さの
+ * 2 乗の時間になるので、解析した前半の長さの合計を {@link #PREFIX_BUDGET_MIN} と文書の長さの
+ * {@link #PREFIX_BUDGET_FACTOR} 倍の大きいほうまでにする。上限までは従来どおり全部の切り方を試すので、
+ * 上限に収まる文書の結果は変わらない。上限に達したとき、最後に試した前半が入力の余り（{@code trailing_input}）で
+ * 失敗していれば、入口がその前半を読み終えた位置（{@code offset}）で切る（入口はそこで止まったので、その間で
+ * 切っても普通は同じところで止まる）。この跳び方も同じ量まで続け、それ以外の失敗か量の超過で、成功する前半は
+ * 無いとみなす。Rust の {@code editor_support::longest_prefix} と同じ。
+ *
  * <p>lexical（semantic tokens 用）は<b>要求されたときだけ</b>解析し直す。
  * {@code lexical=true} は Match 木を作らせるので、診断の経路には載せない。
  */
@@ -104,23 +112,40 @@ public final class Analysis {
         var diagnostic = primary.diagnostics();
         int farthest = diagnostic == null ? positions.lengthCp()
             : Math.max(diagnostic.offset(), diagnostic.farthestCp());
-        int cut = Math.max(0, Math.min(positions.lengthCp() - 1, farthest));
-        int utf16 = text.offsetByCodePoints(0, cut);
+        int limit = Math.max(0, Math.min(positions.lengthCp() - 1, farthest));
         // 入口に EOF がある文法では offset=0 のまま全文が巻き戻る。
         // requireFullInput=false でも EOF は消えないため、単独で成功する境界を探す。
-        for (; cut > 0; cut--) {
-            String head = text.substring(0, utf16);
+        int cut = limit;
+        long spent = 0;
+        long budget = Math.max(PREFIX_BUDGET_MIN, (long) PREFIX_BUDGET_FACTOR * positions.lengthCp());
+        int consumed = -1;
+        while (cut > 0) {
+            if (spent + cut > budget) {
+                if (0 < consumed && consumed <= cut && spent + consumed <= budget * 2) cut = consumed;
+                else break;
+            }
+            spent += cut;
+            String head = text.substring(0, text.offsetByCodePoints(0, cut));
+            consumed = -1;
             try {
                 var prefix = parse(head, options(scanners, true, false));
                 if (prefix.ok())
                     return new Analysis(uri, text, positions, scanners, primary, prefix, head, true, cut, null, locale);
+                var failure = prefix.diagnostics();
+                if (failure != null && "trailing_input".equals(failure.kind()) && failure.offset() < cut)
+                    consumed = failure.offset();
             } catch (RuntimeException | StackOverflowError ignored) {
                 // 前半の索引が得られなくても、全文の診断は保持する。
             }
-            utf16 -= Character.charCount(text.codePointBefore(utf16));
+            cut--;
         }
         return new Analysis(uri, text, positions, scanners, primary, null, text, false, -1, null, locale);
     }
+
+    /** 前半探しで解析する code point の合計の下限（#294）。これ以下の文書（約 360 字まで）は、全部の切り方を試せる。 */
+    static final long PREFIX_BUDGET_MIN = 1 << 16;
+    /** 前半探しで解析する code point の合計を、文書の長さの何倍までにするか（#294）。 */
+    static final int PREFIX_BUDGET_FACTOR = 8;
 
     private static ParseResult<?> parse(String source, ParseOptions options) {
         return __PARSER_CLASS__.parseEntry(LanguageServerImpl.GRAMMAR, LanguageServerImpl.ENTRY, source, options);

@@ -24,6 +24,17 @@ class RobustDiagnosticsTest {
         check(List.of("many", "use a#;"), server);
     }
 
+    /**
+     * 成功する前半が無いか遠い文書で、前半探しの解析の量が文書の長さに比例する（#294）。
+     * JSON（入口に EOF がある）の閉じていない配列と、入口に EOF の無い文法の、遠い前半。
+     */
+    @Test void unclosedDocuments(@TempDir Path work) throws Exception {
+        check(List.of("unclosed", "[", "1,", "none"), server(work.resolve("json"), Path.of("../ir/examples/json-v2.ir.json"), false));
+        var robust = server(work.resolve("robust"), Path.of("../fixtures/lsp/robust.ir.json"), false);
+        check(List.of("unclosed", "use", " \n", "none"), robust);
+        check(List.of("unclosed", "let a; use b; use", " \n", "14"), robust);
+    }
+
     @Test void manyRecoveries(@TempDir Path work) throws Exception {
         check(List.of("many", "😀;"), server(work, Path.of("../ubnfc-java/src/test/resources/ir/m3/recovery-sync.ir.json"), false));
     }
@@ -33,21 +44,28 @@ class RobustDiagnosticsTest {
         org.unlaxer.ubnfc.java.Main.main(new String[]{"--ir", ir.toString(), "--out", sources.toString(),
             "--package", "robust.generated", "--no-emit-driver"});
         new LspEmitter(IrReader.read(ir), "robust.lsp", "robust.generated", "robust", null, null, null).write(sources);
-        if (faults) {
-            // 解析器の内部エラーと長い解析は、ふつうの文法では起こせないので、解析の入口に仕掛けを足す。
-            Path analysis;
-            try (var paths = Files.walk(sources)) {
-                analysis = paths.filter(path -> path.endsWith("lsp/Analysis.java")).findFirst().orElseThrow();
-            }
-            String entry = "private static ParseResult<?> parse(String source, ParseOptions options) {";
-            String code = Files.readString(analysis);
-            assertTrue(code.contains(entry));
-            Files.writeString(analysis, code.replace(entry, entry + """
-
-                    if (source.contains("BOOM")) throw new StackOverflowError("試験");
-                    if (source.contains("SLOW")) try { Thread.sleep(1500); } catch (InterruptedException e) { throw new IllegalStateException(e); }
-                """));
+        // 解析器の内部エラーと長い解析は、ふつうの文法では起こせないので、解析の入口に仕掛けを足す。
+        // 解析の量を数える仕掛け（#294）は、環境変数 UBNFC_PARSE_LOG があるときだけ動く。
+        Path analysis;
+        try (var paths = Files.walk(sources)) {
+            analysis = paths.filter(path -> path.endsWith("lsp/Analysis.java")).findFirst().orElseThrow();
         }
+        String entry = "private static ParseResult<?> parse(String source, ParseOptions options) {";
+        String code = Files.readString(analysis);
+        assertTrue(code.contains(entry));
+        String hooks = """
+
+                String parseLog = System.getenv("UBNFC_PARSE_LOG");
+                if (parseLog != null) try {
+                    java.nio.file.Files.writeString(java.nio.file.Path.of(parseLog), source.codePointCount(0, source.length()) + "\\n",
+                        java.nio.file.StandardOpenOption.APPEND);
+                } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            """;
+        if (faults) hooks += """
+                if (source.contains("BOOM")) throw new StackOverflowError("試験");
+                if (source.contains("SLOW")) try { Thread.sleep(1500); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+            """;
+        Files.writeString(analysis, code.replace(entry, entry + hooks));
         Generated.compile(sources, classes);
         return List.of(Path.of(System.getProperty("java.home"), "bin/java").toString(), "-cp", classes.toString(), "robust.lsp.ServerMain");
     }
