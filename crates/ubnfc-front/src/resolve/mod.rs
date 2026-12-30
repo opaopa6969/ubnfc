@@ -130,8 +130,14 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
             let (registry, diagnostics) = crate::adapters::AdapterRegistry::from_grammar(&unit.ast);
             for (errors, diagnostics) in [
                 (&mut adapter_errors, diagnostics),
-                (&mut contract_errors, crate::adapters::token_contract_diagnostics(&unit.ast)),
-                (&mut feature_errors, crate::adapters::feature_diagnostics(&unit.ast)),
+                (
+                    &mut contract_errors,
+                    crate::adapters::token_contract_diagnostics(&unit.ast),
+                ),
+                (
+                    &mut feature_errors,
+                    crate::adapters::feature_diagnostics(&unit.ast),
+                ),
             ] {
                 errors.extend(diagnostics.into_iter().map(|diagnostic| ResolveError {
                     code: diagnostic.code.into(),
@@ -158,7 +164,14 @@ pub(crate) fn resolve_with<P: AsRef<Path>>(
         for grammar in &resolver.result.grammars {
             for p in raising::problems(&resolver.result, grammar) {
                 let path = resolver.result.units[p.rule.unit.0].path.clone();
-                found.push((grammar.name.clone(), p.rule.name.clone(), path, p.span, p.code, p.message));
+                found.push((
+                    grammar.name.clone(),
+                    p.rule.name.clone(),
+                    path,
+                    p.span,
+                    p.code,
+                    p.message,
+                ));
             }
         }
         for (grammar, rule, path, span, code, message) in found {
@@ -484,9 +497,11 @@ impl Resolver<'_> {
                 span: import.span,
             });
             stack.push(target.clone());
-            let entering = crate::packages::is_virtual(&target) && !crate::packages::is_virtual(path);
+            let entering =
+                crate::packages::is_virtual(&target) && !crate::packages::is_virtual(path);
             let outer = if entering {
-                self.package_import.replace((path.to_path_buf(), import.span))
+                self.package_import
+                    .replace((path.to_path_buf(), import.span))
             } else {
                 None
             };
@@ -610,17 +625,22 @@ impl Resolver<'_> {
         for (unit, prefix, token) in pending.tokens {
             let name = qualify(&prefix, &token.name);
             let id = self.result.lookup(pending.id, &name).unwrap();
-            let (mut value, unresolved) = if let TokenValue::Adapter { id, version, .. } = &token.value {
-                let binding = adapters[unit.0].resolve(id, *version)
-                    .expect("adapter references were validated");
-                (ResolvedTokenValue::Adapter {
-                    id: id.clone(),
-                    version: *version as u32,
-                    binding: binding.clone(),
-                }, false)
-            } else {
-                tokens::classify(&token.value, crate::escape::declares_v2(&grammar.settings))
-            };
+            let (mut value, unresolved) =
+                if let TokenValue::Adapter { id, version, .. } = &token.value {
+                    let binding = adapters[unit.0]
+                        .resolve(id, *version)
+                        .expect("adapter references were validated");
+                    (
+                        ResolvedTokenValue::Adapter {
+                            id: id.clone(),
+                            version: *version as u32,
+                            binding: binding.clone(),
+                        },
+                        false,
+                    )
+                } else {
+                    tokens::classify(&token.value, crate::escape::declares_v2(&grammar.settings))
+                };
             if matches!(value, ResolvedTokenValue::Declarative { .. }) {
                 let declared_v2 =
                     crate::escape::declares_v2(&self.result.units[unit.0].ast.settings);
@@ -792,7 +812,9 @@ impl Resolver<'_> {
                     span,
                 },
                 BuiltinCall::Commit { body, message } => R::Commit {
-                    message: message.clone().unwrap_or_else(|| "unexpected input".to_owned()),
+                    message: message
+                        .clone()
+                        .unwrap_or_else(|| "unexpected input".to_owned()),
                     body: self.body(pending, unit, prefix, rule, body),
                     span,
                 },
@@ -801,23 +823,33 @@ impl Resolver<'_> {
                     body: self.body(pending, unit, prefix, rule, body),
                     span,
                 },
-                BuiltinCall::Catch { body, alternative, labels } => {
+                BuiltinCall::Catch {
+                    body,
+                    alternative,
+                    labels,
+                } => {
                     // 本体と代わりをそれぞれ 1 つの group にした 2 候補の本体（D-128）。
                     let group = |body: ResolvedBody| model::ResolvedElement {
                         span: body.span,
-                        atom: R::Group { span: body.span, body },
+                        atom: R::Group {
+                            span: body.span,
+                            body,
+                        },
                         capture: None,
                         typeof_constraint: None,
                     };
                     let body = group(self.body(pending, unit, prefix, rule, body));
                     let alternative = group(self.body(pending, unit, prefix, rule, alternative));
                     R::Catch {
-                        choice: ResolvedBody { alternatives: vec![vec![body], vec![alternative]], span },
+                        choice: ResolvedBody {
+                            alternatives: vec![vec![body], vec![alternative]],
+                            span,
+                        },
                         labels: labels.clone(),
                         span,
                     }
                 }
-            }
+            },
         })
     }
 }

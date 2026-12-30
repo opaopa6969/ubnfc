@@ -150,13 +150,28 @@ pub(super) fn validate_rule(rule: &ResolvedRule, cx: &mut Context<'_>) {
         .count();
     if unique > 0 {
         if unique > 1 {
-            cx.rule(rule, "E-UNIQUE-LONGEST-DUPLICATE", format!("rule {name}: duplicate @uniqueLongestChoice"), "Keep a single profile.");
+            cx.rule(
+                rule,
+                "E-UNIQUE-LONGEST-DUPLICATE",
+                format!("rule {name}: duplicate @uniqueLongestChoice"),
+                "Keep a single profile.",
+            );
         }
         let alternatives = rule.body.alternatives.len();
         if alternatives < 2 {
-            cx.rule(rule, "E-UNIQUE-LONGEST-SHAPE", format!("rule {name}: @uniqueLongestChoice requires multiple alternatives"), "Use 2 to 64 alternatives.");
+            cx.rule(
+                rule,
+                "E-UNIQUE-LONGEST-SHAPE",
+                format!("rule {name}: @uniqueLongestChoice requires multiple alternatives"),
+                "Use 2 to 64 alternatives.",
+            );
         } else if alternatives > 64 {
-            cx.rule(rule, "E-UNIQUE-LONGEST-LIMIT", format!("rule {name}: @uniqueLongestChoice exceeds 64 alternatives"), "Split the dispatch rule.");
+            cx.rule(
+                rule,
+                "E-UNIQUE-LONGEST-LIMIT",
+                format!("rule {name}: @uniqueLongestChoice exceeds 64 alternatives"),
+                "Split the dispatch rule.",
+            );
         }
         if assoc != "NONE" || longest > 0 || predictive > 0 {
             cx.rule(
@@ -326,10 +341,11 @@ pub(super) fn left_recursion(cx: &mut Context<'_>) {
     }
     // D-129: unique-longest は左端の巡回を扱わない。Classic と同じく、どこかの規則が
     // `@uniqueLongestChoice` を持つ文法では、左再帰の警告ごとに同じ本文の拒否を足す。
-    let unique = grammar
-        .rules
-        .iter()
-        .any(|r| r.annotations.iter().any(|a| matches!(a, Annotation::UniqueLongestChoice { .. })));
+    let unique = grammar.rules.iter().any(|r| {
+        r.annotations
+            .iter()
+            .any(|a| matches!(a, Annotation::UniqueLongestChoice { .. }))
+    });
     for cycle in cycles {
         let names: Vec<_> = cycle
             .iter()
@@ -461,7 +477,12 @@ fn leftmost(body: &ResolvedBody, out: &mut Vec<SymbolId>) {
                     leftmost(body, out);
                     true
                 }
-                ResolvedAtom::Group { body, .. } | ResolvedAtom::OwnedCapture { body, .. } | ResolvedAtom::CaptureScope { body, .. } | ResolvedAtom::Commit { body, .. } | ResolvedAtom::Label { body, .. } | ResolvedAtom::Catch { choice: body, .. } => {
+                ResolvedAtom::Group { body, .. }
+                | ResolvedAtom::OwnedCapture { body, .. }
+                | ResolvedAtom::CaptureScope { body, .. }
+                | ResolvedAtom::Commit { body, .. }
+                | ResolvedAtom::Label { body, .. }
+                | ResolvedAtom::Catch { choice: body, .. } => {
                     leftmost(body, out);
                     false
                 }

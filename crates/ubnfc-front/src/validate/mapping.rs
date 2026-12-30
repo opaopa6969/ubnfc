@@ -69,18 +69,21 @@ fn mapped_sum(grammar: &Grammar, rule: &ResolvedRule) -> bool {
     if !params.is_empty() || class.contains('.') {
         return false;
     }
-    rule.body.alternatives.iter().all(|alternative| match alternative.as_slice() {
-        [element] => match &element.atom {
-            ResolvedAtom::Ref { symbol, .. } => grammar
-                .rules
-                .iter()
-                .find(|r| r.id == *symbol)
-                .and_then(first_mapping)
-                .is_some_and(|(child, _)| child != class),
+    rule.body
+        .alternatives
+        .iter()
+        .all(|alternative| match alternative.as_slice() {
+            [element] => match &element.atom {
+                ResolvedAtom::Ref { symbol, .. } => grammar
+                    .rules
+                    .iter()
+                    .find(|r| r.id == *symbol)
+                    .and_then(first_mapping)
+                    .is_some_and(|(child, _)| child != class),
+                _ => false,
+            },
             _ => false,
-        },
-        _ => false,
-    })
+        })
 }
 
 /// 規則本体の `@typeof(reference) @own` の両端の capture 名（Classic `TypeofConstraints.captures`）。
@@ -189,18 +192,23 @@ pub(super) fn validate_shapes(cx: &mut Context<'_>) {
         // #174: `@nestedCaptures` の規則の `@commonField` は mapped sum（各候補が写像のある規則の参照
         // 1 つ）の family に限る。sum の規則自身が group を capture する形は Classic と同じく拒否する
         // （`docs/nested-typeof.md`。既存の family schema の対象外）。
-        let nested = rule
-            .annotations
-            .iter()
-            .any(|a| matches!(a, Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION));
+        let nested = rule.annotations.iter().any(
+            |a| matches!(a, Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION),
+        );
         if nested
-            && rule.annotations.iter().any(|a| matches!(a, Annotation::CommonField { .. }))
+            && rule
+                .annotations
+                .iter()
+                .any(|a| matches!(a, Annotation::CommonField { .. }))
             && !mapped_sum(grammar, rule)
         {
             cx.rule(
                 rule,
                 "E-COMMONFIELD-MISMATCH",
-                format!("rule {}: @commonField requires a mapped sum family", rule.name),
+                format!(
+                    "rule {}: @commonField requires a mapped sum family",
+                    rule.name
+                ),
                 "Make each alternative a single reference to a mapped rule.",
             );
         }

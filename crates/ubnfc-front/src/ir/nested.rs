@@ -101,7 +101,13 @@ pub fn boundaries(
                     capture.site_id, sem.expressions[expr].id
                 ));
             }
-            (ValueType::Text {} | ValueType::Number { .. } | ValueType::Node { .. } | ValueType::Mixed { .. }, _) => {
+            (
+                ValueType::Text {}
+                | ValueType::Number { .. }
+                | ValueType::Node { .. }
+                | ValueType::Mixed { .. },
+                _,
+            ) => {
                 out.push((expr, BoundaryKind::Value));
                 return Ok(out);
             }
@@ -126,7 +132,13 @@ fn separated_item(
         return None;
     };
     let repeat = &sem.expressions[*index.get(rest.as_str())?].node;
-    let ExprNode::Repeat { child, min: 0, max: None, terminator: None } = repeat else {
+    let ExprNode::Repeat {
+        child,
+        min: 0,
+        max: None,
+        terminator: None,
+    } = repeat
+    else {
         return None;
     };
     let ExprNode::Seq { items: pair } = &sem.expressions[*index.get(child.as_str())?].node else {
@@ -147,7 +159,11 @@ pub fn subtree(sem: &Semantics, capture: &Capture) -> Vec<usize> {
         .map(|(i, e)| (e.id.as_str(), i))
         .collect();
     let mut out = Vec::new();
-    let mut stack: Vec<usize> = index.get(capture.expr_id.as_str()).copied().into_iter().collect();
+    let mut stack: Vec<usize> = index
+        .get(capture.expr_id.as_str())
+        .copied()
+        .into_iter()
+        .collect();
     while let Some(i) = stack.pop() {
         if out.contains(&i) {
             continue;
@@ -214,7 +230,9 @@ pub fn mixed_alternatives(sem: &Semantics, expr: usize) -> Vec<(usize, LeafKind)
         .map(|alternative| {
             let kind = match &sem.expressions[through(alternative)].node {
                 ExprNode::RuleRef { symbol_id } => {
-                    if sem.rules.iter().any(|r| &r.symbol_id == symbol_id && r.mapping_type_id.is_some() && !r.skip) {
+                    if sem.rules.iter().any(|r| {
+                        &r.symbol_id == symbol_id && r.mapping_type_id.is_some() && !r.skip
+                    }) {
                         LeafKind::Node
                     } else {
                         LeafKind::Text
@@ -225,7 +243,10 @@ pub fn mixed_alternatives(sem: &Semantics, expr: usize) -> Vec<(usize, LeafKind)
                         &t.symbol_id == symbol_id
                             && matches!(
                                 t.spec,
-                                TokenSpec::Builtin { which: BuiltinToken::Number | BuiltinToken::Digit, .. }
+                                TokenSpec::Builtin {
+                                    which: BuiltinToken::Number | BuiltinToken::Digit,
+                                    ..
+                                }
                             )
                     });
                     if integer {

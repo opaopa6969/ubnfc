@@ -413,7 +413,10 @@ pub enum BuiltinCall {
     /// `CAPTURE_SCOPE(body)`
     CaptureScope { body: RuleBody },
     /// `COMMIT(body[, 'message'])`
-    Commit { body: RuleBody, message: Option<String> },
+    Commit {
+        body: RuleBody,
+        message: Option<String>,
+    },
     /// `LABEL(label, body)`
     Label { label: String, body: RuleBody },
     /// `CATCH(body, alternative {, label})`。label の無い形は Classic の validator が拒否する。

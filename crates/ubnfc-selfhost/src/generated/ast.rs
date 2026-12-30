@@ -15,8 +15,18 @@ g_UBNFAST_2e_DeclarativeTokenValue(g_UBNFAST_2e_DeclarativeTokenValue),
 g_UBNFAST_2e_LexicalChoice(g_UBNFAST_2e_LexicalChoice),
 g_UBNFAST_2e_LexicalSequence(g_UBNFAST_2e_LexicalSequence),
 g_UBNFAST_2e_LexicalElement(g_UBNFAST_2e_LexicalElement),
-g_UBNFAST_2e_LexicalSuffix(g_UBNFAST_2e_LexicalSuffix),
-g_UBNFAST_2e_LexicalAtom(g_UBNFAST_2e_LexicalAtom),
+g_UBNFAST_2e_LexicalLiteral(g_UBNFAST_2e_LexicalLiteral),
+g_UBNFAST_2e_LexicalGroup(g_UBNFAST_2e_LexicalGroup),
+g_UBNFAST_2e_LexicalOptional(g_UBNFAST_2e_LexicalOptional),
+g_UBNFAST_2e_LexicalRepeat(g_UBNFAST_2e_LexicalRepeat),
+g_UBNFAST_2e_LexicalLookahead(g_UBNFAST_2e_LexicalLookahead),
+g_UBNFAST_2e_LexicalNegativeLookahead(g_UBNFAST_2e_LexicalNegativeLookahead),
+g_UBNFAST_2e_LexicalCapture(g_UBNFAST_2e_LexicalCapture),
+g_UBNFAST_2e_LexicalSameAs(g_UBNFAST_2e_LexicalSameAs),
+g_UBNFAST_2e_LexicalRange(g_UBNFAST_2e_LexicalRange),
+g_UBNFAST_2e_LexicalNegation(g_UBNFAST_2e_LexicalNegation),
+g_UBNFAST_2e_LexicalXidIdentifier(g_UBNFAST_2e_LexicalXidIdentifier),
+g_UBNFAST_2e_LexicalReference(g_UBNFAST_2e_LexicalReference),
 g_UBNFAST_2e_UntilExpression(g_UBNFAST_2e_UntilExpression),
 g_UBNFAST_2e_NegationExpression(g_UBNFAST_2e_NegationExpression),
 g_UBNFAST_2e_LookaheadExpression(g_UBNFAST_2e_LookaheadExpression),
@@ -31,6 +41,7 @@ g_UBNFAST_2e_RuleDecl(g_UBNFAST_2e_RuleDecl),
 g_UBNFAST_2e_RootAnnotation(g_UBNFAST_2e_RootAnnotation),
 g_UBNFAST_2e_MappingAnnotation(g_UBNFAST_2e_MappingAnnotation),
 g_UBNFAST_2e_EvalAnnotation(g_UBNFAST_2e_EvalAnnotation),
+g_UBNFAST_2e_EvalParam(g_UBNFAST_2e_EvalParam),
 g_UBNFAST_2e_WhitespaceAnnotation(g_UBNFAST_2e_WhitespaceAnnotation),
 g_UBNFAST_2e_LexicalContextAnnotation(g_UBNFAST_2e_LexicalContextAnnotation),
 g_UBNFAST_2e_InterleaveAnnotation(g_UBNFAST_2e_InterleaveAnnotation),
@@ -55,6 +66,7 @@ g_UBNFAST_2e_SimpleAnnotation(g_UBNFAST_2e_SimpleAnnotation),
 g_UBNFAST_2e_ChoiceBody(g_UBNFAST_2e_ChoiceBody),
 g_UBNFAST_2e_SequenceBody(g_UBNFAST_2e_SequenceBody),
 g_UBNFAST_2e_AnnotatedElement(g_UBNFAST_2e_AnnotatedElement),
+g_UBNFAST_2e_BoundedQuantifier(g_UBNFAST_2e_BoundedQuantifier),
 g_UBNFAST_2e_OwnedCaptureElement(g_UBNFAST_2e_OwnedCaptureElement),
 g_UBNFAST_2e_ReplayElement(g_UBNFAST_2e_ReplayElement),
 g_UBNFAST_2e_CaptureScopeElement(g_UBNFAST_2e_CaptureScopeElement),
@@ -66,6 +78,7 @@ g_UBNFAST_2e_OptionalElement(g_UBNFAST_2e_OptionalElement),
 g_UBNFAST_2e_RepeatElement(g_UBNFAST_2e_RepeatElement),
 g_UBNFAST_2e_ErrorElement(g_UBNFAST_2e_ErrorElement),
 g_UBNFAST_2e_TerminalElement(g_UBNFAST_2e_TerminalElement),
+g_UBNFAST_2e_RuleRefElement(g_UBNFAST_2e_RuleRefElement),
 g_UBNFAST_2e_TypeofElement(g_UBNFAST_2e_TypeofElement),
 g_UBNFAST_2e_DottedIdentifier(g_UBNFAST_2e_DottedIdentifier),
 }
@@ -113,13 +126,45 @@ pub g_elements: Vec<Ast>,
 }
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalElement { pub span:Span, pub node_id:usize,
 pub g_atom: Box<Ast>,
-pub g_suffix: Option<Box<Ast>>,
+pub g_postfix: Option<String>,
+pub g_bounds: Option<Box<Ast>>,
 }
-#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalSuffix { pub span:Span, pub node_id:usize,
-pub g_text: String,
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalLiteral { pub span:Span, pub node_id:usize,
+pub g_value: String,
 }
-#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalAtom { pub span:Span, pub node_id:usize,
-pub g_value: Box<Ast>,
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalGroup { pub span:Span, pub node_id:usize,
+pub g_body: Box<Ast>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalOptional { pub span:Span, pub node_id:usize,
+pub g_body: Box<Ast>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalRepeat { pub span:Span, pub node_id:usize,
+pub g_body: Box<Ast>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalLookahead { pub span:Span, pub node_id:usize,
+pub g_body: Box<Ast>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalNegativeLookahead { pub span:Span, pub node_id:usize,
+pub g_body: Box<Ast>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalCapture { pub span:Span, pub node_id:usize,
+pub g_name: String,
+pub g_body: Box<Ast>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalSameAs { pub span:Span, pub node_id:usize,
+pub g_name: String,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalRange { pub span:Span, pub node_id:usize,
+pub g_min: String,
+pub g_max: String,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalNegation { pub span:Span, pub node_id:usize,
+pub g_chars: String,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalXidIdentifier { pub span:Span, pub node_id:usize,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_LexicalReference { pub span:Span, pub node_id:usize,
+pub g_name: Box<Ast>,
 }
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_UntilExpression { pub span:Span, pub node_id:usize,
 pub g_terminator: String,
@@ -158,11 +203,16 @@ pub g_body: Box<Ast>,
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_RootAnnotation { pub span:Span, pub node_id:usize,
 }
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_MappingAnnotation { pub span:Span, pub node_id:usize,
-pub g_className: String,
+pub g_className: Box<Ast>,
 pub g_paramNames: Vec<String>,
 }
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_EvalAnnotation { pub span:Span, pub node_id:usize,
-pub g_entries: Vec<Ast>,
+pub g_kind: String,
+pub g_params: Vec<Ast>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_EvalParam { pub span:Span, pub node_id:usize,
+pub g_key: String,
+pub g_value: String,
 }
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_WhitespaceAnnotation { pub span:Span, pub node_id:usize,
 pub g_style: Option<String>,
@@ -234,8 +284,16 @@ pub g_elements: Vec<Ast>,
 }
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_AnnotatedElement { pub span:Span, pub node_id:usize,
 pub g_element: Box<Ast>,
+pub g_postfix: Option<String>,
+pub g_bounds: Option<Box<Ast>>,
+pub g_separator: Option<Box<Ast>>,
 pub g_captureName: Option<String>,
 pub g_typeofConstraint: Option<Box<Ast>>,
+}
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_BoundedQuantifier { pub span:Span, pub node_id:usize,
+pub g_min: String,
+pub g_open: Option<String>,
+pub g_max: Option<String>,
 }
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_OwnedCaptureElement { pub span:Span, pub node_id:usize,
 pub g_name: String,
@@ -275,6 +333,10 @@ pub g_message: String,
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_TerminalElement { pub span:Span, pub node_id:usize,
 pub g_value: String,
 }
+#[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_RuleRefElement { pub span:Span, pub node_id:usize,
+pub g_namespace: Vec<String>,
+pub g_name: String,
+}
 #[derive(Clone,Debug,PartialEq)] pub struct g_UBNFAST_2e_TypeofElement { pub span:Span, pub node_id:usize,
 pub g_captureName: String,
 }
@@ -294,8 +356,18 @@ Self::g_UBNFAST_2e_DeclarativeTokenValue(node)=>Some(node.span),
 Self::g_UBNFAST_2e_LexicalChoice(node)=>Some(node.span),
 Self::g_UBNFAST_2e_LexicalSequence(node)=>Some(node.span),
 Self::g_UBNFAST_2e_LexicalElement(node)=>Some(node.span),
-Self::g_UBNFAST_2e_LexicalSuffix(node)=>Some(node.span),
-Self::g_UBNFAST_2e_LexicalAtom(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalLiteral(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalGroup(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalOptional(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalRepeat(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalLookahead(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalNegativeLookahead(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalCapture(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalSameAs(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalRange(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalNegation(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalXidIdentifier(node)=>Some(node.span),
+Self::g_UBNFAST_2e_LexicalReference(node)=>Some(node.span),
 Self::g_UBNFAST_2e_UntilExpression(node)=>Some(node.span),
 Self::g_UBNFAST_2e_NegationExpression(node)=>Some(node.span),
 Self::g_UBNFAST_2e_LookaheadExpression(node)=>Some(node.span),
@@ -310,6 +382,7 @@ Self::g_UBNFAST_2e_RuleDecl(node)=>Some(node.span),
 Self::g_UBNFAST_2e_RootAnnotation(node)=>Some(node.span),
 Self::g_UBNFAST_2e_MappingAnnotation(node)=>Some(node.span),
 Self::g_UBNFAST_2e_EvalAnnotation(node)=>Some(node.span),
+Self::g_UBNFAST_2e_EvalParam(node)=>Some(node.span),
 Self::g_UBNFAST_2e_WhitespaceAnnotation(node)=>Some(node.span),
 Self::g_UBNFAST_2e_LexicalContextAnnotation(node)=>Some(node.span),
 Self::g_UBNFAST_2e_InterleaveAnnotation(node)=>Some(node.span),
@@ -334,6 +407,7 @@ Self::g_UBNFAST_2e_SimpleAnnotation(node)=>Some(node.span),
 Self::g_UBNFAST_2e_ChoiceBody(node)=>Some(node.span),
 Self::g_UBNFAST_2e_SequenceBody(node)=>Some(node.span),
 Self::g_UBNFAST_2e_AnnotatedElement(node)=>Some(node.span),
+Self::g_UBNFAST_2e_BoundedQuantifier(node)=>Some(node.span),
 Self::g_UBNFAST_2e_OwnedCaptureElement(node)=>Some(node.span),
 Self::g_UBNFAST_2e_ReplayElement(node)=>Some(node.span),
 Self::g_UBNFAST_2e_CaptureScopeElement(node)=>Some(node.span),
@@ -345,6 +419,7 @@ Self::g_UBNFAST_2e_OptionalElement(node)=>Some(node.span),
 Self::g_UBNFAST_2e_RepeatElement(node)=>Some(node.span),
 Self::g_UBNFAST_2e_ErrorElement(node)=>Some(node.span),
 Self::g_UBNFAST_2e_TerminalElement(node)=>Some(node.span),
+Self::g_UBNFAST_2e_RuleRefElement(node)=>Some(node.span),
 Self::g_UBNFAST_2e_TypeofElement(node)=>Some(node.span),
 Self::g_UBNFAST_2e_DottedIdentifier(node)=>Some(node.span),
 }}
@@ -361,8 +436,18 @@ Self::g_UBNFAST_2e_DeclarativeTokenValue(_)=>"DeclarativeTokenValue",
 Self::g_UBNFAST_2e_LexicalChoice(_)=>"LexicalChoice",
 Self::g_UBNFAST_2e_LexicalSequence(_)=>"LexicalSequence",
 Self::g_UBNFAST_2e_LexicalElement(_)=>"LexicalElement",
-Self::g_UBNFAST_2e_LexicalSuffix(_)=>"LexicalSuffix",
-Self::g_UBNFAST_2e_LexicalAtom(_)=>"LexicalAtom",
+Self::g_UBNFAST_2e_LexicalLiteral(_)=>"LexicalLiteral",
+Self::g_UBNFAST_2e_LexicalGroup(_)=>"LexicalGroup",
+Self::g_UBNFAST_2e_LexicalOptional(_)=>"LexicalOptional",
+Self::g_UBNFAST_2e_LexicalRepeat(_)=>"LexicalRepeat",
+Self::g_UBNFAST_2e_LexicalLookahead(_)=>"LexicalLookahead",
+Self::g_UBNFAST_2e_LexicalNegativeLookahead(_)=>"LexicalNegativeLookahead",
+Self::g_UBNFAST_2e_LexicalCapture(_)=>"LexicalCapture",
+Self::g_UBNFAST_2e_LexicalSameAs(_)=>"LexicalSameAs",
+Self::g_UBNFAST_2e_LexicalRange(_)=>"LexicalRange",
+Self::g_UBNFAST_2e_LexicalNegation(_)=>"LexicalNegation",
+Self::g_UBNFAST_2e_LexicalXidIdentifier(_)=>"LexicalXidIdentifier",
+Self::g_UBNFAST_2e_LexicalReference(_)=>"LexicalReference",
 Self::g_UBNFAST_2e_UntilExpression(_)=>"UntilExpression",
 Self::g_UBNFAST_2e_NegationExpression(_)=>"NegationExpression",
 Self::g_UBNFAST_2e_LookaheadExpression(_)=>"LookaheadExpression",
@@ -377,6 +462,7 @@ Self::g_UBNFAST_2e_RuleDecl(_)=>"RuleDecl",
 Self::g_UBNFAST_2e_RootAnnotation(_)=>"RootAnnotation",
 Self::g_UBNFAST_2e_MappingAnnotation(_)=>"MappingAnnotation",
 Self::g_UBNFAST_2e_EvalAnnotation(_)=>"EvalAnnotation",
+Self::g_UBNFAST_2e_EvalParam(_)=>"EvalParam",
 Self::g_UBNFAST_2e_WhitespaceAnnotation(_)=>"WhitespaceAnnotation",
 Self::g_UBNFAST_2e_LexicalContextAnnotation(_)=>"LexicalContextAnnotation",
 Self::g_UBNFAST_2e_InterleaveAnnotation(_)=>"InterleaveAnnotation",
@@ -401,6 +487,7 @@ Self::g_UBNFAST_2e_SimpleAnnotation(_)=>"SimpleAnnotation",
 Self::g_UBNFAST_2e_ChoiceBody(_)=>"ChoiceBody",
 Self::g_UBNFAST_2e_SequenceBody(_)=>"SequenceBody",
 Self::g_UBNFAST_2e_AnnotatedElement(_)=>"AnnotatedElement",
+Self::g_UBNFAST_2e_BoundedQuantifier(_)=>"BoundedQuantifier",
 Self::g_UBNFAST_2e_OwnedCaptureElement(_)=>"OwnedCaptureElement",
 Self::g_UBNFAST_2e_ReplayElement(_)=>"ReplayElement",
 Self::g_UBNFAST_2e_CaptureScopeElement(_)=>"CaptureScopeElement",
@@ -412,6 +499,7 @@ Self::g_UBNFAST_2e_OptionalElement(_)=>"OptionalElement",
 Self::g_UBNFAST_2e_RepeatElement(_)=>"RepeatElement",
 Self::g_UBNFAST_2e_ErrorElement(_)=>"ErrorElement",
 Self::g_UBNFAST_2e_TerminalElement(_)=>"TerminalElement",
+Self::g_UBNFAST_2e_RuleRefElement(_)=>"RuleRefElement",
 Self::g_UBNFAST_2e_TypeofElement(_)=>"TypeofElement",
 Self::g_UBNFAST_2e_DottedIdentifier(_)=>"DottedIdentifier",
 }}
@@ -428,8 +516,18 @@ Self::g_UBNFAST_2e_DeclarativeTokenValue(_)=>"UBNFAST.DeclarativeTokenValue",
 Self::g_UBNFAST_2e_LexicalChoice(_)=>"UBNFAST.LexicalChoice",
 Self::g_UBNFAST_2e_LexicalSequence(_)=>"UBNFAST.LexicalSequence",
 Self::g_UBNFAST_2e_LexicalElement(_)=>"UBNFAST.LexicalElement",
-Self::g_UBNFAST_2e_LexicalSuffix(_)=>"UBNFAST.LexicalSuffix",
-Self::g_UBNFAST_2e_LexicalAtom(_)=>"UBNFAST.LexicalAtom",
+Self::g_UBNFAST_2e_LexicalLiteral(_)=>"UBNFAST.LexicalLiteral",
+Self::g_UBNFAST_2e_LexicalGroup(_)=>"UBNFAST.LexicalGroup",
+Self::g_UBNFAST_2e_LexicalOptional(_)=>"UBNFAST.LexicalOptional",
+Self::g_UBNFAST_2e_LexicalRepeat(_)=>"UBNFAST.LexicalRepeat",
+Self::g_UBNFAST_2e_LexicalLookahead(_)=>"UBNFAST.LexicalLookahead",
+Self::g_UBNFAST_2e_LexicalNegativeLookahead(_)=>"UBNFAST.LexicalNegativeLookahead",
+Self::g_UBNFAST_2e_LexicalCapture(_)=>"UBNFAST.LexicalCapture",
+Self::g_UBNFAST_2e_LexicalSameAs(_)=>"UBNFAST.LexicalSameAs",
+Self::g_UBNFAST_2e_LexicalRange(_)=>"UBNFAST.LexicalRange",
+Self::g_UBNFAST_2e_LexicalNegation(_)=>"UBNFAST.LexicalNegation",
+Self::g_UBNFAST_2e_LexicalXidIdentifier(_)=>"UBNFAST.LexicalXidIdentifier",
+Self::g_UBNFAST_2e_LexicalReference(_)=>"UBNFAST.LexicalReference",
 Self::g_UBNFAST_2e_UntilExpression(_)=>"UBNFAST.UntilExpression",
 Self::g_UBNFAST_2e_NegationExpression(_)=>"UBNFAST.NegationExpression",
 Self::g_UBNFAST_2e_LookaheadExpression(_)=>"UBNFAST.LookaheadExpression",
@@ -444,6 +542,7 @@ Self::g_UBNFAST_2e_RuleDecl(_)=>"UBNFAST.RuleDecl",
 Self::g_UBNFAST_2e_RootAnnotation(_)=>"UBNFAST.RootAnnotation",
 Self::g_UBNFAST_2e_MappingAnnotation(_)=>"UBNFAST.MappingAnnotation",
 Self::g_UBNFAST_2e_EvalAnnotation(_)=>"UBNFAST.EvalAnnotation",
+Self::g_UBNFAST_2e_EvalParam(_)=>"UBNFAST.EvalParam",
 Self::g_UBNFAST_2e_WhitespaceAnnotation(_)=>"UBNFAST.WhitespaceAnnotation",
 Self::g_UBNFAST_2e_LexicalContextAnnotation(_)=>"UBNFAST.LexicalContextAnnotation",
 Self::g_UBNFAST_2e_InterleaveAnnotation(_)=>"UBNFAST.InterleaveAnnotation",
@@ -468,6 +567,7 @@ Self::g_UBNFAST_2e_SimpleAnnotation(_)=>"UBNFAST.SimpleAnnotation",
 Self::g_UBNFAST_2e_ChoiceBody(_)=>"UBNFAST.ChoiceBody",
 Self::g_UBNFAST_2e_SequenceBody(_)=>"UBNFAST.SequenceBody",
 Self::g_UBNFAST_2e_AnnotatedElement(_)=>"UBNFAST.AnnotatedElement",
+Self::g_UBNFAST_2e_BoundedQuantifier(_)=>"UBNFAST.BoundedQuantifier",
 Self::g_UBNFAST_2e_OwnedCaptureElement(_)=>"UBNFAST.OwnedCaptureElement",
 Self::g_UBNFAST_2e_ReplayElement(_)=>"UBNFAST.ReplayElement",
 Self::g_UBNFAST_2e_CaptureScopeElement(_)=>"UBNFAST.CaptureScopeElement",
@@ -479,6 +579,7 @@ Self::g_UBNFAST_2e_OptionalElement(_)=>"UBNFAST.OptionalElement",
 Self::g_UBNFAST_2e_RepeatElement(_)=>"UBNFAST.RepeatElement",
 Self::g_UBNFAST_2e_ErrorElement(_)=>"UBNFAST.ErrorElement",
 Self::g_UBNFAST_2e_TerminalElement(_)=>"UBNFAST.TerminalElement",
+Self::g_UBNFAST_2e_RuleRefElement(_)=>"UBNFAST.RuleRefElement",
 Self::g_UBNFAST_2e_TypeofElement(_)=>"UBNFAST.TypeofElement",
 Self::g_UBNFAST_2e_DottedIdentifier(_)=>"UBNFAST.DottedIdentifier",
 }}
@@ -526,14 +627,46 @@ Self::g_UBNFAST_2e_LexicalSequence(node)=>serde_json::json!({"fields":{
 },"span":node.span,"type":"LexicalSequence"}),
 Self::g_UBNFAST_2e_LexicalElement(node)=>serde_json::json!({"fields":{
 "atom":node.g_atom.canonical_value(),
-"suffix":node.g_suffix.as_ref().map(|v|v.canonical_value()),
+"bounds":node.g_bounds.as_ref().map(|v|v.canonical_value()),
+"postfix":node.g_postfix,
 },"span":node.span,"type":"LexicalElement"}),
-Self::g_UBNFAST_2e_LexicalSuffix(node)=>serde_json::json!({"fields":{
-"text":node.g_text,
-},"span":node.span,"type":"LexicalSuffix"}),
-Self::g_UBNFAST_2e_LexicalAtom(node)=>serde_json::json!({"fields":{
-"value":node.g_value.canonical_value(),
-},"span":node.span,"type":"LexicalAtom"}),
+Self::g_UBNFAST_2e_LexicalLiteral(node)=>serde_json::json!({"fields":{
+"value":node.g_value,
+},"span":node.span,"type":"LexicalLiteral"}),
+Self::g_UBNFAST_2e_LexicalGroup(node)=>serde_json::json!({"fields":{
+"body":node.g_body.canonical_value(),
+},"span":node.span,"type":"LexicalGroup"}),
+Self::g_UBNFAST_2e_LexicalOptional(node)=>serde_json::json!({"fields":{
+"body":node.g_body.canonical_value(),
+},"span":node.span,"type":"LexicalOptional"}),
+Self::g_UBNFAST_2e_LexicalRepeat(node)=>serde_json::json!({"fields":{
+"body":node.g_body.canonical_value(),
+},"span":node.span,"type":"LexicalRepeat"}),
+Self::g_UBNFAST_2e_LexicalLookahead(node)=>serde_json::json!({"fields":{
+"body":node.g_body.canonical_value(),
+},"span":node.span,"type":"LexicalLookahead"}),
+Self::g_UBNFAST_2e_LexicalNegativeLookahead(node)=>serde_json::json!({"fields":{
+"body":node.g_body.canonical_value(),
+},"span":node.span,"type":"LexicalNegativeLookahead"}),
+Self::g_UBNFAST_2e_LexicalCapture(node)=>serde_json::json!({"fields":{
+"body":node.g_body.canonical_value(),
+"name":node.g_name,
+},"span":node.span,"type":"LexicalCapture"}),
+Self::g_UBNFAST_2e_LexicalSameAs(node)=>serde_json::json!({"fields":{
+"name":node.g_name,
+},"span":node.span,"type":"LexicalSameAs"}),
+Self::g_UBNFAST_2e_LexicalRange(node)=>serde_json::json!({"fields":{
+"max":node.g_max,
+"min":node.g_min,
+},"span":node.span,"type":"LexicalRange"}),
+Self::g_UBNFAST_2e_LexicalNegation(node)=>serde_json::json!({"fields":{
+"chars":node.g_chars,
+},"span":node.span,"type":"LexicalNegation"}),
+Self::g_UBNFAST_2e_LexicalXidIdentifier(node)=>serde_json::json!({"fields":{
+},"span":node.span,"type":"LexicalXidIdentifier"}),
+Self::g_UBNFAST_2e_LexicalReference(node)=>serde_json::json!({"fields":{
+"name":node.g_name.canonical_value(),
+},"span":node.span,"type":"LexicalReference"}),
 Self::g_UBNFAST_2e_UntilExpression(node)=>serde_json::json!({"fields":{
 "terminator":node.g_terminator,
 },"span":node.span,"type":"UntilExpression"}),
@@ -571,12 +704,17 @@ Self::g_UBNFAST_2e_RuleDecl(node)=>serde_json::json!({"fields":{
 Self::g_UBNFAST_2e_RootAnnotation(node)=>serde_json::json!({"fields":{
 },"span":node.span,"type":"RootAnnotation"}),
 Self::g_UBNFAST_2e_MappingAnnotation(node)=>serde_json::json!({"fields":{
-"className":node.g_className,
+"className":node.g_className.canonical_value(),
 "paramNames":node.g_paramNames,
 },"span":node.span,"type":"MappingAnnotation"}),
 Self::g_UBNFAST_2e_EvalAnnotation(node)=>serde_json::json!({"fields":{
-"entries":node.g_entries.iter().map(Ast::canonical_value).collect::<Vec<_>>(),
+"kind":node.g_kind,
+"params":node.g_params.iter().map(Ast::canonical_value).collect::<Vec<_>>(),
 },"span":node.span,"type":"EvalAnnotation"}),
+Self::g_UBNFAST_2e_EvalParam(node)=>serde_json::json!({"fields":{
+"key":node.g_key,
+"value":node.g_value,
+},"span":node.span,"type":"EvalParam"}),
 Self::g_UBNFAST_2e_WhitespaceAnnotation(node)=>serde_json::json!({"fields":{
 "style":node.g_style,
 },"span":node.span,"type":"WhitespaceAnnotation"}),
@@ -646,10 +784,18 @@ Self::g_UBNFAST_2e_SequenceBody(node)=>serde_json::json!({"fields":{
 "elements":node.g_elements.iter().map(Ast::canonical_value).collect::<Vec<_>>(),
 },"span":node.span,"type":"SequenceBody"}),
 Self::g_UBNFAST_2e_AnnotatedElement(node)=>serde_json::json!({"fields":{
+"bounds":node.g_bounds.as_ref().map(|v|v.canonical_value()),
 "captureName":node.g_captureName,
 "element":node.g_element.canonical_value(),
+"postfix":node.g_postfix,
+"separator":node.g_separator.as_ref().map(|v|v.canonical_value()),
 "typeofConstraint":node.g_typeofConstraint.as_ref().map(|v|v.canonical_value()),
 },"span":node.span,"type":"AnnotatedElement"}),
+Self::g_UBNFAST_2e_BoundedQuantifier(node)=>serde_json::json!({"fields":{
+"max":node.g_max,
+"min":node.g_min,
+"open":node.g_open,
+},"span":node.span,"type":"BoundedQuantifier"}),
 Self::g_UBNFAST_2e_OwnedCaptureElement(node)=>serde_json::json!({"fields":{
 "body":node.g_body.canonical_value(),
 "name":node.g_name,
@@ -688,6 +834,10 @@ Self::g_UBNFAST_2e_ErrorElement(node)=>serde_json::json!({"fields":{
 Self::g_UBNFAST_2e_TerminalElement(node)=>serde_json::json!({"fields":{
 "value":node.g_value,
 },"span":node.span,"type":"TerminalElement"}),
+Self::g_UBNFAST_2e_RuleRefElement(node)=>serde_json::json!({"fields":{
+"name":node.g_name,
+"namespace":node.g_namespace,
+},"span":node.span,"type":"RuleRefElement"}),
 Self::g_UBNFAST_2e_TypeofElement(node)=>serde_json::json!({"fields":{
 "captureName":node.g_captureName,
 },"span":node.span,"type":"TypeofElement"}),
@@ -1282,62 +1432,75 @@ pub const K_g_UBNFAST_2e_DeclarativeTokenValue: u16 = 10;
 pub const K_g_UBNFAST_2e_LexicalChoice: u16 = 11;
 pub const K_g_UBNFAST_2e_LexicalSequence: u16 = 12;
 pub const K_g_UBNFAST_2e_LexicalElement: u16 = 13;
-pub const K_g_UBNFAST_2e_LexicalSuffix: u16 = 14;
-pub const K_g_UBNFAST_2e_LexicalAtom: u16 = 15;
-pub const K_g_UBNFAST_2e_UntilExpression: u16 = 16;
-pub const K_g_UBNFAST_2e_NegationExpression: u16 = 17;
-pub const K_g_UBNFAST_2e_LookaheadExpression: u16 = 18;
-pub const K_g_UBNFAST_2e_NegativeLookaheadExpression: u16 = 19;
-pub const K_g_UBNFAST_2e_CharRangeExpression: u16 = 20;
-pub const K_g_UBNFAST_2e_CIExpression: u16 = 21;
-pub const K_g_UBNFAST_2e_AdapterExpression: u16 = 22;
-pub const K_g_UBNFAST_2e_AnyExpression: u16 = 23;
-pub const K_g_UBNFAST_2e_EofExpression: u16 = 24;
-pub const K_g_UBNFAST_2e_EmptyExpression: u16 = 25;
-pub const K_g_UBNFAST_2e_RuleDecl: u16 = 26;
-pub const K_g_UBNFAST_2e_RootAnnotation: u16 = 27;
-pub const K_g_UBNFAST_2e_MappingAnnotation: u16 = 28;
-pub const K_g_UBNFAST_2e_EvalAnnotation: u16 = 29;
-pub const K_g_UBNFAST_2e_WhitespaceAnnotation: u16 = 30;
-pub const K_g_UBNFAST_2e_LexicalContextAnnotation: u16 = 31;
-pub const K_g_UBNFAST_2e_InterleaveAnnotation: u16 = 32;
-pub const K_g_UBNFAST_2e_BackrefAnnotation: u16 = 33;
-pub const K_g_UBNFAST_2e_ScopeTreeAnnotation: u16 = 34;
-pub const K_g_UBNFAST_2e_DeclaresAnnotation: u16 = 35;
-pub const K_g_UBNFAST_2e_CatalogAnnotation: u16 = 36;
-pub const K_g_UBNFAST_2e_LeftAssocAnnotation: u16 = 37;
-pub const K_g_UBNFAST_2e_RightAssocAnnotation: u16 = 38;
-pub const K_g_UBNFAST_2e_LongestChoiceAnnotation: u16 = 39;
-pub const K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation: u16 = 40;
-pub const K_g_UBNFAST_2e_NamePredicateAnnotation: u16 = 41;
-pub const K_g_UBNFAST_2e_PredicateAnnotation: u16 = 42;
-pub const K_g_UBNFAST_2e_PredictiveChoiceAnnotation: u16 = 43;
-pub const K_g_UBNFAST_2e_PrecedenceAnnotation: u16 = 44;
-pub const K_g_UBNFAST_2e_DocAnnotation: u16 = 45;
-pub const K_g_UBNFAST_2e_RecoveryAnnotation: u16 = 46;
-pub const K_g_UBNFAST_2e_SkipAnnotation: u16 = 47;
-pub const K_g_UBNFAST_2e_CommonFieldAnnotation: u16 = 48;
-pub const K_g_UBNFAST_2e_EnumAnnotation: u16 = 49;
-pub const K_g_UBNFAST_2e_SimpleAnnotation: u16 = 50;
-pub const K_g_UBNFAST_2e_ChoiceBody: u16 = 51;
-pub const K_g_UBNFAST_2e_SequenceBody: u16 = 52;
-pub const K_g_UBNFAST_2e_AnnotatedElement: u16 = 53;
-pub const K_g_UBNFAST_2e_OwnedCaptureElement: u16 = 54;
-pub const K_g_UBNFAST_2e_ReplayElement: u16 = 55;
-pub const K_g_UBNFAST_2e_CaptureScopeElement: u16 = 56;
-pub const K_g_UBNFAST_2e_CommitElement: u16 = 57;
-pub const K_g_UBNFAST_2e_LabelElement: u16 = 58;
-pub const K_g_UBNFAST_2e_CatchElement: u16 = 59;
-pub const K_g_UBNFAST_2e_GroupElement: u16 = 60;
-pub const K_g_UBNFAST_2e_OptionalElement: u16 = 61;
-pub const K_g_UBNFAST_2e_RepeatElement: u16 = 62;
-pub const K_g_UBNFAST_2e_ErrorElement: u16 = 63;
-pub const K_g_UBNFAST_2e_TerminalElement: u16 = 64;
-pub const K_g_UBNFAST_2e_TypeofElement: u16 = 65;
-pub const K_g_UBNFAST_2e_DottedIdentifier: u16 = 66;
-pub(crate) const TYPE_IDS: &[&str] = &["text","null","UBNFAST.UBNFFile","UBNFAST.ImportDecl","UBNFAST.GrammarDecl","UBNFAST.GlobalSetting","UBNFAST.StringSettingValue","UBNFAST.BlockSettingValue","UBNFAST.KeyValuePair","UBNFAST.TokenDecl","UBNFAST.DeclarativeTokenValue","UBNFAST.LexicalChoice","UBNFAST.LexicalSequence","UBNFAST.LexicalElement","UBNFAST.LexicalSuffix","UBNFAST.LexicalAtom","UBNFAST.UntilExpression","UBNFAST.NegationExpression","UBNFAST.LookaheadExpression","UBNFAST.NegativeLookaheadExpression","UBNFAST.CharRangeExpression","UBNFAST.CIExpression","UBNFAST.AdapterExpression","UBNFAST.AnyExpression","UBNFAST.EofExpression","UBNFAST.EmptyExpression","UBNFAST.RuleDecl","UBNFAST.RootAnnotation","UBNFAST.MappingAnnotation","UBNFAST.EvalAnnotation","UBNFAST.WhitespaceAnnotation","UBNFAST.LexicalContextAnnotation","UBNFAST.InterleaveAnnotation","UBNFAST.BackrefAnnotation","UBNFAST.ScopeTreeAnnotation","UBNFAST.DeclaresAnnotation","UBNFAST.CatalogAnnotation","UBNFAST.LeftAssocAnnotation","UBNFAST.RightAssocAnnotation","UBNFAST.LongestChoiceAnnotation","UBNFAST.UniqueLongestChoiceAnnotation","UBNFAST.NamePredicateAnnotation","UBNFAST.PredicateAnnotation","UBNFAST.PredictiveChoiceAnnotation","UBNFAST.PrecedenceAnnotation","UBNFAST.DocAnnotation","UBNFAST.RecoveryAnnotation","UBNFAST.SkipAnnotation","UBNFAST.CommonFieldAnnotation","UBNFAST.EnumAnnotation","UBNFAST.SimpleAnnotation","UBNFAST.ChoiceBody","UBNFAST.SequenceBody","UBNFAST.AnnotatedElement","UBNFAST.OwnedCaptureElement","UBNFAST.ReplayElement","UBNFAST.CaptureScopeElement","UBNFAST.CommitElement","UBNFAST.LabelElement","UBNFAST.CatchElement","UBNFAST.GroupElement","UBNFAST.OptionalElement","UBNFAST.RepeatElement","UBNFAST.ErrorElement","UBNFAST.TerminalElement","UBNFAST.TypeofElement","UBNFAST.DottedIdentifier"];
-pub(crate) const TYPE_NAMES: &[&str] = &["text","null","UBNFFile","ImportDecl","GrammarDecl","GlobalSetting","StringSettingValue","BlockSettingValue","KeyValuePair","TokenDecl","DeclarativeTokenValue","LexicalChoice","LexicalSequence","LexicalElement","LexicalSuffix","LexicalAtom","UntilExpression","NegationExpression","LookaheadExpression","NegativeLookaheadExpression","CharRangeExpression","CIExpression","AdapterExpression","AnyExpression","EofExpression","EmptyExpression","RuleDecl","RootAnnotation","MappingAnnotation","EvalAnnotation","WhitespaceAnnotation","LexicalContextAnnotation","InterleaveAnnotation","BackrefAnnotation","ScopeTreeAnnotation","DeclaresAnnotation","CatalogAnnotation","LeftAssocAnnotation","RightAssocAnnotation","LongestChoiceAnnotation","UniqueLongestChoiceAnnotation","NamePredicateAnnotation","PredicateAnnotation","PredictiveChoiceAnnotation","PrecedenceAnnotation","DocAnnotation","RecoveryAnnotation","SkipAnnotation","CommonFieldAnnotation","EnumAnnotation","SimpleAnnotation","ChoiceBody","SequenceBody","AnnotatedElement","OwnedCaptureElement","ReplayElement","CaptureScopeElement","CommitElement","LabelElement","CatchElement","GroupElement","OptionalElement","RepeatElement","ErrorElement","TerminalElement","TypeofElement","DottedIdentifier"];
-pub(crate) const RULE_IDS: &[&str] = &["UBNF::UBNFFile", "UBNF::ImportDecl", "UBNF::GrammarDecl", "UBNF::GlobalSetting", "UBNF::SettingValue", "UBNF::StringSettingValue", "UBNF::BlockSettingValue", "UBNF::KeyValuePair", "UBNF::TokenDecl", "UBNF::DeclarativeTokenValue", "UBNF::LexicalBody", "UBNF::LexicalSequence", "UBNF::LexicalElement", "UBNF::LexicalSuffix", "UBNF::LexicalAtom", "UBNF::TokenValue", "UBNF::UntilExpression", "UBNF::NegationExpression", "UBNF::LookaheadExpression", "UBNF::NegativeLookaheadExpression", "UBNF::CharRangeExpression", "UBNF::CIExpression", "UBNF::AdapterExpression", "UBNF::AnyExpression", "UBNF::EofExpression", "UBNF::EmptyExpression", "UBNF::RuleDecl", "UBNF::Annotation", "UBNF::RootAnnotation", "UBNF::MappingAnnotation", "UBNF::EvalAnnotation", "UBNF::WhitespaceAnnotation", "UBNF::LexicalContextAnnotation", "UBNF::InterleaveAnnotation", "UBNF::BackrefAnnotation", "UBNF::ScopeTreeAnnotation", "UBNF::DeclaresAnnotation", "UBNF::CatalogAnnotation", "UBNF::LeftAssocAnnotation", "UBNF::RightAssocAnnotation", "UBNF::LongestChoiceAnnotation", "UBNF::UniqueLongestChoiceAnnotation", "UBNF::NamePredicateAnnotation", "UBNF::PredicateAnnotation", "UBNF::PredictiveChoiceAnnotation", "UBNF::PrecedenceAnnotation", "UBNF::DocAnnotation", "UBNF::RecoveryAnnotation", "UBNF::SkipAnnotation", "UBNF::CommonFieldAnnotation", "UBNF::EnumAnnotation", "UBNF::SimpleAnnotation", "UBNF::ChoiceBody", "UBNF::SequenceBody", "UBNF::AnnotatedElement", "UBNF::PostfixQuantifier", "UBNF::SeparatedBy", "UBNF::BoundedQuantifier", "UBNF::Digits", "UBNF::AtomicElement", "UBNF::OwnedCaptureElement", "UBNF::ReplayElement", "UBNF::CaptureScopeElement", "UBNF::CommitElement", "UBNF::LabelElement", "UBNF::CatchElement", "UBNF::GroupElement", "UBNF::OptionalElement", "UBNF::RepeatElement", "UBNF::ErrorElement", "UBNF::TerminalElement", "UBNF::QuantifiedRef", "UBNF::TypeofElement", "UBNF::DottedIdentifier", "UBNF::RuleBody"];
+pub const K_g_UBNFAST_2e_LexicalLiteral: u16 = 14;
+pub const K_g_UBNFAST_2e_LexicalGroup: u16 = 15;
+pub const K_g_UBNFAST_2e_LexicalOptional: u16 = 16;
+pub const K_g_UBNFAST_2e_LexicalRepeat: u16 = 17;
+pub const K_g_UBNFAST_2e_LexicalLookahead: u16 = 18;
+pub const K_g_UBNFAST_2e_LexicalNegativeLookahead: u16 = 19;
+pub const K_g_UBNFAST_2e_LexicalCapture: u16 = 20;
+pub const K_g_UBNFAST_2e_LexicalSameAs: u16 = 21;
+pub const K_g_UBNFAST_2e_LexicalRange: u16 = 22;
+pub const K_g_UBNFAST_2e_LexicalNegation: u16 = 23;
+pub const K_g_UBNFAST_2e_LexicalXidIdentifier: u16 = 24;
+pub const K_g_UBNFAST_2e_LexicalReference: u16 = 25;
+pub const K_g_UBNFAST_2e_UntilExpression: u16 = 26;
+pub const K_g_UBNFAST_2e_NegationExpression: u16 = 27;
+pub const K_g_UBNFAST_2e_LookaheadExpression: u16 = 28;
+pub const K_g_UBNFAST_2e_NegativeLookaheadExpression: u16 = 29;
+pub const K_g_UBNFAST_2e_CharRangeExpression: u16 = 30;
+pub const K_g_UBNFAST_2e_CIExpression: u16 = 31;
+pub const K_g_UBNFAST_2e_AdapterExpression: u16 = 32;
+pub const K_g_UBNFAST_2e_AnyExpression: u16 = 33;
+pub const K_g_UBNFAST_2e_EofExpression: u16 = 34;
+pub const K_g_UBNFAST_2e_EmptyExpression: u16 = 35;
+pub const K_g_UBNFAST_2e_RuleDecl: u16 = 36;
+pub const K_g_UBNFAST_2e_RootAnnotation: u16 = 37;
+pub const K_g_UBNFAST_2e_MappingAnnotation: u16 = 38;
+pub const K_g_UBNFAST_2e_EvalAnnotation: u16 = 39;
+pub const K_g_UBNFAST_2e_EvalParam: u16 = 40;
+pub const K_g_UBNFAST_2e_WhitespaceAnnotation: u16 = 41;
+pub const K_g_UBNFAST_2e_LexicalContextAnnotation: u16 = 42;
+pub const K_g_UBNFAST_2e_InterleaveAnnotation: u16 = 43;
+pub const K_g_UBNFAST_2e_BackrefAnnotation: u16 = 44;
+pub const K_g_UBNFAST_2e_ScopeTreeAnnotation: u16 = 45;
+pub const K_g_UBNFAST_2e_DeclaresAnnotation: u16 = 46;
+pub const K_g_UBNFAST_2e_CatalogAnnotation: u16 = 47;
+pub const K_g_UBNFAST_2e_LeftAssocAnnotation: u16 = 48;
+pub const K_g_UBNFAST_2e_RightAssocAnnotation: u16 = 49;
+pub const K_g_UBNFAST_2e_LongestChoiceAnnotation: u16 = 50;
+pub const K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation: u16 = 51;
+pub const K_g_UBNFAST_2e_NamePredicateAnnotation: u16 = 52;
+pub const K_g_UBNFAST_2e_PredicateAnnotation: u16 = 53;
+pub const K_g_UBNFAST_2e_PredictiveChoiceAnnotation: u16 = 54;
+pub const K_g_UBNFAST_2e_PrecedenceAnnotation: u16 = 55;
+pub const K_g_UBNFAST_2e_DocAnnotation: u16 = 56;
+pub const K_g_UBNFAST_2e_RecoveryAnnotation: u16 = 57;
+pub const K_g_UBNFAST_2e_SkipAnnotation: u16 = 58;
+pub const K_g_UBNFAST_2e_CommonFieldAnnotation: u16 = 59;
+pub const K_g_UBNFAST_2e_EnumAnnotation: u16 = 60;
+pub const K_g_UBNFAST_2e_SimpleAnnotation: u16 = 61;
+pub const K_g_UBNFAST_2e_ChoiceBody: u16 = 62;
+pub const K_g_UBNFAST_2e_SequenceBody: u16 = 63;
+pub const K_g_UBNFAST_2e_AnnotatedElement: u16 = 64;
+pub const K_g_UBNFAST_2e_BoundedQuantifier: u16 = 65;
+pub const K_g_UBNFAST_2e_OwnedCaptureElement: u16 = 66;
+pub const K_g_UBNFAST_2e_ReplayElement: u16 = 67;
+pub const K_g_UBNFAST_2e_CaptureScopeElement: u16 = 68;
+pub const K_g_UBNFAST_2e_CommitElement: u16 = 69;
+pub const K_g_UBNFAST_2e_LabelElement: u16 = 70;
+pub const K_g_UBNFAST_2e_CatchElement: u16 = 71;
+pub const K_g_UBNFAST_2e_GroupElement: u16 = 72;
+pub const K_g_UBNFAST_2e_OptionalElement: u16 = 73;
+pub const K_g_UBNFAST_2e_RepeatElement: u16 = 74;
+pub const K_g_UBNFAST_2e_ErrorElement: u16 = 75;
+pub const K_g_UBNFAST_2e_TerminalElement: u16 = 76;
+pub const K_g_UBNFAST_2e_RuleRefElement: u16 = 77;
+pub const K_g_UBNFAST_2e_TypeofElement: u16 = 78;
+pub const K_g_UBNFAST_2e_DottedIdentifier: u16 = 79;
+pub(crate) const TYPE_IDS: &[&str] = &["text","null","UBNFAST.UBNFFile","UBNFAST.ImportDecl","UBNFAST.GrammarDecl","UBNFAST.GlobalSetting","UBNFAST.StringSettingValue","UBNFAST.BlockSettingValue","UBNFAST.KeyValuePair","UBNFAST.TokenDecl","UBNFAST.DeclarativeTokenValue","UBNFAST.LexicalChoice","UBNFAST.LexicalSequence","UBNFAST.LexicalElement","UBNFAST.LexicalLiteral","UBNFAST.LexicalGroup","UBNFAST.LexicalOptional","UBNFAST.LexicalRepeat","UBNFAST.LexicalLookahead","UBNFAST.LexicalNegativeLookahead","UBNFAST.LexicalCapture","UBNFAST.LexicalSameAs","UBNFAST.LexicalRange","UBNFAST.LexicalNegation","UBNFAST.LexicalXidIdentifier","UBNFAST.LexicalReference","UBNFAST.UntilExpression","UBNFAST.NegationExpression","UBNFAST.LookaheadExpression","UBNFAST.NegativeLookaheadExpression","UBNFAST.CharRangeExpression","UBNFAST.CIExpression","UBNFAST.AdapterExpression","UBNFAST.AnyExpression","UBNFAST.EofExpression","UBNFAST.EmptyExpression","UBNFAST.RuleDecl","UBNFAST.RootAnnotation","UBNFAST.MappingAnnotation","UBNFAST.EvalAnnotation","UBNFAST.EvalParam","UBNFAST.WhitespaceAnnotation","UBNFAST.LexicalContextAnnotation","UBNFAST.InterleaveAnnotation","UBNFAST.BackrefAnnotation","UBNFAST.ScopeTreeAnnotation","UBNFAST.DeclaresAnnotation","UBNFAST.CatalogAnnotation","UBNFAST.LeftAssocAnnotation","UBNFAST.RightAssocAnnotation","UBNFAST.LongestChoiceAnnotation","UBNFAST.UniqueLongestChoiceAnnotation","UBNFAST.NamePredicateAnnotation","UBNFAST.PredicateAnnotation","UBNFAST.PredictiveChoiceAnnotation","UBNFAST.PrecedenceAnnotation","UBNFAST.DocAnnotation","UBNFAST.RecoveryAnnotation","UBNFAST.SkipAnnotation","UBNFAST.CommonFieldAnnotation","UBNFAST.EnumAnnotation","UBNFAST.SimpleAnnotation","UBNFAST.ChoiceBody","UBNFAST.SequenceBody","UBNFAST.AnnotatedElement","UBNFAST.BoundedQuantifier","UBNFAST.OwnedCaptureElement","UBNFAST.ReplayElement","UBNFAST.CaptureScopeElement","UBNFAST.CommitElement","UBNFAST.LabelElement","UBNFAST.CatchElement","UBNFAST.GroupElement","UBNFAST.OptionalElement","UBNFAST.RepeatElement","UBNFAST.ErrorElement","UBNFAST.TerminalElement","UBNFAST.RuleRefElement","UBNFAST.TypeofElement","UBNFAST.DottedIdentifier"];
+pub(crate) const TYPE_NAMES: &[&str] = &["text","null","UBNFFile","ImportDecl","GrammarDecl","GlobalSetting","StringSettingValue","BlockSettingValue","KeyValuePair","TokenDecl","DeclarativeTokenValue","LexicalChoice","LexicalSequence","LexicalElement","LexicalLiteral","LexicalGroup","LexicalOptional","LexicalRepeat","LexicalLookahead","LexicalNegativeLookahead","LexicalCapture","LexicalSameAs","LexicalRange","LexicalNegation","LexicalXidIdentifier","LexicalReference","UntilExpression","NegationExpression","LookaheadExpression","NegativeLookaheadExpression","CharRangeExpression","CIExpression","AdapterExpression","AnyExpression","EofExpression","EmptyExpression","RuleDecl","RootAnnotation","MappingAnnotation","EvalAnnotation","EvalParam","WhitespaceAnnotation","LexicalContextAnnotation","InterleaveAnnotation","BackrefAnnotation","ScopeTreeAnnotation","DeclaresAnnotation","CatalogAnnotation","LeftAssocAnnotation","RightAssocAnnotation","LongestChoiceAnnotation","UniqueLongestChoiceAnnotation","NamePredicateAnnotation","PredicateAnnotation","PredictiveChoiceAnnotation","PrecedenceAnnotation","DocAnnotation","RecoveryAnnotation","SkipAnnotation","CommonFieldAnnotation","EnumAnnotation","SimpleAnnotation","ChoiceBody","SequenceBody","AnnotatedElement","BoundedQuantifier","OwnedCaptureElement","ReplayElement","CaptureScopeElement","CommitElement","LabelElement","CatchElement","GroupElement","OptionalElement","RepeatElement","ErrorElement","TerminalElement","RuleRefElement","TypeofElement","DottedIdentifier"];
+pub(crate) const RULE_IDS: &[&str] = &["UBNF::UBNFFile", "UBNF::ImportDecl", "UBNF::GrammarDecl", "UBNF::GlobalSetting", "UBNF::SettingValue", "UBNF::StringSettingValue", "UBNF::BlockSettingValue", "UBNF::KeyValuePair", "UBNF::TokenDecl", "UBNF::DeclarativeTokenValue", "UBNF::LexicalBody", "UBNF::LexicalSequence", "UBNF::LexicalElement", "UBNF::LexicalAtom", "UBNF::LexicalLiteral", "UBNF::LexicalGroup", "UBNF::LexicalOptional", "UBNF::LexicalRepeat", "UBNF::LexicalLookahead", "UBNF::LexicalNegativeLookahead", "UBNF::LexicalCapture", "UBNF::LexicalSameAs", "UBNF::LexicalRange", "UBNF::LexicalNegation", "UBNF::LexicalXidIdentifier", "UBNF::LexicalReference", "UBNF::TokenValue", "UBNF::UntilExpression", "UBNF::NegationExpression", "UBNF::LookaheadExpression", "UBNF::NegativeLookaheadExpression", "UBNF::CharRangeExpression", "UBNF::CIExpression", "UBNF::AdapterExpression", "UBNF::AnyExpression", "UBNF::EofExpression", "UBNF::EmptyExpression", "UBNF::RuleDecl", "UBNF::Annotation", "UBNF::RootAnnotation", "UBNF::MappingAnnotation", "UBNF::EvalAnnotation", "UBNF::EvalParam", "UBNF::WhitespaceAnnotation", "UBNF::LexicalContextAnnotation", "UBNF::InterleaveAnnotation", "UBNF::BackrefAnnotation", "UBNF::ScopeTreeAnnotation", "UBNF::DeclaresAnnotation", "UBNF::CatalogAnnotation", "UBNF::LeftAssocAnnotation", "UBNF::RightAssocAnnotation", "UBNF::LongestChoiceAnnotation", "UBNF::UniqueLongestChoiceAnnotation", "UBNF::NamePredicateAnnotation", "UBNF::PredicateAnnotation", "UBNF::PredictiveChoiceAnnotation", "UBNF::PrecedenceAnnotation", "UBNF::DocAnnotation", "UBNF::RecoveryAnnotation", "UBNF::SkipAnnotation", "UBNF::CommonFieldAnnotation", "UBNF::EnumAnnotation", "UBNF::SimpleAnnotation", "UBNF::ChoiceBody", "UBNF::SequenceBody", "UBNF::AnnotatedElement", "UBNF::PostfixQuantifier", "UBNF::BoundedQuantifier", "UBNF::AtomicElement", "UBNF::OwnedCaptureElement", "UBNF::ReplayElement", "UBNF::CaptureScopeElement", "UBNF::CommitElement", "UBNF::LabelElement", "UBNF::CatchElement", "UBNF::GroupElement", "UBNF::OptionalElement", "UBNF::RepeatElement", "UBNF::ErrorElement", "UBNF::TerminalElement", "UBNF::QuantifiedRef", "UBNF::TypeofElement", "UBNF::DottedIdentifier", "UBNF::RuleBody"];
 /// `super::Ast` と同じ形の、木への参照。
 #[derive(Clone, Copy, Debug)]
 pub enum Node<'t> { Text(&'t str), Null,
@@ -1353,8 +1516,18 @@ g_UBNFAST_2e_DeclarativeTokenValue(g_UBNFAST_2e_DeclarativeTokenValue<'t>),
 g_UBNFAST_2e_LexicalChoice(g_UBNFAST_2e_LexicalChoice<'t>),
 g_UBNFAST_2e_LexicalSequence(g_UBNFAST_2e_LexicalSequence<'t>),
 g_UBNFAST_2e_LexicalElement(g_UBNFAST_2e_LexicalElement<'t>),
-g_UBNFAST_2e_LexicalSuffix(g_UBNFAST_2e_LexicalSuffix<'t>),
-g_UBNFAST_2e_LexicalAtom(g_UBNFAST_2e_LexicalAtom<'t>),
+g_UBNFAST_2e_LexicalLiteral(g_UBNFAST_2e_LexicalLiteral<'t>),
+g_UBNFAST_2e_LexicalGroup(g_UBNFAST_2e_LexicalGroup<'t>),
+g_UBNFAST_2e_LexicalOptional(g_UBNFAST_2e_LexicalOptional<'t>),
+g_UBNFAST_2e_LexicalRepeat(g_UBNFAST_2e_LexicalRepeat<'t>),
+g_UBNFAST_2e_LexicalLookahead(g_UBNFAST_2e_LexicalLookahead<'t>),
+g_UBNFAST_2e_LexicalNegativeLookahead(g_UBNFAST_2e_LexicalNegativeLookahead<'t>),
+g_UBNFAST_2e_LexicalCapture(g_UBNFAST_2e_LexicalCapture<'t>),
+g_UBNFAST_2e_LexicalSameAs(g_UBNFAST_2e_LexicalSameAs<'t>),
+g_UBNFAST_2e_LexicalRange(g_UBNFAST_2e_LexicalRange<'t>),
+g_UBNFAST_2e_LexicalNegation(g_UBNFAST_2e_LexicalNegation<'t>),
+g_UBNFAST_2e_LexicalXidIdentifier(g_UBNFAST_2e_LexicalXidIdentifier<'t>),
+g_UBNFAST_2e_LexicalReference(g_UBNFAST_2e_LexicalReference<'t>),
 g_UBNFAST_2e_UntilExpression(g_UBNFAST_2e_UntilExpression<'t>),
 g_UBNFAST_2e_NegationExpression(g_UBNFAST_2e_NegationExpression<'t>),
 g_UBNFAST_2e_LookaheadExpression(g_UBNFAST_2e_LookaheadExpression<'t>),
@@ -1369,6 +1542,7 @@ g_UBNFAST_2e_RuleDecl(g_UBNFAST_2e_RuleDecl<'t>),
 g_UBNFAST_2e_RootAnnotation(g_UBNFAST_2e_RootAnnotation<'t>),
 g_UBNFAST_2e_MappingAnnotation(g_UBNFAST_2e_MappingAnnotation<'t>),
 g_UBNFAST_2e_EvalAnnotation(g_UBNFAST_2e_EvalAnnotation<'t>),
+g_UBNFAST_2e_EvalParam(g_UBNFAST_2e_EvalParam<'t>),
 g_UBNFAST_2e_WhitespaceAnnotation(g_UBNFAST_2e_WhitespaceAnnotation<'t>),
 g_UBNFAST_2e_LexicalContextAnnotation(g_UBNFAST_2e_LexicalContextAnnotation<'t>),
 g_UBNFAST_2e_InterleaveAnnotation(g_UBNFAST_2e_InterleaveAnnotation<'t>),
@@ -1393,6 +1567,7 @@ g_UBNFAST_2e_SimpleAnnotation(g_UBNFAST_2e_SimpleAnnotation<'t>),
 g_UBNFAST_2e_ChoiceBody(g_UBNFAST_2e_ChoiceBody<'t>),
 g_UBNFAST_2e_SequenceBody(g_UBNFAST_2e_SequenceBody<'t>),
 g_UBNFAST_2e_AnnotatedElement(g_UBNFAST_2e_AnnotatedElement<'t>),
+g_UBNFAST_2e_BoundedQuantifier(g_UBNFAST_2e_BoundedQuantifier<'t>),
 g_UBNFAST_2e_OwnedCaptureElement(g_UBNFAST_2e_OwnedCaptureElement<'t>),
 g_UBNFAST_2e_ReplayElement(g_UBNFAST_2e_ReplayElement<'t>),
 g_UBNFAST_2e_CaptureScopeElement(g_UBNFAST_2e_CaptureScopeElement<'t>),
@@ -1404,6 +1579,7 @@ g_UBNFAST_2e_OptionalElement(g_UBNFAST_2e_OptionalElement<'t>),
 g_UBNFAST_2e_RepeatElement(g_UBNFAST_2e_RepeatElement<'t>),
 g_UBNFAST_2e_ErrorElement(g_UBNFAST_2e_ErrorElement<'t>),
 g_UBNFAST_2e_TerminalElement(g_UBNFAST_2e_TerminalElement<'t>),
+g_UBNFAST_2e_RuleRefElement(g_UBNFAST_2e_RuleRefElement<'t>),
 g_UBNFAST_2e_TypeofElement(g_UBNFAST_2e_TypeofElement<'t>),
 g_UBNFAST_2e_DottedIdentifier(g_UBNFAST_2e_DottedIdentifier<'t>),
 }
@@ -1422,8 +1598,18 @@ K_g_UBNFAST_2e_DeclarativeTokenValue => Node::g_UBNFAST_2e_DeclarativeTokenValue
 K_g_UBNFAST_2e_LexicalChoice => Node::g_UBNFAST_2e_LexicalChoice(g_UBNFAST_2e_LexicalChoice { tree, id }),
 K_g_UBNFAST_2e_LexicalSequence => Node::g_UBNFAST_2e_LexicalSequence(g_UBNFAST_2e_LexicalSequence { tree, id }),
 K_g_UBNFAST_2e_LexicalElement => Node::g_UBNFAST_2e_LexicalElement(g_UBNFAST_2e_LexicalElement { tree, id }),
-K_g_UBNFAST_2e_LexicalSuffix => Node::g_UBNFAST_2e_LexicalSuffix(g_UBNFAST_2e_LexicalSuffix { tree, id }),
-K_g_UBNFAST_2e_LexicalAtom => Node::g_UBNFAST_2e_LexicalAtom(g_UBNFAST_2e_LexicalAtom { tree, id }),
+K_g_UBNFAST_2e_LexicalLiteral => Node::g_UBNFAST_2e_LexicalLiteral(g_UBNFAST_2e_LexicalLiteral { tree, id }),
+K_g_UBNFAST_2e_LexicalGroup => Node::g_UBNFAST_2e_LexicalGroup(g_UBNFAST_2e_LexicalGroup { tree, id }),
+K_g_UBNFAST_2e_LexicalOptional => Node::g_UBNFAST_2e_LexicalOptional(g_UBNFAST_2e_LexicalOptional { tree, id }),
+K_g_UBNFAST_2e_LexicalRepeat => Node::g_UBNFAST_2e_LexicalRepeat(g_UBNFAST_2e_LexicalRepeat { tree, id }),
+K_g_UBNFAST_2e_LexicalLookahead => Node::g_UBNFAST_2e_LexicalLookahead(g_UBNFAST_2e_LexicalLookahead { tree, id }),
+K_g_UBNFAST_2e_LexicalNegativeLookahead => Node::g_UBNFAST_2e_LexicalNegativeLookahead(g_UBNFAST_2e_LexicalNegativeLookahead { tree, id }),
+K_g_UBNFAST_2e_LexicalCapture => Node::g_UBNFAST_2e_LexicalCapture(g_UBNFAST_2e_LexicalCapture { tree, id }),
+K_g_UBNFAST_2e_LexicalSameAs => Node::g_UBNFAST_2e_LexicalSameAs(g_UBNFAST_2e_LexicalSameAs { tree, id }),
+K_g_UBNFAST_2e_LexicalRange => Node::g_UBNFAST_2e_LexicalRange(g_UBNFAST_2e_LexicalRange { tree, id }),
+K_g_UBNFAST_2e_LexicalNegation => Node::g_UBNFAST_2e_LexicalNegation(g_UBNFAST_2e_LexicalNegation { tree, id }),
+K_g_UBNFAST_2e_LexicalXidIdentifier => Node::g_UBNFAST_2e_LexicalXidIdentifier(g_UBNFAST_2e_LexicalXidIdentifier { tree, id }),
+K_g_UBNFAST_2e_LexicalReference => Node::g_UBNFAST_2e_LexicalReference(g_UBNFAST_2e_LexicalReference { tree, id }),
 K_g_UBNFAST_2e_UntilExpression => Node::g_UBNFAST_2e_UntilExpression(g_UBNFAST_2e_UntilExpression { tree, id }),
 K_g_UBNFAST_2e_NegationExpression => Node::g_UBNFAST_2e_NegationExpression(g_UBNFAST_2e_NegationExpression { tree, id }),
 K_g_UBNFAST_2e_LookaheadExpression => Node::g_UBNFAST_2e_LookaheadExpression(g_UBNFAST_2e_LookaheadExpression { tree, id }),
@@ -1438,6 +1624,7 @@ K_g_UBNFAST_2e_RuleDecl => Node::g_UBNFAST_2e_RuleDecl(g_UBNFAST_2e_RuleDecl { t
 K_g_UBNFAST_2e_RootAnnotation => Node::g_UBNFAST_2e_RootAnnotation(g_UBNFAST_2e_RootAnnotation { tree, id }),
 K_g_UBNFAST_2e_MappingAnnotation => Node::g_UBNFAST_2e_MappingAnnotation(g_UBNFAST_2e_MappingAnnotation { tree, id }),
 K_g_UBNFAST_2e_EvalAnnotation => Node::g_UBNFAST_2e_EvalAnnotation(g_UBNFAST_2e_EvalAnnotation { tree, id }),
+K_g_UBNFAST_2e_EvalParam => Node::g_UBNFAST_2e_EvalParam(g_UBNFAST_2e_EvalParam { tree, id }),
 K_g_UBNFAST_2e_WhitespaceAnnotation => Node::g_UBNFAST_2e_WhitespaceAnnotation(g_UBNFAST_2e_WhitespaceAnnotation { tree, id }),
 K_g_UBNFAST_2e_LexicalContextAnnotation => Node::g_UBNFAST_2e_LexicalContextAnnotation(g_UBNFAST_2e_LexicalContextAnnotation { tree, id }),
 K_g_UBNFAST_2e_InterleaveAnnotation => Node::g_UBNFAST_2e_InterleaveAnnotation(g_UBNFAST_2e_InterleaveAnnotation { tree, id }),
@@ -1462,6 +1649,7 @@ K_g_UBNFAST_2e_SimpleAnnotation => Node::g_UBNFAST_2e_SimpleAnnotation(g_UBNFAST
 K_g_UBNFAST_2e_ChoiceBody => Node::g_UBNFAST_2e_ChoiceBody(g_UBNFAST_2e_ChoiceBody { tree, id }),
 K_g_UBNFAST_2e_SequenceBody => Node::g_UBNFAST_2e_SequenceBody(g_UBNFAST_2e_SequenceBody { tree, id }),
 K_g_UBNFAST_2e_AnnotatedElement => Node::g_UBNFAST_2e_AnnotatedElement(g_UBNFAST_2e_AnnotatedElement { tree, id }),
+K_g_UBNFAST_2e_BoundedQuantifier => Node::g_UBNFAST_2e_BoundedQuantifier(g_UBNFAST_2e_BoundedQuantifier { tree, id }),
 K_g_UBNFAST_2e_OwnedCaptureElement => Node::g_UBNFAST_2e_OwnedCaptureElement(g_UBNFAST_2e_OwnedCaptureElement { tree, id }),
 K_g_UBNFAST_2e_ReplayElement => Node::g_UBNFAST_2e_ReplayElement(g_UBNFAST_2e_ReplayElement { tree, id }),
 K_g_UBNFAST_2e_CaptureScopeElement => Node::g_UBNFAST_2e_CaptureScopeElement(g_UBNFAST_2e_CaptureScopeElement { tree, id }),
@@ -1473,6 +1661,7 @@ K_g_UBNFAST_2e_OptionalElement => Node::g_UBNFAST_2e_OptionalElement(g_UBNFAST_2
 K_g_UBNFAST_2e_RepeatElement => Node::g_UBNFAST_2e_RepeatElement(g_UBNFAST_2e_RepeatElement { tree, id }),
 K_g_UBNFAST_2e_ErrorElement => Node::g_UBNFAST_2e_ErrorElement(g_UBNFAST_2e_ErrorElement { tree, id }),
 K_g_UBNFAST_2e_TerminalElement => Node::g_UBNFAST_2e_TerminalElement(g_UBNFAST_2e_TerminalElement { tree, id }),
+K_g_UBNFAST_2e_RuleRefElement => Node::g_UBNFAST_2e_RuleRefElement(g_UBNFAST_2e_RuleRefElement { tree, id }),
 K_g_UBNFAST_2e_TypeofElement => Node::g_UBNFAST_2e_TypeofElement(g_UBNFAST_2e_TypeofElement { tree, id }),
 K_g_UBNFAST_2e_DottedIdentifier => Node::g_UBNFAST_2e_DottedIdentifier(g_UBNFAST_2e_DottedIdentifier { tree, id }),
 _ => unreachable!("unknown AST node kind"), } }
@@ -1519,17 +1708,38 @@ impl<'t> NodeRef<'t> {
             }
             K_g_UBNFAST_2e_LexicalElement => {
                 child(tree.slot(id, 0));
+                child(tree.slot(id, 2));
+            }
+            K_g_UBNFAST_2e_LexicalGroup => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_LexicalOptional => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_LexicalRepeat => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_LexicalLookahead => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_LexicalNegativeLookahead => {
+                child(tree.slot(id, 0));
+            }
+            K_g_UBNFAST_2e_LexicalCapture => {
                 child(tree.slot(id, 1));
             }
-            K_g_UBNFAST_2e_LexicalAtom => {
+            K_g_UBNFAST_2e_LexicalReference => {
                 child(tree.slot(id, 0));
             }
             K_g_UBNFAST_2e_RuleDecl => {
                 for &item in tree.items(id, 0) { child(item); }
                 child(tree.slot(id, 3));
             }
+            K_g_UBNFAST_2e_MappingAnnotation => {
+                child(tree.slot(id, 0));
+            }
             K_g_UBNFAST_2e_EvalAnnotation => {
-                for &item in tree.items(id, 0) { child(item); }
+                for &item in tree.items(id, 1) { child(item); }
             }
             K_g_UBNFAST_2e_ChoiceBody => {
                 for &item in tree.items(id, 0) { child(item); }
@@ -1540,6 +1750,8 @@ impl<'t> NodeRef<'t> {
             K_g_UBNFAST_2e_AnnotatedElement => {
                 child(tree.slot(id, 0));
                 child(tree.slot(id, 2));
+                child(tree.slot(id, 3));
+                child(tree.slot(id, 5));
             }
             K_g_UBNFAST_2e_OwnedCaptureElement => {
                 child(tree.slot(id, 1));
@@ -1685,25 +1897,117 @@ pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
 pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
 pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalElement { self.tree.project_g_UBNFAST_2e_LexicalElement(&self.tree.source, &self.tree.nodes[self.id as usize]) }
 pub fn g_atom(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
-pub fn g_suffix(&self) -> Option<NodeRef<'t>> { let v = self.tree.slot(self.id, 1); (v != NONE).then_some(NodeRef { tree: self.tree, id: v }) }
+pub fn g_postfix(&self) -> Option<&'t str> { let tree = self.tree; let v = tree.slot(self.id, 1); (v != NONE).then(|| tree.text_in(&tree.source, v)) }
+pub fn g_bounds(&self) -> Option<NodeRef<'t>> { let v = self.tree.slot(self.id, 2); (v != NONE).then_some(NodeRef { tree: self.tree, id: v }) }
 }
-#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalSuffix<'t> { tree: &'t AstTree, id: u32 }
-impl std::fmt::Debug for g_UBNFAST_2e_LexicalSuffix<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalSuffix").field("id", &self.id).finish() } }
-impl<'t> g_UBNFAST_2e_LexicalSuffix<'t> {
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalLiteral<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalLiteral<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalLiteral").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalLiteral<'t> {
 pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
 pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
 pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
-pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalSuffix { self.tree.project_g_UBNFAST_2e_LexicalSuffix(&self.tree.source, &self.tree.nodes[self.id as usize]) }
-pub fn g_text(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalLiteral { self.tree.project_g_UBNFAST_2e_LexicalLiteral(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_value(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
 }
-#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalAtom<'t> { tree: &'t AstTree, id: u32 }
-impl std::fmt::Debug for g_UBNFAST_2e_LexicalAtom<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalAtom").field("id", &self.id).finish() } }
-impl<'t> g_UBNFAST_2e_LexicalAtom<'t> {
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalGroup<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalGroup<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalGroup").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalGroup<'t> {
 pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
 pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
 pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
-pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalAtom { self.tree.project_g_UBNFAST_2e_LexicalAtom(&self.tree.source, &self.tree.nodes[self.id as usize]) }
-pub fn g_value(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalGroup { self.tree.project_g_UBNFAST_2e_LexicalGroup(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_body(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalOptional<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalOptional<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalOptional").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalOptional<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalOptional { self.tree.project_g_UBNFAST_2e_LexicalOptional(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_body(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalRepeat<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalRepeat<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalRepeat").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalRepeat<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalRepeat { self.tree.project_g_UBNFAST_2e_LexicalRepeat(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_body(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalLookahead<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalLookahead<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalLookahead").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalLookahead<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalLookahead { self.tree.project_g_UBNFAST_2e_LexicalLookahead(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_body(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalNegativeLookahead<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalNegativeLookahead<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalNegativeLookahead").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalNegativeLookahead<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalNegativeLookahead { self.tree.project_g_UBNFAST_2e_LexicalNegativeLookahead(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_body(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalCapture<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalCapture<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalCapture").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalCapture<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalCapture { self.tree.project_g_UBNFAST_2e_LexicalCapture(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_name(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+pub fn g_body(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 1) } }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalSameAs<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalSameAs<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalSameAs").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalSameAs<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalSameAs { self.tree.project_g_UBNFAST_2e_LexicalSameAs(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_name(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalRange<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalRange<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalRange").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalRange<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalRange { self.tree.project_g_UBNFAST_2e_LexicalRange(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_min(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+pub fn g_max(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 1)) }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalNegation<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalNegation<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalNegation").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalNegation<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalNegation { self.tree.project_g_UBNFAST_2e_LexicalNegation(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_chars(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalXidIdentifier<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalXidIdentifier<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalXidIdentifier").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalXidIdentifier<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalXidIdentifier { self.tree.project_g_UBNFAST_2e_LexicalXidIdentifier(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_LexicalReference<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_LexicalReference<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_LexicalReference").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_LexicalReference<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_LexicalReference { self.tree.project_g_UBNFAST_2e_LexicalReference(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_name(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
 }
 #[derive(Clone, Copy)] pub struct g_UBNFAST_2e_UntilExpression<'t> { tree: &'t AstTree, id: u32 }
 impl std::fmt::Debug for g_UBNFAST_2e_UntilExpression<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_UntilExpression").field("id", &self.id).finish() } }
@@ -1820,7 +2124,7 @@ pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
 pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
 pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
 pub fn to_ast(&self) -> super::g_UBNFAST_2e_MappingAnnotation { self.tree.project_g_UBNFAST_2e_MappingAnnotation(&self.tree.source, &self.tree.nodes[self.id as usize]) }
-pub fn g_className(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+pub fn g_className(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
 pub fn g_paramNames(&self) -> TextList<'t> { TextList { tree: self.tree, ids: self.tree.items(self.id, 1) } }
 }
 #[derive(Clone, Copy)] pub struct g_UBNFAST_2e_EvalAnnotation<'t> { tree: &'t AstTree, id: u32 }
@@ -1830,7 +2134,18 @@ pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
 pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
 pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
 pub fn to_ast(&self) -> super::g_UBNFAST_2e_EvalAnnotation { self.tree.project_g_UBNFAST_2e_EvalAnnotation(&self.tree.source, &self.tree.nodes[self.id as usize]) }
-pub fn g_entries(&self) -> NodeList<'t> { NodeList { tree: self.tree, ids: self.tree.items(self.id, 0) } }
+pub fn g_kind(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+pub fn g_params(&self) -> NodeList<'t> { NodeList { tree: self.tree, ids: self.tree.items(self.id, 1) } }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_EvalParam<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_EvalParam<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_EvalParam").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_EvalParam<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_EvalParam { self.tree.project_g_UBNFAST_2e_EvalParam(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_key(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+pub fn g_value(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 1)) }
 }
 #[derive(Clone, Copy)] pub struct g_UBNFAST_2e_WhitespaceAnnotation<'t> { tree: &'t AstTree, id: u32 }
 impl std::fmt::Debug for g_UBNFAST_2e_WhitespaceAnnotation<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_WhitespaceAnnotation").field("id", &self.id).finish() } }
@@ -2046,8 +2361,22 @@ pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
 pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
 pub fn to_ast(&self) -> super::g_UBNFAST_2e_AnnotatedElement { self.tree.project_g_UBNFAST_2e_AnnotatedElement(&self.tree.source, &self.tree.nodes[self.id as usize]) }
 pub fn g_element(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.tree.slot(self.id, 0) } }
-pub fn g_captureName(&self) -> Option<&'t str> { let tree = self.tree; let v = tree.slot(self.id, 1); (v != NONE).then(|| tree.text_in(&tree.source, v)) }
-pub fn g_typeofConstraint(&self) -> Option<NodeRef<'t>> { let v = self.tree.slot(self.id, 2); (v != NONE).then_some(NodeRef { tree: self.tree, id: v }) }
+pub fn g_postfix(&self) -> Option<&'t str> { let tree = self.tree; let v = tree.slot(self.id, 1); (v != NONE).then(|| tree.text_in(&tree.source, v)) }
+pub fn g_bounds(&self) -> Option<NodeRef<'t>> { let v = self.tree.slot(self.id, 2); (v != NONE).then_some(NodeRef { tree: self.tree, id: v }) }
+pub fn g_separator(&self) -> Option<NodeRef<'t>> { let v = self.tree.slot(self.id, 3); (v != NONE).then_some(NodeRef { tree: self.tree, id: v }) }
+pub fn g_captureName(&self) -> Option<&'t str> { let tree = self.tree; let v = tree.slot(self.id, 4); (v != NONE).then(|| tree.text_in(&tree.source, v)) }
+pub fn g_typeofConstraint(&self) -> Option<NodeRef<'t>> { let v = self.tree.slot(self.id, 5); (v != NONE).then_some(NodeRef { tree: self.tree, id: v }) }
+}
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_BoundedQuantifier<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_BoundedQuantifier<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_BoundedQuantifier").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_BoundedQuantifier<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_BoundedQuantifier { self.tree.project_g_UBNFAST_2e_BoundedQuantifier(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_min(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
+pub fn g_open(&self) -> Option<&'t str> { let tree = self.tree; let v = tree.slot(self.id, 1); (v != NONE).then(|| tree.text_in(&tree.source, v)) }
+pub fn g_max(&self) -> Option<&'t str> { let tree = self.tree; let v = tree.slot(self.id, 2); (v != NONE).then(|| tree.text_in(&tree.source, v)) }
 }
 #[derive(Clone, Copy)] pub struct g_UBNFAST_2e_OwnedCaptureElement<'t> { tree: &'t AstTree, id: u32 }
 impl std::fmt::Debug for g_UBNFAST_2e_OwnedCaptureElement<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_OwnedCaptureElement").field("id", &self.id).finish() } }
@@ -2153,6 +2482,16 @@ pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as us
 pub fn to_ast(&self) -> super::g_UBNFAST_2e_TerminalElement { self.tree.project_g_UBNFAST_2e_TerminalElement(&self.tree.source, &self.tree.nodes[self.id as usize]) }
 pub fn g_value(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 0)) }
 }
+#[derive(Clone, Copy)] pub struct g_UBNFAST_2e_RuleRefElement<'t> { tree: &'t AstTree, id: u32 }
+impl std::fmt::Debug for g_UBNFAST_2e_RuleRefElement<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_RuleRefElement").field("id", &self.id).finish() } }
+impl<'t> g_UBNFAST_2e_RuleRefElement<'t> {
+pub fn node(&self) -> NodeRef<'t> { NodeRef { tree: self.tree, id: self.id } }
+pub fn span(&self) -> Span { span_of(&self.tree.nodes[self.id as usize]) }
+pub fn node_id(&self) -> usize { self.tree.nodes[self.id as usize].node_id as usize }
+pub fn to_ast(&self) -> super::g_UBNFAST_2e_RuleRefElement { self.tree.project_g_UBNFAST_2e_RuleRefElement(&self.tree.source, &self.tree.nodes[self.id as usize]) }
+pub fn g_namespace(&self) -> TextList<'t> { TextList { tree: self.tree, ids: self.tree.items(self.id, 0) } }
+pub fn g_name(&self) -> &'t str { let tree = self.tree; tree.text_in(&tree.source, tree.slot(self.id, 2)) }
+}
 #[derive(Clone, Copy)] pub struct g_UBNFAST_2e_TypeofElement<'t> { tree: &'t AstTree, id: u32 }
 impl std::fmt::Debug for g_UBNFAST_2e_TypeofElement<'_> { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.debug_struct("g_UBNFAST_2e_TypeofElement").field("id", &self.id).finish() } }
 impl<'t> g_UBNFAST_2e_TypeofElement<'t> {
@@ -2186,8 +2525,18 @@ K_g_UBNFAST_2e_DeclarativeTokenValue => super::Ast::g_UBNFAST_2e_DeclarativeToke
 K_g_UBNFAST_2e_LexicalChoice => super::Ast::g_UBNFAST_2e_LexicalChoice(self.project_g_UBNFAST_2e_LexicalChoice(source, &node)),
 K_g_UBNFAST_2e_LexicalSequence => super::Ast::g_UBNFAST_2e_LexicalSequence(self.project_g_UBNFAST_2e_LexicalSequence(source, &node)),
 K_g_UBNFAST_2e_LexicalElement => super::Ast::g_UBNFAST_2e_LexicalElement(self.project_g_UBNFAST_2e_LexicalElement(source, &node)),
-K_g_UBNFAST_2e_LexicalSuffix => super::Ast::g_UBNFAST_2e_LexicalSuffix(self.project_g_UBNFAST_2e_LexicalSuffix(source, &node)),
-K_g_UBNFAST_2e_LexicalAtom => super::Ast::g_UBNFAST_2e_LexicalAtom(self.project_g_UBNFAST_2e_LexicalAtom(source, &node)),
+K_g_UBNFAST_2e_LexicalLiteral => super::Ast::g_UBNFAST_2e_LexicalLiteral(self.project_g_UBNFAST_2e_LexicalLiteral(source, &node)),
+K_g_UBNFAST_2e_LexicalGroup => super::Ast::g_UBNFAST_2e_LexicalGroup(self.project_g_UBNFAST_2e_LexicalGroup(source, &node)),
+K_g_UBNFAST_2e_LexicalOptional => super::Ast::g_UBNFAST_2e_LexicalOptional(self.project_g_UBNFAST_2e_LexicalOptional(source, &node)),
+K_g_UBNFAST_2e_LexicalRepeat => super::Ast::g_UBNFAST_2e_LexicalRepeat(self.project_g_UBNFAST_2e_LexicalRepeat(source, &node)),
+K_g_UBNFAST_2e_LexicalLookahead => super::Ast::g_UBNFAST_2e_LexicalLookahead(self.project_g_UBNFAST_2e_LexicalLookahead(source, &node)),
+K_g_UBNFAST_2e_LexicalNegativeLookahead => super::Ast::g_UBNFAST_2e_LexicalNegativeLookahead(self.project_g_UBNFAST_2e_LexicalNegativeLookahead(source, &node)),
+K_g_UBNFAST_2e_LexicalCapture => super::Ast::g_UBNFAST_2e_LexicalCapture(self.project_g_UBNFAST_2e_LexicalCapture(source, &node)),
+K_g_UBNFAST_2e_LexicalSameAs => super::Ast::g_UBNFAST_2e_LexicalSameAs(self.project_g_UBNFAST_2e_LexicalSameAs(source, &node)),
+K_g_UBNFAST_2e_LexicalRange => super::Ast::g_UBNFAST_2e_LexicalRange(self.project_g_UBNFAST_2e_LexicalRange(source, &node)),
+K_g_UBNFAST_2e_LexicalNegation => super::Ast::g_UBNFAST_2e_LexicalNegation(self.project_g_UBNFAST_2e_LexicalNegation(source, &node)),
+K_g_UBNFAST_2e_LexicalXidIdentifier => super::Ast::g_UBNFAST_2e_LexicalXidIdentifier(self.project_g_UBNFAST_2e_LexicalXidIdentifier(source, &node)),
+K_g_UBNFAST_2e_LexicalReference => super::Ast::g_UBNFAST_2e_LexicalReference(self.project_g_UBNFAST_2e_LexicalReference(source, &node)),
 K_g_UBNFAST_2e_UntilExpression => super::Ast::g_UBNFAST_2e_UntilExpression(self.project_g_UBNFAST_2e_UntilExpression(source, &node)),
 K_g_UBNFAST_2e_NegationExpression => super::Ast::g_UBNFAST_2e_NegationExpression(self.project_g_UBNFAST_2e_NegationExpression(source, &node)),
 K_g_UBNFAST_2e_LookaheadExpression => super::Ast::g_UBNFAST_2e_LookaheadExpression(self.project_g_UBNFAST_2e_LookaheadExpression(source, &node)),
@@ -2202,6 +2551,7 @@ K_g_UBNFAST_2e_RuleDecl => super::Ast::g_UBNFAST_2e_RuleDecl(self.project_g_UBNF
 K_g_UBNFAST_2e_RootAnnotation => super::Ast::g_UBNFAST_2e_RootAnnotation(self.project_g_UBNFAST_2e_RootAnnotation(source, &node)),
 K_g_UBNFAST_2e_MappingAnnotation => super::Ast::g_UBNFAST_2e_MappingAnnotation(self.project_g_UBNFAST_2e_MappingAnnotation(source, &node)),
 K_g_UBNFAST_2e_EvalAnnotation => super::Ast::g_UBNFAST_2e_EvalAnnotation(self.project_g_UBNFAST_2e_EvalAnnotation(source, &node)),
+K_g_UBNFAST_2e_EvalParam => super::Ast::g_UBNFAST_2e_EvalParam(self.project_g_UBNFAST_2e_EvalParam(source, &node)),
 K_g_UBNFAST_2e_WhitespaceAnnotation => super::Ast::g_UBNFAST_2e_WhitespaceAnnotation(self.project_g_UBNFAST_2e_WhitespaceAnnotation(source, &node)),
 K_g_UBNFAST_2e_LexicalContextAnnotation => super::Ast::g_UBNFAST_2e_LexicalContextAnnotation(self.project_g_UBNFAST_2e_LexicalContextAnnotation(source, &node)),
 K_g_UBNFAST_2e_InterleaveAnnotation => super::Ast::g_UBNFAST_2e_InterleaveAnnotation(self.project_g_UBNFAST_2e_InterleaveAnnotation(source, &node)),
@@ -2226,6 +2576,7 @@ K_g_UBNFAST_2e_SimpleAnnotation => super::Ast::g_UBNFAST_2e_SimpleAnnotation(sel
 K_g_UBNFAST_2e_ChoiceBody => super::Ast::g_UBNFAST_2e_ChoiceBody(self.project_g_UBNFAST_2e_ChoiceBody(source, &node)),
 K_g_UBNFAST_2e_SequenceBody => super::Ast::g_UBNFAST_2e_SequenceBody(self.project_g_UBNFAST_2e_SequenceBody(source, &node)),
 K_g_UBNFAST_2e_AnnotatedElement => super::Ast::g_UBNFAST_2e_AnnotatedElement(self.project_g_UBNFAST_2e_AnnotatedElement(source, &node)),
+K_g_UBNFAST_2e_BoundedQuantifier => super::Ast::g_UBNFAST_2e_BoundedQuantifier(self.project_g_UBNFAST_2e_BoundedQuantifier(source, &node)),
 K_g_UBNFAST_2e_OwnedCaptureElement => super::Ast::g_UBNFAST_2e_OwnedCaptureElement(self.project_g_UBNFAST_2e_OwnedCaptureElement(source, &node)),
 K_g_UBNFAST_2e_ReplayElement => super::Ast::g_UBNFAST_2e_ReplayElement(self.project_g_UBNFAST_2e_ReplayElement(source, &node)),
 K_g_UBNFAST_2e_CaptureScopeElement => super::Ast::g_UBNFAST_2e_CaptureScopeElement(self.project_g_UBNFAST_2e_CaptureScopeElement(source, &node)),
@@ -2237,6 +2588,7 @@ K_g_UBNFAST_2e_OptionalElement => super::Ast::g_UBNFAST_2e_OptionalElement(self.
 K_g_UBNFAST_2e_RepeatElement => super::Ast::g_UBNFAST_2e_RepeatElement(self.project_g_UBNFAST_2e_RepeatElement(source, &node)),
 K_g_UBNFAST_2e_ErrorElement => super::Ast::g_UBNFAST_2e_ErrorElement(self.project_g_UBNFAST_2e_ErrorElement(source, &node)),
 K_g_UBNFAST_2e_TerminalElement => super::Ast::g_UBNFAST_2e_TerminalElement(self.project_g_UBNFAST_2e_TerminalElement(source, &node)),
+K_g_UBNFAST_2e_RuleRefElement => super::Ast::g_UBNFAST_2e_RuleRefElement(self.project_g_UBNFAST_2e_RuleRefElement(source, &node)),
 K_g_UBNFAST_2e_TypeofElement => super::Ast::g_UBNFAST_2e_TypeofElement(self.project_g_UBNFAST_2e_TypeofElement(source, &node)),
 K_g_UBNFAST_2e_DottedIdentifier => super::Ast::g_UBNFAST_2e_DottedIdentifier(self.project_g_UBNFAST_2e_DottedIdentifier(source, &node)),
 _ => unreachable!("unknown AST node kind"), } }
@@ -2281,15 +2633,47 @@ g_alternatives: self.list_at(f[0], f[1]).iter().map(|&v| self.project(source, v)
 fn project_g_UBNFAST_2e_LexicalSequence(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalSequence { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_LexicalSequence { span: span_of(node), node_id: node.node_id as usize,
 g_elements: self.list_at(f[0], f[1]).iter().map(|&v| self.project(source, v)).collect(),
 } }
-fn project_g_UBNFAST_2e_LexicalElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalElement { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_LexicalElement { span: span_of(node), node_id: node.node_id as usize,
+fn project_g_UBNFAST_2e_LexicalElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalElement { let f = &self.slots[node.a as usize..node.a as usize + 3]; super::g_UBNFAST_2e_LexicalElement { span: span_of(node), node_id: node.node_id as usize,
 g_atom: Box::new(self.project(source, f[0])),
-g_suffix: { let v = f[1]; (v != NONE).then(|| Box::new(self.project(source, v))) },
+g_postfix: { let v = f[1]; (v != NONE).then(|| self.text_in(source, v).to_owned()) },
+g_bounds: { let v = f[2]; (v != NONE).then(|| Box::new(self.project(source, v))) },
 } }
-fn project_g_UBNFAST_2e_LexicalSuffix(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalSuffix { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalSuffix { span: span_of(node), node_id: node.node_id as usize,
-g_text: self.text_in(source, f[0]).to_owned(),
+fn project_g_UBNFAST_2e_LexicalLiteral(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalLiteral { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalLiteral { span: span_of(node), node_id: node.node_id as usize,
+g_value: self.text_in(source, f[0]).to_owned(),
 } }
-fn project_g_UBNFAST_2e_LexicalAtom(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalAtom { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalAtom { span: span_of(node), node_id: node.node_id as usize,
-g_value: Box::new(self.project(source, f[0])),
+fn project_g_UBNFAST_2e_LexicalGroup(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalGroup { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalGroup { span: span_of(node), node_id: node.node_id as usize,
+g_body: Box::new(self.project(source, f[0])),
+} }
+fn project_g_UBNFAST_2e_LexicalOptional(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalOptional { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalOptional { span: span_of(node), node_id: node.node_id as usize,
+g_body: Box::new(self.project(source, f[0])),
+} }
+fn project_g_UBNFAST_2e_LexicalRepeat(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalRepeat { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalRepeat { span: span_of(node), node_id: node.node_id as usize,
+g_body: Box::new(self.project(source, f[0])),
+} }
+fn project_g_UBNFAST_2e_LexicalLookahead(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalLookahead { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalLookahead { span: span_of(node), node_id: node.node_id as usize,
+g_body: Box::new(self.project(source, f[0])),
+} }
+fn project_g_UBNFAST_2e_LexicalNegativeLookahead(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalNegativeLookahead { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalNegativeLookahead { span: span_of(node), node_id: node.node_id as usize,
+g_body: Box::new(self.project(source, f[0])),
+} }
+fn project_g_UBNFAST_2e_LexicalCapture(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalCapture { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_LexicalCapture { span: span_of(node), node_id: node.node_id as usize,
+g_name: self.text_in(source, f[0]).to_owned(),
+g_body: Box::new(self.project(source, f[1])),
+} }
+fn project_g_UBNFAST_2e_LexicalSameAs(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalSameAs { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalSameAs { span: span_of(node), node_id: node.node_id as usize,
+g_name: self.text_in(source, f[0]).to_owned(),
+} }
+fn project_g_UBNFAST_2e_LexicalRange(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalRange { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_LexicalRange { span: span_of(node), node_id: node.node_id as usize,
+g_min: self.text_in(source, f[0]).to_owned(),
+g_max: self.text_in(source, f[1]).to_owned(),
+} }
+fn project_g_UBNFAST_2e_LexicalNegation(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalNegation { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalNegation { span: span_of(node), node_id: node.node_id as usize,
+g_chars: self.text_in(source, f[0]).to_owned(),
+} }
+fn project_g_UBNFAST_2e_LexicalXidIdentifier(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalXidIdentifier { let _ = source; super::g_UBNFAST_2e_LexicalXidIdentifier { span: span_of(node), node_id: node.node_id as usize,
+} }
+fn project_g_UBNFAST_2e_LexicalReference(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_LexicalReference { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_LexicalReference { span: span_of(node), node_id: node.node_id as usize,
+g_name: Box::new(self.project(source, f[0])),
 } }
 fn project_g_UBNFAST_2e_UntilExpression(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_UntilExpression { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_UntilExpression { span: span_of(node), node_id: node.node_id as usize,
 g_terminator: self.text_in(source, f[0]).to_owned(),
@@ -2328,11 +2712,16 @@ g_body: Box::new(self.project(source, f[3])),
 fn project_g_UBNFAST_2e_RootAnnotation(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_RootAnnotation { let _ = source; super::g_UBNFAST_2e_RootAnnotation { span: span_of(node), node_id: node.node_id as usize,
 } }
 fn project_g_UBNFAST_2e_MappingAnnotation(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_MappingAnnotation { let f = &self.slots[node.a as usize..node.a as usize + 3]; super::g_UBNFAST_2e_MappingAnnotation { span: span_of(node), node_id: node.node_id as usize,
-g_className: self.text_in(source, f[0]).to_owned(),
+g_className: Box::new(self.project(source, f[0])),
 g_paramNames: self.list_at(f[1], f[2]).iter().map(|&v| self.text_in(source, v).to_owned()).collect(),
 } }
-fn project_g_UBNFAST_2e_EvalAnnotation(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_EvalAnnotation { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_EvalAnnotation { span: span_of(node), node_id: node.node_id as usize,
-g_entries: self.list_at(f[0], f[1]).iter().map(|&v| self.project(source, v)).collect(),
+fn project_g_UBNFAST_2e_EvalAnnotation(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_EvalAnnotation { let f = &self.slots[node.a as usize..node.a as usize + 3]; super::g_UBNFAST_2e_EvalAnnotation { span: span_of(node), node_id: node.node_id as usize,
+g_kind: self.text_in(source, f[0]).to_owned(),
+g_params: self.list_at(f[1], f[2]).iter().map(|&v| self.project(source, v)).collect(),
+} }
+fn project_g_UBNFAST_2e_EvalParam(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_EvalParam { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_EvalParam { span: span_of(node), node_id: node.node_id as usize,
+g_key: self.text_in(source, f[0]).to_owned(),
+g_value: self.text_in(source, f[1]).to_owned(),
 } }
 fn project_g_UBNFAST_2e_WhitespaceAnnotation(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_WhitespaceAnnotation { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_WhitespaceAnnotation { span: span_of(node), node_id: node.node_id as usize,
 g_style: { let v = f[0]; (v != NONE).then(|| self.text_in(source, v).to_owned()) },
@@ -2402,10 +2791,18 @@ g_alternatives: self.list_at(f[0], f[1]).iter().map(|&v| self.project(source, v)
 fn project_g_UBNFAST_2e_SequenceBody(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_SequenceBody { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_SequenceBody { span: span_of(node), node_id: node.node_id as usize,
 g_elements: self.list_at(f[0], f[1]).iter().map(|&v| self.project(source, v)).collect(),
 } }
-fn project_g_UBNFAST_2e_AnnotatedElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_AnnotatedElement { let f = &self.slots[node.a as usize..node.a as usize + 3]; super::g_UBNFAST_2e_AnnotatedElement { span: span_of(node), node_id: node.node_id as usize,
+fn project_g_UBNFAST_2e_AnnotatedElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_AnnotatedElement { let f = &self.slots[node.a as usize..node.a as usize + 6]; super::g_UBNFAST_2e_AnnotatedElement { span: span_of(node), node_id: node.node_id as usize,
 g_element: Box::new(self.project(source, f[0])),
-g_captureName: { let v = f[1]; (v != NONE).then(|| self.text_in(source, v).to_owned()) },
-g_typeofConstraint: { let v = f[2]; (v != NONE).then(|| Box::new(self.project(source, v))) },
+g_postfix: { let v = f[1]; (v != NONE).then(|| self.text_in(source, v).to_owned()) },
+g_bounds: { let v = f[2]; (v != NONE).then(|| Box::new(self.project(source, v))) },
+g_separator: { let v = f[3]; (v != NONE).then(|| Box::new(self.project(source, v))) },
+g_captureName: { let v = f[4]; (v != NONE).then(|| self.text_in(source, v).to_owned()) },
+g_typeofConstraint: { let v = f[5]; (v != NONE).then(|| Box::new(self.project(source, v))) },
+} }
+fn project_g_UBNFAST_2e_BoundedQuantifier(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_BoundedQuantifier { let f = &self.slots[node.a as usize..node.a as usize + 3]; super::g_UBNFAST_2e_BoundedQuantifier { span: span_of(node), node_id: node.node_id as usize,
+g_min: self.text_in(source, f[0]).to_owned(),
+g_open: { let v = f[1]; (v != NONE).then(|| self.text_in(source, v).to_owned()) },
+g_max: { let v = f[2]; (v != NONE).then(|| self.text_in(source, v).to_owned()) },
 } }
 fn project_g_UBNFAST_2e_OwnedCaptureElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_OwnedCaptureElement { let f = &self.slots[node.a as usize..node.a as usize + 2]; super::g_UBNFAST_2e_OwnedCaptureElement { span: span_of(node), node_id: node.node_id as usize,
 g_name: self.text_in(source, f[0]).to_owned(),
@@ -2444,6 +2841,10 @@ g_message: self.text_in(source, f[0]).to_owned(),
 } }
 fn project_g_UBNFAST_2e_TerminalElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_TerminalElement { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_TerminalElement { span: span_of(node), node_id: node.node_id as usize,
 g_value: self.text_in(source, f[0]).to_owned(),
+} }
+fn project_g_UBNFAST_2e_RuleRefElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_RuleRefElement { let f = &self.slots[node.a as usize..node.a as usize + 3]; super::g_UBNFAST_2e_RuleRefElement { span: span_of(node), node_id: node.node_id as usize,
+g_namespace: self.list_at(f[0], f[1]).iter().map(|&v| self.text_in(source, v).to_owned()).collect(),
+g_name: self.text_in(source, f[2]).to_owned(),
 } }
 fn project_g_UBNFAST_2e_TypeofElement(&self, source: &str, node: &TreeNode) -> super::g_UBNFAST_2e_TypeofElement { let f = &self.slots[node.a as usize..node.a as usize + 1]; super::g_UBNFAST_2e_TypeofElement { span: span_of(node), node_id: node.node_id as usize,
 g_captureName: self.text_in(source, f[0]).to_owned(),
@@ -2497,13 +2898,45 @@ K_g_UBNFAST_2e_LexicalSequence => { out.push(ValueSpan { path: path.clone(), spa
 },
 K_g_UBNFAST_2e_LexicalElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/atom"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/suffix"); let v = self.slot(id, 1); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/postfix"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/bounds"); let v = self.slot(id, 2); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
 },
-K_g_UBNFAST_2e_LexicalSuffix => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/text"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+K_g_UBNFAST_2e_LexicalLiteral => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/value"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
-K_g_UBNFAST_2e_LexicalAtom => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/value"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
+K_g_UBNFAST_2e_LexicalGroup => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalOptional => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalRepeat => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalLookahead => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalNegativeLookahead => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalCapture => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/body"); self.collect_value_spans(source, self.slot(id, 1), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalSameAs => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalRange => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/min"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/max"); self.text_value_span(source, self.slot(id, 1), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalNegation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/chars"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_LexicalXidIdentifier => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+},
+K_g_UBNFAST_2e_LexicalReference => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/name"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_UntilExpression => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/terminator"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
@@ -2542,11 +2975,16 @@ K_g_UBNFAST_2e_RuleDecl => { out.push(ValueSpan { path: path.clone(), span: span
 K_g_UBNFAST_2e_RootAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 },
 K_g_UBNFAST_2e_MappingAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/className"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/className"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
 { let len = path.len(); path.push_str("/fields/paramNames"); for (i, &v) in self.items(id, 1).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_EvalAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
-{ let len = path.len(); path.push_str("/fields/entries"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/kind"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/params"); for (i, &v) in self.items(id, 1).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.collect_value_spans(source, v, path, out); path.truncate(len); } path.truncate(len); }
+},
+K_g_UBNFAST_2e_EvalParam => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/key"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/value"); self.text_value_span(source, self.slot(id, 1), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_WhitespaceAnnotation => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/style"); let v = self.slot(id, 0); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
@@ -2618,8 +3056,16 @@ K_g_UBNFAST_2e_SequenceBody => { out.push(ValueSpan { path: path.clone(), span: 
 },
 K_g_UBNFAST_2e_AnnotatedElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/element"); self.collect_value_spans(source, self.slot(id, 0), path, out); path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/captureName"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
-{ let len = path.len(); path.push_str("/fields/typeofConstraint"); let v = self.slot(id, 2); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/postfix"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/bounds"); let v = self.slot(id, 2); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/separator"); let v = self.slot(id, 3); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/captureName"); let v = self.slot(id, 4); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/typeofConstraint"); let v = self.slot(id, 5); if v != NONE { self.collect_value_spans(source, v, path, out); } path.truncate(len); }
+},
+K_g_UBNFAST_2e_BoundedQuantifier => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/min"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/open"); let v = self.slot(id, 1); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/max"); let v = self.slot(id, 2); if v != NONE { self.text_value_span(source, v, path, out); } path.truncate(len); }
 },
 K_g_UBNFAST_2e_OwnedCaptureElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
@@ -2658,6 +3104,10 @@ K_g_UBNFAST_2e_ErrorElement => { out.push(ValueSpan { path: path.clone(), span: 
 },
 K_g_UBNFAST_2e_TerminalElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/value"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
+},
+K_g_UBNFAST_2e_RuleRefElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
+{ let len = path.len(); path.push_str("/fields/namespace"); for (i, &v) in self.items(id, 0).iter().enumerate() { let len = path.len(); let _ = std::fmt::Write::write_fmt(path, format_args!("/{i}")); self.text_value_span(source, v, path, out); path.truncate(len); } path.truncate(len); }
+{ let len = path.len(); path.push_str("/fields/name"); self.text_value_span(source, self.slot(id, 2), path, out); path.truncate(len); }
 },
 K_g_UBNFAST_2e_TypeofElement => { out.push(ValueSpan { path: path.clone(), span: span_of(&node), text: None });
 { let len = path.len(); path.push_str("/fields/captureName"); self.text_value_span(source, self.slot(id, 0), path, out); path.truncate(len); }
@@ -2716,14 +3166,46 @@ K_g_UBNFAST_2e_LexicalSequence => serde_json::json!({"fields":{
 },"span":span_of(&node),"type":"LexicalSequence"}),
 K_g_UBNFAST_2e_LexicalElement => serde_json::json!({"fields":{
 "atom":(value(tree.slot(id, 0))),
-"suffix":({ let v = tree.slot(id, 1); (v != NONE).then(|| value(v)) }),
+"bounds":({ let v = tree.slot(id, 2); (v != NONE).then(|| value(v)) }),
+"postfix":({ let v = tree.slot(id, 1); (v != NONE).then(|| text(v)) }),
 },"span":span_of(&node),"type":"LexicalElement"}),
-K_g_UBNFAST_2e_LexicalSuffix => serde_json::json!({"fields":{
-"text":(text(tree.slot(id, 0))),
-},"span":span_of(&node),"type":"LexicalSuffix"}),
-K_g_UBNFAST_2e_LexicalAtom => serde_json::json!({"fields":{
-"value":(value(tree.slot(id, 0))),
-},"span":span_of(&node),"type":"LexicalAtom"}),
+K_g_UBNFAST_2e_LexicalLiteral => serde_json::json!({"fields":{
+"value":(text(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalLiteral"}),
+K_g_UBNFAST_2e_LexicalGroup => serde_json::json!({"fields":{
+"body":(value(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalGroup"}),
+K_g_UBNFAST_2e_LexicalOptional => serde_json::json!({"fields":{
+"body":(value(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalOptional"}),
+K_g_UBNFAST_2e_LexicalRepeat => serde_json::json!({"fields":{
+"body":(value(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalRepeat"}),
+K_g_UBNFAST_2e_LexicalLookahead => serde_json::json!({"fields":{
+"body":(value(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalLookahead"}),
+K_g_UBNFAST_2e_LexicalNegativeLookahead => serde_json::json!({"fields":{
+"body":(value(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalNegativeLookahead"}),
+K_g_UBNFAST_2e_LexicalCapture => serde_json::json!({"fields":{
+"body":(value(tree.slot(id, 1))),
+"name":(text(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalCapture"}),
+K_g_UBNFAST_2e_LexicalSameAs => serde_json::json!({"fields":{
+"name":(text(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalSameAs"}),
+K_g_UBNFAST_2e_LexicalRange => serde_json::json!({"fields":{
+"max":(text(tree.slot(id, 1))),
+"min":(text(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalRange"}),
+K_g_UBNFAST_2e_LexicalNegation => serde_json::json!({"fields":{
+"chars":(text(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalNegation"}),
+K_g_UBNFAST_2e_LexicalXidIdentifier => serde_json::json!({"fields":{
+},"span":span_of(&node),"type":"LexicalXidIdentifier"}),
+K_g_UBNFAST_2e_LexicalReference => serde_json::json!({"fields":{
+"name":(value(tree.slot(id, 0))),
+},"span":span_of(&node),"type":"LexicalReference"}),
 K_g_UBNFAST_2e_UntilExpression => serde_json::json!({"fields":{
 "terminator":(text(tree.slot(id, 0))),
 },"span":span_of(&node),"type":"UntilExpression"}),
@@ -2761,12 +3243,17 @@ K_g_UBNFAST_2e_RuleDecl => serde_json::json!({"fields":{
 K_g_UBNFAST_2e_RootAnnotation => serde_json::json!({"fields":{
 },"span":span_of(&node),"type":"RootAnnotation"}),
 K_g_UBNFAST_2e_MappingAnnotation => serde_json::json!({"fields":{
-"className":(text(tree.slot(id, 0))),
+"className":(value(tree.slot(id, 0))),
 "paramNames":(tree.items(id, 1).iter().map(|&v| text(v)).collect::<Vec<_>>()),
 },"span":span_of(&node),"type":"MappingAnnotation"}),
 K_g_UBNFAST_2e_EvalAnnotation => serde_json::json!({"fields":{
-"entries":(tree.items(id, 0).iter().map(|&v| value(v)).collect::<Vec<_>>()),
+"kind":(text(tree.slot(id, 0))),
+"params":(tree.items(id, 1).iter().map(|&v| value(v)).collect::<Vec<_>>()),
 },"span":span_of(&node),"type":"EvalAnnotation"}),
+K_g_UBNFAST_2e_EvalParam => serde_json::json!({"fields":{
+"key":(text(tree.slot(id, 0))),
+"value":(text(tree.slot(id, 1))),
+},"span":span_of(&node),"type":"EvalParam"}),
 K_g_UBNFAST_2e_WhitespaceAnnotation => serde_json::json!({"fields":{
 "style":({ let v = tree.slot(id, 0); (v != NONE).then(|| text(v)) }),
 },"span":span_of(&node),"type":"WhitespaceAnnotation"}),
@@ -2836,10 +3323,18 @@ K_g_UBNFAST_2e_SequenceBody => serde_json::json!({"fields":{
 "elements":(tree.items(id, 0).iter().map(|&v| value(v)).collect::<Vec<_>>()),
 },"span":span_of(&node),"type":"SequenceBody"}),
 K_g_UBNFAST_2e_AnnotatedElement => serde_json::json!({"fields":{
-"captureName":({ let v = tree.slot(id, 1); (v != NONE).then(|| text(v)) }),
+"bounds":({ let v = tree.slot(id, 2); (v != NONE).then(|| value(v)) }),
+"captureName":({ let v = tree.slot(id, 4); (v != NONE).then(|| text(v)) }),
 "element":(value(tree.slot(id, 0))),
-"typeofConstraint":({ let v = tree.slot(id, 2); (v != NONE).then(|| value(v)) }),
+"postfix":({ let v = tree.slot(id, 1); (v != NONE).then(|| text(v)) }),
+"separator":({ let v = tree.slot(id, 3); (v != NONE).then(|| value(v)) }),
+"typeofConstraint":({ let v = tree.slot(id, 5); (v != NONE).then(|| value(v)) }),
 },"span":span_of(&node),"type":"AnnotatedElement"}),
+K_g_UBNFAST_2e_BoundedQuantifier => serde_json::json!({"fields":{
+"max":({ let v = tree.slot(id, 2); (v != NONE).then(|| text(v)) }),
+"min":(text(tree.slot(id, 0))),
+"open":({ let v = tree.slot(id, 1); (v != NONE).then(|| text(v)) }),
+},"span":span_of(&node),"type":"BoundedQuantifier"}),
 K_g_UBNFAST_2e_OwnedCaptureElement => serde_json::json!({"fields":{
 "body":(value(tree.slot(id, 1))),
 "name":(text(tree.slot(id, 0))),
@@ -2878,6 +3373,10 @@ K_g_UBNFAST_2e_ErrorElement => serde_json::json!({"fields":{
 K_g_UBNFAST_2e_TerminalElement => serde_json::json!({"fields":{
 "value":(text(tree.slot(id, 0))),
 },"span":span_of(&node),"type":"TerminalElement"}),
+K_g_UBNFAST_2e_RuleRefElement => serde_json::json!({"fields":{
+"name":(text(tree.slot(id, 2))),
+"namespace":(tree.items(id, 0).iter().map(|&v| text(v)).collect::<Vec<_>>()),
+},"span":span_of(&node),"type":"RuleRefElement"}),
 K_g_UBNFAST_2e_TypeofElement => serde_json::json!({"fields":{
 "captureName":(text(tree.slot(id, 0))),
 },"span":span_of(&node),"type":"TypeofElement"}),

@@ -84,11 +84,9 @@ pub(super) fn fields(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<Strin
 /// 形の検査（site の一意性・深さ・未対応の葉）は resolve の `crate::nested::validate` が済ませている。
 /// 形が text の葉だけ（container も整数も無い）の capture は flat と同じ値なので、flat の形のまま。
 fn nested_captures(cx: &Context<'_>, rule: &r::ResolvedRule) -> BTreeMap<String, Shape> {
-    if !rule
-        .annotations
-        .iter()
-        .any(|a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION))
-    {
+    if !rule.annotations.iter().any(
+        |a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION),
+    ) {
         return BTreeMap::new();
     }
     let mut out = BTreeMap::new();
@@ -115,7 +113,12 @@ fn nested_sites(cx: &Context<'_>, e: &ResolvedElement, out: &mut BTreeMap<String
         }
     };
     match &e.atom {
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } => visit(body),
+        A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. } => visit(body),
         _ => {}
     }
 }
@@ -137,7 +140,12 @@ pub(super) fn expand_nested_aliases(grammar: &mut r::ResolvedGrammar) {
         };
         let rule = rules.get(symbol)?;
         if rule.annotations.iter().any(|a| {
-            matches!(a, a::Annotation::Enum { .. } | a::Annotation::Skip { .. } | a::Annotation::Mapping { .. })
+            matches!(
+                a,
+                a::Annotation::Enum { .. }
+                    | a::Annotation::Skip { .. }
+                    | a::Annotation::Mapping { .. }
+            )
         }) {
             return None;
         }
@@ -158,7 +166,12 @@ pub(super) fn expand_nested_aliases(grammar: &mut r::ResolvedGrammar) {
             let inner_span = inner.span();
             return A::Group {
                 body: ResolvedBody {
-                    alternatives: vec![vec![ResolvedElement { atom: inner, capture: None, typeof_constraint: None, span: inner_span }]],
+                    alternatives: vec![vec![ResolvedElement {
+                        atom: inner,
+                        capture: None,
+                        typeof_constraint: None,
+                        span: inner_span,
+                    }]],
                     span,
                 },
                 span,
@@ -174,14 +187,52 @@ pub(super) fn expand_nested_aliases(grammar: &mut r::ResolvedGrammar) {
             body
         };
         match atom {
-            A::Group { body, span } => A::Group { body: single(body), span: *span },
-            A::OwnedCapture { name, body, span } => A::OwnedCapture { name: name.clone(), body: single(body), span: *span },
-            A::CaptureScope { body, span } => A::CaptureScope { body: single(body), span: *span },
-            A::Optional { body, bracket, span } => A::Optional { body: single(body), bracket: *bracket, span: *span },
-            A::Repeat { body, span } => A::Repeat { body: single(body), span: *span },
-            A::OneOrMore { body, span } => A::OneOrMore { body: Box::new(expand(body, inlined)), span: *span },
-            A::Bounded { body, min, max, span } => A::Bounded { body: Box::new(expand(body, inlined)), min: *min, max: *max, span: *span },
-            A::Separated { element, separator, span } => A::Separated {
+            A::Group { body, span } => A::Group {
+                body: single(body),
+                span: *span,
+            },
+            A::OwnedCapture { name, body, span } => A::OwnedCapture {
+                name: name.clone(),
+                body: single(body),
+                span: *span,
+            },
+            A::CaptureScope { body, span } => A::CaptureScope {
+                body: single(body),
+                span: *span,
+            },
+            A::Optional {
+                body,
+                bracket,
+                span,
+            } => A::Optional {
+                body: single(body),
+                bracket: *bracket,
+                span: *span,
+            },
+            A::Repeat { body, span } => A::Repeat {
+                body: single(body),
+                span: *span,
+            },
+            A::OneOrMore { body, span } => A::OneOrMore {
+                body: Box::new(expand(body, inlined)),
+                span: *span,
+            },
+            A::Bounded {
+                body,
+                min,
+                max,
+                span,
+            } => A::Bounded {
+                body: Box::new(expand(body, inlined)),
+                min: *min,
+                max: *max,
+                span: *span,
+            },
+            A::Separated {
+                element,
+                separator,
+                span,
+            } => A::Separated {
                 element: Box::new(expand(element, inlined)),
                 separator: separator.clone(),
                 span: *span,
@@ -194,7 +245,13 @@ pub(super) fn expand_nested_aliases(grammar: &mut r::ResolvedGrammar) {
             e.atom = expand(&e.atom, inlined);
             return;
         }
-        if let A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } = &mut e.atom {
+        if let A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. } = &mut e.atom
+        {
             for e in body.alternatives.iter_mut().flatten() {
                 visit(e, inlined);
             }
@@ -226,10 +283,17 @@ pub(super) fn nested_value(cx: &Context<'_>, atom: &A) -> ValueType {
         A::Repeat { body: b, .. } => ValueType::List {
             element: Box::new(body(b)),
         },
-        A::OneOrMore { body: b, .. } | A::Bounded { body: b, .. } | A::Separated { element: b, .. } => ValueType::List {
+        A::OneOrMore { body: b, .. }
+        | A::Bounded { body: b, .. }
+        | A::Separated { element: b, .. } => ValueType::List {
             element: Box::new(nested_value(cx, b)),
         },
-        A::Group { body: b, .. } | A::OwnedCapture { body: b, .. } | A::CaptureScope { body: b, .. } | A::Commit { body: b, .. } | A::Label { body: b, .. } | A::Catch { choice: b, .. } => body(b),
+        A::Group { body: b, .. }
+        | A::OwnedCapture { body: b, .. }
+        | A::CaptureScope { body: b, .. }
+        | A::Commit { body: b, .. }
+        | A::Label { body: b, .. }
+        | A::Catch { choice: b, .. } => body(b),
         A::Ref { symbol, .. } => {
             let integer = cx
                 .grammar
@@ -342,7 +406,12 @@ fn add(out: &mut BTreeMap<String, Shape>, name: String, shape: Shape, sequence: 
 }
 fn atom_captures(cx: &Context<'_>, atom: &A, semantic: bool) -> BTreeMap<String, Shape> {
     let (mut out, count) = match atom {
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } => (body_captures(cx, body, semantic), Cardinality::Scalar),
+        A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. } => (body_captures(cx, body, semantic), Cardinality::Scalar),
         A::Optional { body, .. } => (body_captures(cx, body, semantic), Cardinality::Optional),
         A::Repeat { body, .. } => (body_captures(cx, body, semantic), Cardinality::List),
         A::OneOrMore { body, .. } => (atom_captures(cx, body, semantic), Cardinality::List),
@@ -423,7 +492,12 @@ fn shape_atom(cx: &Context<'_>, atom: &A, visiting: &mut BTreeSet<r::SymbolId>) 
                 Shape::text()
             }
         }
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } => shape_body(cx, body, visiting),
+        A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. } => shape_body(cx, body, visiting),
         A::Optional { body, .. } => {
             semantic_wrap(shape_body(cx, body, visiting), Cardinality::Optional)
         }
@@ -526,9 +600,14 @@ pub(super) fn mapped_types(cx: &Context<'_>, atom: &A) -> Vec<String> {
                     }
                 }
             }
-            A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
-                body_visit(cx, body, seen, out)
-            }
+            A::Group { body, .. }
+            | A::OwnedCapture { body, .. }
+            | A::CaptureScope { body, .. }
+            | A::Commit { body, .. }
+            | A::Label { body, .. }
+            | A::Catch { choice: body, .. }
+            | A::Optional { body, .. }
+            | A::Repeat { body, .. } => body_visit(cx, body, seen, out),
             A::OneOrMore { body, .. }
             | A::Bounded { body, .. }
             | A::Separated { element: body, .. } => atom_visit(cx, body, seen, out),

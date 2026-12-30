@@ -19,7 +19,10 @@ pub(super) fn validate(cx: &mut Context<'_>) {
             (format!("global @whitespace style must be javaStyle, none, or a non-nullable declarative token: {subject}"),
              "Use javaStyle, none, or the exact name of a non-nullable declarative token.")
         } else {
-            (subject.to_owned(), "Use the supported @tokenStream:enabled profile.")
+            (
+                subject.to_owned(),
+                "Use the supported @tokenStream:enabled profile.",
+            )
         };
         cx.add(None, code, message, hint);
         cx.issues.last_mut().unwrap().span = Some(span);

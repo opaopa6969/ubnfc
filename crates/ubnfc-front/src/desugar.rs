@@ -262,7 +262,10 @@ fn tiers(
         if matches!(annotation, Annotation::NamePredicate { .. }) {
             fail(
                 "E-NAME-PREDICATE-LEFT-RECURSION",
-                format!("E-NAME-PREDICATE-LEFT-RECURSION: {}: left recursion", rule.name),
+                format!(
+                    "E-NAME-PREDICATE-LEFT-RECURSION: {}: left recursion",
+                    rule.name
+                ),
                 "@namePredicate の規則は左再帰にできません。",
                 issues,
             );

@@ -11,22 +11,22 @@
 //! - `vocabulary`: UBNF v2 の言語中立な組込み token 語彙（D-040）
 
 mod adapters;
-pub mod names;
-pub mod predicates;
-pub mod embedding;
 pub mod analysis;
 pub mod autocommit;
 pub mod boundary;
 pub mod cli;
 pub mod declarative;
 pub mod desugar;
+pub mod embedding;
 pub mod escape;
 pub mod ir;
 pub mod lexical_contexts;
 pub mod lower;
+pub mod names;
 pub mod nested;
 pub mod packages;
 pub mod pipeline;
+pub mod predicates;
 pub mod preferred;
 mod recursive_shapes;
 pub mod resolve;

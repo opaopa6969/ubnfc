@@ -140,10 +140,13 @@ fn external_fixture_diagnostics() {
                 if name == "P4" {
                     assert_eq!(
                         grammar,
-                        resolve(&files, &|path| ubnfc_front::packages::read_to_string(path)).unwrap()
+                        resolve(&files, &|path| ubnfc_front::packages::read_to_string(path))
+                            .unwrap()
                     );
                     assert_eq!(grammar.grammars[0].rules.len(), 130);
-                    assert!(issues.iter().all(|i| i.code == "W-ANNOTATION-BACKREF-AMBIGUOUS"));
+                    assert!(issues
+                        .iter()
+                        .all(|i| i.code == "W-ANNOTATION-BACKREF-AMBIGUOUS"));
                     for rule in &grammar.grammars[0].rules {
                         for site in &rule.captures {
                             assert!(

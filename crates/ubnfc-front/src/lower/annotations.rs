@@ -151,7 +151,8 @@ pub(super) fn rule(
         .map(|a| {
             let mut lowered = annotation(cx, rule.unit, a);
             if let A::Doc { text, .. } = a {
-                if let Some((name, rest)) = capture_doc(text).filter(|(n, _)| captured.contains(n)) {
+                if let Some((name, rest)) = capture_doc(text).filter(|(n, _)| captured.contains(n))
+                {
                     lowered.arguments = BTreeMap::from([
                         ("capture".into(), json(name)),
                         ("text".into(), json(rest)),
@@ -366,9 +367,7 @@ fn operator_delimiter(element: &r::ResolvedElement) -> bool {
     let literal = |e: &r::ResolvedElement| {
         e.capture.is_none() && matches!(e.atom, r::ResolvedAtom::Literal { .. })
     };
-    let literals = |body: &r::ResolvedBody| {
-        matches!(body.alternatives.as_slice(), [seq] if !seq.is_empty() && seq.iter().all(literal))
-    };
+    let literals = |body: &r::ResolvedBody| matches!(body.alternatives.as_slice(), [seq] if !seq.is_empty() && seq.iter().all(literal));
     literal(element)
         || element.capture.is_none()
             && match &element.atom {
@@ -380,13 +379,14 @@ fn operator_delimiter(element: &r::ResolvedElement) -> bool {
 }
 /// 区切りを持つ左結合の規則（正規形 `left { op right }` そのものではない）。
 fn operator_delimited(rule: &r::ResolvedRule) -> bool {
-    let has = |body: &r::ResolvedBody| {
-        body.alternatives.iter().flatten().any(operator_delimiter)
-    };
+    let has = |body: &r::ResolvedBody| body.alternatives.iter().flatten().any(operator_delimiter);
     has(&rule.body)
-        || rule.body.alternatives.iter().flatten().any(
-            |e| matches!(&e.atom, r::ResolvedAtom::Repeat { body, .. } if has(body)),
-        )
+        || rule
+            .body
+            .alternatives
+            .iter()
+            .flatten()
+            .any(|e| matches!(&e.atom, r::ResolvedAtom::Repeat { body, .. } if has(body)))
 }
 fn scope(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::ResolvedRule) {
     let scope = rule.annotations.iter().find_map(|a| {

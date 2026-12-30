@@ -66,7 +66,10 @@ impl Warning {
             "opaque" => "the rule has an annotation the analysis does not model",
             _ => "the rule is not reachable from the root",
         };
-        format!("{SKIPPED}: {}: @autoCommit inserts nothing: {why}", self.rule)
+        format!(
+            "{SKIPPED}: {}: @autoCommit inserts nothing: {why}",
+            self.rule
+        )
     }
 }
 
@@ -659,7 +662,14 @@ impl<'a> Analysis<'a> {
         };
         for (index, rule) in grammar.rules.iter().enumerate() {
             let mut ordinal = 0;
-            let id = analysis.index_body(&rule.body, BodyParent::Rule(index), index, &mut Some(&mut ordinal), false, None);
+            let id = analysis.index_body(
+                &rule.body,
+                BodyParent::Rule(index),
+                index,
+                &mut Some(&mut ordinal),
+                false,
+                None,
+            );
             analysis.roots.push(id);
         }
         for (index, opaque) in analysis.opaque.iter().enumerate() {
@@ -892,15 +902,30 @@ impl<'a> Analysis<'a> {
                 namespace: namespace.is_some(),
                 name,
             },
-            Atom::Group { body, .. } => {
-                Kind::Group(self.index_body(body, BodyParent::Elem(id), rule, ordinal, blocked, instance))
-            }
-            Atom::Optional { body, .. } => {
-                Kind::Optional(self.index_body(body, BodyParent::Elem(id), rule, ordinal, blocked, instance))
-            }
-            Atom::Repeat { body, .. } => {
-                Kind::Repeat(self.index_body(body, BodyParent::Elem(id), rule, ordinal, blocked, instance))
-            }
+            Atom::Group { body, .. } => Kind::Group(self.index_body(
+                body,
+                BodyParent::Elem(id),
+                rule,
+                ordinal,
+                blocked,
+                instance,
+            )),
+            Atom::Optional { body, .. } => Kind::Optional(self.index_body(
+                body,
+                BodyParent::Elem(id),
+                rule,
+                ordinal,
+                blocked,
+                instance,
+            )),
+            Atom::Repeat { body, .. } => Kind::Repeat(self.index_body(
+                body,
+                BodyParent::Elem(id),
+                rule,
+                ordinal,
+                blocked,
+                instance,
+            )),
             Atom::Builtin {
                 call: BuiltinCall::SameAs { .. },
                 ..
@@ -908,7 +933,9 @@ impl<'a> Analysis<'a> {
             Atom::Builtin { call, .. } => Kind::Blocked(
                 call.bodies()
                     .into_iter()
-                    .map(|body| self.index_body(body, BodyParent::Elem(id), rule, ordinal, true, instance))
+                    .map(|body| {
+                        self.index_body(body, BodyParent::Elem(id), rule, ordinal, true, instance)
+                    })
                     .collect(),
             ),
             Atom::Error { .. } | Atom::Instantiate { .. } => Kind::Other,
@@ -960,10 +987,14 @@ impl<'a> Analysis<'a> {
                 visiting.pop();
                 first
             }
-            TokenValue::CharRange { min, max, .. } => match (min.chars().next(), max.chars().next()) {
-                (Some(min), Some(max)) => First::consuming(Chars::range(min as u32, max as u32)),
-                _ => First::UNKNOWN,
-            },
+            TokenValue::CharRange { min, max, .. } => {
+                match (min.chars().next(), max.chars().next()) {
+                    (Some(min), Some(max)) => {
+                        First::consuming(Chars::range(min as u32, max as u32))
+                    }
+                    _ => First::UNKNOWN,
+                }
+            }
             TokenValue::Any { .. } | TokenValue::Negation { .. } => First::consuming(Chars::ANY),
             TokenValue::Empty { .. } => First::EPSILON,
             _ => First::UNKNOWN,
@@ -977,10 +1008,9 @@ impl<'a> Analysis<'a> {
                 None => First::EPSILON,
             },
             Op::ANY | Op::EXCEPT => First::consuming(Chars::ANY),
-            Op::RANGE => First::consuming(Chars::range(
-                expression.min as u32,
-                expression.max as u32,
-            )),
+            Op::RANGE => {
+                First::consuming(Chars::range(expression.min as u32, expression.max as u32))
+            }
             Op::SEQUENCE => sequence(
                 expression
                     .children
@@ -1235,10 +1265,11 @@ impl<'a> Analysis<'a> {
         let mut sites: HashMap<&'a str, Vec<Id>> = HashMap::new();
         for (id, node) in self.nodes.iter().enumerate() {
             let Node::Elem {
-                kind: Kind::Ref {
-                    namespace: false,
-                    name,
-                },
+                kind:
+                    Kind::Ref {
+                        namespace: false,
+                        name,
+                    },
                 ..
             } = node
             else {
@@ -1305,7 +1336,12 @@ impl<'a> Analysis<'a> {
                     first: self.span(elements[0]),
                     names: wraps
                         .iter()
-                        .map(|&k| (self.wrap(elements[k]).unwrap().to_owned(), self.span(elements[k])))
+                        .map(|&k| {
+                            (
+                                self.wrap(elements[k]).unwrap().to_owned(),
+                                self.span(elements[k]),
+                            )
+                        })
                         .collect(),
                     wraps,
                 });
@@ -1345,7 +1381,11 @@ impl<'a> Analysis<'a> {
 
     /// 遷移 1 回。`next == false`: 節点がその先頭で、`chars` のどれかを前に通常失敗した。
     /// `next == true`: 節点が成功し、次の符号位置が `chars` のどれか。
-    fn step(&self, (next, node, chars): (bool, Id, Chars), work: &mut Vec<(bool, Id, Chars)>) -> bool {
+    fn step(
+        &self,
+        (next, node, chars): (bool, Id, Chars),
+        work: &mut Vec<(bool, Id, Chars)>,
+    ) -> bool {
         match &self.nodes[node] {
             Node::Body { parent, .. } => match *parent {
                 BodyParent::Rule(rule) => {
@@ -1422,7 +1462,9 @@ impl<'a> Analysis<'a> {
                 }
                 ElemParent::Elem(owner, slot) => match self.kind(owner) {
                     Kind::OneOrMore(inner) => self.repeat(next, owner, *inner, 1, chars, work),
-                    Kind::Bounded { inner, min } => self.repeat(next, owner, *inner, *min, chars, work),
+                    Kind::Bounded { inner, min } => {
+                        self.repeat(next, owner, *inner, *min, chars, work)
+                    }
                     Kind::Separated { item, separator } => {
                         let item = *item;
                         let separator = self.element(*separator);

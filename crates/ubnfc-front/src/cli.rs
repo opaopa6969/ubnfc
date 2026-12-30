@@ -28,11 +28,16 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     }
     let command = args[0].as_str();
     if command == "semantic-inventory" {
-        if args.len() != 2 { return Err("使い方: ubnfc semantic-inventory <文法ファイル>".into()); }
+        if args.len() != 2 {
+            return Err("使い方: ubnfc semantic-inventory <文法ファイル>".into());
+        }
         let source = std::fs::read_to_string(&args[1]).map_err(|e| e.to_string())?;
         let file = crate::syntax::parse_file(&source).map_err(|e| e.to_string())?;
-        if file.grammars.len() != 1 { return Err("inventory には文法を一つ指定してください".into()); }
-        let inventory = crate::semantic_rules::inventory(&file.grammars[0]).map_err(|e| e.to_string())?;
+        if file.grammars.len() != 1 {
+            return Err("inventory には文法を一つ指定してください".into());
+        }
+        let inventory =
+            crate::semantic_rules::inventory(&file.grammars[0]).map_err(|e| e.to_string())?;
         stdout(&(serde_json::to_string_pretty(&inventory).map_err(|e| e.to_string())? + "\n"))?;
         return Ok(0);
     }
@@ -55,20 +60,23 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         stdout(&format_issues(&issues, options.format == "json"))?;
         return Ok(issue_exit_code(&issues, options.strict));
     }
-    let compile = if options.preferred { pipeline::compile_preferred } else { pipeline::compile_with_strict };
-    let mut compiled =
-        match compile(&options.grammar, &loader, options.strict) {
-            Ok(compiled) => compiled,
-            Err(error) => {
-                let code = match error {
-                    PipelineError::Strict(_) => 5,
-                    PipelineError::Io { .. } => 2,
-                    _ => 1,
-                };
-                eprintln!("ubnfc: {error}");
-                return Ok(code);
-            }
-        };
+    let compile = if options.preferred {
+        pipeline::compile_preferred
+    } else {
+        pipeline::compile_with_strict
+    };
+    let mut compiled = match compile(&options.grammar, &loader, options.strict) {
+        Ok(compiled) => compiled,
+        Err(error) => {
+            let code = match error {
+                PipelineError::Strict(_) => 5,
+                PipelineError::Io { .. } => 2,
+                _ => 1,
+            };
+            eprintln!("ubnfc: {error}");
+            return Ok(code);
+        }
+    };
     for warning in &compiled.warnings {
         eprintln!("{}", warning.format());
     }

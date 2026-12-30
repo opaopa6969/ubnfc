@@ -545,7 +545,8 @@ fn canonical_operator_tower_uses_reference_order_and_rejects_trivia() {
         OperatorPlanStrategy::PrecedenceClimbing
     );
     assert_eq!(p.operators[0].rule_ids, vec!["E"]);
-    s.trivia.policies.push(TriviaPolicy { token_stream: false,
+    s.trivia.policies.push(TriviaPolicy {
+        token_stream: false,
         id: "ws".into(),
         effective_delimiter_set: vec![Delimiter::Characters {
             code_points: vec![32],

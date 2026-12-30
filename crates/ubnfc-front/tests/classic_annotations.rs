@@ -71,7 +71,10 @@ fn classic_only_annotations_resolve() {
                   @nestedCaptures V ::= 'v' ; }";
     assert_eq!(
         diagnostics(source),
-        [("E-NESTED-SHAPE".to_owned(), "@nestedCaptures V ::= 'v' ;".to_owned())]
+        [(
+            "E-NESTED-SHAPE".to_owned(),
+            "@nestedCaptures V ::= 'v' ;".to_owned()
+        )]
     );
 }
 

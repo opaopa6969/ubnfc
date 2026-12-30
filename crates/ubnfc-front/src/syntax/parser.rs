@@ -100,8 +100,10 @@ impl Parser<'_> {
                 Kind::Punct('}') if depth == 0 => break,
                 Kind::Punct('}') => depth -= 1,
                 Kind::Identifier(name)
-                    if matches!(self.tokens.get(i + 1).map(|t| &t.kind), Some(Kind::Punct('(')))
-                        && self.tokens[i].span.end == self.tokens[i + 1].span.start =>
+                    if matches!(
+                        self.tokens.get(i + 1).map(|t| &t.kind),
+                        Some(Kind::Punct('('))
+                    ) && self.tokens[i].span.end == self.tokens[i + 1].span.start =>
                 {
                     // `(` [`=`] 名前 { `,` [`=`] 名前 } `)` `::=`
                     let mut j = i + 2;
@@ -110,14 +112,20 @@ impl Parser<'_> {
                         if matches!(self.tokens.get(j).map(|t| &t.kind), Some(Kind::Punct('='))) {
                             j += 1;
                         }
-                        if !matches!(self.tokens.get(j).map(|t| &t.kind), Some(Kind::Identifier(_))) {
+                        if !matches!(
+                            self.tokens.get(j).map(|t| &t.kind),
+                            Some(Kind::Identifier(_))
+                        ) {
                             break;
                         }
                         j += 1;
                         match self.tokens.get(j).map(|t| &t.kind) {
                             Some(Kind::Punct(',')) => j += 1,
                             Some(Kind::Punct(')')) => {
-                                ok = matches!(self.tokens.get(j + 1).map(|t| &t.kind), Some(Kind::Define));
+                                ok = matches!(
+                                    self.tokens.get(j + 1).map(|t| &t.kind),
+                                    Some(Kind::Define)
+                                );
                                 break;
                             }
                             _ => break,
@@ -281,15 +289,18 @@ impl Parser<'_> {
         while self.is_at(0, "@") && self.is_at(2, ":") {
             settings.push(self.setting()?);
         }
+        // token 宣言と規則宣言は交互に置ける（Classic #1215）。一覧ごとに宣言順を保つ。
         let mut tokens = Vec::new();
-        while self.is_at(0, "token") && matches!(self.peek(1).kind, Kind::Identifier(_)) {
-            tokens.push(self.token_decl()?);
-        }
         let mut rules = Vec::new();
         let mut templates = Vec::new();
         while !self.is_at(0, "}") {
             if matches!(self.peek(0).kind, Kind::Eof) {
                 return Err(self.error(&["}"]));
+            }
+            // `token ::= …` は名前が token の規則。次が識別子のときだけ token 宣言。
+            if self.is_at(0, "token") && matches!(self.peek(1).kind, Kind::Identifier(_)) {
+                tokens.push(self.token_decl()?);
+                continue;
             }
             match self.rule_or_template()? {
                 Declaration::Rule(rule) => rules.push(rule),
@@ -888,9 +899,22 @@ impl Parser<'_> {
         }
         // 引数が要る名前を `(` なしで書いた形も Simple 注釈（`@mapping`、#715）。
         const NEEDS_ARGUMENTS: &[&str] = &[
-            "mapping", "eval", "interleave", "backref", "symbolRef", "sameText", "scopeTree",
-            "declares", "catalog", "precedence", "doc", "recovery", "commonField",
-            "lexicalContext", "namePredicate", "predicate",
+            "mapping",
+            "eval",
+            "interleave",
+            "backref",
+            "symbolRef",
+            "sameText",
+            "scopeTree",
+            "declares",
+            "catalog",
+            "precedence",
+            "doc",
+            "recovery",
+            "commonField",
+            "lexicalContext",
+            "namePredicate",
+            "predicate",
         ];
         // Classic の catch-all は `@namePredicate` / `@predicate` の 1 語を除くので、`(` の無い形は
         // 構文エラー（Classic #1006、spec-corpus/simple-annotations/rejected.json）。`@` の後に

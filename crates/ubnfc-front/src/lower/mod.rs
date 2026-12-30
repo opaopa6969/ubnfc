@@ -7,12 +7,12 @@
 pub(crate) mod annotations;
 mod captures;
 mod expr;
+mod lexing;
 mod normalize;
 mod recursion;
 mod schema;
 mod source;
 mod tokens;
-mod lexing;
 mod trivia;
 
 use std::collections::BTreeMap;
@@ -297,8 +297,10 @@ impl Context<'_> {
                             // 実行用 delimiter は policy が正規化し、原設定はここに残す。
                             if crate::packages::whitespace_profiles(self.grammar, grammar)
                                 .contains(name)
-                                && !unit.ast.settings.iter().any(|setting| matches!(setting,
-                                    a::GlobalSetting::String { key, .. } if key == "tokenStream"))
+                                && !unit.ast.settings.iter().any(|setting| {
+                                    matches!(setting,
+                                    a::GlobalSetting::String { key, .. } if key == "tokenStream")
+                                })
                             {
                                 settings.whitespace = Some(SettingsWhitespace::JavaStyle);
                             }

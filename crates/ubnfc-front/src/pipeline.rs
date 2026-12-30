@@ -195,9 +195,11 @@ fn compile_parsed_with(
 ) -> Result<Compiled, PipelineError> {
     let prepared = prepare_parsed(main_path, main, loader)?;
     // #178: Classic は @lexicalContext の検査を名前述語・述語の検査より先に行う。
-    crate::lexical_contexts::validate_all(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
+    crate::lexical_contexts::validate_all(&prepared.grammar)
+        .map_err(|issue| PipelineError::Validation(vec![issue]))?;
     // #180: Classic は @namePredicate の構文上の検査を宣言・mapping の検査より先に行う。
-    crate::names::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
+    crate::names::validate_syntax(&prepared.grammar)
+        .map_err(|issue| PipelineError::Validation(vec![issue]))?;
     if let Some(issue) = prepared.classic_left_recursion() {
         return Err(PipelineError::Validation(vec![issue]));
     }
@@ -207,16 +209,22 @@ fn compile_parsed_with(
         && crate::names::declared(&prepared.grammar)
     {
         if let Ok(early) = lower::lower(&prepared.grammar, &prepared.sources) {
-            let name = early.grammar_units.first().map_or("", |u| u.name.as_str()).to_owned();
+            let name = early
+                .grammar_units
+                .first()
+                .map_or("", |u| u.name.as_str())
+                .to_owned();
             crate::names::validate(&early.semantics, &name)
                 .map_err(|issue| PipelineError::Validation(vec![issue]))?;
         }
     }
     // #179: Classic は @predicate の検査を @namePredicate の後、宣言・mapping・未定義参照の検査より
     // 先に行う。
-    crate::predicates::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
+    crate::predicates::validate_syntax(&prepared.grammar)
+        .map_err(|issue| PipelineError::Validation(vec![issue]))?;
     // #183: Classic は @embedded / @embedding の検査を @predicate の後に行う。
-    crate::embedding::validate_syntax(&prepared.grammar).map_err(|issue| PipelineError::Validation(vec![issue]))?;
+    crate::embedding::validate_syntax(&prepared.grammar)
+        .map_err(|issue| PipelineError::Validation(vec![issue]))?;
     let mut warnings = prepared.issues.clone();
     warnings.extend(validate::validate(&prepared.grammar));
     if warnings.iter().any(|i| i.severity() == "ERROR") {
@@ -236,7 +244,11 @@ fn compile_parsed_with(
         lowered.semantics.source_projection = Some(projection);
     }
     // #180: @namePredicate の生成前検査（Classic と同じく最初の誤りだけを返す）。
-    let grammar_name = lowered.grammar_units.first().map_or("", |u| u.name.as_str()).to_owned();
+    let grammar_name = lowered
+        .grammar_units
+        .first()
+        .map_or("", |u| u.name.as_str())
+        .to_owned();
     crate::names::validate(&lowered.semantics, &grammar_name)
         .map_err(|issue| PipelineError::Validation(vec![issue]))?;
     warnings.extend(lowered.warnings.iter().map(|warning| {
@@ -294,7 +306,12 @@ fn compile_parsed_with(
     })?;
     let ir = GrammarIr {
         language_version: prepared.language_version,
-        required_features: required_features(&lowered.semantics, &plan, &lowered.import_edges, &lowered.grammar_units),
+        required_features: required_features(
+            &lowered.semantics,
+            &plan,
+            &lowered.import_edges,
+            &lowered.grammar_units,
+        ),
         analysis,
         plan,
         analysis_version: GrammarIrAnalysisVersion,
@@ -469,7 +486,8 @@ fn prepare_parsed(
             })
         })
     });
-    let early_ast = (early_ast || main.ast.grammars.iter().any(crate::embedding::enabled)).then(|| main.ast.clone());
+    let early_ast = (early_ast || main.ast.grammars.iter().any(crate::embedding::enabled))
+        .then(|| main.ast.clone());
     let grammar = resolve::resolve_with(&[(path.clone(), main.ast)], &|import| {
         let mut parsed = loader(import).map_err(|error| match error {
             ParsedLoadError::Io(error) => resolve::LoadError::Io(error),
@@ -495,7 +513,11 @@ fn prepare_parsed(
             let early = crate::lexical_contexts::validate_syntax_decls(&ast.grammars)
                 .and_then(|()| crate::names::validate_syntax_decls(&ast.grammars))
                 .and_then(|()| crate::predicates::validate_syntax_decls(&ast.grammars))
-                .and_then(|()| ast.grammars.iter().try_for_each(|g| crate::embedding::declarations(g).map(drop)));
+                .and_then(|()| {
+                    ast.grammars
+                        .iter()
+                        .try_for_each(|g| crate::embedding::declarations(g).map(drop))
+                });
             if let Err(issue) = early {
                 return PipelineError::Validation(vec![issue]);
             }
@@ -625,7 +647,9 @@ fn finalize_separated_captures(lowered: &mut lower::SemanticsIr) -> Result<(), P
             .find(|e| e.id == capture.expr_id)
             .ok_or_else(|| internal("/semantics/captures", "capture の式がありません"))?;
         // #173: nested の capture は区切り付き反復全体で 1 出現（値は list の境界の木）なので付け替えない。
-        if !expr.id.as_str().ends_with("/separated/lower/separated/0") || capture.value_type.is_nested() {
+        if !expr.id.as_str().ends_with("/separated/lower/separated/0")
+            || capture.value_type.is_nested()
+        {
             continue;
         }
         let ExprNode::Seq { items } = &expr.node else {
@@ -719,18 +743,31 @@ fn required_features(
     for (feature, used) in [
         (TokenStream, s.lexing.iter().any(|p| !p.scannerless)),
         (LexicalContext, s.lexing.iter().any(|p| !p.goals.is_empty())),
-        (TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. }))),
+        (
+            TokenAdapters,
+            s.tokens
+                .iter()
+                .any(|t| matches!(t.spec, TokenSpec::Adapter { .. })),
+        ),
         (
             NamePredicates,
-            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
+            s.rules
+                .iter()
+                .any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
         ),
         (
             SemanticPredicates,
-            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
+            s.rules
+                .iter()
+                .any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
         ),
         (
             EmbeddedGrammars,
-            units.iter().any(|u| u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))),
+            units.iter().any(|u| {
+                u.annotations
+                    .iter()
+                    .any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))
+            }),
         ),
         (PreferredSnapshots, s.source_projection.is_some()),
         (
@@ -748,10 +785,21 @@ fn required_features(
             }),
         ),
         (Captures, !s.captures.is_empty()),
-        (OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture())),
-        (RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising())),
-        (NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested())
-            || s.typeof_constraints.iter().any(|t| t.comparison_kind == crate::ir::TypeofComparisonKind::NestedOuterType)),
+        (
+            OwnedCaptures,
+            s.expressions.iter().any(|e| e.node.is_owned_capture()),
+        ),
+        (
+            RaisedFailures,
+            s.expressions.iter().any(|e| e.node.is_raising()),
+        ),
+        (
+            NestedCaptures,
+            s.captures.iter().any(|c| c.value_type.is_nested())
+                || s.typeof_constraints
+                    .iter()
+                    .any(|t| t.comparison_kind == crate::ir::TypeofComparisonKind::NestedOuterType),
+        ),
         (
             DeferredMapping,
             !s.recipes.is_empty()

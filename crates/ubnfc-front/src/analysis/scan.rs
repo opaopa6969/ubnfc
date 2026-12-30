@@ -178,7 +178,10 @@ fn local_ok(cx: &Context<'_>, i: usize) -> bool {
         ExprNode::Seq { .. } | ExprNode::Group { .. } | ExprNode::Optional { .. } => true,
         ExprNode::Choice { selection, .. } => {
             // longest は「全候補を試して最長」なので順序付き走査と等価にならない。
-            !matches!(selection, ChoiceSelection::Longest | ChoiceSelection::UniqueLongest)
+            !matches!(
+                selection,
+                ChoiceSelection::Longest | ChoiceSelection::UniqueLongest
+            )
         }
         ExprNode::Repeat {
             child, terminator, ..

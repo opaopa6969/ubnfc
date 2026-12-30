@@ -17,7 +17,9 @@ pub fn valid_name(name: &str) -> bool {
     !bytes.is_empty()
         && bytes.len() <= 128
         && (bytes[0].is_ascii_alphabetic() || bytes[0] == b'_')
-        && bytes[1..].iter().all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(c))
+        && bytes[1..]
+            .iter()
+            .all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(c))
 }
 
 /// IR の規則注釈 `predicate` の名前。
@@ -57,12 +59,17 @@ pub fn declared(grammar: &crate::resolve::ResolvedGrammar) -> bool {
 }
 
 fn enabled(grammar: &GrammarDecl) -> bool {
-    grammar.rules.iter().any(|rule| rule.annotations.iter().any(|a| predicate(a).is_some()))
+    grammar
+        .rules
+        .iter()
+        .any(|rule| rule.annotations.iter().any(|a| predicate(a).is_some()))
 }
 
 fn setting(grammar: &GrammarDecl, keys: &[&str]) -> bool {
     grammar.settings.iter().any(|s| match s {
-        GlobalSetting::String { key, .. } | GlobalSetting::Block { key, .. } => keys.contains(&key.as_str()),
+        GlobalSetting::String { key, .. } | GlobalSetting::Block { key, .. } => {
+            keys.contains(&key.as_str())
+        }
     })
 }
 
@@ -125,36 +132,78 @@ pub fn validate_syntax_decls<'a>(
         for rule in &ast.rules {
             let names: Vec<&str> = rule.annotations.iter().filter_map(predicate).collect();
             if names.len() > 1 {
-                return Err(issue("E-PREDICATE-DUPLICATE", &rule.name, name, Some(&rule.name)));
+                return Err(issue(
+                    "E-PREDICATE-DUPLICATE",
+                    &rule.name,
+                    name,
+                    Some(&rule.name),
+                ));
             }
-            let Some(predicate_name) = names.first() else { continue };
+            let Some(predicate_name) = names.first() else {
+                continue;
+            };
             if !valid_name(predicate_name) {
-                return Err(issue("E-PREDICATE-NAME", &rule.name, name, Some(&rule.name)));
+                return Err(issue(
+                    "E-PREDICATE-NAME",
+                    &rule.name,
+                    name,
+                    Some(&rule.name),
+                ));
             }
-            if let Some(other) = rule
-                .annotations
-                .iter()
-                .find(|a| !matches!(a, A::Predicate { .. } | A::Root { .. } | A::Mapping { .. } | A::Doc { .. }))
-            {
+            if let Some(other) = rule.annotations.iter().find(|a| {
+                !matches!(
+                    a,
+                    A::Predicate { .. } | A::Root { .. } | A::Mapping { .. } | A::Doc { .. }
+                )
+            }) {
                 let subject = format!("{} {}", rule.name, annotation_name(other));
-                return Err(issue("E-PREDICATE-COMBINATION", &subject, name, Some(&rule.name)));
+                return Err(issue(
+                    "E-PREDICATE-COMBINATION",
+                    &subject,
+                    name,
+                    Some(&rule.name),
+                ));
             }
         }
-        if ast.rules.iter().any(|r| r.annotations.iter().any(|a| matches!(a, A::NamePredicate { .. }))) {
-            return Err(issue("E-PREDICATE-COMBINATION", "@namePredicate", name, None));
+        if ast.rules.iter().any(|r| {
+            r.annotations
+                .iter()
+                .any(|a| matches!(a, A::NamePredicate { .. }))
+        }) {
+            return Err(issue(
+                "E-PREDICATE-COMBINATION",
+                "@namePredicate",
+                name,
+                None,
+            ));
         }
-        let lexical_context = ast
-            .rules
-            .iter()
-            .any(|r| r.annotations.iter().any(|a| matches!(a, A::LexicalContext { .. })));
+        let lexical_context = ast.rules.iter().any(|r| {
+            r.annotations
+                .iter()
+                .any(|a| matches!(a, A::LexicalContext { .. }))
+        });
         if setting(ast, &["tokenStream"]) || lexical_context {
-            return Err(issue("E-PREDICATE-COMBINATION", "token-stream grammar", name, None));
+            return Err(issue(
+                "E-PREDICATE-COMBINATION",
+                "token-stream grammar",
+                name,
+                None,
+            ));
         }
         if setting(ast, &["embedding", "embedded"]) {
-            return Err(issue("E-PREDICATE-COMBINATION", "embedding grammar", name, None));
+            return Err(issue(
+                "E-PREDICATE-COMBINATION",
+                "embedding grammar",
+                name,
+                None,
+            ));
         }
         let mut distinct: Vec<&str> = Vec::new();
-        for predicate_name in ast.rules.iter().flat_map(|r| r.annotations.iter().filter_map(predicate)) {
+        for predicate_name in ast
+            .rules
+            .iter()
+            .flat_map(|r| r.annotations.iter().filter_map(predicate))
+        {
             if !distinct.contains(&predicate_name) {
                 distinct.push(predicate_name);
             }

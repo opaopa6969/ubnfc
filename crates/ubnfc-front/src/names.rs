@@ -63,7 +63,10 @@ fn issue(code: &str, rule: &str, grammar: &str) -> ValidationIssue {
 }
 
 /// 生成前検査。成功なら grammar 全体の requirement（snapshot id と version、初出順）。
-pub fn validate(semantics: &Semantics, grammar: &str) -> Result<Vec<(String, String)>, ValidationIssue> {
+pub fn validate(
+    semantics: &Semantics,
+    grammar: &str,
+) -> Result<Vec<(String, String)>, ValidationIssue> {
     let rule_name = |symbol_id: &str| {
         semantics
             .symbols
@@ -73,13 +76,18 @@ pub fn validate(semantics: &Semantics, grammar: &str) -> Result<Vec<(String, Str
             .to_owned()
     };
     for rule in &semantics.rules {
-        let predicates: Vec<NamePredicate> =
-            rule.annotations.iter().filter_map(NamePredicate::from_annotation).collect();
+        let predicates: Vec<NamePredicate> = rule
+            .annotations
+            .iter()
+            .filter_map(NamePredicate::from_annotation)
+            .collect();
         let name = rule_name(&rule.symbol_id);
         if predicates.len() > 1 {
             return Err(issue("E-NAME-PREDICATE-DUPLICATE", &name, grammar));
         }
-        let Some(predicate) = predicates.first() else { continue };
+        let Some(predicate) = predicates.first() else {
+            continue;
+        };
         if !valid_id(&predicate.snapshot) || !valid_version(&predicate.version) {
             return Err(issue("E-NAME-PREDICATE-IDENTITY", &name, grammar));
         }
@@ -108,10 +116,18 @@ pub fn validate(semantics: &Semantics, grammar: &str) -> Result<Vec<(String, Str
     }
     let mut versions: Vec<(String, String)> = Vec::new();
     for rule in &semantics.rules {
-        for predicate in rule.annotations.iter().filter_map(NamePredicate::from_annotation) {
+        for predicate in rule
+            .annotations
+            .iter()
+            .filter_map(NamePredicate::from_annotation)
+        {
             match versions.iter().find(|(id, _)| *id == predicate.snapshot) {
                 Some((_, previous)) if *previous != predicate.version => {
-                    return Err(issue("E-NAME-PREDICATE-VERSION", &rule_name(&rule.symbol_id), grammar));
+                    return Err(issue(
+                        "E-NAME-PREDICATE-VERSION",
+                        &rule_name(&rule.symbol_id),
+                        grammar,
+                    ));
                 }
                 Some(_) => {}
                 None => versions.push((predicate.snapshot, predicate.version)),
@@ -141,7 +157,9 @@ pub fn left_recursion(
             .rules
             .iter()
             .find(|r| r.rule_id == rule.symbol_id)
-            .is_some_and(|r| !matches!(r.left_recursion, crate::ir::RuleAnalysisLeftRecursion::None));
+            .is_some_and(|r| {
+                !matches!(r.left_recursion, crate::ir::RuleAnalysisLeftRecursion::None)
+            });
         if recursive {
             let name = semantics
                 .symbols
@@ -192,17 +210,17 @@ pub fn validate_syntax_decls<'a>(
                     .map(|element| {
                         let own = usize::from(element.capture.as_deref() == Some(name));
                         let nested = match &element.atom {
-                            Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => {
-                                count(body, name)
-                            }
+                            Atom::Group { body, .. }
+                            | Atom::Optional { body, .. }
+                            | Atom::Repeat { body, .. } => count(body, name),
                             Atom::Builtin { call, .. } => match call {
                                 BuiltinCall::Capture { body, .. }
                                 | BuiltinCall::CaptureScope { body }
                                 | BuiltinCall::Commit { body, .. }
                                 | BuiltinCall::Label { body, .. } => count(body, name),
-                                BuiltinCall::Catch { body, alternative, .. } => {
-                                    count(body, name).max(count(alternative, name))
-                                }
+                                BuiltinCall::Catch {
+                                    body, alternative, ..
+                                } => count(body, name).max(count(alternative, name)),
                                 BuiltinCall::SameAs { .. } => 0,
                             },
                             _ => 0,
@@ -221,25 +239,38 @@ pub fn validate_syntax_decls<'a>(
                 .annotations
                 .iter()
                 .filter_map(|a| match a {
-                    A::NamePredicate { snapshot, version, name, kind, .. } => Some((snapshot, version, name, kind)),
+                    A::NamePredicate {
+                        snapshot,
+                        version,
+                        name,
+                        kind,
+                        ..
+                    } => Some((snapshot, version, name, kind)),
                     _ => None,
                 })
                 .collect();
             if predicates.len() > 1 {
-                return Err(issue("E-NAME-PREDICATE-DUPLICATE", &rule.name, grammar_name));
+                return Err(issue(
+                    "E-NAME-PREDICATE-DUPLICATE",
+                    &rule.name,
+                    grammar_name,
+                ));
             }
-            let Some((snapshot, version, name, kind)) = predicates.first().copied() else { continue };
+            let Some((snapshot, version, name, kind)) = predicates.first().copied() else {
+                continue;
+            };
             if !valid_id(snapshot) || !valid_version(version) {
                 return Err(issue("E-NAME-PREDICATE-IDENTITY", &rule.name, grammar_name));
             }
             if !matches!(kind.as_str(), "type" | "value" | "resolved") {
                 return Err(issue("E-NAME-PREDICATE-KIND", &rule.name, grammar_name));
             }
-            if rule
-                .annotations
-                .iter()
-                .any(|a| matches!(a, A::LeftAssoc { .. } | A::RightAssoc { .. } | A::Recovery { .. }))
-            {
+            if rule.annotations.iter().any(|a| {
+                matches!(
+                    a,
+                    A::LeftAssoc { .. } | A::RightAssoc { .. } | A::Recovery { .. }
+                )
+            }) {
                 return Err(issue("E-NAME-PREDICATE-CONFLICT", &rule.name, grammar_name));
             }
             if count(&rule.body, name) != 1 {

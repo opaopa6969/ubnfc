@@ -145,7 +145,9 @@ pub(super) fn classify(value: &TokenValue, v2: bool) -> (ResolvedTokenValue, boo
         }
         // 明示された host 実装。未解決警告（W-TOKEN-UNRESOLVED）は綴り間違いを
         // 拾うためのもので、明示宣言には出さない。registry の有無は ir/gen が見る。
-        TokenValue::Adapter { .. } => unreachable!("adapter is resolved with its declaration registry"),
+        TokenValue::Adapter { .. } => {
+            unreachable!("adapter is resolved with its declaration registry")
+        }
         TokenValue::Extern { name, .. } => {
             return (
                 R::Extern {

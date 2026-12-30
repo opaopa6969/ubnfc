@@ -39,7 +39,12 @@ fn nullable_atom(a: &A, nullable: &BTreeSet<SymbolId>, grammar: &ResolvedGrammar
             }
         }
         A::Replay { .. } => true,
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } => nullable_body(body, nullable, grammar),
+        A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. } => nullable_body(body, nullable, grammar),
         A::Optional { .. } | A::Repeat { .. } => true,
         A::OneOrMore { body, .. } => nullable_atom(body, nullable, grammar),
         A::Bounded { body, min, .. } => *min == 0 || nullable_atom(body, nullable, grammar),
@@ -72,9 +77,14 @@ fn heads(a: &A, n: &BTreeSet<SymbolId>, grammar: &ResolvedGrammar, out: &mut BTr
                 out.insert(*symbol);
             }
         }
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
-            body_heads(body, n, grammar, out)
-        }
+        A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. }
+        | A::Optional { body, .. }
+        | A::Repeat { body, .. } => body_heads(body, n, grammar, out),
         A::Bounded { max: Some(0), .. } => {}
         A::OneOrMore { body, .. }
         | A::Bounded { body, .. }
@@ -225,13 +235,18 @@ fn atom_projection_free(
         A::Ref { symbol, .. } => {
             find_rule(grammar, *symbol).is_none_or(|r| projection_free(r, grammar, seen))
         }
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => {
-            body.alternatives.iter().flatten().all(|e| {
-                e.capture.is_none()
-                    && e.typeof_constraint.is_none()
-                    && atom_projection_free(&e.atom, grammar, seen)
-            })
-        }
+        A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. }
+        | A::Optional { body, .. }
+        | A::Repeat { body, .. } => body.alternatives.iter().flatten().all(|e| {
+            e.capture.is_none()
+                && e.typeof_constraint.is_none()
+                && atom_projection_free(&e.atom, grammar, seen)
+        }),
         A::OneOrMore { body, .. } | A::Bounded { body, .. } => {
             atom_projection_free(body, grammar, seen)
         }
@@ -262,7 +277,14 @@ fn reaches(
                             .any(|e| reaches(&e.atom, target, grammar, seen))
                     }))
         }
-        A::Group { body, .. } | A::OwnedCapture { body, .. } | A::CaptureScope { body, .. } | A::Commit { body, .. } | A::Label { body, .. } | A::Catch { choice: body, .. } | A::Optional { body, .. } | A::Repeat { body, .. } => body
+        A::Group { body, .. }
+        | A::OwnedCapture { body, .. }
+        | A::CaptureScope { body, .. }
+        | A::Commit { body, .. }
+        | A::Label { body, .. }
+        | A::Catch { choice: body, .. }
+        | A::Optional { body, .. }
+        | A::Repeat { body, .. } => body
             .alternatives
             .iter()
             .flatten()

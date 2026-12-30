@@ -1504,8 +1504,13 @@ pub struct LexicalGoal {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum LexingTerminal {
-    Literal { value: String },
-    Token { #[serde(rename = "symbolId")] symbol_id: String },
+    Literal {
+        value: String,
+    },
+    Token {
+        #[serde(rename = "symbolId")]
+        symbol_id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1778,9 +1783,16 @@ pub enum BuiltinAdapter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase", deny_unknown_fields)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
 pub enum TokenAdapter {
-    Builtin { builtin: BuiltinAdapter },
+    Builtin {
+        builtin: BuiltinAdapter,
+    },
     Custom {
         java_class: String,
         rust_function: String,

@@ -1,7 +1,7 @@
 //! スキーマそのものから全 oneOf/enum を列挙する。手書きの variant リストと
 //! 実装が同じ項目を落としてしまうことを防ぐ。
-use serde::{Serialize, de::DeserializeOwned};
-use serde_json::{Value, json};
+use serde::{de::DeserializeOwned, Serialize};
+use serde_json::{json, Value};
 use std::fmt::Debug;
 use ubnfc_front::declarative::LexicalExpression;
 use ubnfc_front::ir::*;
@@ -194,7 +194,8 @@ fn check<T: DeserializeOwned + Serialize + Debug>(name: &str, schema: &Value, de
         if name == "LexingProfile" {
             let profile = canonical.as_object_mut().unwrap();
             profile.retain(|key, value| {
-                !(key == "goals" && *value == json!([]) || key == "scannerless" && *value == json!(false))
+                !(key == "goals" && *value == json!([])
+                    || key == "scannerless" && *value == json!(false))
             });
         }
         if name == "TriviaPolicy" && canonical.get("tokenStream") == Some(&json!(false)) {

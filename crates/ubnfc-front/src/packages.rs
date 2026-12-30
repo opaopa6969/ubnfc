@@ -442,7 +442,10 @@ impl<'a> Session<'a> {
         let missing = error(format!("missing artifact; {RESOLVE}"));
         let bytes = read_bytes(
             self.base,
-            &self.dir.join(".ubnf-cache/packages").join(format!("{sha}.json")),
+            &self
+                .dir
+                .join(".ubnf-cache/packages")
+                .join(format!("{sha}.json")),
             &missing,
             &missing,
             &error("artifact exceeds 8 MiB"),
@@ -459,7 +462,9 @@ impl<'a> Session<'a> {
         if string(&value, "id")? != name
             || string(&value, "version")? != string(&pinned, "version")?
         {
-            return Err(error(format!("artifact identity differs from lock: {name}")));
+            return Err(error(format!(
+                "artifact identity differs from lock: {name}"
+            )));
         }
         let actual = references(&value["dependencies"])?;
         if actual != pinned["dependencies"] {
@@ -780,7 +785,10 @@ mod tests {
         let fs = files(&[
             ("/g/ubnf.json", manifest("builtin:std/layout@1.0.0")),
             ("/g/ubnf.lock.json", lock(&"0".repeat(64))),
-            (&format!("/g/.ubnf-cache/packages/{}.json", "0".repeat(64)), BUILTIN[0].2.to_owned()),
+            (
+                &format!("/g/.ubnf-cache/packages/{}.json", "0".repeat(64)),
+                BUILTIN[0].2.to_owned(),
+            ),
         ]);
         assert_eq!(
             run(&fs).unwrap_err().to_string(),
