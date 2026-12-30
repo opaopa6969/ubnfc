@@ -7,7 +7,7 @@
     "input": "grammar G { @root @mapping(V) R ::= 'a'; }",
     "annotations": [
       { "type": "RootAnnotation", "fields": {} },
-      { "type": "MappingAnnotation", "fields": { "className": "V", "paramNames": [] } }
+      { "type": "MappingAnnotation", "fields": { "className": { "type": "DottedIdentifier", "span": [27, 28], "fields": { "parts": ["V"] } }, "paramNames": [] } }
     ]
   }
 ]

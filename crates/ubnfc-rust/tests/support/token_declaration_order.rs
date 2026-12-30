@@ -6,23 +6,29 @@
 use super::adapters::backend_and_java;
 use super::*;
 
-/// 各規則の位置が揃うまで、前にある側の規則の直前に空白を足す。
+/// 各規則の位置（code point）が揃うまで、前にある側の規則の直前に空白を足す。
 fn align(mut left: String, mut right: String) -> [String; 2] {
-    let starts = |source: &str| -> Vec<usize> {
+    let starts = |source: &str| -> Vec<(usize, usize)> {
         let file = ubnfc_front::syntax::parse_file(source).unwrap();
         file.grammars
             .iter()
-            .flat_map(|g| g.rules.iter().map(|r| r.span.start))
+            .flat_map(|g| &g.rules)
+            .map(|r| (r.span.start, source[..r.span.start].chars().count()))
             .collect()
     };
+    let columns = |source: &str| starts(source).into_iter().map(|s| s.1).collect::<Vec<_>>();
     let count = starts(&left).len();
     assert_eq!(count, starts(&right).len());
     for index in 0..count {
         let (a, b) = (starts(&left)[index], starts(&right)[index]);
-        let shorter = if a < b { &mut left } else { &mut right };
-        shorter.insert_str(a.min(b), &" ".repeat(a.abs_diff(b)));
+        let (shorter, at) = if a.1 < b.1 {
+            (&mut left, a.0)
+        } else {
+            (&mut right, b.0)
+        };
+        shorter.insert_str(at, &" ".repeat(a.1.abs_diff(b.1)));
     }
-    assert_eq!(starts(&left), starts(&right));
+    assert_eq!(columns(&left), columns(&right));
     [left, right]
 }
 
@@ -113,10 +119,15 @@ fn late_tokens_generate_the_same_bytes_as_grouped_tokens() {
     let requests = ["120", "a", ""]
         .iter()
         .enumerate()
-        .map(|(id, input)| json!({"id": id, "grammar": "Order", "entry": null, "input": input, "options": {}}))
+        .map(|(id, input)| json!({"id": id, "grammar": "Order", "entry": null, "input": input, "options": {"lexical": true, "scope": false}}))
         .collect::<Vec<_>>();
     let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
     for (id, accepted) in [(0, true), (1, false), (2, false)] {
-        assert_eq!(responses[&id]["allConsumed"], json!(accepted), "{id}");
+        assert_eq!(
+            responses[&id]["allConsumed"],
+            json!(accepted),
+            "{}",
+            responses[&id]
+        );
     }
 }
