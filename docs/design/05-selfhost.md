@@ -72,6 +72,10 @@ cargo test -p ubnfc-front --offline --test selfhost_conversion --test selfhost_p
 
 `positive/annotations.ubnf`（`@mapping` の dotted class、`@declares` の capture 名）と
 `known/eval-default.ubnf`（`@eval` の `=`）は、unlaxer-parser #1069 で自己記述文法が直り、解消済み（#301）。
+比較対象の fixture には出ない差がもう 1 つある。capture の無い要素の直後に `@typeof(x)` を書くと
+（`'+' @typeof(x) Item @y`）、手書き frontend は次の要素の制約、生成 frontend は前の要素の capture 名
+`typeof` と読む。自己記述文法の書き方による差で、以前からある。
+
 `known/keyword-boundary.ubnf` の `@rooted` は v2 メタ文法更新で解消済み。
 6 宣言的 token / 85 rule からの自己ホスト固定点と lexical AST の変換は
 [`08-declarative-tokens.md`](08-declarative-tokens.md) を参照。
