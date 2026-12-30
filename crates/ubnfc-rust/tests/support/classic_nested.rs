@@ -5,7 +5,7 @@
 //! 葉の範囲の mapping 失敗、構文の失敗を位置で比べる。不正文法と深さの境界は front の拒否
 //! （`E-NESTED-SHAPE`、規則全体の範囲、Classic の本文）を比べる。
 
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -115,19 +115,27 @@ fn run(
     requests: &[Value],
     label: &str,
 ) -> BTreeMap<usize, Value> {
-    let responses = ubnfc_harness::runner::exchange(&executable.program, &executable.args, requests)
-        .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
+    let responses =
+        ubnfc_harness::runner::exchange(&executable.program, &executable.args, requests)
+            .unwrap_or_else(|error| panic!("{label}: 実行: {error}"));
     assert_eq!(responses.len(), requests.len(), "{label}: 応答数");
     for response in responses.values() {
         assert!(response.get("error").is_none(), "{label}: {response}");
     }
-    responses.into_iter().map(|(k, v)| (k as usize, v)).collect()
+    responses
+        .into_iter()
+        .map(|(k, v)| (k as usize, v))
+        .collect()
 }
 
 /// 生成物の `Root.value` の型を Classic の field 型の綴りと比べる。Rust は生成した源、Java は
 /// コンパイルした record を `javap` で読み、`java.util.` / `java.lang.` を外して比べる。
 fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
-    let key = if java { "javaFieldTypes" } else { "rustFieldTypes" };
+    let key = if java {
+        "javaFieldTypes"
+    } else {
+        "rustFieldTypes"
+    };
     let mut texts = Vec::new();
     let mut stack = vec![folder.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -153,7 +161,11 @@ fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
     }
     // Root の nested の field（capture 名の順）。Rust は生成した源、Java は record の field。
     for (field, expected) in group[key]["Root"].as_object().unwrap() {
-        let normalized = if java { java_type_names(expected.as_str().unwrap()) } else { expected.as_str().unwrap().to_owned() };
+        let normalized = if java {
+            java_type_names(expected.as_str().unwrap())
+        } else {
+            expected.as_str().unwrap().to_owned()
+        };
         let expected_text = normalized.as_str();
         let ident = field;
         let pattern = if java {
@@ -162,7 +174,11 @@ fn field_type(folder: &Path, java: bool, group: &Value, cmp: &mut Comparison) {
             format!("{ident}: {expected_text},")
         };
         if !texts.iter().any(|text| text.contains(&pattern)) {
-            cmp.check(format!("{key}/{field}"), expected, &json!("生成物に見つかりません"));
+            cmp.check(
+                format!("{key}/{field}"),
+                expected,
+                &json!("生成物に見つかりません"),
+            );
         }
     }
 }
@@ -173,7 +189,9 @@ fn rust_type_names(text: &str) -> String {
     let mut rest = text;
     while let Some(at) = rest.find("g_") {
         let boundary = at == 0 || !rest[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
-        let end = rest[at..].find(|c: char| !(c.is_alphanumeric() || c == '_')).map_or(rest.len(), |n| at + n);
+        let end = rest[at..]
+            .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .map_or(rest.len(), |n| at + n);
         let word = &rest[at..end];
         out.push_str(&rest[..at]);
         match word.rfind("_2e_") {
@@ -227,7 +245,11 @@ fn leaves(response: &Value) -> Value {
         }
     }
     let mut out = Vec::new();
-    for root in response["captureBoundaries"].as_array().into_iter().flatten() {
+    for root in response["captureBoundaries"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
         walk(root, &mut out);
     }
     Value::Array(out)
@@ -237,7 +259,11 @@ fn leaves(response: &Value) -> Value {
 fn plain_leaves(ir: &ubnfc_front::ir::GrammarIr) -> bool {
     use ubnfc_front::ir::ValueType;
     ir.semantics.captures.iter().all(|c| {
-        !c.value_type.is_nested() || matches!(c.value_type.leaf(), ValueType::Text {} | ValueType::Number { .. })
+        !c.value_type.is_nested()
+            || matches!(
+                c.value_type.leaf(),
+                ValueType::Text {} | ValueType::Number { .. }
+            )
     })
 }
 
@@ -283,11 +309,7 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
             differences.insert(label.clone(), cmp.0);
         }
         let rows = group["cases"].as_array().unwrap();
-        let grammar = source
-            .split_whitespace()
-            .nth(1)
-            .unwrap()
-            .to_owned();
+        let grammar = source.split_whitespace().nth(1).unwrap().to_owned();
         let mut requests = Vec::new();
         for row in rows {
             for flags in MODES {
@@ -309,7 +331,10 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
             cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
             cmp.check("ast", &row["ast"], &baseline["ast"]);
             // Classic の captures は根の規則の capture（captureNames）だけ。
-            let names = group.get("captureNames").cloned().unwrap_or(json!(["value"]));
+            let names = group
+                .get("captureNames")
+                .cloned()
+                .unwrap_or(json!(["value"]));
             let captures: Vec<Value> = baseline["captures"]
                 .as_array()
                 .into_iter()
@@ -336,7 +361,11 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                 let other = &responses[&(r * MODES.len() + mode)];
                 // capture の出現表は lexical の観測で、scan / LL(1) の指定では出ない（既存の比較と同じ）。
                 for field in ["allConsumed", "ast", "captureBoundaries", "mappingError"] {
-                    cmp.check(format!("mode{mode}/{field}"), &baseline[field], &other[field]);
+                    cmp.check(
+                        format!("mode{mode}/{field}"),
+                        &baseline[field],
+                        &other[field],
+                    );
                 }
             }
             if !cmp.0.is_empty() {
@@ -360,7 +389,13 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
         let mut requests = Vec::new();
         for input in &inputs {
             for flags in MODES {
-                requests.push(request(requests.len(), grammar, input, flags, &json!(["value"])));
+                requests.push(request(
+                    requests.len(),
+                    grammar,
+                    input,
+                    flags,
+                    &json!(["value"]),
+                ));
             }
         }
         let responses = run(&executable, &requests, label);
@@ -392,7 +427,11 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
                         &baseline["mappingFailure"]["span"],
                     );
                 } else {
-                    cmp.check("mappingFailure", &json!(true), &json!(baseline["mappingFailure"].is_object()));
+                    cmp.check(
+                        "mappingFailure",
+                        &json!(true),
+                        &json!(baseline["mappingFailure"].is_object()),
+                    );
                 }
                 cmp.check(
                     "captureBoundaries",
@@ -407,8 +446,20 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
             }
             for mode in 1..MODES.len() {
                 let other = &responses[&((r + 1) * MODES.len() + mode)];
-                for field in ["accepted", "allConsumed", "consumed", "matched", "ast", "mappingError", "mappingFailure"] {
-                    cmp.check(format!("mode{mode}/{field}"), &baseline[field], &other[field]);
+                for field in [
+                    "accepted",
+                    "allConsumed",
+                    "consumed",
+                    "matched",
+                    "ast",
+                    "mappingError",
+                    "mappingFailure",
+                ] {
+                    cmp.check(
+                        format!("mode{mode}/{field}"),
+                        &baseline[field],
+                        &other[field],
+                    );
                 }
             }
             if !cmp.0.is_empty() {
@@ -421,7 +472,11 @@ pub fn observe(scratch: &Path, corpus: &Corpus, hooks: &Hooks) -> Differences {
         .invalid
         .iter()
         .map(|row| {
-            let id = row.get("id").or_else(|| row.get("name")).and_then(Value::as_str).unwrap();
+            let id = row
+                .get("id")
+                .or_else(|| row.get("name"))
+                .and_then(Value::as_str)
+                .unwrap();
             (format!("invalid/{id}"), row, false)
         })
         .chain(corpus.depth.iter().map(|row| {
@@ -486,7 +541,13 @@ fn mixed_tuple(ir: &ubnfc_front::ir::GrammarIr, boundary: Option<&Value>, value:
     use ubnfc_front::ir::AstType;
     let leaf = |span: &Value, text: Option<&str>| -> Value {
         if let Some(fields) = value.get("fields") {
-            return json!(["node", value["type"], fields["text"], value["span"][0], value["span"][1]]);
+            return json!([
+                "node",
+                value["type"],
+                fields["text"],
+                value["span"][0],
+                value["span"][1]
+            ]);
         }
         if let Some(number) = value.as_i64() {
             return json!(["integer", number, span[0], span[1]]);
@@ -495,7 +556,10 @@ fn mixed_tuple(ir: &ubnfc_front::ir::GrammarIr, boundary: Option<&Value>, value:
         let text = text.unwrap_or(string);
         for ty in &ir.semantics.ast_types {
             if let AstType::Enum { name, variants, .. } = ty {
-                if variants.iter().any(|v| v.variant == string && v.literal == text) {
+                if variants
+                    .iter()
+                    .any(|v| v.variant == string && v.literal == text)
+                {
                     return json!(["enum", name, text, span[0], span[1]]);
                 }
             }
@@ -574,14 +638,21 @@ pub fn observe_mixed(scratch: &Path, groups: &[Value], hooks: &Hooks) -> Differe
         let mut requests = Vec::new();
         for row in rows {
             for flags in MODES {
-                requests.push(request(requests.len(), &grammar, &input_of(row), flags, &json!(["values"])));
+                requests.push(request(
+                    requests.len(),
+                    &grammar,
+                    &input_of(row),
+                    flags,
+                    &json!(["values"]),
+                ));
             }
         }
         let responses = run(&executable, &requests, &label);
         for (r, row) in rows.iter().enumerate() {
-            let id = row.get("input").and_then(Value::as_str).map_or_else(|| "repeat".to_owned(), |i| {
-                i.bytes().map(|b| format!("{b:02x}")).collect::<String>()
-            });
+            let id = row.get("input").and_then(Value::as_str).map_or_else(
+                || "repeat".to_owned(),
+                |i| i.bytes().map(|b| format!("{b:02x}")).collect::<String>(),
+            );
             let mut cmp = Comparison::default();
             let baseline = &responses[&(r * MODES.len())];
             let expected = &row["expected"];
@@ -592,22 +663,36 @@ pub fn observe_mixed(scratch: &Path, groups: &[Value], hooks: &Hooks) -> Differe
                 Some("map") => {
                     cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
                     cmp.check("ast", &Value::Null, &baseline["ast"]);
-                    cmp.check("mappingFailure", &json!(true), &json!(baseline["mappingFailure"].is_object()));
+                    cmp.check(
+                        "mappingFailure",
+                        &json!(true),
+                        &json!(baseline["mappingFailure"].is_object()),
+                    );
                 }
                 _ => {
                     cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
                     cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
                     let ast = &baseline["ast"];
                     cmp.check("rootSpan", &expected["rootSpan"], &ast["span"]);
-                    let boundary = baseline["captureBoundaries"].as_array().and_then(|b| b.first());
+                    let boundary = baseline["captureBoundaries"]
+                        .as_array()
+                        .and_then(|b| b.first());
                     let value = &ast["fields"]["values"];
-                    cmp.check("value", &expected["value"], &mixed_tuple(&ir, boundary, value));
+                    cmp.check(
+                        "value",
+                        &expected["value"],
+                        &mixed_tuple(&ir, boundary, value),
+                    );
                 }
             }
             for mode in 1..MODES.len() {
                 let other = &responses[&(r * MODES.len() + mode)];
                 for field in ["allConsumed", "ast", "captureBoundaries", "mappingError"] {
-                    cmp.check(format!("mode{mode}/{field}"), &baseline[field], &other[field]);
+                    cmp.check(
+                        format!("mode{mode}/{field}"),
+                        &baseline[field],
+                        &other[field],
+                    );
                 }
             }
             if !cmp.0.is_empty() {
@@ -626,7 +711,10 @@ fn prepare(
     source: &str,
     hooks: &Hooks,
     differences: &mut Differences,
-) -> Option<(ubnfc_front::ir::GrammarIr, ubnfc_harness::runner::Executable)> {
+) -> Option<(
+    ubnfc_front::ir::GrammarIr,
+    ubnfc_harness::runner::Executable,
+)> {
     let generated = (hooks.compile)(source).and_then(|ir| {
         let folder = scratch.join(folder);
         fs::create_dir(&folder).unwrap();
@@ -652,8 +740,18 @@ fn same_modes(responses: &BTreeMap<usize, Value>, r: usize, cmp: &mut Comparison
     let baseline = &responses[&(r * MODES.len())];
     for mode in 1..MODES.len() {
         let other = &responses[&(r * MODES.len() + mode)];
-        for field in ["allConsumed", "ast", "captureBoundaries", "mappingError", "mappingFailure"] {
-            cmp.check(format!("mode{mode}/{field}"), &baseline[field], &other[field]);
+        for field in [
+            "allConsumed",
+            "ast",
+            "captureBoundaries",
+            "mappingError",
+            "mappingFailure",
+        ] {
+            cmp.check(
+                format!("mode{mode}/{field}"),
+                &baseline[field],
+                &other[field],
+            );
         }
     }
 }
@@ -661,15 +759,25 @@ fn same_modes(responses: &BTreeMap<usize, Value>, r: usize, cmp: &mut Comparison
 /// `nested-typeof`（#174）の受理例・失敗例。受理は canonical AST、mapping 失敗は本文（Classic の
 /// 末尾の ` at CP a:b` を除く）と範囲（`a:b`）、構文の失敗は AST の無いことを比べる。
 /// manual evaluator の値（`eval`）は #175 で比べる。
-pub fn observe_typeof(scratch: &Path, groups: &[Value], invalid: &[Value], hooks: &Hooks) -> Differences {
+pub fn observe_typeof(
+    scratch: &Path,
+    groups: &[Value],
+    invalid: &[Value],
+    hooks: &Hooks,
+) -> Differences {
     let mut differences = Differences::new();
     for (index, group) in groups.iter().enumerate() {
         let name = group["name"].as_str().unwrap();
         let label = format!("nested-typeof/{name}");
         let source = group["grammar"].as_str().unwrap();
-        let Some((_, executable)) =
-            prepare(scratch, &format!("typeof-{index}"), &label, source, hooks, &mut differences)
-        else {
+        let Some((_, executable)) = prepare(
+            scratch,
+            &format!("typeof-{index}"),
+            &label,
+            source,
+            hooks,
+            &mut differences,
+        ) else {
             continue;
         };
         let grammar = source.split_whitespace().nth(1).unwrap().to_owned();
@@ -688,7 +796,12 @@ pub fn observe_typeof(scratch: &Path, groups: &[Value], invalid: &[Value], hooks
         }
         let responses = run(&executable, &requests, &label);
         for (r, row) in rows.iter().enumerate() {
-            let id: String = row["input"].as_str().unwrap().bytes().map(|b| format!("{b:02x}")).collect();
+            let id: String = row["input"]
+                .as_str()
+                .unwrap()
+                .bytes()
+                .map(|b| format!("{b:02x}"))
+                .collect();
             let mut cmp = Comparison::default();
             let baseline = &responses[&(r * MODES.len())];
             let expected = &row["expected"];
@@ -705,13 +818,22 @@ pub fn observe_typeof(scratch: &Path, groups: &[Value], invalid: &[Value], hooks
                     let (text, range) = message.rsplit_once(" at CP ").unwrap();
                     let (start, end) = range.split_once(':').unwrap();
                     let span = json!([start.parse::<u64>().unwrap(), end.parse::<u64>().unwrap()]);
-                    cmp.check("mappingFailure/message", &json!(text), &baseline["mappingFailure"]["message"]);
-                    cmp.check("mappingFailure/span", &span, &baseline["mappingFailure"]["span"]);
+                    cmp.check(
+                        "mappingFailure/message",
+                        &json!(text),
+                        &baseline["mappingFailure"]["message"],
+                    );
+                    cmp.check(
+                        "mappingFailure/span",
+                        &span,
+                        &baseline["mappingFailure"]["span"],
+                    );
                 }
                 "syntax" => {
                     cmp.check("ast", &Value::Null, &baseline["ast"]);
                     cmp.check("mappingFailure", &Value::Null, &baseline["mappingFailure"]);
-                    let rejected = baseline["accepted"] == false || baseline["allConsumed"] == false;
+                    let rejected =
+                        baseline["accepted"] == false || baseline["allConsumed"] == false;
                     cmp.check("syntaxFailure", &json!(true), &json!(rejected));
                 }
                 other => panic!("{label}: 未知の status {other}"),
@@ -731,7 +853,10 @@ pub fn observe_typeof(scratch: &Path, groups: &[Value], invalid: &[Value], hooks
         if actual != row["code"] {
             differences.insert(
                 label,
-                BTreeMap::from([("code".into(), json!({"classic": row["code"], "ubnfc": actual}))]),
+                BTreeMap::from([(
+                    "code".into(),
+                    json!({"classic": row["code"], "ubnfc": actual}),
+                )]),
             );
         }
     }
@@ -755,15 +880,25 @@ fn family_text(value: &Value) -> String {
 
 /// `nested-shared-fields` の family（`@commonField` が nested の field を読む）。生成した consumer で
 /// 共通 field の値と根の範囲を比べ、family の不正文法は front の拒否（code・範囲）を比べる。
-pub fn observe_family(scratch: &Path, groups: &[Value], invalid: &[Value], hooks: &Hooks) -> Differences {
+pub fn observe_family(
+    scratch: &Path,
+    groups: &[Value],
+    invalid: &[Value],
+    hooks: &Hooks,
+) -> Differences {
     let mut differences = Differences::new();
     for (index, group) in groups.iter().enumerate() {
         let name = group["name"].as_str().unwrap();
         let label = format!("nested-shared-fields/family/{name}");
         let source = group["grammar"].as_str().unwrap();
-        let Some((_, executable)) =
-            prepare(scratch, &format!("family-{index}"), &label, source, hooks, &mut differences)
-        else {
+        let Some((_, executable)) = prepare(
+            scratch,
+            &format!("family-{index}"),
+            &label,
+            source,
+            hooks,
+            &mut differences,
+        ) else {
             continue;
         };
         let grammar = source.split_whitespace().nth(1).unwrap().to_owned();
@@ -771,18 +906,33 @@ pub fn observe_family(scratch: &Path, groups: &[Value], invalid: &[Value], hooks
         let mut requests = Vec::new();
         for row in rows {
             for flags in MODES {
-                requests.push(request(requests.len(), &grammar, row[0].as_str().unwrap(), flags, &json!(["value"])));
+                requests.push(request(
+                    requests.len(),
+                    &grammar,
+                    row[0].as_str().unwrap(),
+                    flags,
+                    &json!(["value"]),
+                ));
             }
         }
         let responses = run(&executable, &requests, &label);
         for (r, row) in rows.iter().enumerate() {
-            let id: String = row[0].as_str().unwrap().bytes().map(|b| format!("{b:02x}")).collect();
+            let id: String = row[0]
+                .as_str()
+                .unwrap()
+                .bytes()
+                .map(|b| format!("{b:02x}"))
+                .collect();
             let mut cmp = Comparison::default();
             let baseline = &responses[&(r * MODES.len())];
             cmp.check("allConsumed", &json!(true), &baseline["allConsumed"]);
             cmp.check("mappingError", &Value::Null, &baseline["mappingError"]);
             cmp.check("span", &row[2], &baseline["ast"]["span"]);
-            cmp.check("value", &row[1], &json!(family_text(&baseline["ast"]["fields"]["value"])));
+            cmp.check(
+                "value",
+                &row[1],
+                &json!(family_text(&baseline["ast"]["fields"]["value"])),
+            );
             same_modes(&responses, r, &mut cmp);
             if !cmp.0.is_empty() {
                 differences.insert(format!("{label}/{id}"), cmp.0);
@@ -790,7 +940,10 @@ pub fn observe_family(scratch: &Path, groups: &[Value], invalid: &[Value], hooks
         }
     }
     for row in invalid {
-        let label = format!("nested-shared-fields/family-invalid/{}", row["name"].as_str().unwrap());
+        let label = format!(
+            "nested-shared-fields/family-invalid/{}",
+            row["name"].as_str().unwrap()
+        );
         let actual = match (hooks.compile)(row["grammar"].as_str().unwrap()) {
             Ok(_) => json!("generated"),
             Err(actual) => actual,
@@ -808,7 +961,10 @@ pub fn observe_family(scratch: &Path, groups: &[Value], invalid: &[Value], hooks
         if actual != expected {
             differences.insert(
                 label,
-                BTreeMap::from([("front".into(), json!({"classic": expected, "ubnfc": actual}))]),
+                BTreeMap::from([(
+                    "front".into(),
+                    json!({"classic": expected, "ubnfc": actual}),
+                )]),
             );
         }
     }

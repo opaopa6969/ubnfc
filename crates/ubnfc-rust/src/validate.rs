@@ -30,7 +30,8 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
         ));
     }
     // #183: `@embedded` / `@embedding` の束縛は生成前検査と同じ条件を満たす。
-    ubnfc_front::embedding::from_ir(ir).map_err(|e| EmitError::InvalidIr(format!("embedding: {e}")))?;
+    ubnfc_front::embedding::from_ir(ir)
+        .map_err(|e| EmitError::InvalidIr(format!("embedding: {e}")))?;
     if ir
         .semantics
         .recipes
@@ -45,15 +46,22 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
     for expr in &ir.semantics.expressions {
         let expected = match expr.node {
             ExprNode::Seq { .. } | ExprNode::Error { .. } => ExecutionTransaction::Once,
-            ExprNode::Empty {} if expr.execution.transaction == ExecutionTransaction::Delegate => ExecutionTransaction::Delegate,
-            ExprNode::Choice { .. } | ExprNode::Catch { .. } => ExecutionTransaction::PerAlternative,
-            ExprNode::Repeat { .. } | ExprNode::Optional { .. } => ExecutionTransaction::Occurs,
-            ExprNode::Separated { .. } => ExecutionTransaction::Once,
-            ExprNode::Group { .. } | ExprNode::RuleRef { .. } | ExprNode::TokenRef { .. }
-            | ExprNode::Replay { .. } | ExprNode::OwnedCapture { .. } | ExprNode::CaptureScope { .. }
-            | ExprNode::Commit { .. } | ExprNode::Label { .. } => {
+            ExprNode::Empty {} if expr.execution.transaction == ExecutionTransaction::Delegate => {
                 ExecutionTransaction::Delegate
             }
+            ExprNode::Choice { .. } | ExprNode::Catch { .. } => {
+                ExecutionTransaction::PerAlternative
+            }
+            ExprNode::Repeat { .. } | ExprNode::Optional { .. } => ExecutionTransaction::Occurs,
+            ExprNode::Separated { .. } => ExecutionTransaction::Once,
+            ExprNode::Group { .. }
+            | ExprNode::RuleRef { .. }
+            | ExprNode::TokenRef { .. }
+            | ExprNode::Replay { .. }
+            | ExprNode::OwnedCapture { .. }
+            | ExprNode::CaptureScope { .. }
+            | ExprNode::Commit { .. }
+            | ExprNode::Label { .. } => ExecutionTransaction::Delegate,
             ExprNode::Lookahead { .. } | ExprNode::NegativeLookahead { .. } => {
                 ExecutionTransaction::Once
             }
@@ -129,10 +137,17 @@ pub(crate) fn validate(ir: &GrammarIr) -> Result<(), EmitError> {
     let raising = ir.semantics.raising_dependencies();
     for expr in &ir.analysis.expressions {
         if owned.contains(&expr.expr_id) && (expr.memo_safety.success || expr.memo_safety.failure) {
-            return Err(EmitError::InvalidIr(format!("unsafe owned capture memo: {}", expr.expr_id)));
+            return Err(EmitError::InvalidIr(format!(
+                "unsafe owned capture memo: {}",
+                expr.expr_id
+            )));
         }
-        if raising.contains(&expr.expr_id) && (expr.memo_safety.success || expr.memo_safety.failure) {
-            return Err(EmitError::InvalidIr(format!("unsafe raised failure memo: {}", expr.expr_id)));
+        if raising.contains(&expr.expr_id) && (expr.memo_safety.success || expr.memo_safety.failure)
+        {
+            return Err(EmitError::InvalidIr(format!(
+                "unsafe raised failure memo: {}",
+                expr.expr_id
+            )));
         }
     }
     for e in &ir.plan.memo.entries {
@@ -249,9 +264,15 @@ fn validate_left_recursion(ir: &GrammarIr) -> Result<(), EmitError> {
                 ExprNode::Choice { alternatives, .. } => {
                     alternatives.iter().any(|id| nullable.contains(id))
                 }
-                ExprNode::Catch { child, alternative, .. } => nullable.contains(child) || nullable.contains(alternative),
+                ExprNode::Catch {
+                    child, alternative, ..
+                } => nullable.contains(child) || nullable.contains(alternative),
                 ExprNode::RuleRef { symbol_id } => nullable.contains(rules[symbol_id]),
-                ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => nullable.contains(child),
+                ExprNode::Group { child }
+                | ExprNode::OwnedCapture { child, .. }
+                | ExprNode::CaptureScope { child }
+                | ExprNode::Commit { child, .. }
+                | ExprNode::Label { child, .. } => nullable.contains(child),
                 ExprNode::Replay { .. } => true,
                 ExprNode::Repeat { child, min, .. } => *min == 0 || nullable.contains(child),
                 ExprNode::Separated { element, min, .. } => *min == 0 || nullable.contains(element),
@@ -321,12 +342,15 @@ fn validate_value_type(ty: &ValueType) -> Result<(), EmitError> {
                 match ty {
                     ValueType::Text {} | ValueType::Node { .. } => true,
                     ValueType::Number { java, rust } => {
-                        *java == ValueTypeNumberJava::Int32Exact && *rust == ValueTypeNumberRust::Int32
+                        *java == ValueTypeNumberJava::Int32Exact
+                            && *rust == ValueTypeNumberRust::Int32
                     }
                     // #173: mixed の和の候補は葉の型だけ。
                     ValueType::Mixed { members } => {
                         !members.is_empty()
-                            && members.iter().all(|m| !matches!(m, ValueType::Mixed { .. }) && leaf_ok(m))
+                            && members
+                                .iter()
+                                .all(|m| !matches!(m, ValueType::Mixed { .. }) && leaf_ok(m))
                     }
                     _ => false,
                 }

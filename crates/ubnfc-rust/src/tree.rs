@@ -401,7 +401,9 @@ fn nested_enum<'a>(types: &'a [AstType], t: &ValueType) -> Option<&'a AstType> {
     let ValueType::Node { type_id } = t else {
         return None;
     };
-    types.iter().find(|ty| ty.id() == type_id && matches!(ty, AstType::Enum { .. }))
+    types
+        .iter()
+        .find(|ty| ty.id() == type_id && matches!(ty, AstType::Enum { .. }))
 }
 
 /// #172: nested cell `cell`（u32 の式）を所有の型付き値へ写す式。

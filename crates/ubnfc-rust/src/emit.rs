@@ -104,18 +104,30 @@ impl<'a> Generator<'a> {
         };
         g.rule_shapes = crate::expressions::rule_shapes(&g);
         g.text_alternatives = crate::expressions::text_alternatives(&g);
-        for capture in ir.semantics.captures.iter().filter(|c| c.value_type.is_nested()) {
+        for capture in ir
+            .semantics
+            .captures
+            .iter()
+            .filter(|c| c.value_type.is_nested())
+        {
             use ubnfc_front::ir::nested::{BoundaryKind, LeafKind};
             let mixed = matches!(capture.value_type.leaf(), ValueType::Mixed { .. });
-            for (i, kind) in ubnfc_front::ir::nested::boundaries(&ir.semantics, capture).unwrap_or_default() {
-                g.nested.insert(i, match kind {
-                    BoundaryKind::Value => 0,
-                    BoundaryKind::Optional => 1,
-                    BoundaryKind::List => 2,
-                });
+            for (i, kind) in
+                ubnfc_front::ir::nested::boundaries(&ir.semantics, capture).unwrap_or_default()
+            {
+                g.nested.insert(
+                    i,
+                    match kind {
+                        BoundaryKind::Value => 0,
+                        BoundaryKind::Optional => 1,
+                        BoundaryKind::List => 2,
+                    },
+                );
                 // #173: mixed の葉は、成功した選択の候補を種類つきの印（3 + 葉の種類）で記録する。
                 if mixed && kind == BoundaryKind::Value {
-                    for (alternative, leaf) in ubnfc_front::ir::nested::mixed_alternatives(&ir.semantics, i) {
+                    for (alternative, leaf) in
+                        ubnfc_front::ir::nested::mixed_alternatives(&ir.semantics, i)
+                    {
                         g.nested.entry(alternative).or_insert(match leaf {
                             LeafKind::Text => 3,
                             LeafKind::Integer => 4,
@@ -128,12 +140,14 @@ impl<'a> Generator<'a> {
         // #174: nested の `@typeof` が比べる scalar の mixed の capture も、成功した選択の候補を
         // 印で記録する（葉の型を決めるため。値は flat のまま、D-135）。
         for constraint in &ir.semantics.typeof_constraints {
-            if constraint.comparison_kind != ubnfc_front::ir::TypeofComparisonKind::NestedOuterType {
+            if constraint.comparison_kind != ubnfc_front::ir::TypeofComparisonKind::NestedOuterType
+            {
                 continue;
             }
             use ubnfc_front::ir::nested::LeafKind;
             for site in [&constraint.own_capture, &constraint.referenced_capture] {
-                let Some(capture) = ir.semantics.captures.iter().find(|c| &c.site_id == site) else {
+                let Some(capture) = ir.semantics.captures.iter().find(|c| &c.site_id == site)
+                else {
                     continue;
                 };
                 if !matches!(capture.value_type, ValueType::Mixed { .. }) {
@@ -142,7 +156,9 @@ impl<'a> Generator<'a> {
                 let Some(&expr) = g.expr.get(capture.expr_id.as_str()) else {
                     continue;
                 };
-                for (alternative, leaf) in ubnfc_front::ir::nested::mixed_alternatives(&ir.semantics, expr) {
+                for (alternative, leaf) in
+                    ubnfc_front::ir::nested::mixed_alternatives(&ir.semantics, expr)
+                {
                     g.nested.entry(alternative).or_insert(match leaf {
                         LeafKind::Text => 3,
                         LeafKind::Integer => 4,
@@ -192,9 +208,18 @@ impl<'a> Generator<'a> {
                     ExecutionChildMode::CalleeDefault => false,
                 };
                 let plan = ir.plan.choices.iter().find(|p| p.expr_id == expr.id);
-                let longest = plan.map_or(matches!(selection, ChoiceSelection::Longest | ChoiceSelection::UniqueLongest), |p| {
-                    matches!(p.strategy, ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest)
-                });
+                let longest = plan.map_or(
+                    matches!(
+                        selection,
+                        ChoiceSelection::Longest | ChoiceSelection::UniqueLongest
+                    ),
+                    |p| {
+                        matches!(
+                            p.strategy,
+                            ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest
+                        )
+                    },
+                );
                 let order = plan
                     .map(|p| &p.candidate_order)
                     .filter(|o| !o.is_empty())
@@ -309,17 +334,25 @@ pub(crate) fn suffix(mode: bool) -> &'static str {
 /// custom ADAPTER を持つ文法か（#164 の bindings 入口を出す条件）。
 pub(crate) fn custom_adapters(ir: &GrammarIr) -> bool {
     ir.semantics.tokens.iter().any(|t| {
-        matches!(t.spec, TokenSpec::Adapter { binding: TokenAdapter::Custom { .. }, .. })
+        matches!(
+            t.spec,
+            TokenSpec::Adapter {
+                binding: TokenAdapter::Custom { .. },
+                ..
+            }
+        )
     })
 }
 
 /// `@namePredicate` を持つ文法か（#180）。
 pub(crate) fn name_predicates(ir: &GrammarIr) -> bool {
-    ir.required_features.contains(&RequiredFeature::NamePredicates)
+    ir.required_features
+        .contains(&RequiredFeature::NamePredicates)
 }
 /// `@predicate` を持つ文法か（#179）。
 pub(crate) fn semantic_predicates(ir: &GrammarIr) -> bool {
-    ir.required_features.contains(&RequiredFeature::SemanticPredicates)
+    ir.required_features
+        .contains(&RequiredFeature::SemanticPredicates)
 }
 /// parse bindings の入口（`parse_entry_with_bindings`）を出すか。custom ADAPTER の context（#164）と
 /// 名前 snapshot（#180）が bindings を読む。述語（#179）の入口も bindings を受け取る。
@@ -329,19 +362,33 @@ pub(crate) fn bindings_entry(ir: &GrammarIr) -> bool {
 /// 述語の規則本体の choice が先読み token の候補を選んだとき、その候補の範囲（byte 長）を記録する
 /// （Classic は choice が返した token を候補にする）。choice ごとに、候補（IR の順）の先読みの長さ。
 pub(crate) fn returned_lookaheads(ir: &GrammarIr, choice: &ExprId) -> Option<Vec<Option<usize>>> {
-    let rule = ir.semantics.rules.iter().find(|r| {
-        r.body == *choice && r.annotations.iter().any(|a| a.name == "predicate")
-    })?;
-    let ExprNode::Choice { alternatives, .. } = &ir.semantics.expressions.iter().find(|e| e.id == rule.body)?.node else {
+    let rule = ir
+        .semantics
+        .rules
+        .iter()
+        .find(|r| r.body == *choice && r.annotations.iter().any(|a| a.name == "predicate"))?;
+    let ExprNode::Choice { alternatives, .. } = &ir
+        .semantics
+        .expressions
+        .iter()
+        .find(|e| e.id == rule.body)?
+        .node
+    else {
         return None;
     };
     let lengths: Vec<Option<usize>> = alternatives
         .iter()
         .map(|alt| {
-            let ExprNode::TokenRef { symbol_id } = &ir.semantics.expressions.iter().find(|e| e.id == *alt)?.node else {
+            let ExprNode::TokenRef { symbol_id } =
+                &ir.semantics.expressions.iter().find(|e| e.id == *alt)?.node
+            else {
                 return None;
             };
-            let token = ir.semantics.tokens.iter().find(|t| t.symbol_id == *symbol_id)?;
+            let token = ir
+                .semantics
+                .tokens
+                .iter()
+                .find(|t| t.symbol_id == *symbol_id)?;
             match &token.spec {
                 TokenSpec::Lookahead { pattern } => Some(pattern.len()),
                 _ => None,
@@ -354,7 +401,11 @@ pub(crate) fn returned_lookaheads(ir: &GrammarIr, choice: &ExprId) -> Option<Vec
 pub(crate) fn name_requirements(ir: &GrammarIr) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     for rule in &ir.semantics.rules {
-        for p in rule.annotations.iter().filter_map(ubnfc_front::names::NamePredicate::from_annotation) {
+        for p in rule
+            .annotations
+            .iter()
+            .filter_map(ubnfc_front::names::NamePredicate::from_annotation)
+        {
             if !out.iter().any(|(id, _)| *id == p.snapshot) {
                 out.push((p.snapshot, p.version));
             }
@@ -482,16 +533,61 @@ fn support_module_path(path: &str) -> Result<(), EmitError> {
     let valid = !path.is_empty()
         && path.split("::").enumerate().all(|(i, segment)| {
             let mut chars = segment.chars();
-            let identifier = chars.next().is_some_and(|c| c == '_' || c.is_ascii_alphabetic())
+            let identifier = chars
+                .next()
+                .is_some_and(|c| c == '_' || c.is_ascii_alphabetic())
                 && chars.all(|c| c == '_' || c.is_ascii_alphanumeric())
                 && segment != "_";
             let keyword = matches!(
                 segment,
-                "as" | "async" | "await" | "break" | "const" | "continue" | "dyn" | "else" | "enum" | "extern" | "false"
-                    | "fn" | "for" | "if" | "impl" | "in" | "let" | "loop" | "match" | "mod" | "move" | "mut" | "pub"
-                    | "ref" | "return" | "static" | "struct" | "trait" | "true" | "type" | "unsafe" | "use" | "where"
-                    | "while" | "abstract" | "become" | "box" | "do" | "final" | "gen" | "macro" | "override" | "priv"
-                    | "try" | "typeof" | "unsized" | "virtual" | "yield" | "Self"
+                "as" | "async"
+                    | "await"
+                    | "break"
+                    | "const"
+                    | "continue"
+                    | "dyn"
+                    | "else"
+                    | "enum"
+                    | "extern"
+                    | "false"
+                    | "fn"
+                    | "for"
+                    | "if"
+                    | "impl"
+                    | "in"
+                    | "let"
+                    | "loop"
+                    | "match"
+                    | "mod"
+                    | "move"
+                    | "mut"
+                    | "pub"
+                    | "ref"
+                    | "return"
+                    | "static"
+                    | "struct"
+                    | "trait"
+                    | "true"
+                    | "type"
+                    | "unsafe"
+                    | "use"
+                    | "where"
+                    | "while"
+                    | "abstract"
+                    | "become"
+                    | "box"
+                    | "do"
+                    | "final"
+                    | "gen"
+                    | "macro"
+                    | "override"
+                    | "priv"
+                    | "try"
+                    | "typeof"
+                    | "unsized"
+                    | "virtual"
+                    | "yield"
+                    | "Self"
             );
             let prefix = matches!(segment, "crate" | "self") && i == 0 || segment == "super";
             identifier && (!keyword && !matches!(segment, "crate" | "self" | "super") || prefix)
@@ -499,7 +595,9 @@ fn support_module_path(path: &str) -> Result<(), EmitError> {
     if valid {
         Ok(())
     } else {
-        Err(EmitError::InvalidOption(format!("support_module must be a Rust module path (e.g. crate::ubnfc_support): {path:?}")))
+        Err(EmitError::InvalidOption(format!(
+            "support_module must be a Rust module path (e.g. crate::ubnfc_support): {path:?}"
+        )))
     }
 }
 
@@ -542,11 +640,16 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         root.push_str("pub mod editor_cst;\n");
         files.insert("editor_cst.rs".into(), editor_cst_module(ir));
     }
-    let adapters = ir.required_features.contains(&RequiredFeature::TokenAdapters);
+    let adapters = ir
+        .required_features
+        .contains(&RequiredFeature::TokenAdapters);
     let mut api = include_str!("../templates/api.rs").to_owned();
     if adapters {
         root.push_str("mod adapter_fence;\n");
-        files.insert("adapter_fence.rs".into(), include_str!("../templates/adapter_fence.rs").into());
+        files.insert(
+            "adapter_fence.rs".into(),
+            include_str!("../templates/adapter_fence.rs").into(),
+        );
         api.push_str(include_str!("../templates/token_adapter_api.rs"));
     }
     if bindings_entry(ir) {
@@ -563,11 +666,13 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         );
         api.push_str(include_str!("../templates/predicates_api.rs"));
     }
-    if let Some(embedding) =
-        ubnfc_front::embedding::from_ir(ir).map_err(|e| EmitError::InvalidIr(format!("embedding: {e}")))?
+    if let Some(embedding) = ubnfc_front::embedding::from_ir(ir)
+        .map_err(|e| EmitError::InvalidIr(format!("embedding: {e}")))?
     {
         // #183: bounded 子文法 provider と領域の木（`embedded.rs`）。
-        root.push_str("pub mod embedded;\n#[allow(unused_imports)]\npub use embedded::embedded_grammar;\n");
+        root.push_str(
+            "pub mod embedded;\n#[allow(unused_imports)]\npub use embedded::embedded_grammar;\n",
+        );
         let mut module = embedded_module(&embedding);
         if adapters {
             // #184: shared-input 呼出しを既存の custom ADAPTER の provider から使う口。
@@ -707,7 +812,9 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         assert!(root.contains("pub mod rt;\n"), "root module declares rt");
         *root = root.replacen(
             "pub mod rt;\n",
-            &SUPPORT_CHECK.replace("__PATH__", path).replace("__FINGERPRINT__", &fingerprint),
+            &SUPPORT_CHECK
+                .replace("__PATH__", path)
+                .replace("__FINGERPRINT__", &fingerprint),
             1,
         );
     }
@@ -821,7 +928,8 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
             writeln!(
                 p,
                 "({:?},None)=>{},",
-                unit.name, entry_call(ir, g.rules[root])
+                unit.name,
+                entry_call(ir, g.rules[root])
             )
             .unwrap();
         }
@@ -841,7 +949,9 @@ fn parse_with_scanner_budget(text:&str,options:ParseOptions,scanner:&mut dyn Tok
         writeln!(
             p,
             "({:?},Some({:?}))=>{},",
-            unit.name, symbol.name, entry_call(ir, i)
+            unit.name,
+            symbol.name,
+            entry_call(ir, i)
         )
         .unwrap();
     }
@@ -917,7 +1027,13 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
                 .find(|r| r.rule_id == rule.symbol_id);
             writeln!(p,"fn r{i}_{}(&mut self,state:State)->Step {{ if let Some(limit)=self.enter_rule(state) {{return limit;}}self.statistics.rule_evaluations+=1;let mark=self.mark();",suffix(mode)).unwrap();
             if !ir.semantics.lexing.is_empty() {
-                let profile = ir.semantics.lexing.iter().position(|profile| !profile.scannerless && ir.semantics.symbols.iter().any(|s| s.id == rule.symbol_id && s.grammar_id == profile.grammar_id));
+                let profile =
+                    ir.semantics.lexing.iter().position(|profile| {
+                        !profile.scannerless
+                            && ir.semantics.symbols.iter().any(|s| {
+                                s.id == rule.symbol_id && s.grammar_id == profile.grammar_id
+                            })
+                    });
                 writeln!(p,"if self.depth==1 {{self.token_stream_profile={};self.stream_profile={profile:?};if self.options.lexing_mode==LexingMode::TokensEager {{if let Some(profile)=self.stream_profile {{self.stream_at(profile,self.text.len());}}}}}}",profile.is_some()).unwrap();
             }
             if recovery.is_some() {
@@ -937,7 +1053,11 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
             // #178: 規則の本体の間だけ goal を切り替え、成功・失敗のどちらでも caller の goal に戻す。
             let goal = g.goals.rules.get(&rule.symbol_id);
             if let Some(goal) = goal {
-                writeln!(p, "let goal=std::mem::replace(&mut self.lexical_goal,{goal});").unwrap();
+                writeln!(
+                    p,
+                    "let goal=std::mem::replace(&mut self.lexical_goal,{goal});"
+                )
+                .unwrap();
             }
             writeln!(p, "let mut out={};", g.call(&rule.body, mode, "state")).unwrap();
             if goal.is_some() {
@@ -976,7 +1096,11 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
                 )
                 .unwrap();
             }
-            if let Some(name) = rule.annotations.iter().find_map(ubnfc_front::predicates::name_of) {
+            if let Some(name) = rule
+                .annotations
+                .iter()
+                .find_map(ubnfc_front::predicates::name_of)
+            {
                 // #179: 本体の成功後に候補で述語を呼ぶ。1 は raised failure（入口の失敗）、2 は `false` で
                 // 現在位置の通常失敗（Classic `semantic_predicate`）。choice が先読み token を返したときは
                 // その範囲が候補になる。
@@ -1096,12 +1220,20 @@ fn editor_cst_module(ir: &GrammarIr) -> String {
     let mut s = include_str!("../templates/editor_cst.rs").to_owned();
     s.push_str("const RULE_NAMES: &[(&str, &str)] = &[\n");
     for rule in &ir.semantics.rules {
-        let symbol = ir.semantics.symbols.iter().find(|symbol| symbol.id == rule.symbol_id);
+        let symbol = ir
+            .semantics
+            .symbols
+            .iter()
+            .find(|symbol| symbol.id == rule.symbol_id);
         let name = symbol.map_or(rule.symbol_id.as_str(), |symbol| symbol.name.as_str());
         writeln!(s, "({:?}, {name:?}),", rule.symbol_id.as_str()).unwrap();
     }
     s.push_str("];\n");
-    let external = ir.semantics.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Extern { .. }));
+    let external = ir
+        .semantics
+        .tokens
+        .iter()
+        .any(|t| matches!(t.spec, TokenSpec::Extern { .. }));
     writeln!(s, "const REPLAYABLE: bool = {};", !external).unwrap();
     s
 }
@@ -1110,12 +1242,27 @@ fn editor_cst_module(ir: &GrammarIr) -> String {
 /// 境界規則の束縛（symbol id、body の site id、language identity）を足す。
 fn embedded_module(embedding: &ubnfc_front::embedding::IrEmbedding) -> String {
     let mut s = include_str!("../templates/embedded.rs").to_owned();
-    writeln!(s, "\nconst EMBEDDED_GRAMMAR: &str = {:?};", embedding.grammar).unwrap();
-    writeln!(s, "const EMBEDDED_ENTRIES: &[&str] = &{:?};", embedding.entries).unwrap();
+    writeln!(
+        s,
+        "\nconst EMBEDDED_GRAMMAR: &str = {:?};",
+        embedding.grammar
+    )
+    .unwrap();
+    writeln!(
+        s,
+        "const EMBEDDED_ENTRIES: &[&str] = &{:?};",
+        embedding.entries
+    )
+    .unwrap();
     s.push_str("/// 境界規則の symbol id、body capture の site id、language / package / version / grammar / entry。\n");
     s.push_str("const EMBEDDED_BINDINGS: &[(&str, &str, [&str; 5])] = &[\n");
     for b in &embedding.bindings {
-        writeln!(s, "    ({:?}, {:?}, {:?}),", b.rule_id, b.site_id, b.language).unwrap();
+        writeln!(
+            s,
+            "    ({:?}, {:?}, {:?}),",
+            b.rule_id, b.site_id, b.language
+        )
+        .unwrap();
     }
     s.push_str("];\n");
     s

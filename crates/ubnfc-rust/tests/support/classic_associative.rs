@@ -16,7 +16,14 @@ fn value(node: &Value) -> String {
         Value::String(text) => text.clone(),
         Value::Object(_) => {
             let fields = &node["fields"];
-            let list = |name: &str| fields[name].as_array().unwrap().iter().map(value).collect::<Vec<_>>();
+            let list = |name: &str| {
+                fields[name]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(value)
+                    .collect::<Vec<_>>()
+            };
             if fields["left"].is_null() {
                 assert!(list("right").is_empty(), "{node}");
                 return format!("L:{}", list("op").join("|"));
@@ -38,7 +45,12 @@ fn nodes(node: &Value, out: &mut Vec<Value>) {
     match node {
         Value::Array(items) => items.iter().for_each(|item| nodes(item, out)),
         Value::Object(_) if !node["fields"]["left"].is_null() => {
-            out.push(json!([node["type"], node["span"][0], node["span"][1], value(node)]));
+            out.push(json!([
+                node["type"],
+                node["span"][0],
+                node["span"][1],
+                value(node)
+            ]));
             nodes(&node["fields"]["left"], out);
             nodes(&node["fields"]["right"], out);
         }
@@ -50,7 +62,10 @@ fn corpus_matches(directory: &str, grammars: usize, inputs: usize) {
     let fixtures = Fixtures::load();
     let corpus = fixtures.json(&format!("{directory}/cases.json"));
     let groups = corpus.as_array().unwrap();
-    let count = groups.iter().map(|g| g["cases"].as_array().unwrap().len()).sum::<usize>();
+    let count = groups
+        .iter()
+        .map(|g| g["cases"].as_array().unwrap().len())
+        .sum::<usize>();
     assert_eq!((groups.len(), count), (grammars, inputs));
     groups_match(groups);
 }
@@ -68,8 +83,17 @@ fn groups_match(groups: &[Value]) {
         let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
         // 空入力は Classic の表に無い。どの文法も left を必ず読むので先頭で失敗する。
         let empty = json!({"input": "", "stage": "parse", "parseCp": 0, "primaryCp": 0});
-        let rows: Vec<_> = group["cases"].as_array().unwrap().iter().chain([&empty]).collect();
-        let modes: &[&str] = if source.contains("@tokenStream") { &TOKEN_MODES } else { &["DIRECT"] };
+        let rows: Vec<_> = group["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .chain([&empty])
+            .collect();
+        let modes: &[&str] = if source.contains("@tokenStream") {
+            &TOKEN_MODES
+        } else {
+            &["DIRECT"]
+        };
         let mut requests = Vec::new();
         let mut scenarios = Vec::new();
         for mode in modes {
@@ -89,7 +113,11 @@ fn groups_match(groups: &[Value]) {
             }
         }
         let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
-        assert_eq!(responses.len(), requests.len(), "{name}: 全要求への応答が必要");
+        assert_eq!(
+            responses.len(),
+            requests.len(),
+            "{name}: 全要求への応答が必要"
+        );
         for ((mode, optimization, row), (_, response)) in scenarios.into_iter().zip(&responses) {
             let mut check = |what: &str, actual: Value, expected: &Value| {
                 if actual != *expected {
@@ -97,12 +125,20 @@ fn groups_match(groups: &[Value]) {
                 }
             };
             let accepted = row["stage"] != "parse";
-            check("accepted", response["allConsumed"].clone(), &json!(accepted));
+            check(
+                "accepted",
+                response["allConsumed"].clone(),
+                &json!(accepted),
+            );
             if accepted {
                 let mut observed = Vec::new();
                 nodes(&response["ast"], &mut observed);
-                let expected: Vec<_> = row["candidates"].as_array().unwrap().iter()
-                    .map(|c| json!([c[0], c[2], c[3], c[4]])).collect();
+                let expected: Vec<_> = row["candidates"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|c| json!([c[0], c[2], c[3], c[4]]))
+                    .collect();
                 check("ast", json!(observed), &json!(expected));
             } else {
                 let diagnostic = &response["diagnostics"][0];
@@ -118,7 +154,12 @@ fn groups_match(groups: &[Value]) {
             }
         }
     }
-    assert!(failures.is_empty(), "{} 件\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} 件\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 /// 拒否の表。Classic の Java / native 生成器の本文は code を持たないので、拒否する段階と code を固定する。
@@ -127,12 +168,26 @@ fn invalid_shapes_are_rejected(directory: &str, expected: &[(&str, &str)]) {
     let corpus = fixtures.json(&format!("{directory}/invalid-cases.json"));
     let mut observed = Vec::new();
     for group in corpus.as_array().unwrap() {
-        for source in [group["grammar"].as_str().unwrap().to_owned(), crlf(group["grammar"].as_str().unwrap())] {
+        for source in [
+            group["grammar"].as_str().unwrap().to_owned(),
+            crlf(group["grammar"].as_str().unwrap()),
+        ] {
             let error = compile(&source).expect_err("Classic は生成前に拒否する");
-            observed.push((group["name"].as_str().unwrap().to_owned(), error["diagnostics"][0]["code"].as_str().unwrap().to_owned()));
+            observed.push((
+                group["name"].as_str().unwrap().to_owned(),
+                error["diagnostics"][0]["code"].as_str().unwrap().to_owned(),
+            ));
         }
     }
-    let expected: Vec<_> = expected.iter().flat_map(|(n, c)| [((*n).to_owned(), (*c).to_owned()), ((*n).to_owned(), (*c).to_owned())]).collect();
+    let expected: Vec<_> = expected
+        .iter()
+        .flat_map(|(n, c)| {
+            [
+                ((*n).to_owned(), (*c).to_owned()),
+                ((*n).to_owned(), (*c).to_owned()),
+            ]
+        })
+        .collect();
     assert_eq!(observed, expected);
 }
 
@@ -143,7 +198,10 @@ fn associative_delimiters_match_classic() {
 
 #[test]
 fn associative_delimiter_shapes_are_rejected_like_classic() {
-    invalid_shapes_are_rejected("associative-delimiters", &[("CapturedTailDelimiter", "E-MAPPING-UNLISTED-CAPTURE")]);
+    invalid_shapes_are_rejected(
+        "associative-delimiters",
+        &[("CapturedTailDelimiter", "E-MAPPING-UNLISTED-CAPTURE")],
+    );
 }
 
 /// 区切りは実行する式に残り、最適化の段（正規形だけ）には載らない。
@@ -157,9 +215,20 @@ fn associative_delimiters_stay_in_the_executed_expressions() {
     };
     let operators = |source: &str| {
         let ir = compile(source).unwrap();
-        let literals = ir.semantics.expressions.iter()
-            .filter(|e| matches!(e.node, ubnfc_front::ir::ExprNode::Literal { .. })).count();
-        (ir.semantics.rules.iter().filter(|r| r.operator.is_some()).count(), literals)
+        let literals = ir
+            .semantics
+            .expressions
+            .iter()
+            .filter(|e| matches!(e.node, ubnfc_front::ir::ExprNode::Literal { .. }))
+            .count();
+        (
+            ir.semantics
+                .rules
+                .iter()
+                .filter(|r| r.operator.is_some())
+                .count(),
+            literals,
+        )
     };
     assert_eq!(operators(&body("", "")), (1, 2));
     assert_eq!(operators(&body("'('", "')'")), (0, 4));
@@ -174,7 +243,10 @@ fn associative_nullable_delimiters_match_classic() {
 fn associative_nullable_delimiter_shapes_are_rejected_like_classic() {
     invalid_shapes_are_rejected(
         "associative-nullable-delimiters",
-        &[("TwoSemanticRepeats", "E-LOWER-OPERATOR-SHAPE"), ("UnboundSemanticPrefix", "E-MAPPING-UNLISTED-CAPTURE")],
+        &[
+            ("TwoSemanticRepeats", "E-LOWER-OPERATOR-SHAPE"),
+            ("UnboundSemanticPrefix", "E-MAPPING-UNLISTED-CAPTURE"),
+        ],
     );
 }
 
@@ -219,7 +291,14 @@ fn general_associative_delimiters_stay_rejected() {
         ("{ ['('] '<' }", "E-LOWER-OPERATOR-SHAPE"),
         ("'('+", "E-LOWER-OPERATOR-SHAPE"),
     ] {
-        assert_eq!(code("@leftAssoc", &format!("{prefix} {tail}")), expected, "{prefix}");
+        assert_eq!(
+            code("@leftAssoc", &format!("{prefix} {tail}")),
+            expected,
+            "{prefix}"
+        );
     }
-    assert_eq!(code("@rightAssoc", "['('] 'a' @left { '+' @op R @right }"), "E-RIGHTASSOC-NONCANONICAL");
+    assert_eq!(
+        code("@rightAssoc", "['('] 'a' @left { '+' @op R @right }"),
+        "E-RIGHTASSOC-NONCANONICAL"
+    );
 }

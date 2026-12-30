@@ -434,8 +434,16 @@ fn capture_docs(semantics: &serde_json::Value, support: &mut String) {
         let rule = name(id);
         let mut documented = false;
         let mut plain = None;
-        for a in r["annotations"].as_array().unwrap().iter().filter(|a| a["name"] == "doc") {
-            let Some(text) = a["arguments"]["text"].as_str().filter(|t| !t.trim().is_empty()) else {
+        for a in r["annotations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a["name"] == "doc")
+        {
+            let Some(text) = a["arguments"]["text"]
+                .as_str()
+                .filter(|t| !t.trim().is_empty())
+            else {
                 continue;
             };
             match a["arguments"].get("capture").and_then(|c| c.as_str()) {
@@ -455,7 +463,12 @@ fn capture_docs(semantics: &serde_json::Value, support: &mut String) {
         }
         if documented {
             let mut names: Vec<String> = Vec::new();
-            for c in semantics["captures"].as_array().unwrap().iter().filter(|c| c["ruleId"] == id) {
+            for c in semantics["captures"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|c| c["ruleId"] == id)
+            {
                 let capture = c["name"].as_str().unwrap().to_owned();
                 if !names.contains(&capture) {
                     names.push(capture);
@@ -467,7 +480,12 @@ fn capture_docs(semantics: &serde_json::Value, support: &mut String) {
             }
         }
     }
-    writeln!(support, "_ => None }}}}\npub const HAS_CAPTURE_DOCS: bool = {};", !docs.is_empty()).unwrap();
+    writeln!(
+        support,
+        "_ => None }}}}\npub const HAS_CAPTURE_DOCS: bool = {};",
+        !docs.is_empty()
+    )
+    .unwrap();
     support.push_str("#[allow(clippy::match_single_binding)]\npub fn capture_doc(rule: &str, capture: &str) -> Option<&'static str> { match (rule, capture) {\n");
     for (rule, capture, text) in &docs {
         writeln!(support, "({rule:?}, {capture:?}) => Some({text:?}),").unwrap();

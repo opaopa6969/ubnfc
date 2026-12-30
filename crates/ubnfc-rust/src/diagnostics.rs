@@ -435,7 +435,9 @@ impl Plan {
     pub fn written_terminal(&self, id: &str) -> Option<String> {
         let n = &self.exprs[id]["node"];
         if n["kind"] == "literal" {
-            return Some(string(n, "value")).filter(|v| !v.is_empty()).map(|v| format!("'{v}'"));
+            return Some(string(n, "value"))
+                .filter(|v| !v.is_empty())
+                .map(|v| format!("'{v}'"));
         }
         if n["kind"] != "tokenRef" {
             return None;

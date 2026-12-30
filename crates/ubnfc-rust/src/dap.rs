@@ -1,6 +1,6 @@
 use crate::{
     ast::{ident, type_ident},
-    tree::{Repr, enum_variants},
+    tree::{enum_variants, Repr},
 };
 use std::{collections::BTreeMap, fmt::Write};
 use ubnfc_front::ir::{AstType, Cardinality, GrammarIr, ValueType, ValueTypeNumberJava};

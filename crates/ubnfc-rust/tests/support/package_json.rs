@@ -113,7 +113,10 @@ impl Parser<'_> {
                     self.i += 1;
                     let value = self.value();
                     // Python の dict と同じく、重複 key は最初の位置に最後の値。
-                    if let Some(slot) = members.iter_mut().find(|(k, _): &&mut (Vec<u16>, J)| *k == key) {
+                    if let Some(slot) = members
+                        .iter_mut()
+                        .find(|(k, _): &&mut (Vec<u16>, J)| *k == key)
+                    {
                         slot.1 = value;
                     } else {
                         members.push((key, value));
@@ -156,7 +159,12 @@ impl Parser<'_> {
             b'f' => self.word("false", J::Bool(false)),
             _ => {
                 let start = self.i;
-                while self.i < self.b.len() && matches!(self.b[self.i], b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9') {
+                while self.i < self.b.len()
+                    && matches!(
+                        self.b[self.i],
+                        b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9'
+                    )
+                {
                     self.i += 1;
                 }
                 let text = std::str::from_utf8(&self.b[start..self.i]).unwrap();
@@ -244,7 +252,10 @@ fn write(value: &J, ascii: bool, sort: bool, out: &mut String) {
                 ordered.sort_by(|a, b| {
                     char::decode_utf16(a.0.iter().copied())
                         .map(|c| c.map_or(0xd800, u32::from))
-                        .cmp(char::decode_utf16(b.0.iter().copied()).map(|c| c.map_or(0xd800, u32::from)))
+                        .cmp(
+                            char::decode_utf16(b.0.iter().copied())
+                                .map(|c| c.map_or(0xd800, u32::from)),
+                        )
                 });
             }
             out.push('{');
@@ -316,7 +327,10 @@ fn replace(haystack: &[u8], from: &[u8], to: &[u8], count: Option<usize>) -> Vec
 }
 
 fn occurrences(haystack: &[u8], needle: &[u8]) -> usize {
-    haystack.windows(needle.len()).filter(|w| *w == needle).count()
+    haystack
+        .windows(needle.len())
+        .filter(|w| *w == needle)
+        .count()
 }
 
 pub struct Case {
@@ -393,10 +407,14 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
     fs::create_dir_all(folder).unwrap();
     let flag = |name: &str| case.get(name) == Some(&J::Bool(true));
     let transitive = flag("transitive");
-    let package = case
-        .get("package")
-        .and_then(J::str)
-        .unwrap_or_else(|| if transitive { "team/parent" } else { "std/layout" }.into());
+    let package = case.get("package").and_then(J::str).unwrap_or_else(|| {
+        if transitive {
+            "team/parent"
+        } else {
+            "std/layout"
+        }
+        .into()
+    });
     let parent = J::Obj(vec![
         (units("schemaVersion"), J::Num("1".into())),
         (units("id"), J::s(&package)),
@@ -404,7 +422,10 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
         (units("entry"), J::s("parent.ubnf")),
         (
             units("files"),
-            J::Obj(vec![(units("parent.ubnf"), J::s("grammar Parent { @ubnf: v2 token P ::= 'p'; }"))]),
+            J::Obj(vec![(
+                units("parent.ubnf"),
+                J::s("grammar Parent { @ubnf: v2 token P ::= 'p'; }"),
+            )]),
         ),
         (
             units("dependencies"),
@@ -417,7 +438,11 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
             )]),
         ),
     ]);
-    let mut primary = if transitive { ascii(&parent) } else { standard.to_vec() };
+    let mut primary = if transitive {
+        ascii(&parent)
+    } else {
+        standard.to_vec()
+    };
     let manifest_default = J::Obj(vec![
         (units("schemaVersion"), J::Num("1".into())),
         (
@@ -428,7 +453,11 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
                     (units("version"), J::s("1.0.0")),
                     (
                         units("source"),
-                        J::s(if transitive { "local:nested/parent.json" } else { "local:artifact.json" }),
+                        J::s(if transitive {
+                            "local:nested/parent.json"
+                        } else {
+                            "local:artifact.json"
+                        }),
                     ),
                 ]),
             )]),
@@ -438,12 +467,19 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
     if transitive {
         set_blob(&mut blobs, &package, primary.clone());
     }
-    let additional = case.get("additionalArtifacts").cloned().unwrap_or(J::Obj(Vec::new()));
+    let additional = case
+        .get("additionalArtifacts")
+        .cloned()
+        .unwrap_or(J::Obj(Vec::new()));
     if !additional.members().is_empty() {
         blobs.clear();
     }
     for (_, document) in additional.members() {
-        set_blob(&mut blobs, &document.get("id").unwrap().str().unwrap(), ascii(document));
+        set_blob(
+            &mut blobs,
+            &document.get("id").unwrap().str().unwrap(),
+            ascii(document),
+        );
     }
     let manifest = case.get("manifest").cloned().unwrap_or(manifest_default);
     let roots = J::Obj(
@@ -466,7 +502,9 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
     let rename = flag("rename");
     if let Some(J::Arr(edits)) = case.get("edits") {
         for edit in edits {
-            let J::Arr(path) = edit.get("path").unwrap() else { panic!() };
+            let J::Arr(path) = edit.get("path").unwrap() else {
+                panic!()
+            };
             let mut field = &mut document;
             for key in &path[..path.len() - 1] {
                 let J::Str(key) = key else { panic!() };
@@ -475,7 +513,9 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
                 }
                 field = field.get_mut(key).unwrap();
             }
-            let J::Str(key) = path.last().unwrap() else { panic!() };
+            let J::Str(key) = path.last().unwrap() else {
+                panic!()
+            };
             let value = edit.get("value").unwrap().clone();
             if rename {
                 let J::Str(new_key) = value else { panic!() };
@@ -494,13 +534,17 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
         _ => Vec::new(),
     };
     for (index, edit) in raw_edits.iter().enumerate() {
-        let J::Arr(path) = edit.get("path").unwrap() else { panic!() };
+        let J::Arr(path) = edit.get("path").unwrap() else {
+            panic!()
+        };
         let mut field = &mut document;
         for key in &path[..path.len() - 1] {
             let J::Str(key) = key else { panic!() };
             field = field.get_mut(key).unwrap();
         }
-        let J::Str(key) = path.last().unwrap() else { panic!() };
+        let J::Str(key) = path.last().unwrap() else {
+            panic!()
+        };
         field.set(key, J::s(&format!("__raw_package_member_{index}__")));
     }
     let mut raw = if let Some(bytes) = case.get("bytesHex").and_then(J::str) {
@@ -508,7 +552,12 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
     } else {
         let mut raw = hex(&case.get("prefixHex").and_then(J::str).unwrap_or_default());
         raw.extend(ascii(&document));
-        raw.extend(case.get("suffix").and_then(J::str).unwrap_or_default().into_bytes());
+        raw.extend(
+            case.get("suffix")
+                .and_then(J::str)
+                .unwrap_or_default()
+                .into_bytes(),
+        );
         raw
     };
     for (index, edit) in raw_edits.iter().enumerate() {
@@ -521,14 +570,19 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
                 } else {
                     (b"{\"x\":", b"}")
                 };
-            let leaf = nesting.get("leaf").and_then(J::str).unwrap_or_else(|| "0".into()).into_bytes();
+            let leaf = nesting
+                .get("leaf")
+                .and_then(J::str)
+                .unwrap_or_else(|| "0".into())
+                .into_bytes();
             let number = |name: &str| match nesting.get(name) {
                 Some(J::Num(n)) => Some(n.parse::<i64>().unwrap()),
                 _ => None,
             };
             let fill = number("fillBytes");
             let pair = (opening.len() + closing.len()) as i64;
-            let budget = fill.unwrap_or(0) - raw.len() as i64 + marker.len() as i64 - leaf.len() as i64;
+            let budget =
+                fill.unwrap_or(0) - raw.len() as i64 + marker.len() as i64 - leaf.len() as i64;
             let depth = number("depth").unwrap_or_else(|| budget.div_euclid(pair));
             let mut out = Vec::new();
             for _ in 0..depth {
@@ -539,13 +593,21 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
                 out.extend_from_slice(closing);
             }
             if fill.is_some() {
-                out.extend(std::iter::repeat_n(b' ', (budget - depth * pair).max(0) as usize));
+                out.extend(std::iter::repeat_n(
+                    b' ',
+                    (budget - depth * pair).max(0) as usize,
+                ));
             }
             out
         } else {
             edit.get("json").unwrap().str().unwrap().into_bytes()
         };
-        replacement.extend(edit.get("after").and_then(J::str).unwrap_or_default().into_bytes());
+        replacement.extend(
+            edit.get("after")
+                .and_then(J::str)
+                .unwrap_or_default()
+                .into_bytes(),
+        );
         raw = replace(&raw, &marker, &replacement, None);
     }
     if flag("interiorBom") {
@@ -566,7 +628,11 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
             None,
         );
     }
-    let manifest_bytes = if subject == "manifest" { raw.clone() } else { ascii(&manifest) };
+    let manifest_bytes = if subject == "manifest" {
+        raw.clone()
+    } else {
+        ascii(&manifest)
+    };
     let hash_mismatch = flag("hashMismatch");
     if subject == "artifact" {
         set_blob(&mut blobs, &package, raw.clone());
@@ -584,7 +650,11 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
         lock = raw.clone();
     }
     fs::write(folder.join("ubnf.json"), &manifest_bytes).unwrap();
-    let local = if transitive { standard.to_vec() } else { primary.clone() };
+    let local = if transitive {
+        standard.to_vec()
+    } else {
+        primary.clone()
+    };
     fs::write(folder.join("artifact.json"), &local).unwrap();
     fs::write(folder.join("art😀ifact.json"), &local).unwrap();
     fs::create_dir(folder.join("nested")).unwrap();
@@ -601,7 +671,11 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
         _ => Vec::new(),
     };
     for (name, data) in &blobs {
-        let sha = digest(if *name == package && hash_mismatch { standard } else { data });
+        let sha = digest(if *name == package && hash_mismatch {
+            standard
+        } else {
+            data
+        });
         let mut bytes = data.clone();
         if corrupt.contains(name) {
             bytes.push(b' ');
@@ -610,11 +684,18 @@ pub fn setup(folder: &Path, case: &J, standard: &[u8], digest: &dyn Fn(&[u8]) ->
     }
     fs::write(folder.join("ubnf.lock.json"), &lock).unwrap();
     let declaration = format!("@import layout from 'pkg:{package}'");
-    let reference = case.get("rootReference").and_then(J::str).unwrap_or_else(|| "'a'".into());
+    let reference = case
+        .get("rootReference")
+        .and_then(J::str)
+        .unwrap_or_else(|| "'a'".into());
     let source = format!(
         "grammar Main {{ // 😀\r\n {declaration}\r\n @ubnf: v2\r\n @root @mapping(Value) Start ::= {reference};\r\n}}"
     );
     let grammar = folder.join("main space 😀.ubnf");
     fs::write(&grammar, &source).unwrap();
-    Case { grammar, source, declaration }
+    Case {
+        grammar,
+        source,
+        declaration,
+    }
 }

@@ -45,15 +45,18 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     let mut s = format!("fn e{i}_{suf}(&mut self,state:State)->Step {{\n");
     // #269: 終端は、書いた規則と自身の capture の文脈も渡す。capture を持つほかの式は、終端を頼んだ解析で
     // だけ文脈を積む。文脈は `\u{1}規則\u{1}capture` か `\u{1}規則`（先頭の U+0001 でほかの label と分ける）。
-    let rule_name = g
-        .ir
-        .semantics
-        .symbols
-        .iter()
-        .find(|symbol| symbol.id == expr.rule_id)
-        .map_or(expr.rule_id.as_str(), |symbol| symbol.name.as_str());
+    let rule_name =
+        g.ir.semantics
+            .symbols
+            .iter()
+            .find(|symbol| symbol.id == expr.rule_id)
+            .map_or(expr.rule_id.as_str(), |symbol| symbol.name.as_str());
     let own = expr.capture_site_ids.first().and_then(|site| {
-        g.ir.semantics.captures.iter().find(|c| &c.site_id == site).map(|c| format!("\u{1}{rule_name}\u{1}{}", c.name))
+        g.ir.semantics
+            .captures
+            .iter()
+            .find(|c| &c.site_id == site)
+            .map(|c| format!("\u{1}{rule_name}\u{1}{}", c.name))
     });
     if let Some(terminal) = g.display.written_terminal(expr.id.as_str()) {
         // D-171: 頼まれたときだけ、失敗した終端を書ける終端として残す。
@@ -61,7 +64,11 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         let own = own.unwrap_or_default();
         writeln!(s, "if self.wants_terminals() {{return self.terminal(state,{terminal:?},{rule:?},{own:?},Self::e{i}_{suf});}}").unwrap();
     } else if let Some(own) = own {
-        writeln!(s, "if self.frames() {{return self.frame(state,{own:?},Self::e{i}_{suf});}}").unwrap();
+        writeln!(
+            s,
+            "if self.frames() {{return self.frame(state,{own:?},Self::e{i}_{suf});}}"
+        )
+        .unwrap();
     }
     let owned = g.owned.contains(&expr.id);
     let raising = g.raising.contains(&expr.id);
@@ -88,7 +95,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     }
     if matches!(
         expr.node,
-        ExprNode::Literal { .. } | ExprNode::TokenRef { .. } | ExprNode::Any {} | ExprNode::Replay { .. }
+        ExprNode::Literal { .. }
+            | ExprNode::TokenRef { .. }
+            | ExprNode::Any {}
+            | ExprNode::Replay { .. }
     ) {
         let rule = g.rules[expr.rule_id.as_str()];
         writeln!(s, "out.events=self.relabel_token(out.events,{i},{rule});").unwrap();
@@ -136,7 +146,13 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         let guard = noninput_guard(g, expr)
             || (g.nested.get(&i) == Some(&0) && crate::emit::custom_adapters(g.ir));
         if guard {
-            let restore = if memoized { "self.restore(mark);" } else if owned { "self.owned=owned;" } else { "" };
+            let restore = if memoized {
+                "self.restore(mark);"
+            } else if owned {
+                "self.owned=owned;"
+            } else {
+                ""
+            };
             writeln!(s, "if let Some(at)=self.noninput_source(out.events) {{{restore}self.display_fail(at,\"original input source\");out=self.fail(state,at,\"original input source\");}} else {{").unwrap();
         }
         s.push_str(&capture_events(g, expr, "state", "out"));
@@ -149,7 +165,13 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     writeln!(
         s,
         "}} else {{{}self.display_failures(state.consumed.max(state.matched),&{:?});}}",
-        if memoized { "self.restore(mark);" } else if owned { "self.owned=owned;" } else { "" },
+        if memoized {
+            "self.restore(mark);"
+        } else if owned {
+            "self.owned=owned;"
+        } else {
+            ""
+        },
         g.display.expression(expr.id.as_str())
     )
     .unwrap();
@@ -210,9 +232,18 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             ..
         } => {
             let plan = g.ir.plan.choices.iter().find(|p| p.expr_id == expr.id);
-            let longest = plan.map_or(matches!(selection, ChoiceSelection::Longest | ChoiceSelection::UniqueLongest), |p| {
-                    matches!(p.strategy, ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest)
-                });
+            let longest = plan.map_or(
+                matches!(
+                    selection,
+                    ChoiceSelection::Longest | ChoiceSelection::UniqueLongest
+                ),
+                |p| {
+                    matches!(
+                        p.strategy,
+                        ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest
+                    )
+                },
+            );
             let predict = plan.map_or(*selection == ChoiceSelection::Predictive, |p| {
                 p.strategy == ChoicePlanStrategy::Predict
             });
@@ -242,7 +273,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             // fallback を許すなら全候補を宣言順に試し直す。外す条件は Java の `eligible` と同じ
             // （IR の mayStart、`JavaEmitter.usesFirstFilter`）。
             if *selection == ChoiceSelection::Predictive && !longest {
-                s.push_str(&predictive_first_pass(g, expr, order, child_mode, plan, raising));
+                s.push_str(&predictive_first_pass(
+                    g, expr, order, child_mode, plan, raising,
+                ));
             }
             if predict && !longest {
                 s.push_str(&predict_literals(g, order, child_mode, exclusive));
@@ -250,7 +283,11 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             // §3.4: 先頭文字で失敗を証明できる候補は呼ばず、失敗経路の再生関数を呼ぶ（predict.rs）。
             // raised failure（D-127）は候補を飛ばすと失われるので、状態に依存する choice は全候補を順に試す。
             let stateful = owned || raising;
-            let (guarded, policy) = if stateful { (Vec::new(), None) } else { crate::predict::guarded_alternatives(g, order, longest) };
+            let (guarded, policy) = if stateful {
+                (Vec::new(), None)
+            } else {
+                crate::predict::guarded_alternatives(g, order, longest)
+            };
             if guarded.iter().any(|x| !x.known.direct.is_empty()) {
                 writeln!(s,"let c0=self.input.cp_at(out.state.begin().position::<{child_mode}>()).map(|(c,_)|c);").unwrap();
             }
@@ -290,13 +327,19 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                     writeln!(s, "if child.ok && best.as_ref().is_none_or(|(b,_)|child.state.consumed>b.state.consumed) {{{reset_ties}child.state=out.state.commit(child.state);let effects=self.save_effects(mark);best=Some((child,effects));}}").unwrap();
                 } else {
                     // #179: 述語の規則本体の choice は、選んだ候補が先読み token ならその長さを残す。
-                    let returned = crate::emit::returned_lookaheads(g.ir, &expr.id).map_or(String::new(), |lengths| {
-                        let at = alternatives.iter().position(|a| *a == order[index]).expect("choice alternative");
-                        match lengths[at] {
-                            Some(n) => format!("self.returned=Some({n});"),
-                            None => "self.returned=None;".to_owned(),
-                        }
-                    });
+                    let returned = crate::emit::returned_lookaheads(g.ir, &expr.id).map_or(
+                        String::new(),
+                        |lengths| {
+                            let at = alternatives
+                                .iter()
+                                .position(|a| *a == order[index])
+                                .expect("choice alternative");
+                            match lengths[at] {
+                                Some(n) => format!("self.returned=Some({n});"),
+                                None => "self.returned=None;".to_owned(),
+                            }
+                        },
+                    );
                     writeln!(s, "if child.ok {{{returned}child.state=out.state.commit(child.state);child.diag=diagnostic;break 'choice child;}}").unwrap();
                 }
             }
@@ -377,7 +420,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 s.push_str("let _=count;\n");
             }
             if raising {
-                s.push_str("if self.raised.is_some() {self.restore(mark);out.ok=false;out.state=state;}\n");
+                s.push_str(
+                    "if self.raised.is_some() {self.restore(mark);out.ok=false;out.state=state;}\n",
+                );
             }
         }
         ExprNode::OwnedCapture { name, child } => {
@@ -385,7 +430,12 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             writeln!(s, "let start=out.state.position::<{mode}>();out={};if out.ok {{self.bind_owned::<{mode}>({name:?},start,out.state,out.events,{span});}}", g.call(child, child_mode, "out.state")).unwrap();
         }
         ExprNode::CaptureScope { child } => {
-            writeln!(s, "let owned=self.owned;out={};self.owned=owned;", g.call(child, child_mode, "out.state")).unwrap();
+            writeln!(
+                s,
+                "let owned=self.owned;out={};self.owned=owned;",
+                g.call(child, child_mode, "out.state")
+            )
+            .unwrap();
         }
         ExprNode::Commit { child, message } => {
             writeln!(s, "let start=out.state.position::<{mode}>();out={};if !out.ok {{self.raise(false,{message:?},start);}}", g.call(child, child_mode, "out.state")).unwrap();
@@ -393,14 +443,26 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
         ExprNode::Label { child, label: name } => {
             writeln!(s, "let start=out.state.position::<{mode}>();out={};if !out.ok {{self.raise(true,{name:?},start);}}", g.call(child, child_mode, "out.state")).unwrap();
         }
-        ExprNode::Catch { child, alternative, labels } => {
+        ExprNode::Catch {
+            child,
+            alternative,
+            labels,
+        } => {
             // 本体が列挙した label で失敗したときだけ、開始状態に戻して代わりを試す（D-128）。
-            let caught = labels.iter().map(|l| format!("{l:?}")).collect::<Vec<_>>().join("|");
+            let caught = labels
+                .iter()
+                .map(|l| format!("{l:?}"))
+                .collect::<Vec<_>>()
+                .join("|");
             // 状態の扱いは 2 候補の choice と同じ（候補ごとに begin、成功は commit、失敗は印へ戻す）。
             writeln!(s, "let mark=self.mark();let mut child={};if !child.ok && self.raised.is_some_and(|r|r.label&&matches!(r.message,{caught})) {{self.raised=None;self.restore(mark);let caught=child.diag;child={};child.diag=self.diag_join(caught,child.diag);}}\nif child.ok {{child.state=out.state.commit(child.state);out=child;}} else {{self.restore(mark);out.ok=false;out.diag=child.diag;}}", g.call(child, child_mode, "out.state.begin()"), g.call(alternative, child_mode, "out.state.begin()")).unwrap();
         }
         ExprNode::Replay { name } => {
-            writeln!(s, "out=self.replay_owned::<{mode}>(out.state,{name:?},{label:?});").unwrap();
+            writeln!(
+                s,
+                "out=self.replay_owned::<{mode}>(out.state,{name:?},{label:?});"
+            )
+            .unwrap();
         }
         ExprNode::Group { child } => {
             writeln!(s, "out={};", g.call(child, child_mode, "out.state")).unwrap();
@@ -415,25 +477,38 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             .unwrap();
         }
         ExprNode::TokenRef { symbol_id } => {
-            let goal = crate::token_stream::goal_site(g, expr, child_mode, label, Some(&g.display.token_label(expr.id.as_str())));
+            let goal = crate::token_stream::goal_site(
+                g,
+                expr,
+                child_mode,
+                label,
+                Some(&g.display.token_label(expr.id.as_str())),
+            );
             let stream = crate::token_stream::terminal(g, expr);
             if let Some(goal) = &goal {
                 s.push_str(goal);
             } else if let Some((profile, terminal)) = stream {
                 writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{child_mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
-            if crate::token_stream::enabled(g, expr) && matches!(g.ir.semantics.tokens[g.tokens[symbol_id.as_str()]].spec, TokenSpec::Empty {}) {
+            if crate::token_stream::enabled(g, expr)
+                && matches!(
+                    g.ir.semantics.tokens[g.tokens[symbol_id.as_str()]].spec,
+                    TokenSpec::Empty {}
+                )
+            {
                 s.push_str("out=Step::yes(out.state);\n");
             } else {
-            writeln!(
-                s,
-                "out=self.token_{}::<{child_mode}>(out.state,{label:?},{:?});",
-                g.tokens[symbol_id.as_str()],
-                g.display.token_label(expr.id.as_str())
-            )
-            .unwrap();
+                writeln!(
+                    s,
+                    "out=self.token_{}::<{child_mode}>(out.state,{label:?},{:?});",
+                    g.tokens[symbol_id.as_str()],
+                    g.display.token_label(expr.id.as_str())
+                )
+                .unwrap();
             }
-            if goal.is_some() || stream.is_some() { s.push_str("}\n"); }
+            if goal.is_some() || stream.is_some() {
+                s.push_str("}\n");
+            }
         }
         ExprNode::Literal {
             value,
@@ -448,27 +523,39 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
                 writeln!(s, "if self.options.lexing_mode.is_tokens() {{out=self.stream_terminal::<{mode}>(out.state,{profile},{terminal},{label:?});}} else {{").unwrap();
             }
             if value.is_empty() && crate::token_stream::enabled(g, expr) {
-                writeln!(s, "out=self.primitive::<{mode}>(out.state,Some(0),{label:?});").unwrap();
+                writeln!(
+                    s,
+                    "out=self.primitive::<{mode}>(out.state,Some(0),{label:?});"
+                )
+                .unwrap();
             } else if value.is_empty() {
                 // 空 literal は常に失敗する（Classic の `WordParser("")`。Java の `Session.literal` も同じ、#190）。
                 writeln!(s, "out=self.primitive::<{mode}>(out.state,None,{label:?});").unwrap();
             } else {
-            writeln!(
+                writeln!(
                 s,
                 "out=self.literal::<{mode}>(out.state,{value:?},{case_sensitive},{},{word_boundary},{label:?});",
                 g.lexicon.id(value, *case_sensitive)
             )
             .unwrap();
             }
-            if goal.is_some() || stream.is_some() { s.push_str("}\n"); }
-            if crate::token_stream::enabled(g, expr) && value.len() >= 2 && value.starts_with('\'') && value.ends_with('\'') {
+            if goal.is_some() || stream.is_some() {
+                s.push_str("}\n");
+            }
+            if crate::token_stream::enabled(g, expr)
+                && value.len() >= 2
+                && value.starts_with('\'')
+                && value.ends_with('\'')
+            {
                 s.push_str("if out.ok {let mut event=self.ev(out.events);if let Event::Token {span,text_span,content_span,..}=&mut event {*text_span=Some(*span);*content_span=Some([span[0]+1,span[1]-1]);self.set_ev(out.events,event);}}\n");
             }
         }
         ExprNode::Any {} => {
             writeln!(s, "out=self.any::<{mode}>(out.state,{label:?});").unwrap();
         }
-        ExprNode::Empty {} if crate::token_stream::enabled(g, expr) => s.push_str("out=Step::yes(out.state);\n"),
+        ExprNode::Empty {} if crate::token_stream::enabled(g, expr) => {
+            s.push_str("out=Step::yes(out.state);\n")
+        }
         ExprNode::Empty {} => s.push_str("out=self.empty(out.state);\n"),
         ExprNode::Eof {} => {
             writeln!(s, "out=self.eof::<{mode}>(out.state,{label:?});").unwrap();
@@ -743,7 +830,13 @@ pub(crate) fn scope_events(
 /// 外さない候補は `None`。`JavaEmitter.usesFirstFilter` と同じ条件で、mayStart が確かで、
 /// trivia を含み、空で一致せず、各範囲が 256 文字以下のときだけ外す。
 fn first_filter(g: &Generator<'_>, id: &ExprId) -> Option<String> {
-    let start = &g.ir.analysis.expressions.iter().find(|a| a.expr_id == *id)?.may_start;
+    let start = &g
+        .ir
+        .analysis
+        .expressions
+        .iter()
+        .find(|a| a.expr_id == *id)?
+        .may_start;
     if start.certainty == MayStartCertainty::Unknown
         || !start.includes_trivia
         || start.zero_consume_condition != MayStartZeroConsumeCondition::Never
@@ -754,12 +847,22 @@ fn first_filter(g: &Generator<'_>, id: &ExprId) -> Option<String> {
     let mut points: Vec<String> = start
         .ranges
         .iter()
-        .map(|r| if r.start == r.end { r.start.to_string() } else { format!("{}..={}", r.start, r.end) })
+        .map(|r| {
+            if r.start == r.end {
+                r.start.to_string()
+            } else {
+                format!("{}..={}", r.start, r.end)
+            }
+        })
         .collect();
     if start.eof {
         points.push("-1".to_owned());
     }
-    Some(if points.is_empty() { "false".to_owned() } else { format!("matches!(p0,{})", points.join("|")) })
+    Some(if points.is_empty() {
+        "false".to_owned()
+    } else {
+        format!("matches!(p0,{})", points.join("|"))
+    })
 }
 
 /// D-162: `@predictiveChoice` の最初の段（Classic の `PredictiveChoiceInterface` の fast path）。
@@ -786,7 +889,10 @@ fn predictive_first_pass(
     let mut s = format!("{{#[allow(unused_variables)] let p0=self.input.cp_at(out.state.begin().position::<{mode}>()).map_or(-1i64,|(c,_)|i64::from(u32::from(c)));\n");
     for (index, filter) in filters.iter().enumerate() {
         let returned = lookaheads.as_ref().map_or(String::new(), |lengths| {
-            let at = alternatives.iter().position(|a| *a == order[index]).expect("choice alternative");
+            let at = alternatives
+                .iter()
+                .position(|a| *a == order[index])
+                .expect("choice alternative");
             match lengths[at] {
                 Some(n) => format!("self.returned=Some({n});"),
                 None => "self.returned=None;".to_owned(),
@@ -1048,21 +1154,27 @@ fn semantic_shape(
         }
         ExprNode::Choice { .. } | ExprNode::Catch { .. } => match expr_node {
             ExprNode::Choice { alternatives, .. } => alternatives.iter().collect::<Vec<_>>(),
-            ExprNode::Catch { child, alternative, .. } => vec![child, alternative],
+            ExprNode::Catch {
+                child, alternative, ..
+            } => vec![child, alternative],
             _ => unreachable!(),
         }
-            .into_iter()
-            .filter_map(|id| semantic_shape(g, id, rules))
-            .reduce(|a, b| {
-                if a == Cardinality::List || b == Cardinality::List {
-                    Cardinality::List
-                } else if a == Cardinality::Optional || b == Cardinality::Optional {
-                    Cardinality::Optional
-                } else {
-                    Cardinality::Scalar
-                }
-            }),
-        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => semantic_shape(g, child, rules),
+        .into_iter()
+        .filter_map(|id| semantic_shape(g, id, rules))
+        .reduce(|a, b| {
+            if a == Cardinality::List || b == Cardinality::List {
+                Cardinality::List
+            } else if a == Cardinality::Optional || b == Cardinality::Optional {
+                Cardinality::Optional
+            } else {
+                Cardinality::Scalar
+            }
+        }),
+        ExprNode::Group { child }
+        | ExprNode::OwnedCapture { child, .. }
+        | ExprNode::CaptureScope { child }
+        | ExprNode::Commit { child, .. }
+        | ExprNode::Label { child, .. } => semantic_shape(g, child, rules),
         ExprNode::Optional { child } => semantic_shape(g, child, rules).map(|n| {
             if n == Cardinality::List {
                 n

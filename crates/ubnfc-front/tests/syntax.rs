@@ -406,7 +406,9 @@ fn malformed_constructs_and_declaration_order_are_rejected() {
         "grammar G { @package: 'quoted' }",
         "grammar G { token T = ANY; }",
         "grammar G { token T = ANY @package: p }",
-        "grammar G { R ::= ; token T = ANY }",
+        "grammar G { R ::= ; @package: p }",
+        "grammar G { R ::= ; @import a from 'a' }",
+        "grammar G { token T ::= 'x'; @package: p }",
         "grammar G { @package: p @import a from 'a' }",
         "grammar G {} trailing",
     ] {
@@ -418,6 +420,33 @@ fn malformed_constructs_and_declaration_order_are_rejected() {
             "{source}"
         );
     }
+}
+
+/// token 宣言と規則宣言は交互に置け、それぞれの一覧が宣言順を保つ（#301、Classic #1215）。
+#[test]
+fn tokens_and_rules_interleave_in_declaration_order() {
+    let source =
+        "grammar G { @ubnf: v2 A ::= N; token N ::= D+; token ::= 'a'; tokenized ::= 'b'; \
+                  token D = CHAR_RANGE('0','9') tokenList ::= 'c'; }";
+    let grammar = parse_file(source).unwrap().grammars.remove(0);
+    let at = |span: Span| &source[span.start..span.end];
+    assert_eq!(
+        grammar
+            .tokens
+            .iter()
+            .map(|t| at(t.span))
+            .collect::<Vec<_>>(),
+        ["token N ::= D+;", "token D = CHAR_RANGE('0','9')"]
+    );
+    assert_eq!(
+        grammar.rules.iter().map(|r| at(r.span)).collect::<Vec<_>>(),
+        [
+            "A ::= N;",
+            "token ::= 'a';",
+            "tokenized ::= 'b';",
+            "tokenList ::= 'c';"
+        ]
+    );
 }
 
 #[test]

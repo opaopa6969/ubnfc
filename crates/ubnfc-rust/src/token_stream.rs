@@ -21,7 +21,11 @@ impl Goals {
         let s = &ir.semantics;
         let mut goals = Self {
             rules: BTreeMap::new(),
-            reach: s.lexical_goal_rules().into_iter().map(str::to_owned).collect(),
+            reach: s
+                .lexical_goal_rules()
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             base: BTreeMap::new(),
             terminals: Vec::new(),
             sets: Vec::new(),
@@ -30,9 +34,15 @@ impl Goals {
             goals.sets.push(goal.terminals.clone());
             goals.rules.insert(goal.rule_id.clone(), goals.sets.len());
         }
-        for profile in s.lexing.iter().filter(|p| !p.scannerless && !p.goals.is_empty()) {
+        for profile in s
+            .lexing
+            .iter()
+            .filter(|p| !p.scannerless && !p.goals.is_empty())
+        {
             goals.sets.push(profile.inventory.clone());
-            goals.base.insert(profile.grammar_id.clone(), goals.sets.len());
+            goals
+                .base
+                .insert(profile.grammar_id.clone(), goals.sets.len());
         }
         for terminal in goals.sets.iter().flatten() {
             if !goals.terminals.contains(terminal) {
@@ -68,7 +78,11 @@ pub(crate) fn goal_site(
         }
         _ => return None,
     };
-    let symbol = g.ir.semantics.symbols.iter().find(|s| s.id == expr.rule_id)?;
+    let symbol =
+        g.ir.semantics
+            .symbols
+            .iter()
+            .find(|s| s.id == expr.rule_id)?;
     let reached = g.goals.reach.contains(&expr.rule_id);
     let base = g.goals.base.get(&symbol.grammar_id);
     let goal = match (reached, base) {
@@ -81,7 +95,9 @@ pub(crate) fn goal_site(
     let id = g.goals.terminals.iter().position(|t| *t == terminal);
     let id = id.map_or_else(|| "usize::MAX".to_owned(), |i| i.to_string());
     let failed = display.map_or_else(String::new, |d| {
-        format!("if !out.ok {{self.display_fail(out.state.consumed.max(out.state.matched),{d:?});}}")
+        format!(
+            "if !out.ok {{self.display_fail(out.state.consumed.max(out.state.matched),{d:?});}}"
+        )
     });
     Some(format!("let goal={goal};\nif goal!=0 {{out=self.goal_terminal::<{mode}>(out.state,goal,{id},{},{label:?});{failed}}} else {{\n", display.is_some()))
 }
@@ -163,7 +179,12 @@ pub(crate) fn generate(g: &Generator<'_>) -> String {
         for (i, set) in g.goals.sets.iter().enumerate() {
             writeln!(s, "{}=>{{", i + 1).unwrap();
             for terminal in set {
-                let id = g.goals.terminals.iter().position(|t| t == terminal).unwrap();
+                let id = g
+                    .goals
+                    .terminals
+                    .iter()
+                    .position(|t| t == terminal)
+                    .unwrap();
                 let (_, matcher) = terminal_matcher(g, terminal);
                 writeln!(s, "if let Some(end)={matcher} {{if end>longest {{longest=end;best=Some(({id},end));}}}}").unwrap();
             }

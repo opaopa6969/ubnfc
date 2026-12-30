@@ -12,24 +12,45 @@ use super::*;
 
 /// 拒否する文法と、Classic `rust/unlaxer-generator/src/embedded.rs`（pin d3ea73e8）の本文。
 const INVALID: [(&str, &str); 9] = [
-    ("missing-field", "embedding fields must be rule/body/language/package/version/grammar/entry"),
+    (
+        "missing-field",
+        "embedding fields must be rule/body/language/package/version/grammar/entry",
+    ),
     ("duplicate-field", "empty or duplicate embedding field"),
     ("unknown-rule", "unknown embedded rule"),
-    ("missing-capture", "embedding needs one direct body capture in an unrecovered sequence"),
-    ("optional-capture", "embedding body must be a scalar capture"),
-    ("choice-rule", "embedding needs one direct body capture in an unrecovered sequence"),
+    (
+        "missing-capture",
+        "embedding needs one direct body capture in an unrecovered sequence",
+    ),
+    (
+        "optional-capture",
+        "embedding body must be a scalar capture",
+    ),
+    (
+        "choice-rule",
+        "embedding needs one direct body capture in an unrecovered sequence",
+    ),
     ("duplicate-rule", "duplicate embedded rule"),
     ("unknown-profile", "embedding must be enabled once"),
-    ("recovered-boundary", "embedding needs one direct body capture in an unrecovered sequence"),
+    (
+        "recovered-boundary",
+        "embedding needs one direct body capture in an unrecovered sequence",
+    ),
 ];
 
 #[test]
 fn embedded_invalid_grammars_match_classic() {
     let fixtures = Fixtures::load();
     let table = fixtures.text("embedded-grammars/invalid.tsv");
-    let rows: Vec<(&str, &str)> =
-        table.lines().filter(|l| !l.starts_with('#')).map(|l| l.split_once('\t').unwrap()).collect();
-    assert_eq!(rows.iter().map(|r| r.0).collect::<Vec<_>>(), INVALID.iter().map(|r| r.0).collect::<Vec<_>>());
+    let rows: Vec<(&str, &str)> = table
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split_once('\t').unwrap())
+        .collect();
+    assert_eq!(
+        rows.iter().map(|r| r.0).collect::<Vec<_>>(),
+        INVALID.iter().map(|r| r.0).collect::<Vec<_>>()
+    );
     let mut failures = Vec::new();
     for ((name, source), (_, message)) in rows.iter().zip(INVALID) {
         for (label, text) in [("LF", source.to_string()), ("CRLF", crlf(source))] {
@@ -37,19 +58,28 @@ fn embedded_invalid_grammars_match_classic() {
                 Ok(_) => ("accepted".to_owned(), String::new()),
                 Err(error) => (
                     error["diagnostics"][0]["code"].as_str().unwrap().to_owned(),
-                    error["diagnostics"][0]["message"].as_str().unwrap_or("").to_owned(),
+                    error["diagnostics"][0]["message"]
+                        .as_str()
+                        .unwrap_or("")
+                        .to_owned(),
                 ),
             };
             let want = ("E-EMBEDDING".to_owned(), format!("E-EMBEDDING: {message}"));
             if observed != want {
-                failures.push(format!("{name} {label}: Classic {want:?} / ubnfc {observed:?}"));
+                failures.push(format!(
+                    "{name} {label}: Classic {want:?} / ubnfc {observed:?}"
+                ));
             }
         }
     }
     // 固定 fixture の 3 文法は受理し、embedding の feature を持つ。
     for name in ["FormulaInfo", "TinyExpression", "Java"] {
-        let ir = compile(&fixtures.text(&format!("embedded-grammars/{name}.ubnf"))).unwrap_or_else(|e| panic!("{name}: {e}"));
-        if !ir.required_features.contains(&ubnfc_front::ir::RequiredFeature::EmbeddedGrammars) {
+        let ir = compile(&fixtures.text(&format!("embedded-grammars/{name}.ubnf")))
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        if !ir
+            .required_features
+            .contains(&ubnfc_front::ir::RequiredFeature::EmbeddedGrammars)
+        {
             failures.push(format!("{name}: embeddedGrammars がありません"));
         }
     }
@@ -66,20 +96,39 @@ fn tampered_embedding_ir_is_rejected_by_both_backends() {
     let mut failures = Vec::new();
     let edits: [(&str, fn(&mut BTreeMap<String, ubnfc_front::ir::JsonValue>)); 3] = [
         ("unknown-rule", |f| {
-            f.insert("rule".into(), ubnfc_front::ir::JsonValue::String("Missing".into()));
+            f.insert(
+                "rule".into(),
+                ubnfc_front::ir::JsonValue::String("Missing".into()),
+            );
         }),
         ("missing-capture", |f| {
-            f.insert("body".into(), ubnfc_front::ir::JsonValue::String("missing".into()));
+            f.insert(
+                "body".into(),
+                ubnfc_front::ir::JsonValue::String("missing".into()),
+            );
         }),
         ("empty-field", |f| {
-            f.insert("version".into(), ubnfc_front::ir::JsonValue::String(String::new()));
+            f.insert(
+                "version".into(),
+                ubnfc_front::ir::JsonValue::String(String::new()),
+            );
         }),
     ];
     for (case, edit) in edits {
         let mut tampered = ir.clone();
-        let unit = tampered.grammar_units.iter_mut().find(|u| u.id == ir.entry.grammar_id).unwrap();
-        let annotation = unit.annotations.iter_mut().find(|a| a.name == "embedded").unwrap();
-        let Some(ubnfc_front::ir::JsonValue::Object(fields)) = annotation.arguments.get_mut("value") else {
+        let unit = tampered
+            .grammar_units
+            .iter_mut()
+            .find(|u| u.id == ir.entry.grammar_id)
+            .unwrap();
+        let annotation = unit
+            .annotations
+            .iter_mut()
+            .find(|a| a.name == "embedded")
+            .unwrap();
+        let Some(ubnfc_front::ir::JsonValue::Object(fields)) =
+            annotation.arguments.get_mut("value")
+        else {
             panic!("embedded の値がありません");
         };
         edit(fields);
@@ -94,7 +143,8 @@ fn tampered_embedding_ir_is_rejected_by_both_backends() {
         if let Some(classpath) = java.as_deref() {
             let path = scratch.0.join(format!("tampered-{case}"));
             fs::create_dir(&path).unwrap();
-            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader") {
+            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader")
+            {
                 failures.push(format!("{case}: Java の IR 検証が拒否しませんでした"));
             }
         }
@@ -110,7 +160,12 @@ const EXTRA: [(&str, &str, &str, &str); 5] = [
         "😀F{T[\\r\\n]T}F",
         "FormulaInfo:COMPLETE:0:11:0:11,TinyExpression:COMPLETE:1:11:3:9,Java:FAILED:3:9:5:7",
     ),
-    ("empty-body", "all", "😀F{T[]T}F", "FormulaInfo:COMPLETE:0:9:0:9,TinyExpression:COMPLETE:1:9:3:7,Java:FAILED:3:7:5:5"),
+    (
+        "empty-body",
+        "all",
+        "😀F{T[]T}F",
+        "FormulaInfo:COMPLETE:0:9:0:9,TinyExpression:COMPLETE:1:9:3:7,Java:FAILED:3:7:5:5",
+    ),
     (
         "supplementary-body",
         "all",
@@ -122,8 +177,14 @@ const EXTRA: [(&str, &str, &str, &str); 5] = [
 ];
 
 /// Classic の probe が確かめる位置（`complete` の行）。
-const POINTS: [(usize, &str); 6] =
-    [(2, "FormulaInfo"), (4, "TinyExpression"), (5, "Java"), (36, "TinyExpression"), (38, "FormulaInfo"), (40, "NONE")];
+const POINTS: [(usize, &str); 6] = [
+    (2, "FormulaInfo"),
+    (4, "TinyExpression"),
+    (5, "Java"),
+    (36, "TinyExpression"),
+    (38, "FormulaInfo"),
+    (40, "NONE"),
+];
 
 const PROBE_RUST: &str = r#"#![allow(dead_code)]
 mod formula;
@@ -350,17 +411,39 @@ fn run_probe(work: &Path, java: Option<&Path>, irs: &[(&str, &GrammarIr)], cases
         fs::create_dir(&classes_out).unwrap();
         success(
             Command::new("javac")
-                .args(["--release", "17", "-Xlint:all", "-Werror", "-encoding", "UTF-8", "-d"])
+                .args([
+                    "--release",
+                    "17",
+                    "-Xlint:all",
+                    "-Werror",
+                    "-encoding",
+                    "UTF-8",
+                    "-d",
+                ])
                 .arg(&classes_out)
                 .args(files)
                 .output()
                 .unwrap(),
         );
-        return success(Command::new("java").arg("-cp").arg(&classes_out).arg("Probe").arg(cases).output().unwrap());
+        return success(
+            Command::new("java")
+                .arg("-cp")
+                .arg(&classes_out)
+                .arg("Probe")
+                .arg(cases)
+                .output()
+                .unwrap(),
+        );
     }
     for (module, ir) in irs {
-        let generated = ubnfc_rust::emit(ir, &ubnfc_rust::EmitOptions { emit_driver: false, ..Default::default() })
-            .unwrap_or_else(|e| panic!("{module}: {e:?}"));
+        let generated = ubnfc_rust::emit(
+            ir,
+            &ubnfc_rust::EmitOptions {
+                emit_driver: false,
+                ..Default::default()
+            },
+        )
+        .unwrap_or_else(|e| panic!("{module}: {e:?}"));
         generated.write_to(work.join(module)).unwrap();
     }
     fs::write(work.join("main.rs"), PROBE_RUST).unwrap();
@@ -373,23 +456,38 @@ fn run_probe(work: &Path, java: Option<&Path>, irs: &[(&str, &GrammarIr)], cases
             .output()
             .unwrap(),
     );
-    success(Command::new(work.join("probe")).arg(cases).output().unwrap())
+    success(
+        Command::new(work.join("probe"))
+            .arg(cases)
+            .output()
+            .unwrap(),
+    )
 }
 
 #[test]
 fn embedded_regions_match_classic() {
     let fixtures = Fixtures::load();
-    let irs: Vec<(&str, GrammarIr)> = [("formula", "FormulaInfo"), ("tiny", "TinyExpression"), ("javasrc", "Java")]
-        .into_iter()
-        .map(|(module, name)| {
-            let source = fixtures.text(&format!("embedded-grammars/{name}.ubnf"));
-            (module, compile(&source).unwrap_or_else(|e| panic!("{name}: {e}")))
-        })
-        .collect();
+    let irs: Vec<(&str, GrammarIr)> = [
+        ("formula", "FormulaInfo"),
+        ("tiny", "TinyExpression"),
+        ("javasrc", "Java"),
+    ]
+    .into_iter()
+    .map(|(module, name)| {
+        let source = fixtures.text(&format!("embedded-grammars/{name}.ubnf"));
+        (
+            module,
+            compile(&source).unwrap_or_else(|e| panic!("{name}: {e}")),
+        )
+    })
+    .collect();
     let irs: Vec<(&str, &GrammarIr)> = irs.iter().map(|(m, ir)| (*m, ir)).collect();
     let table = fixtures.text("embedded-grammars/cases.tsv");
-    let rows: Vec<Vec<&str>> =
-        table.lines().filter(|l| !l.starts_with('#')).map(|l| l.split('\t').collect()).collect();
+    let rows: Vec<Vec<&str>> = table
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split('\t').collect())
+        .collect();
     assert_eq!(rows.len(), 5);
     let scratch = Scratch::new().unwrap();
     let mut cases = String::new();
@@ -418,14 +516,26 @@ fn embedded_regions_match_classic() {
     let mut failures = Vec::new();
     let (_, rust) = &outputs[0];
     let lines: Vec<&str> = rust.lines().collect();
-    let case_lines: Vec<&str> = lines.iter().copied().filter(|l| l.starts_with("case\t")).collect();
+    let case_lines: Vec<&str> = lines
+        .iter()
+        .copied()
+        .filter(|l| l.starts_with("case\t"))
+        .collect();
     if case_lines != want.iter().map(String::as_str).collect::<Vec<_>>() {
-        failures.push(format!("領域が Classic と異なります\nClassic:\n{}\nubnfc:\n{}", want.join("\n"), case_lines.join("\n")));
+        failures.push(format!(
+            "領域が Classic と異なります\nClassic:\n{}\nubnfc:\n{}",
+            want.join("\n"),
+            case_lines.join("\n")
+        ));
     }
     for line in lines.iter().filter(|l| l.starts_with("map\t")) {
         let fields: Vec<&str> = line.split('\t').collect();
         let id = fields[2];
-        let uri = if id == "root" { "host".to_owned() } else { format!("host#embedded/{id}") };
+        let uri = if id == "root" {
+            "host".to_owned()
+        } else {
+            format!("host#embedded/{id}")
+        };
         if fields[3] != uri || fields[4] != "true" {
             failures.push(format!("source map: {line}"));
         }
@@ -452,15 +562,27 @@ fn embedded_regions_match_classic() {
             failures.push(format!("{line} がありません"));
         }
     }
-    let complete = lines.iter().find(|l| l.starts_with("json\tcomplete\t")).unwrap();
+    let complete = lines
+        .iter()
+        .find(|l| l.starts_with("json\tcomplete\t"))
+        .unwrap();
     let json: Value = serde_json::from_str(complete.split('\t').nth(2).unwrap()).unwrap();
-    if json["version"] != "7" || json["regions"][2]["parent"] != "root/0" || json["regions"][2]["id"] != "root/0/0" {
+    if json["version"] != "7"
+        || json["regions"][2]["parent"] != "root/0"
+        || json["regions"][2]["id"] != "root/0/0"
+    {
         failures.push(format!("canonical JSON: {complete}"));
     }
     if let Some((_, java_output)) = outputs.get(1) {
         if java_output != rust {
-            failures.push(format!("Java と Rust の出力が異なります\nJava:\n{java_output}\nRust:\n{rust}"));
+            failures.push(format!(
+                "Java と Rust の出力が異なります\nJava:\n{java_output}\nRust:\n{rust}"
+            ));
         }
     }
-    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{backend}: Classic と異なります\n{}",
+        failures.join("\n")
+    );
 }

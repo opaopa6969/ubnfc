@@ -53,7 +53,10 @@ fn writable_terminals_match_shared_java_fixture() {
         let source = root.join(format!("{name}.ubnf"));
         let compiled = ubnfc_front::pipeline::compile(&source, &|p| fs::read_to_string(p)).unwrap();
         assert_eq!(to_canonical_json(&compiled.ir).trim(), text.trim());
-        let options = EmitOptions { emit_driver: false, ..Default::default() };
+        let options = EmitOptions {
+            emit_driver: false,
+            ..Default::default()
+        };
         emit(&from_json(&text).unwrap(), &options)
             .unwrap()
             .write_to(dir.join("src").join(name))
@@ -63,9 +66,17 @@ fn writable_terminals_match_shared_java_fixture() {
             .unwrap()
             .iter()
             .map(|row| {
-                let terminals: Vec<_> =
-                    row["terminals"].as_array().unwrap().iter().map(|t| t.as_str().unwrap()).collect();
-                format!("({:?}, {}, &{terminals:?})", row["input"].as_str().unwrap(), row["farthest"])
+                let terminals: Vec<_> = row["terminals"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|t| t.as_str().unwrap())
+                    .collect();
+                format!(
+                    "({:?}, {}, &{terminals:?})",
+                    row["input"].as_str().unwrap(),
+                    row["farthest"]
+                )
             })
             .collect();
         lib.push_str(&format!(

@@ -72,9 +72,9 @@ pub(crate) fn nested_json(t: &ValueType, expr: &str, depth: usize, ir: &GrammarI
 /// #173: nested の葉に mixed を持つ field があるか（`NestedValue` を生成する）。
 pub(crate) fn has_nested_mixed(ir: &GrammarIr) -> bool {
     ir.semantics.ast_types.iter().any(|ty| match ty {
-        AstType::Record { fields, .. } => fields
-            .iter()
-            .any(|f| f.value_type.is_nested() && matches!(f.value_type.leaf(), ValueType::Mixed { .. })),
+        AstType::Record { fields, .. } => fields.iter().any(|f| {
+            f.value_type.is_nested() && matches!(f.value_type.leaf(), ValueType::Mixed { .. })
+        }),
         _ => false,
     })
 }
@@ -223,7 +223,10 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, crate::EmitError> {
                 for f in canonical_fields {
                     let field = format!("node.{}", ident(&f.name));
                     let v = if f.value_type.is_nested() {
-                        format!("({{ let n = &{field}; {} }})", nested_json(&f.value_type, "n", 0, ir))
+                        format!(
+                            "({{ let n = &{field}; {} }})",
+                            nested_json(&f.value_type, "n", 0, ir)
+                        )
                     } else if text_type(&f.value_type) {
                         field
                     } else {

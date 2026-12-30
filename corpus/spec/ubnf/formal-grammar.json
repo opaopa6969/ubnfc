@@ -77,13 +77,13 @@
       "citation": {
         "file": "unlaxer-dsl/specs/ubnf-syntax.md",
         "heading": "## 形式的な文法定義",
-        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { GlobalSetting } { TokenDecl } { RuleDecl } '}'"
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
       },
       "input": "grammar G { }",
       "expectation": {
         "verdict": "accept"
       },
-      "note": "`{ GlobalSetting } { TokenDecl } { RuleDecl }` はすべて 0 回でよい。"
+      "note": "`{ ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl }` はすべて 0 回でよい。"
     },
     {
       "id": "grammar/keyword-required",
@@ -91,7 +91,7 @@
       "citation": {
         "file": "unlaxer-dsl/specs/ubnf-syntax.md",
         "heading": "## 形式的な文法定義",
-        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { GlobalSetting } { TokenDecl } { RuleDecl } '}'"
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
       },
       "input": "G { R ::= 'x'; }",
       "expectation": {
@@ -104,7 +104,7 @@
       "citation": {
         "file": "unlaxer-dsl/specs/ubnf-syntax.md",
         "heading": "## 形式的な文法定義",
-        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { GlobalSetting } { TokenDecl } { RuleDecl } '}'"
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
       },
       "input": "grammar { R ::= 'x'; }",
       "expectation": {
@@ -117,7 +117,7 @@
       "citation": {
         "file": "unlaxer-dsl/specs/ubnf-syntax.md",
         "heading": "## 形式的な文法定義",
-        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { GlobalSetting } { TokenDecl } { RuleDecl } '}'"
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
       },
       "input": "grammar G { R ::= 'x';",
       "expectation": {
@@ -130,13 +130,55 @@
       "citation": {
         "file": "unlaxer-dsl/specs/ubnf-syntax.md",
         "heading": "## 形式的な文法定義",
-        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { GlobalSetting } { TokenDecl } { RuleDecl } '}'"
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
       },
       "input": "grammar G { R ::= T; token T=EMPTY }",
       "expectation": {
+        "verdict": "accept"
+      },
+      "note": "`{ RuleDecl | TokenDecl }` なので、規則のあとにも token を置ける。"
+    },
+    {
+      "id": "order/tokens-and-rules-interleaved",
+      "scope": "parse",
+      "citation": {
+        "file": "unlaxer-dsl/specs/ubnf-syntax.md",
+        "heading": "## 形式的な文法定義",
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
+      },
+      "input": "grammar G { R ::= T U; token T=ANY token ::= 'a'; token U=EMPTY S ::= R; }",
+      "expectation": {
+        "verdict": "accept"
+      },
+      "note": "token と規則は交互に置ける。`token ::= 'a';` は、次が IDENTIFIER でないので名前が token の規則。"
+    },
+    {
+      "id": "order/setting-after-rule",
+      "scope": "parse",
+      "citation": {
+        "file": "unlaxer-dsl/specs/ubnf-syntax.md",
+        "heading": "## 形式的な文法定義",
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
+      },
+      "input": "grammar G { R ::= 'x'; @package: a.b }",
+      "expectation": {
         "verdict": "reject"
       },
-      "note": "production は設定・token・rule の順を固定している。"
+      "note": "GlobalSetting は宣言より前。"
+    },
+    {
+      "id": "order/import-after-setting",
+      "scope": "parse",
+      "citation": {
+        "file": "unlaxer-dsl/specs/ubnf-syntax.md",
+        "heading": "## 形式的な文法定義",
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
+      },
+      "input": "grammar G { @package: a.b @import m from 'm.ubnf' R ::= 'x'; }",
+      "expectation": {
+        "verdict": "reject"
+      },
+      "note": "ImportDecl は GlobalSetting より前。"
     },
     {
       "id": "order/setting-after-token",
@@ -144,7 +186,7 @@
       "citation": {
         "file": "unlaxer-dsl/specs/ubnf-syntax.md",
         "heading": "## 形式的な文法定義",
-        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { GlobalSetting } { TokenDecl } { RuleDecl } '}'"
+        "sentence": "GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'"
       },
       "input": "grammar G { token T=EMPTY @package: a.b R ::= T; }",
       "expectation": {

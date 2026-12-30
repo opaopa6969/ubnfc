@@ -21,34 +21,36 @@ use ubnfc_harness::runner::{self, Artifact, Backend, Runner, Scratch};
 
 #[path = "support/classic_adapters.rs"]
 mod adapters;
-#[path = "support/classic_names.rs"]
-mod names;
-#[path = "support/classic_predicates.rs"]
-mod predicates;
 #[path = "support/classic_associative.rs"]
 mod associative;
-#[path = "support/classic_lexical_contexts.rs"]
-mod lexical_contexts;
-#[path = "support/classic_preferred.rs"]
-mod preferred;
-#[path = "support/classic_embedded.rs"]
-mod embedded;
-#[path = "support/classic_shared_calls.rs"]
-mod shared_calls;
 #[path = "support/classic_common_field_consumer.rs"]
 mod common_field_consumer;
+#[path = "support/classic_embedded.rs"]
+mod embedded;
+#[path = "support/classic_lexical_contexts.rs"]
+mod lexical_contexts;
+#[path = "support/classic_names.rs"]
+mod names;
 #[path = "support/classic_nested.rs"]
 mod nested;
 #[path = "support/classic_nested_eval.rs"]
 mod nested_eval;
-#[path = "support/classic_operands.rs"]
-mod operands;
 #[path = "support/classic_observations.rs"]
 mod observations;
-#[path = "support/classic_semantic_models.rs"]
-mod semantic_models;
+#[path = "support/classic_operands.rs"]
+mod operands;
 #[path = "support/package_json.rs"]
 mod package_json;
+#[path = "support/classic_predicates.rs"]
+mod predicates;
+#[path = "support/classic_preferred.rs"]
+mod preferred;
+#[path = "support/classic_semantic_models.rs"]
+mod semantic_models;
+#[path = "support/classic_shared_calls.rs"]
+mod shared_calls;
+#[path = "support/token_declaration_order.rs"]
+mod token_declaration_order;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {
@@ -881,10 +883,15 @@ fn recursive_helper_depth_limit_is_controlled() {
             assert_eq!(response(0)[field], want, "{name}/{field}");
         }
         assert_eq!(
-            response(1)["ast"], shallow["expected"]["value"],
+            response(1)["ast"],
+            shallow["expected"]["value"],
             "{name}: 上限に達したあとの解析"
         );
-        assert_eq!(response(2)["allConsumed"], json!(true), "{name}: 既定の上限");
+        assert_eq!(
+            response(2)["allConsumed"],
+            json!(true),
+            "{name}: 既定の上限"
+        );
     }
 }
 
@@ -1383,25 +1390,70 @@ fn nested_leaves_match_classic() {
 /// 接頭辞はその backend だけの差。表と実際の差が一致しなければ失敗する（増えても減っても）。
 const NESTED_SHARED_DEFERRED: &[(&str, &str)] = &[
     // D-132: enum の JSON の値は variant（原文の literal。Classic は定数名 `U1F600_`）。
-    ("nested-shared-fields/SharedEnumListOptional/a7", "D-132 enum の JSON の値は variant"),
-    ("nested-shared-fields/SharedEnumListOptional/b7", "D-132 enum の JSON の値は variant"),
-    ("nested-shared-fields/family/FamilyNestedEnum/615b6f6ef09f98805d", "D-132 enum の JSON の値は variant"),
-    ("nested-shared-fields/family/FamilyNestedEnum/625bf09f98805d", "D-132 enum の JSON の値は variant"),
+    (
+        "nested-shared-fields/SharedEnumListOptional/a7",
+        "D-132 enum の JSON の値は variant",
+    ),
+    (
+        "nested-shared-fields/SharedEnumListOptional/b7",
+        "D-132 enum の JSON の値は variant",
+    ),
+    (
+        "nested-shared-fields/family/FamilyNestedEnum/615b6f6ef09f98805d",
+        "D-132 enum の JSON の値は variant",
+    ),
+    (
+        "nested-shared-fields/family/FamilyNestedEnum/625bf09f98805d",
+        "D-132 enum の JSON の値は variant",
+    ),
     // D-074: mapped node の数値 token の field は原文の文字列（i32 の範囲外・小数も mapping 失敗にしない）。
-    ("nested-shared-fields/SharedNumericNode/aseven", "D-074 mapped node の数値 field は原文の文字列"),
-    ("nested-shared-fields/SharedNumericNode/bseven", "D-074 mapped node の数値 field は原文の文字列"),
-    ("nested-shared-fields/failures/0", "D-074 mapped node の数値 field は原文の文字列"),
-    ("nested-shared-fields/failures/1", "D-074 mapped node の数値 field は原文の文字列"),
-    ("nested-shared-fields/failures/2", "D-074 mapped node の数値 field は原文の文字列"),
+    (
+        "nested-shared-fields/SharedNumericNode/aseven",
+        "D-074 mapped node の数値 field は原文の文字列",
+    ),
+    (
+        "nested-shared-fields/SharedNumericNode/bseven",
+        "D-074 mapped node の数値 field は原文の文字列",
+    ),
+    (
+        "nested-shared-fields/failures/0",
+        "D-074 mapped node の数値 field は原文の文字列",
+    ),
+    (
+        "nested-shared-fields/failures/1",
+        "D-074 mapped node の数値 field は原文の文字列",
+    ),
+    (
+        "nested-shared-fields/failures/2",
+        "D-074 mapped node の数値 field は原文の文字列",
+    ),
     // D-136: scalar の node / enum / mixed は flat と同じ field（数値は原文の文字列、enum は variant）。
     // mixed の値の canonical JSON は中身の値（enum は variant、Classic は種類と範囲の object）。
     // dotted な mapping 名の canonical の `type` は宣言名（Classic は `Family__A`）。
-    ("nested-typeof/mixed-scalar/313d32", "D-136 scalar の nested capture は flat と同じ field"),
-    ("nested-typeof/mixed-scalar/73796e633d6175746f", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
-    ("nested-typeof/mixed-underlying-enum/73796e633d6175746f", "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON"),
-    ("nested-typeof/mixed-underlying-i32/313d32", "D-136 scalar の nested capture は flat と同じ field"),
-    ("nested-typeof/mixed-lists-contents-not-compared/317478743d73796e63", "D-136 mixed の値の canonical JSON は中身の値"),
-    ("nested-typeof/nested-mapped-sum/613d61", "D-136 dotted な mapping 名の type は宣言名"),
+    (
+        "nested-typeof/mixed-scalar/313d32",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "nested-typeof/mixed-scalar/73796e633d6175746f",
+        "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON",
+    ),
+    (
+        "nested-typeof/mixed-underlying-enum/73796e633d6175746f",
+        "D-136 scalar の nested capture は flat と同じ field、D-132 enum の JSON",
+    ),
+    (
+        "nested-typeof/mixed-underlying-i32/313d32",
+        "D-136 scalar の nested capture は flat と同じ field",
+    ),
+    (
+        "nested-typeof/mixed-lists-contents-not-compared/317478743d73796e63",
+        "D-136 mixed の値の canonical JSON は中身の値",
+    ),
+    (
+        "nested-typeof/nested-mapped-sum/613d61",
+        "D-136 dotted な mapping 名の type は宣言名",
+    ),
 ];
 
 /// 固定 Classic の `nested-shared-fields`（共有する mapping・family の共通 field）と
@@ -1467,7 +1519,10 @@ fn nested_shared_and_typeof_match_classic() {
         .iter()
         .filter(|(label, _)| !expected.contains_key(label.as_str()))
         .collect();
-    let resolved: Vec<_> = expected.keys().filter(|label| !differences.contains_key(**label)).collect();
+    let resolved: Vec<_> = expected
+        .keys()
+        .filter(|label| !differences.contains_key(**label))
+        .collect();
     assert!(
         unexpected.is_empty() && resolved.is_empty(),
         "新しい差: {}\n表にあるが差の無い見出し: {resolved:?}",
@@ -1491,8 +1546,13 @@ fn nested_auto_eval_matches_classic() {
         verify_source(&root, commit, name, source)
     };
     // README と Classic の probe も原本と同じことを確かめる（期待値の出所と callback の契約）。
-    for name in ["README.md", "LiteralLeaf-probe.rs", "LiteralLeaf-probe.java.txt",
-        "PassthroughLeaf-probe.rs", "PassthroughLeaf-probe.java.txt"] {
+    for name in [
+        "README.md",
+        "LiteralLeaf-probe.rs",
+        "LiteralLeaf-probe.java.txt",
+        "PassthroughLeaf-probe.rs",
+        "PassthroughLeaf-probe.java.txt",
+    ] {
         read(&format!("nested-auto-eval/{name}"));
     }
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
@@ -1500,7 +1560,8 @@ fn nested_auto_eval_matches_classic() {
     let mut differences = Vec::new();
     for name in ["LiteralLeaf", "PassthroughLeaf"] {
         let source = String::from_utf8(read(&format!("nested-auto-eval/{name}.ubnf"))).unwrap();
-        let cases: Value = serde_json::from_slice(&read(&format!("nested-auto-eval/{name}-cases.json"))).unwrap();
+        let cases: Value =
+            serde_json::from_slice(&read(&format!("nested-auto-eval/{name}-cases.json"))).unwrap();
         let ir = compile(&source).unwrap_or_else(|e| panic!("{name}: front: {e}"));
         let folder = scratch.0.join(name);
         fs::create_dir(&folder).unwrap();
@@ -2220,36 +2281,69 @@ fn package_base_is_the_lexical_grammar_directory() {
 #[test]
 fn semantic_rules_inventory_grammar_runs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/classic");
-    let manifest: Value = serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
     let commit = manifest["commit"].as_str().unwrap();
-    for name in ["semantic-rules/model.ubnf", "semantic-rules/rules.json", "semantic-rules/schema-cases.json"] {
+    for name in [
+        "semantic-rules/model.ubnf",
+        "semantic-rules/rules.json",
+        "semantic-rules/schema-cases.json",
+    ] {
         verify_source(&root, commit, name, &manifest["files"][name]);
     }
     let source = fs::read_to_string(root.join("semantic-rules/model.ubnf")).unwrap();
-    let grammar = ubnfc_front::syntax::parse_file(&source).unwrap().grammars.remove(0);
-    let program = ubnfc_front::semantic_rules::load(&fs::read_to_string(root.join("semantic-rules/rules.json")).unwrap(), &grammar).unwrap();
+    let grammar = ubnfc_front::syntax::parse_file(&source)
+        .unwrap()
+        .grammars
+        .remove(0);
+    let program = ubnfc_front::semantic_rules::load(
+        &fs::read_to_string(root.join("semantic-rules/rules.json")).unwrap(),
+        &grammar,
+    )
+    .unwrap();
     assert_eq!(program.rules().len(), 9);
     let ir = compile(&source).unwrap();
     let scratch = Scratch::new().unwrap();
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
     let executable = generate(&to_canonical_json(&ir), &scratch.0, java.as_deref()).unwrap();
-    let inputs = ["", "\r\n", "let x:Int;", "/*😀*/\r\nlet x:Int;", "let", "let x:Int; let"];
-    let modes = [json!({}),json!({"memo":false}),json!({"scan":false,"ll1":false}),json!({"scan":false,"ll1":true}),json!({"scan":true})];
+    let inputs = [
+        "",
+        "\r\n",
+        "let x:Int;",
+        "/*😀*/\r\nlet x:Int;",
+        "let",
+        "let x:Int; let",
+    ];
+    let modes = [
+        json!({}),
+        json!({"memo":false}),
+        json!({"scan":false,"ll1":false}),
+        json!({"scan":false,"ll1":true}),
+        json!({"scan":true}),
+    ];
     let mut requests = Vec::new();
     for flags in &modes {
         for input in inputs {
-            let mut options=flags.clone();options["lexical"]=json!(true);options["scope"]=json!(false);
+            let mut options = flags.clone();
+            options["lexical"] = json!(true);
+            options["scope"] = json!(false);
             requests.push(json!({"id":requests.len(),"grammar":"TypedModel","entry":null,"input":input,"options":options}));
         }
     }
-    let responses = runner::exchange(&executable.program,&executable.args,&requests).unwrap();
+    let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
     for (index, response) in &responses {
-        let input_index=*index as usize % inputs.len();
+        let input_index = *index as usize % inputs.len();
         assert!(response.get("error").is_none(), "{response}");
-        assert_eq!(response["allConsumed"],json!(input_index<4),"{response}");
+        assert_eq!(
+            response["allConsumed"],
+            json!(input_index < 4),
+            "{response}"
+        );
         if *index as usize >= inputs.len() {
-            let baseline=&responses[&input_index];
-            for key in ["ok","allConsumed","ast","diagnostics"] { assert_eq!(response[key],baseline[key],"mode {index}, {key}"); }
+            let baseline = &responses[&input_index];
+            for key in ["ok", "allConsumed", "ast", "diagnostics"] {
+                assert_eq!(response[key], baseline[key], "mode {index}, {key}");
+            }
         }
     }
 }
@@ -2290,10 +2384,15 @@ fn token_stream_modes_match_classic() {
         let rows = group["cases"].as_array().unwrap();
         for mode in ["DIRECT", "TRIVIA_CACHE", "TOKENS_LAZY", "TOKENS_EAGER"] {
             for preserve in [true, false] {
-                for (optimization, flags) in MODES.into_iter().chain([("diagnostics-off", &[("diagnostics", false)][..])]) {
+                for (optimization, flags) in MODES
+                    .into_iter()
+                    .chain([("diagnostics-off", &[("diagnostics", false)][..])])
+                {
                     for (row_index, row) in rows.iter().enumerate() {
                         let mut options = json!({"lexingMode":mode,"lexical":true,"scope":false,"lexemes":true,"preserveTrivia":preserve});
-                        for (key, value) in flags { options[key] = json!(value); }
+                        for (key, value) in flags {
+                            options[key] = json!(value);
+                        }
                         requests.push(json!({"id":requests.len(),"grammar":"Input","entry":null,"input":row["input"],"options":options,"observations":{}}));
                         scenarios.push((mode, preserve, optimization, row_index));
                     }
@@ -2302,9 +2401,15 @@ fn token_stream_modes_match_classic() {
         }
         // 同じ生成 driver に全設定をまとめて送る。設定を跨ぐ session の独立性も比べる。
         let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
-        assert_eq!(responses.len(), requests.len(), "{name}: 全要求への応答が必要");
+        assert_eq!(
+            responses.len(),
+            requests.len(),
+            "{name}: 全要求への応答が必要"
+        );
         let mut mode_responses = std::collections::BTreeMap::new();
-        for ((mode, preserve, optimization, row_index), (_, response)) in scenarios.into_iter().zip(responses) {
+        for ((mode, preserve, optimization, row_index), (_, response)) in
+            scenarios.into_iter().zip(responses)
+        {
             let row = &rows[row_index];
             let mut same = response.clone();
             same.as_object_mut().unwrap().remove("lexemes");
@@ -2312,27 +2417,72 @@ fn token_stream_modes_match_classic() {
             let key = (mode.starts_with("TOKENS_"), optimization, row_index);
             if let Some(first) = mode_responses.get(&key) {
                 assert_eq!(&same, first, "{name}/{} {mode} {optimization} preserve={preserve}: 受理・AST・診断・captureが同じ",row["name"]);
-            } else { mode_responses.insert(key, same); }
-            let expected = if mode.starts_with("TOKENS_") && row["tokens"].is_object() { &row["tokens"] } else { row };
-            assert_eq!(response["allConsumed"], expected["accepted"], "{name}/{} {mode}: {response}", row["name"]);
+            } else {
+                mode_responses.insert(key, same);
+            }
+            let expected = if mode.starts_with("TOKENS_") && row["tokens"].is_object() {
+                &row["tokens"]
+            } else {
+                row
+            };
+            assert_eq!(
+                response["allConsumed"], expected["accepted"],
+                "{name}/{} {mode}: {response}",
+                row["name"]
+            );
             if expected["accepted"] == true {
                 assert_eq!(response["ast"], row["ast"], "{name}/{} {mode}", row["name"]);
             } else if expected["farthest"].is_number() {
-                assert_eq!(response["diagnostics"][0]["farthestOffset"], expected["farthest"], "{name}/{} {mode}: {response}",row["name"]);
+                assert_eq!(
+                    response["diagnostics"][0]["farthestOffset"], expected["farthest"],
+                    "{name}/{} {mode}: {response}",
+                    row["name"]
+                );
             }
-            if expected["accepted"] == true && row["captures"].is_array() && ["default", "memo-off"].contains(&optimization) {
-                let captures: Vec<_> = response["captures"].as_array().unwrap().iter().map(|c| json!({"name":c["name"],"span":c["span"]})).collect();
-                assert_eq!(json!(captures), row["captures"], "{name}/{} {mode} {optimization}", row["name"]);
+            if expected["accepted"] == true
+                && row["captures"].is_array()
+                && ["default", "memo-off"].contains(&optimization)
+            {
+                let captures: Vec<_> = response["captures"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|c| json!({"name":c["name"],"span":c["span"]}))
+                    .collect();
+                assert_eq!(
+                    json!(captures),
+                    row["captures"],
+                    "{name}/{} {mode} {optimization}",
+                    row["name"]
+                );
             }
-            let lexemes: Vec<_> = row["lexemes"].as_array().unwrap().iter().filter(|part| preserve || matches!(part["kind"].as_str(),Some("token"|"error"))).cloned().collect();
-            assert_eq!(response["lexemes"], json!(lexemes), "{name}/{} {mode} {optimization} preserve={preserve}",row["name"]);
-            assert_eq!(response["lexingSource"],row["input"]);
+            let lexemes: Vec<_> = row["lexemes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|part| preserve || matches!(part["kind"].as_str(), Some("token" | "error")))
+                .cloned()
+                .collect();
+            assert_eq!(
+                response["lexemes"],
+                json!(lexemes),
+                "{name}/{} {mode} {optimization} preserve={preserve}",
+                row["name"]
+            );
+            assert_eq!(response["lexingSource"], row["input"]);
             if preserve {
-                let restored:String=response["lexemes"].as_array().unwrap().iter().map(|p|p["text"].as_str().unwrap()).collect();
-                assert_eq!(restored,row["input"].as_str().unwrap());
+                let restored: String = response["lexemes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|p| p["text"].as_str().unwrap())
+                    .collect();
+                assert_eq!(restored, row["input"].as_str().unwrap());
             }
             for cursor in ["consumed", "matched"] {
-                if let Some(want) = expected.get(cursor) { assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]); }
+                if let Some(want) = expected.get(cursor) {
+                    assert_eq!(&response[cursor], want, "{name}/{} {mode}", row["name"]);
+                }
             }
         }
     }
@@ -2368,14 +2518,25 @@ fn token_stream_import_does_not_change_plain_entry_diagnostics() {
         let folder = scratch.0.join(name);
         fs::create_dir(&folder).unwrap();
         fs::write(folder.join("main.ubnf"), "grammar Input { @import lib from 'lib.ubnf' @ubnf: v2 @root @mapping(Value) Root ::= 'a'; }").unwrap();
-        fs::write(folder.join("lib.ubnf"), format!("grammar Library {{ @ubnf: v2 {setting} Value ::= 'x'; }}")).unwrap();
-        let ir = pipeline::compile(folder.join("main.ubnf"), &|p| fs::read_to_string(p)).unwrap().ir;
+        fs::write(
+            folder.join("lib.ubnf"),
+            format!("grammar Library {{ @ubnf: v2 {setting} Value ::= 'x'; }}"),
+        )
+        .unwrap();
+        let ir = pipeline::compile(folder.join("main.ubnf"), &|p| fs::read_to_string(p))
+            .unwrap()
+            .ir;
         let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
-        let requests = [json!({"id":0,"grammar":"Input","entry":null,"input":"ab","options":{"lexical":true,"scope":false},"observations":{}})];
+        let requests = [
+            json!({"id":0,"grammar":"Input","entry":null,"input":"ab","options":{"lexical":true,"scope":false},"observations":{}}),
+        ];
         let result = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
         let diagnostics = result[&0]["diagnostics"].clone();
-        if let Some(expected) = &baseline { assert_eq!(expected, &diagnostics); }
-        else { baseline = Some(diagnostics); }
+        if let Some(expected) = &baseline {
+            assert_eq!(expected, &diagnostics);
+        } else {
+            baseline = Some(diagnostics);
+        }
     }
 }
 

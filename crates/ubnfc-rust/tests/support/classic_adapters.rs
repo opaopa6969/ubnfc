@@ -117,17 +117,28 @@ fn token_adapter_registrations_and_references_match_classic() {
             panic!("cases.tsv: {line}");
         };
         let source = fixtures.text(&format!("token-adapters/{file}"));
-        let classic = if codes == "-" { vec![] } else { codes.split(',').collect() };
+        let classic = if codes == "-" {
+            vec![]
+        } else {
+            codes.split(',').collect()
+        };
         let difference = FRONT_DIFFERENCES.iter().find(|(name, ..)| *name == file);
         for (ending, text) in [("LF", source.clone()), ("CRLF", crlf(&source))] {
             checked += 1;
             let result = compile(&text);
             let observed = diagnostics(&result);
-            let codes: Vec<&str> = observed.iter().map(|d| d["code"].as_str().unwrap()).collect();
+            let codes: Vec<&str> = observed
+                .iter()
+                .map(|d| d["code"].as_str().unwrap())
+                .collect();
             let expected: Vec<&str> = match difference {
                 Some((_, ubnfc, _)) => {
                     used_differences.insert(file);
-                    if *ubnfc == "-" { vec![] } else { vec![*ubnfc] }
+                    if *ubnfc == "-" {
+                        vec![]
+                    } else {
+                        vec![*ubnfc]
+                    }
                 }
                 None => classic.clone(),
             };
@@ -138,7 +149,10 @@ fn token_adapter_registrations_and_references_match_classic() {
                 continue;
             }
             // 登録の診断は setting 全体、参照の診断は token 宣言全体を指す。
-            for d in observed.iter().filter(|d| d["code"].as_str().unwrap().starts_with("P-ADAPTER-")) {
+            for d in observed
+                .iter()
+                .filter(|d| d["code"].as_str().unwrap().starts_with("P-ADAPTER-"))
+            {
                 let [start, end] = [0, 1].map(|i| d["span"][i].as_u64().unwrap() as usize);
                 let spanned: String = text.chars().skip(start).take(end - start).collect();
                 if !(spanned.starts_with("@tokenAdapter") || spanned.starts_with("token ")) {
@@ -196,7 +210,10 @@ fn token_adapter_and_contract_diagnostics_match_classic_order() {
                     json!(diagnostics(&result))
                 ));
             } else if expected.is_empty() && result.is_err() {
-                failures.push(format!("{name} {ending}: Classic は受理、ubnfc {}", json!(diagnostics(&result))));
+                failures.push(format!(
+                    "{name} {ending}: Classic は受理、ubnfc {}",
+                    json!(diagnostics(&result))
+                ));
             }
         }
     }
@@ -207,11 +224,18 @@ fn token_adapter_and_contract_diagnostics_match_classic_order() {
         let name = case["name"].as_str().unwrap();
         let source = case["source"].as_str().unwrap();
         for (ending, text) in [("LF", source.to_owned()), ("CRLF", crlf(source))] {
-            let first = diagnostics(&compile(&text))
-                .first()
-                .map(|d| format!("{}: {}", d["code"].as_str().unwrap(), d["message"].as_str().unwrap()));
+            let first = diagnostics(&compile(&text)).first().map(|d| {
+                format!(
+                    "{}: {}",
+                    d["code"].as_str().unwrap(),
+                    d["message"].as_str().unwrap()
+                )
+            });
             if first.as_deref() != case["first"].as_str() {
-                failures.push(format!("generate-order/{name} {ending}: Classic {} ubnfc {first:?}", case["first"]));
+                failures.push(format!(
+                    "generate-order/{name} {ending}: Classic {} ubnfc {first:?}",
+                    case["first"]
+                ));
             }
         }
     }
@@ -232,17 +256,30 @@ fn feature_diagnostics_match_classic() {
             let features: Vec<String> = observed
                 .iter()
                 .filter(|d| d["code"].as_str().unwrap().starts_with("E-FEATURE-"))
-                .map(|d| format!("{}: {}", d["code"].as_str().unwrap(), d["message"].as_str().unwrap()))
+                .map(|d| {
+                    format!(
+                        "{}: {}",
+                        d["code"].as_str().unwrap(),
+                        d["message"].as_str().unwrap()
+                    )
+                })
                 .collect();
             if json!(features) != case["features"] {
-                failures.push(format!("{name} {ending}: features Classic {} ubnfc {features:?}", case["features"]));
+                failures.push(format!(
+                    "{name} {ending}: features Classic {} ubnfc {features:?}",
+                    case["features"]
+                ));
             }
             // 先頭のエラーは adapter・contract・feature の系統だけ比べる。宣言的 token の
             // E-LEXICAL は ubnfc の既存の検査（D-063 など）で code と本文が別の対象。
             let classic_first = case["first"].as_str();
-            let ours = observed
-                .first()
-                .map(|d| format!("{}: {}", d["code"].as_str().unwrap(), d["message"].as_str().unwrap()));
+            let ours = observed.first().map(|d| {
+                format!(
+                    "{}: {}",
+                    d["code"].as_str().unwrap(),
+                    d["message"].as_str().unwrap()
+                )
+            });
             match classic_first {
                 None => {
                     if !observed.is_empty() {
@@ -251,7 +288,9 @@ fn feature_diagnostics_match_classic() {
                 }
                 Some(first) if !first.starts_with("E-LEXICAL") => {
                     if ours.as_deref() != Some(first) {
-                        failures.push(format!("{name} {ending}: first Classic {first} ubnfc {ours:?}"));
+                        failures.push(format!(
+                            "{name} {ending}: first Classic {first} ubnfc {ours:?}"
+                        ));
                     }
                 }
                 Some(_) => {}
@@ -331,7 +370,12 @@ public final class {name} {{
     (format!("{}.java", class.replace('.', "/")), source)
 }
 
-pub(crate) const GENERATED_BB: Providers = Providers { rust: generated_rust, java: generated_java, host_rust: "", host_java: &[] };
+pub(crate) const GENERATED_BB: Providers = Providers {
+    rust: generated_rust,
+    java: generated_java,
+    host_rust: "",
+    host_java: &[],
+};
 
 /// custom adapter の provider の作り方（Rust の関数名・Java の class 名 → source）。
 #[derive(Clone, Copy)]
@@ -343,7 +387,12 @@ pub(crate) struct Providers {
     /// consumer に足す host の Java（package からの path と source）。
     pub(crate) host_java: &'static [(&'static str, &'static str)],
 }
-pub(crate) const SMILE_X: Providers = Providers { rust: rust_provider, java: java_provider, host_rust: "", host_java: &[] };
+pub(crate) const SMILE_X: Providers = Providers {
+    rust: rust_provider,
+    java: java_provider,
+    host_rust: "",
+    host_java: &[],
+};
 
 /// custom adapter の provider を足して consumer を生成・compile する。
 pub(crate) fn generate_with_providers(
@@ -356,7 +405,12 @@ pub(crate) fn generate_with_providers(
     let mut java_classes = BTreeSet::new();
     for token in &ir.semantics.tokens {
         if let ubnfc_front::ir::TokenSpec::Adapter {
-            binding: ubnfc_front::ir::TokenAdapter::Custom { java_class, rust_function, .. },
+            binding:
+                ubnfc_front::ir::TokenAdapter::Custom {
+                    java_class,
+                    rust_function,
+                    ..
+                },
             ..
         } = &token.spec
         {
@@ -383,8 +437,15 @@ pub(crate) fn generate_with_providers(
                 .args(["--package", "target", "--emit-driver"]),
             "Java 生成",
         );
-        let host = providers.host_java.iter().map(|(path, source)| ((*path).to_owned(), (*source).to_owned()));
-        for (path, source) in java_classes.iter().map(|class| (providers.java)(class)).chain(host) {
+        let host = providers
+            .host_java
+            .iter()
+            .map(|(path, source)| ((*path).to_owned(), (*source).to_owned()));
+        for (path, source) in java_classes
+            .iter()
+            .map(|class| (providers.java)(class))
+            .chain(host)
+        {
             let path = sources.join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, source).unwrap();
@@ -415,7 +476,14 @@ pub(crate) fn generate_with_providers(
     successful(
         Command::new(env!("CARGO"))
             .current_dir(folder)
-            .args(["build", "--offline", "--quiet", "--bin", "driver", "--target-dir"])
+            .args([
+                "build",
+                "--offline",
+                "--quiet",
+                "--bin",
+                "driver",
+                "--target-dir",
+            ])
             .arg(&target),
         "生成 Rust consumer のコンパイル",
     );
@@ -436,7 +504,11 @@ struct RuntimeGroup {
 fn runtime_groups(fixtures: &Fixtures) -> Vec<RuntimeGroup> {
     let mut groups = Vec::new();
     let custom = fixtures.text("token-adapters/custom.ubnf");
-    for fixture in fixtures.json("token-adapters/runtime.json").as_array().unwrap() {
+    for fixture in fixtures
+        .json("token-adapters/runtime.json")
+        .as_array()
+        .unwrap()
+    {
         // Classic の TokenAdapterConformanceTest と同じ置換で文法を作る。
         let mut source = custom.replace(
             "Root ::= WORD @value;",
@@ -446,7 +518,10 @@ fn runtime_groups(fixtures: &Fixtures) -> Vec<RuntimeGroup> {
             source = source.replace("token WORD =", &format!("token {alias} ="));
         }
         if fixture.get("whitespace").is_some() {
-            source = source.replace("grammar Custom {", "grammar Custom {\n @whitespace: javaStyle");
+            source = source.replace(
+                "grammar Custom {",
+                "grammar Custom {\n @whitespace: javaStyle",
+            );
         }
         groups.push(RuntimeGroup {
             label: format!("token-adapters/{}", fixture["name"].as_str().unwrap()),
@@ -455,7 +530,11 @@ fn runtime_groups(fixtures: &Fixtures) -> Vec<RuntimeGroup> {
             record: "Value",
         });
     }
-    for fixture in fixtures.json("tiny-string-token/corpus.json").as_array().unwrap() {
+    for fixture in fixtures
+        .json("tiny-string-token/corpus.json")
+        .as_array()
+        .unwrap()
+    {
         let source = format!(
             "grammar TinyString {{ {}token STRING = ADAPTER('tinyexpression.string', version=1)\ntoken END = EOF\n{}\n@root @mapping(Value, params=[value]) Root ::= {}; }}",
             if fixture.get("whitespace").is_some() { "@whitespace: javaStyle " } else { "" },
@@ -469,7 +548,11 @@ fn runtime_groups(fixtures: &Fixtures) -> Vec<RuntimeGroup> {
             record: "Value",
         });
     }
-    for fixture in fixtures.json("tiny-code-fence/corpus.json").as_array().unwrap() {
+    for fixture in fixtures
+        .json("tiny-code-fence/corpus.json")
+        .as_array()
+        .unwrap()
+    {
         let params: Vec<&str> = fixture["params"]
             .as_array()
             .unwrap()
@@ -516,14 +599,24 @@ fn shared_contract(response: &Value) -> Value {
                 .filter(|label| {
                     let label = label.as_str().unwrap();
                     !label.ends_with("Parser")
-                        && !matches!(label, "Repeat" | "OneOrMore" | "Bounded" | "Optional" | "__CaptureSite")
+                        && !matches!(
+                            label,
+                            "Repeat" | "OneOrMore" | "Bounded" | "Optional" | "__CaptureSite"
+                        )
                 })
                 .collect();
             json!([d["kind"], d["farthestOffset"], shared, d["origin"]])
         })
         .collect();
-    json!([response["accepted"], response["allConsumed"], response["consumed"], response["matched"],
-        response["ast"], response["mappingError"], diagnostics])
+    json!([
+        response["accepted"],
+        response["allConsumed"],
+        response["consumed"],
+        response["matched"],
+        response["ast"],
+        response["mappingError"],
+        diagnostics
+    ])
 }
 
 fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) -> Vec<String> {
@@ -574,7 +667,9 @@ fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) ->
         }
     }
     for (index, case) in group.cases.iter().enumerate() {
-        let id = case["id"].as_str().map_or_else(|| index.to_string(), str::to_owned);
+        let id = case["id"]
+            .as_str()
+            .map_or_else(|| index.to_string(), str::to_owned);
         // runtime.json は全入力を受理した行だけが span を持つ。
         let accepted = case["accepted"]
             .as_bool()
@@ -592,7 +687,11 @@ fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) ->
         for (mode, (mode_name, _)) in MODES.iter().enumerate() {
             let response = &responses[&(index * MODES.len() + mode)];
             assert!(response.get("error").is_none(), "{label}/{id}: {response}");
-            let observed = json!([response["accepted"], response["consumed"], response["matched"]]);
+            let observed = json!([
+                response["accepted"],
+                response["consumed"],
+                response["matched"]
+            ]);
             let mut cmp = Comparison::default();
             cmp.check("prefix", &case["prefix"], &observed);
             cmp.check("allConsumed", &json!(accepted), &response["allConsumed"]);
@@ -600,7 +699,11 @@ fn observe_runtime(scratch: &Path, java: Option<&Path>, group: &RuntimeGroup) ->
             cmp.check("mappingError", &Value::Null, &response["mappingError"]);
             if mode > 0 {
                 // 診断なしで再解析する経路（memo・最適化の on/off）でも主診断は同じ。
-                cmp.check("diagnostics", &baseline["diagnostics"], &response["diagnostics"]);
+                cmp.check(
+                    "diagnostics",
+                    &baseline["diagnostics"],
+                    &response["diagnostics"],
+                );
             }
             if !cmp.0.is_empty() {
                 failures.push(format!(
@@ -619,7 +722,10 @@ fn token_adapter_runtime_matches_classic() {
     let groups = runtime_groups(&fixtures);
     // custom 5 文法 16 入力、文字列 7 文法 39 入力、fence 14 文法 86 入力（Classic の README の数）。
     assert_eq!(groups.len(), 26);
-    assert_eq!(groups.iter().map(|g| g.cases.len()).sum::<usize>(), 16 + 39 + 86);
+    assert_eq!(
+        groups.iter().map(|g| g.cases.len()).sum::<usize>(),
+        16 + 39 + 86
+    );
     let java = std::env::var_os("UBNFC_CLASSIC_JAVA_CLASSES").map(PathBuf::from);
     let backend = if java.is_some() { "java" } else { "rust" };
     let scratch = Scratch::new().unwrap();
@@ -631,7 +737,9 @@ fn token_adapter_runtime_matches_classic() {
                     let mut failures = Vec::new();
                     loop {
                         let index = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(group) = groups.get(index) else { break };
+                        let Some(group) = groups.get(index) else {
+                            break;
+                        };
                         let path = scratch.0.join(format!("adapter-{index}"));
                         fs::create_dir(&path).unwrap();
                         failures.extend(observe_runtime(&path, java.as_deref(), group));
@@ -641,9 +749,16 @@ fn token_adapter_runtime_matches_classic() {
                 })
             })
             .collect();
-        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap())
+            .collect()
     });
-    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{backend}: Classic と異なります\n{}",
+        failures.join("\n")
+    );
 }
 
 // ---- #164: parse bindings と返却 source -------------------------------------------------
@@ -749,7 +864,10 @@ pub(crate) fn exchange_both(
         let public = |id: usize, response: &Value| {
             let mut shared = shared_contract(response);
             if requests[id]["entry"].is_null() {
-                shared.as_array_mut().unwrap().push(response["valueSpans"].clone());
+                shared
+                    .as_array_mut()
+                    .unwrap()
+                    .push(response["valueSpans"].clone());
             } else {
                 shared[4] = Value::Null;
             }
@@ -757,7 +875,11 @@ pub(crate) fn exchange_both(
         };
         for (id, response) in &responses {
             if public(*id, response) != public(*id, &observed[id]) {
-                failures.push(format!("{label} 要求 {id}: Java {} / Rust {}", public(*id, response), public(*id, &observed[id])));
+                failures.push(format!(
+                    "{label} 要求 {id}: Java {} / Rust {}",
+                    public(*id, response),
+                    public(*id, &observed[id])
+                ));
             }
         }
     }
@@ -777,7 +899,13 @@ fn parse_bindings_runtime_matches_classic() {
     let groups = corpus.as_array().unwrap();
     // Classic の docs/parse-composition.md の「18例」（4 文法）。
     assert_eq!(groups.len(), 4);
-    assert_eq!(groups.iter().map(|g| g["cases"].as_array().unwrap().len()).sum::<usize>(), 18);
+    assert_eq!(
+        groups
+            .iter()
+            .map(|g| g["cases"].as_array().unwrap().len())
+            .sum::<usize>(),
+        18
+    );
     let (backend, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
     let mut failures = Vec::new();
@@ -787,7 +915,10 @@ fn parse_bindings_runtime_matches_classic() {
         // 評価した結果）は、UBNF の規則に否定先読みが無いので、adapter だけの規則 Probe を入口に
         // した受理の否定として観測する（NOT は成否にかかわらず消費せず、両カーソルは 0 のまま）。
         let source = dictionary
-            .replace("WORD @value END;", &format!("{};", group["body"].as_str().unwrap()))
+            .replace(
+                "WORD @value END;",
+                &format!("{};", group["body"].as_str().unwrap()),
+            )
             .trim_end()
             .strip_suffix('}')
             .unwrap()
@@ -812,7 +943,8 @@ fn parse_bindings_runtime_matches_classic() {
         for case in cases {
             for entry in [Value::Null, json!("Probe")] {
                 for (_, flags) in MODES {
-                    let mut options = json!({"lexical": false, "scope": true, "bindings": case["bindings"]});
+                    let mut options =
+                        json!({"lexical": false, "scope": true, "bindings": case["bindings"]});
                     for (flag, value) in flags {
                         options[flag] = json!(value);
                     }
@@ -826,18 +958,33 @@ fn parse_bindings_runtime_matches_classic() {
         }
         let path = scratch.0.join(format!("bindings-{index}"));
         fs::create_dir(&path).unwrap();
-        let (responses, mismatched) =
-            exchange_both(&path, java.as_deref(), &ir, Providers { rust: dictionary_rust, java: dictionary_java, host_rust: "", host_java: &[] }, name, &requests);
+        let (responses, mismatched) = exchange_both(
+            &path,
+            java.as_deref(),
+            &ir,
+            Providers {
+                rust: dictionary_rust,
+                java: dictionary_java,
+                host_rust: "",
+                host_java: &[],
+            },
+            name,
+            &requests,
+        );
         failures.extend(mismatched);
         for (n, case) in cases.iter().enumerate() {
             let expected = &case["expected"];
             let input: Vec<char> = case["input"].as_str().unwrap().chars().collect();
             let lookup = |key: String| -> Vec<Value> {
-                case["bindings"].get(&key).and_then(Value::as_array).cloned().unwrap_or_default()
+                case["bindings"]
+                    .get(&key)
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
             };
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
-                let root = &responses[&((n * 2 * MODES.len() + mode))];
-                let ahead = &responses[&(((n * 2 + 1) * MODES.len() + mode))];
+                let root = &responses[&(n * 2 * MODES.len() + mode)];
+                let ahead = &responses[&((n * 2 + 1) * MODES.len() + mode)];
                 assert!(root.get("error").is_none(), "{name}: {root}");
                 // 値はホスト側で AST の値 span と同じ snapshot から作る（Classic の captures と同じ）。
                 let values: Vec<Value> = root["valueSpans"]
@@ -858,9 +1005,17 @@ fn parse_bindings_runtime_matches_classic() {
                 let probe = ahead["accepted"].as_bool().unwrap();
                 cmp.check("ahead", &expected["ahead"], &json!([!probe, 0, 0]));
                 if !probe {
-                    cmp.check("ahead-cursor", &json!([0, 0]), &json!([ahead["consumed"], ahead["matched"]]));
+                    cmp.check(
+                        "ahead-cursor",
+                        &json!([0, 0]),
+                        &json!([ahead["consumed"], ahead["matched"]]),
+                    );
                 }
-                cmp.check("prefix", &expected["prefix"], &json!([root["accepted"], root["consumed"], root["matched"]]));
+                cmp.check(
+                    "prefix",
+                    &expected["prefix"],
+                    &json!([root["accepted"], root["consumed"], root["matched"]]),
+                );
                 cmp.check("ast", &expected["ast"], &root["ast"]);
                 cmp.check("values", &expected["values"], &json!(values));
                 cmp.check("mappingError", &Value::Null, &root["mappingError"]);
@@ -875,7 +1030,11 @@ fn parse_bindings_runtime_matches_classic() {
         }
         fs::remove_dir_all(path).unwrap();
     }
-    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{backend}: Classic と異なります\n{}",
+        failures.join("\n")
+    );
 }
 
 /// owned-capture/cases.json のうち投影・生成 source を返す ADAPTER の 24 文法（#164 の `*-without-owned` 6 文法と
@@ -913,7 +1072,11 @@ fn owned_capture_sources_match_classic() {
                 .then(|| input.chars().take(consumed).collect())
         };
         let mut requests = Vec::new();
-        for input in cases.iter().map(|c| c["input"].clone()).chain(cases.iter().filter_map(|c| prefix_of(c).map(Value::from))) {
+        for input in cases
+            .iter()
+            .map(|c| c["input"].clone())
+            .chain(cases.iter().filter_map(|c| prefix_of(c).map(Value::from)))
+        {
             for (_, flags) in MODES {
                 let mut options = json!({"lexical": false, "scope": true});
                 for (flag, value) in flags {
@@ -927,8 +1090,19 @@ fn owned_capture_sources_match_classic() {
         }
         let path = scratch.0.join(format!("noninput-{index}"));
         fs::create_dir(&path).unwrap();
-        let (responses, mismatched) =
-            exchange_both(&path, java.as_deref(), &ir, Providers { rust: noninput_rust, java: noninput_java, host_rust: "", host_java: &[] }, name, &requests);
+        let (responses, mismatched) = exchange_both(
+            &path,
+            java.as_deref(),
+            &ir,
+            Providers {
+                rust: noninput_rust,
+                java: noninput_java,
+                host_rust: "",
+                host_java: &[],
+            },
+            name,
+            &requests,
+        );
         failures.extend(mismatched);
         let mut prefixes = cases.len();
         for (n, case) in cases.iter().enumerate() {
@@ -937,20 +1111,28 @@ fn owned_capture_sources_match_classic() {
                 prefixes - 1
             });
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
-                let response = &responses[&((n * MODES.len() + mode))];
+                let response = &responses[&(n * MODES.len() + mode)];
                 assert!(response.get("error").is_none(), "{name}: {response}");
                 let mut cmp = Comparison::default();
                 cmp.check(
                     "prefix",
                     &json!([case["success"], case["consumed"], case["matched"]]),
-                    &json!([response["accepted"], response["consumed"], response["matched"]]),
+                    &json!([
+                        response["accepted"],
+                        response["consumed"],
+                        response["matched"]
+                    ]),
                 );
                 // AST は全入力解析の結果。prefix だけを受理する行は、全入力解析が AST を持たないことと、
                 // prefix を入力にした解析の AST を比べる。
                 let ast = case.get("ast").unwrap_or(&Value::Null);
                 if let Some(p) = prefix {
                     cmp.check("ast", &Value::Null, &response["ast"]);
-                    cmp.check("prefixAst", ast, &responses[&(p * MODES.len() + mode)]["ast"]);
+                    cmp.check(
+                        "prefixAst",
+                        ast,
+                        &responses[&(p * MODES.len() + mode)]["ast"],
+                    );
                 } else {
                     cmp.check("ast", ast, &response["ast"]);
                 }
@@ -963,16 +1145,25 @@ fn owned_capture_sources_match_classic() {
                         &json!([
                             diagnostic["kind"],
                             diagnostic["offset"],
-                            diagnostic["expected"].as_array().is_some_and(|e| e.iter().any(|e| e == "original input source"))
+                            diagnostic["expected"]
+                                .as_array()
+                                .is_some_and(|e| e.iter().any(|e| e == "original input source"))
                         ]),
                     );
                 }
                 if !cmp.0.is_empty() {
-                    failures.push(format!("{name} {mode_name}: {}", serde_json::to_string(&cmp.0).unwrap()));
+                    failures.push(format!(
+                        "{name} {mode_name}: {}",
+                        serde_json::to_string(&cmp.0).unwrap()
+                    ));
                 }
             }
         }
         fs::remove_dir_all(path).unwrap();
     }
-    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{backend}: Classic と異なります\n{}",
+        failures.join("\n")
+    );
 }
