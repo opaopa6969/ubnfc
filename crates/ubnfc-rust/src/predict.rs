@@ -272,18 +272,9 @@ fn longest_choice(g: &Generator<'_>, expr: &Expr) -> bool {
         return false;
     };
     let plan = g.ir.plan.choices.iter().find(|p| p.expr_id == expr.id);
-    plan.map_or(
-        matches!(
-            selection,
-            ChoiceSelection::Longest | ChoiceSelection::UniqueLongest
-        ),
-        |p| {
-            matches!(
-                p.strategy,
-                ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest
-            )
-        },
-    )
+    plan.map_or(matches!(selection, ChoiceSelection::Longest | ChoiceSelection::UniqueLongest), |p| {
+                    matches!(p.strategy, ChoicePlanStrategy::Longest | ChoicePlanStrategy::UniqueLongest)
+                })
 }
 
 fn compute(

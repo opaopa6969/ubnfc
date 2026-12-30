@@ -527,9 +527,7 @@ fn common(cx: &mut Context<'_>, rule: &r::ResolvedRule) {
                 });
             if let Some((variant, _)) = incompatible_nested_variant {
                 let variant_id = variant.id();
-                let name_in_grammar = variant_id
-                    .split_once('.')
-                    .map_or(variant_id, |(_, name)| name);
+                let name_in_grammar = variant_id.split_once('.').map_or(variant_id, |(_, name)| name);
                 cx.errors.push(LowerError::Error {
                     code: "E-COMMONFIELD-MISMATCH".into(),
                     message: format!(

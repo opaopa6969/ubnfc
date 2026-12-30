@@ -151,10 +151,7 @@ pub fn expand(decl: &mut GrammarDecl, version: u64, issues: &mut Vec<ValidationI
             ok = false;
             issues.push(issue(
                 "E-PARAM-CAPTURE",
-                format!(
-                    "{}: 引数付き規則の本体に @capture / @typeof は書けません",
-                    template.name
-                ),
+                format!("{}: 引数付き規則の本体に @capture / @typeof は書けません", template.name),
                 "capture は呼び出しの全体（`F(a) @name`）に付けてください。",
                 Some(&template.name),
                 &grammar,
@@ -409,10 +406,9 @@ fn atom_instantiates_angle(atom: &Atom) -> bool {
 /// `@capture` / `@typeof` を（入れ子も含めて）持つか。
 fn body_captures(target: &RuleBody) -> bool {
     let RuleBody::Choice { alternatives, .. } = target;
-    alternatives
-        .iter()
-        .flat_map(|a| &a.elements)
-        .any(|e| e.capture.is_some() || e.typeof_constraint.is_some() || atom_captures(&e.atom))
+    alternatives.iter().flat_map(|a| &a.elements).any(|e| {
+        e.capture.is_some() || e.typeof_constraint.is_some() || atom_captures(&e.atom)
+    })
 }
 
 fn atom_captures(atom: &Atom) -> bool {
@@ -427,11 +423,7 @@ fn atom_captures(atom: &Atom) -> bool {
 }
 
 /// Classic の引数付き規則の名前を、呼び出しではなく裸の参照として書いた箇所。
-fn bare_refs<'a>(
-    target: &RuleBody,
-    templates: &'a BTreeMap<String, TemplateDecl>,
-    out: &mut BTreeSet<&'a str>,
-) {
+fn bare_refs<'a>(target: &RuleBody, templates: &'a BTreeMap<String, TemplateDecl>, out: &mut BTreeSet<&'a str>) {
     let RuleBody::Choice { alternatives, .. } = target;
     for element in alternatives.iter().flat_map(|a| &a.elements) {
         bare_refs_atom(&element.atom, templates, out);
@@ -441,11 +433,7 @@ fn bare_refs<'a>(
     }
 }
 
-fn bare_refs_atom<'a>(
-    atom: &Atom,
-    templates: &'a BTreeMap<String, TemplateDecl>,
-    out: &mut BTreeSet<&'a str>,
-) {
+fn bare_refs_atom<'a>(atom: &Atom, templates: &'a BTreeMap<String, TemplateDecl>, out: &mut BTreeSet<&'a str>) {
     match atom {
         Atom::Ref {
             namespace: None,
@@ -774,13 +762,15 @@ fn atom(
         } => env.get(name).cloned().unwrap_or_else(|| source.clone()),
         Atom::Instantiate {
             name, args, span, ..
-        } => match instantiate(name, args, *span, env, templates, params, cx) {
-            Some(expanded) => Atom::Group {
-                body: expanded,
-                span: *span,
-            },
-            None => failed_atom(name, *span),
-        },
+        } => {
+            match instantiate(name, args, *span, env, templates, params, cx) {
+                Some(expanded) => Atom::Group {
+                    body: expanded,
+                    span: *span,
+                },
+                None => failed_atom(name, *span),
+            }
+        }
         Atom::Group { body: b, span } => Atom::Group {
             body: body(b, env, templates, params, cx),
             span: *span,
@@ -859,17 +849,8 @@ fn instantiate(
         return None;
     }
     // 実引数は**呼び出し側の環境で先に**展開する（call-by-value）。
-    let actuals: Vec<Atom> = args
-        .iter()
-        .map(|a| atom(a, env, templates, params, cx))
-        .collect();
-    if !within_limits(
-        name,
-        classic,
-        actuals.iter().map(atom_size).sum(),
-        actuals.iter().map(atom_depth).max().unwrap_or(0),
-        cx,
-    ) {
+    let actuals: Vec<Atom> = args.iter().map(|a| atom(a, env, templates, params, cx)).collect();
+    if !within_limits(name, classic, actuals.iter().map(atom_size).sum(), actuals.iter().map(atom_depth).max().unwrap_or(0), cx) {
         return None;
     }
     // Classic の値渡しの引数（`F(=p)`、unlaxer-parser #704）は、本体での使用を
@@ -956,10 +937,7 @@ fn instantiate(
         });
     }
     let RuleBody::Choice { alternatives, .. } = &expanded;
-    let size = alternatives
-        .iter()
-        .map(|a| a.elements.iter().map(element_size).sum::<usize>())
-        .sum();
+    let size = alternatives.iter().map(|a| a.elements.iter().map(element_size).sum::<usize>()).sum();
     if !within_limits(name, classic, size, body_depth(&expanded), cx) {
         return None;
     }

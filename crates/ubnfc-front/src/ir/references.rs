@@ -259,9 +259,7 @@ impl<'a> Validator<'a> {
         for terminal in terminals {
             let key = match terminal {
                 LexingTerminal::Literal { value } => {
-                    if value.is_empty() {
-                        self.error(p, "empty lexical literal");
-                    }
+                    if value.is_empty() { self.error(p, "empty lexical literal"); }
                     format!("literal:{value}")
                 }
                 LexingTerminal::Token { symbol_id } => {
@@ -272,9 +270,7 @@ impl<'a> Validator<'a> {
                     format!("token:{symbol_id}")
                 }
             };
-            if !seen.insert(key) {
-                self.error(p, "duplicate lexical terminal");
-            }
+            if !seen.insert(key) { self.error(p, "duplicate lexical terminal"); }
         }
     }
 
@@ -290,15 +286,9 @@ impl<'a> Validator<'a> {
                     self.error(p, "a rule reference has no source call site");
                 }
                 (ExprNode::RuleRef { .. } | ExprNode::Seq { .. }, _) | (_, None) => {}
-                _ => self.error(
-                    p,
-                    "a source call site must be a rule reference or a separated pair",
-                ),
+                _ => self.error(p, "a source call site must be a rule reference or a separated pair"),
             }
-            let depths = site
-                .into_iter()
-                .flat_map(|s| [Some(s.depth), s.sole_depth])
-                .flatten();
+            let depths = site.into_iter().flat_map(|s| [Some(s.depth), s.sole_depth]).flatten();
             for depth in depths {
                 if !(1..=crate::preferred::MAX_DEPTH).contains(&depth) {
                     self.error(p, "source call-site depth must be 1..=4096");
@@ -306,26 +296,16 @@ impl<'a> Validator<'a> {
             }
         }
         if sites.next().is_some() {
-            self.error(
-                p,
-                "source call sites are unknown, duplicate or out of order",
-            );
+            self.error(p, "source call sites are unknown, duplicate or out of order");
         }
         let mut candidates = projection.candidate_rules.iter().peekable();
         for rule in &s.rules {
-            if candidates
-                .next_if(|c| c.rule_id == rule.symbol_id)
-                .is_some()
-                && rule.skip
-            {
+            if candidates.next_if(|c| c.rule_id == rule.symbol_id).is_some() && rule.skip {
                 self.error(p, "a skipped rule cannot be a source candidate");
             }
         }
         if candidates.next().is_some() {
-            self.error(
-                p,
-                "source candidates are unknown, duplicate or out of order",
-            );
+            self.error(p, "source candidates are unknown, duplicate or out of order");
         }
         if projection.fingerprint != projection.expected_fingerprint() {
             self.error(p, "source projection fingerprint mismatch");
@@ -339,9 +319,7 @@ impl<'a> Validator<'a> {
         for (i, profile) in s.lexing.iter().enumerate() {
             let p = format!("/semantics/lexing/{i}");
             self.check("grammar", &profile.grammar_id, &p);
-            if !profiles.insert(&profile.grammar_id) {
-                self.error(&p, "duplicate lexical profile");
-            }
+            if !profiles.insert(&profile.grammar_id) { self.error(&p, "duplicate lexical profile"); }
             self.lexical_terminals(&profile.inventory, &p);
             if profile.scannerless && (profile.goals.is_empty() || !profile.inventory.is_empty()) {
                 self.error(&p, "scannerless lexical profile must have goals only");
@@ -364,10 +342,7 @@ impl<'a> Validator<'a> {
         let dependent = s.lexical_goal_dependencies();
         for (i, e) in self.ir.analysis.expressions.iter().enumerate() {
             if dependent.contains(&e.expr_id) && (e.memo_safety.success || e.memo_safety.failure) {
-                self.error(
-                    &format!("/analysis/expressions/{i}"),
-                    "unsafe lexical goal memo",
-                );
+                self.error(&format!("/analysis/expressions/{i}"), "unsafe lexical goal memo");
             }
         }
         for (i, symbol) in s.symbols.iter().enumerate() {
@@ -410,26 +385,11 @@ impl<'a> Validator<'a> {
             let p = format!("/semantics/rules/{i}");
             self.symbol_kind(&rule.symbol_id, SymbolKind::Rule, &format!("{p}/symbolId"));
             // #180: 規則注釈 namePredicate の引数と、TEXT の capture がちょうど 1 つあること。
-            let predicates: Vec<_> = rule
-                .annotations
-                .iter()
-                .filter(|a| a.name == "namePredicate")
-                .collect();
+            let predicates: Vec<_> = rule.annotations.iter().filter(|a| a.name == "namePredicate").collect();
             if !predicates.is_empty() {
-                let valid = match (
-                    predicates.as_slice(),
-                    predicates
-                        .first()
-                        .and_then(|a| crate::names::NamePredicate::from_annotation(a)),
-                ) {
+                let valid = match (predicates.as_slice(), predicates.first().and_then(|a| crate::names::NamePredicate::from_annotation(a))) {
                     ([_], Some(predicate)) => {
-                        let sites: Vec<_> = s
-                            .captures
-                            .iter()
-                            .filter(|c| {
-                                c.rule_id == rule.symbol_id && c.name == predicate.name && !c.skip
-                            })
-                            .collect();
+                        let sites: Vec<_> = s.captures.iter().filter(|c| c.rule_id == rule.symbol_id && c.name == predicate.name && !c.skip).collect();
                         crate::names::valid_id(&predicate.snapshot)
                             && crate::names::valid_version(&predicate.version)
                             && matches!(predicate.kind.as_str(), "type" | "value" | "resolved")
@@ -438,25 +398,15 @@ impl<'a> Validator<'a> {
                     _ => false,
                 };
                 if !valid {
-                    self.error(
-                        &format!("{p}/annotations"),
-                        "namePredicate は版付き snapshot と TEXT の capture 1 つを要ります",
-                    );
+                    self.error(&format!("{p}/annotations"), "namePredicate は版付き snapshot と TEXT の capture 1 つを要ります");
                 }
             }
             // #179: 規則注釈 predicate は 1 つだけ、名前は Classic の綴り。
-            let predicates: Vec<_> = rule
-                .annotations
-                .iter()
-                .filter(|a| a.name == "predicate")
-                .collect();
+            let predicates: Vec<_> = rule.annotations.iter().filter(|a| a.name == "predicate").collect();
             if !predicates.is_empty()
                 && !matches!(predicates.as_slice(), [a] if crate::predicates::name_of(a).is_some_and(crate::predicates::valid_name))
             {
-                self.error(
-                    &format!("{p}/annotations"),
-                    "predicate は綴りの正しい名前 1 つを要ります",
-                );
+                self.error(&format!("{p}/annotations"), "predicate は綴りの正しい名前 1 つを要ります");
             }
             self.owned_expr(&rule.body, &rule.symbol_id, &format!("{p}/body"));
             self.check(
@@ -495,54 +445,23 @@ impl<'a> Validator<'a> {
             );
             self.annotations(&token.annotations, &format!("{p}/annotations"));
             self.memo_safety(&token.memo_safety, &format!("{p}/memoSafety"));
-            if let TokenSpec::Adapter {
-                id,
-                version,
-                binding,
-            } = &token.spec
-            {
+            if let TokenSpec::Adapter { id, version, binding } = &token.spec {
                 let registry = crate::adapters::AdapterRegistry::builtins();
                 let reserved = registry.resolve(id, u64::from(*version)).ok();
-                let valid = crate::adapters::valid_id(id)
-                    && (1..=2147483647).contains(version)
-                    && match binding {
+                let valid = crate::adapters::valid_id(id) && (1..=2147483647).contains(version) &&
+                    match binding {
                         TokenAdapter::Builtin { .. } => reserved == Some(binding),
                         TokenAdapter::Custom {
-                            java_class,
-                            rust_function,
-                            accepts,
-                            failure,
-                            consumes,
-                            context_accessors,
-                        } => {
-                            reserved.is_none()
-                                && crate::adapters::valid_java_fqn(java_class)
-                                && crate::adapters::valid_rust_path(rust_function)
-                                && accepts
-                                    .as_deref()
-                                    .is_none_or(|value| !crate::adapters::java_is_blank(value))
-                                && failure.as_deref().is_none_or(|value| {
-                                    matches!(value, "no-consume" | "may-consume")
-                                })
-                                && consumes.as_deref().is_none_or(|value| {
-                                    matches!(value, "always" | "maybe" | "never")
-                                })
-                                && context_accessors
-                                    .windows(2)
-                                    .all(|names| names[0] < names[1])
-                                && context_accessors.iter().all(|name| {
-                                    matches!(
-                                        name.as_str(),
-                                        "source"
-                                            | "remaining"
-                                            | "position"
-                                            | "matchedPosition"
-                                            | "bindings"
-                                    )
-                                })
-                                && !token.memo_safety.success
-                                && !token.memo_safety.failure
-                        }
+                            java_class, rust_function, accepts, failure, consumes, context_accessors,
+                        } => reserved.is_none()
+                            && crate::adapters::valid_java_fqn(java_class)
+                            && crate::adapters::valid_rust_path(rust_function)
+                            && accepts.as_deref().is_none_or(|value| !crate::adapters::java_is_blank(value))
+                            && failure.as_deref().is_none_or(|value| matches!(value, "no-consume" | "may-consume"))
+                            && consumes.as_deref().is_none_or(|value| matches!(value, "always" | "maybe" | "never"))
+                            && context_accessors.windows(2).all(|names| names[0] < names[1])
+                            && context_accessors.iter().all(|name| matches!(name.as_str(), "source" | "remaining" | "position" | "matchedPosition" | "bindings"))
+                            && !token.memo_safety.success && !token.memo_safety.failure,
                     };
                 if !valid {
                     self.error(&format!("{p}/spec"), "invalid token adapter binding");
@@ -806,9 +725,7 @@ impl<'a> Validator<'a> {
                         // mixed の和（#173）の候補は葉の型だけ。
                         ValueType::Mixed { members } => {
                             !members.is_empty()
-                                && members
-                                    .iter()
-                                    .all(|m| !matches!(m, ValueType::Mixed { .. }) && leaf_ok(m))
+                                && members.iter().all(|m| !matches!(m, ValueType::Mixed { .. }) && leaf_ok(m))
                         }
                         _ => false,
                     }
@@ -1326,49 +1243,27 @@ impl<'a> Validator<'a> {
         );
         require(TokenStream, s.lexing.iter().any(|p| !p.scannerless));
         require(LexicalContext, s.lexing.iter().any(|p| !p.goals.is_empty()));
-        require(
-            TokenAdapters,
-            s.tokens
-                .iter()
-                .any(|t| matches!(t.spec, TokenSpec::Adapter { .. })),
-        );
+        require(TokenAdapters, s.tokens.iter().any(|t| matches!(t.spec, TokenSpec::Adapter { .. })));
         require(
             NamePredicates,
-            s.rules
-                .iter()
-                .any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
+            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "namePredicate")),
         );
         require(
             SemanticPredicates,
-            s.rules
-                .iter()
-                .any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
+            s.rules.iter().any(|r| r.annotations.iter().any(|a| a.name == "predicate")),
         );
         require(
             EmbeddedGrammars,
-            ir.grammar_units.iter().any(|u| {
-                u.annotations
-                    .iter()
-                    .any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))
-            }),
+            ir.grammar_units
+                .iter()
+                .any(|u| u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))),
         );
         require(PreferredSnapshots, s.source_projection.is_some());
         require(Captures, !s.captures.is_empty());
-        require(
-            OwnedCaptures,
-            s.expressions.iter().any(|e| e.node.is_owned_capture()),
-        );
-        require(
-            RaisedFailures,
-            s.expressions.iter().any(|e| e.node.is_raising()),
-        );
-        require(
-            NestedCaptures,
-            s.captures.iter().any(|c| c.value_type.is_nested())
-                || s.typeof_constraints
-                    .iter()
-                    .any(|t| t.comparison_kind == crate::ir::TypeofComparisonKind::NestedOuterType),
-        );
+        require(OwnedCaptures, s.expressions.iter().any(|e| e.node.is_owned_capture()));
+        require(RaisedFailures, s.expressions.iter().any(|e| e.node.is_raising()));
+        require(NestedCaptures, s.captures.iter().any(|c| c.value_type.is_nested())
+            || s.typeof_constraints.iter().any(|t| t.comparison_kind == crate::ir::TypeofComparisonKind::NestedOuterType));
         require(
             DeclarativeTokens,
             s.tokens
@@ -1573,11 +1468,7 @@ impl Semantics {
         let named: BTreeSet<&ExprId> = self
             .rules
             .iter()
-            .filter(|rule| {
-                rule.annotations
-                    .iter()
-                    .any(|a| a.name == "namePredicate" || a.name == "predicate")
-            })
+            .filter(|rule| rule.annotations.iter().any(|a| a.name == "namePredicate" || a.name == "predicate"))
             .map(|rule| &rule.body)
             .collect();
         self.seeded(|expr| expr.node.is_raising() || named.contains(&expr.id))
@@ -1624,20 +1515,14 @@ impl Semantics {
         self.seeded(|expr| seed(&expr.node))
     }
     fn seeded(&self, seed: impl Fn(&Expr) -> bool) -> BTreeSet<&ExprId> {
-        let mut pending: Vec<_> = self
-            .expressions
-            .iter()
+        let mut pending: Vec<_> = self.expressions.iter()
             .filter(|expr| seed(expr))
             .map(|expr| &expr.id)
             .collect();
         if pending.is_empty() {
             return BTreeSet::new();
         }
-        let bodies: BTreeMap<_, _> = self
-            .rules
-            .iter()
-            .map(|rule| (&rule.symbol_id, &rule.body))
-            .collect();
+        let bodies: BTreeMap<_, _> = self.rules.iter().map(|rule| (&rule.symbol_id, &rule.body)).collect();
         let mut callers = BTreeMap::<_, Vec<_>>::new();
         for expr in &self.expressions {
             for child in expr.node.children() {
@@ -1663,16 +1548,10 @@ impl Semantics {
 
 impl ExprNode {
     pub fn is_owned_capture(&self) -> bool {
-        matches!(
-            self,
-            Self::OwnedCapture { .. } | Self::CaptureScope { .. } | Self::Replay { .. }
-        )
+        matches!(self, Self::OwnedCapture { .. } | Self::CaptureScope { .. } | Self::Replay { .. })
     }
     pub fn is_raising(&self) -> bool {
-        matches!(
-            self,
-            Self::Commit { .. } | Self::Label { .. } | Self::Catch { .. }
-        )
+        matches!(self, Self::Commit { .. } | Self::Label { .. } | Self::Catch { .. })
     }
     /// 文法順の構造上の子。ruleRef/tokenRef の参照先は子に含めない。
     pub fn children(&self) -> Vec<&ExprId> {

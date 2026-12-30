@@ -128,17 +128,13 @@ pub(crate) fn generate(ir: &GrammarIr) -> Result<String, EmitError> {
                 }
                 // #230: literal（文字列）にもなる operand は、literal の callback に渡す。
                 let operand = |field: &AstField, deref: &str, name: &str| {
-                    if matches!(&field.value_type, ValueType::Mixed { members } if members.contains(&ValueType::Text {}))
-                    {
+                    if matches!(&field.value_type, ValueType::Mixed { members } if members.contains(&ValueType::Text {})) {
                         format!("match {deref}{name} {{Ast::Text(text)=>self.eval_leaf(text)?,node=>self.eval(node)?}}")
                     } else {
                         format!("self.eval({name})?")
                     }
                 };
-                let (left, right) = (
-                    operand(left, "&**", "left"),
-                    operand(right.unwrap(), "", "right"),
-                );
+                let (left, right) = (operand(left, "&**", "left"), operand(right.unwrap(), "", "right"));
                 writeln!(s,"let mut current={left};for (op,right) in node.{o}.iter().zip(&node.{r}) {{let right={right};current=self.apply_binary(op,current,right)?;}}Ok(current)").unwrap();
                 binary = true;
             }

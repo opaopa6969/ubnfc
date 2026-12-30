@@ -158,11 +158,14 @@ pub(super) fn policy(cx: &mut Context<'_>, grammar: &r::Grammar, rule: &r::Resol
             }
         }
     }
-    if let Some(p) = cx.out.semantics.trivia.policies.iter().find(|p| {
-        p.token_stream == token_stream
-            && p.raw_settings == raw
-            && p.effective_delimiter_set == delimiters
-    }) {
+    if let Some(p) = cx
+        .out
+        .semantics
+        .trivia
+        .policies
+        .iter()
+        .find(|p| p.token_stream == token_stream && p.raw_settings == raw && p.effective_delimiter_set == delimiters)
+    {
         return p.id.clone();
     }
     let base = if enabled {

@@ -105,26 +105,10 @@ const HOST: Providers = Providers {
 /// ubnfc に無い字句 profile の検査が Classic で先に立つ行（Classic の code → ubnfc の code）。
 /// どちらも生成前に拒否し、述語の拒否より前の段で止まることは同じ（`@lexicalContext` は #178 で一致した）。
 const PROFILE_FIRST: [(&str, &str, &str); 4] = [
-    (
-        "invalid-token-stream-setting-precedes-predicate-refusal",
-        "E-TOKEN-STREAM-SETTING",
-        "E-PREDICATE-COMBINATION",
-    ),
-    (
-        "token-stream-version-precedes-predicate-refusal",
-        "E-TOKEN-STREAM-VERSION",
-        "E-PREDICATE-COMBINATION",
-    ),
-    (
-        "nullable-token-stream-token-precedes-predicate-refusal",
-        "E-TOKEN-STREAM-TOKEN",
-        "E-PREDICATE-COMBINATION",
-    ),
-    (
-        "invalid-comment-setting-precedes-invalid-predicate-name",
-        "E-COMMENT-SETTING",
-        "E-PREDICATE-NAME",
-    ),
+    ("invalid-token-stream-setting-precedes-predicate-refusal", "E-TOKEN-STREAM-SETTING", "E-PREDICATE-COMBINATION"),
+    ("token-stream-version-precedes-predicate-refusal", "E-TOKEN-STREAM-VERSION", "E-PREDICATE-COMBINATION"),
+    ("nullable-token-stream-token-precedes-predicate-refusal", "E-TOKEN-STREAM-TOKEN", "E-PREDICATE-COMBINATION"),
+    ("invalid-comment-setting-precedes-invalid-predicate-name", "E-COMMENT-SETTING", "E-PREDICATE-NAME"),
 ];
 
 #[test]
@@ -137,10 +121,7 @@ fn semantic_predicate_invalid_grammars_match_classic() {
     for group in groups {
         let name = group["name"].as_str().unwrap();
         let source = group["grammar"].as_str().unwrap();
-        let expected = match PROFILE_FIRST
-            .iter()
-            .find(|(row, classic, _)| *row == name && group["code"] == *classic)
-        {
+        let expected = match PROFILE_FIRST.iter().find(|(row, classic, _)| *row == name && group["code"] == *classic) {
             Some((_, _, ubnfc)) => ubnfc.to_string(),
             None => group["code"].as_str().unwrap().to_owned(),
         };
@@ -149,25 +130,13 @@ fn semantic_predicate_invalid_grammars_match_classic() {
                 Ok(_) => ("accepted".to_owned(), String::new()),
                 Err(error) => (
                     error["diagnostics"][0]["code"].as_str().unwrap().to_owned(),
-                    error["diagnostics"][0]["message"]
-                        .as_str()
-                        .unwrap_or("")
-                        .to_owned(),
+                    error["diagnostics"][0]["message"].as_str().unwrap_or("").to_owned(),
                 ),
             };
             if code != expected {
-                failures.push(format!(
-                    "{name} {label}: Classic {} / ubnfc {code}: {message}",
-                    group["code"]
-                ));
-            } else if expected == group["code"]
-                && group["nativeMessage"] != message.as_str()
-                && expected.starts_with("E-PREDICATE-")
-            {
-                failures.push(format!(
-                    "{name} {label}: Classic {} / ubnfc {message}",
-                    group["nativeMessage"]
-                ));
+                failures.push(format!("{name} {label}: Classic {} / ubnfc {code}: {message}", group["code"]));
+            } else if expected == group["code"] && group["nativeMessage"] != message.as_str() && expected.starts_with("E-PREDICATE-") {
+                failures.push(format!("{name} {label}: Classic {} / ubnfc {message}", group["nativeMessage"]));
             }
         }
     }
@@ -191,15 +160,8 @@ fn tampered_predicate_ir_is_rejected_by_both_backends() {
             .iter_mut()
             .find(|r| r.annotations.iter().any(|a| a.name == "predicate"))
             .unwrap();
-        let annotation = rule
-            .annotations
-            .iter_mut()
-            .find(|a| a.name == "predicate")
-            .unwrap();
-        annotation.arguments.insert(
-            "name".into(),
-            ubnfc_front::ir::JsonValue::String(name.into()),
-        );
+        let annotation = rule.annotations.iter_mut().find(|a| a.name == "predicate").unwrap();
+        annotation.arguments.insert("name".into(), ubnfc_front::ir::JsonValue::String(name.into()));
         let serialized = to_canonical_json(&tampered);
         let rust_rejected = match ubnfc_front::ir::from_json(&serialized) {
             Ok(loaded) => ubnfc_rust::emit(&loaded, &Default::default()).is_err(),
@@ -211,8 +173,7 @@ fn tampered_predicate_ir_is_rejected_by_both_backends() {
         if let Some(classpath) = java.as_deref() {
             let path = scratch.0.join(format!("tampered-{case}"));
             fs::create_dir(&path).unwrap();
-            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader")
-            {
+            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader") {
                 failures.push(format!("{case}: Java の IR 検証が拒否しませんでした"));
             }
         }
@@ -222,11 +183,7 @@ fn tampered_predicate_ir_is_rejected_by_both_backends() {
 
 /// 全入力解析の主診断（`Mapper.diagnose`）。
 fn primary(response: &Value) -> Option<&Value> {
-    response["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|d| d["origin"] == "Mapper.diagnose")
+    response["diagnostics"].as_array().unwrap().iter().find(|d| d["origin"] == "Mapper.diagnose")
 }
 
 /// callback が見た候補（Classic の oracle と同じく重複を除き、開始・終わり・text の順）。
@@ -235,21 +192,11 @@ fn candidates(response: &Value) -> Value {
         .as_array()
         .unwrap_or_else(|| panic!("predicateCandidates がありません: {response}"))
         .iter()
-        .map(|c| {
-            (
-                c[1].as_u64().unwrap(),
-                c[2].as_u64().unwrap(),
-                c[0].as_str().unwrap().to_owned(),
-            )
-        })
+        .map(|c| (c[1].as_u64().unwrap(), c[2].as_u64().unwrap(), c[0].as_str().unwrap().to_owned()))
         .collect();
     seen.sort();
     seen.dedup();
-    Value::Array(
-        seen.into_iter()
-            .map(|(start, end, text)| json!([text, start, end]))
-            .collect(),
-    )
+    Value::Array(seen.into_iter().map(|(start, end, text)| json!([text, start, end])).collect())
 }
 
 /// 要求を作って生成 consumer に送り、Java の実行では Rust consumer とも比べる。
@@ -285,33 +232,16 @@ fn semantic_predicate_corpus_matches_classic() {
     let corpus = fixtures.json("semantic-predicate/corpus.json");
     let groups = corpus.as_array().unwrap();
     assert_eq!(groups.len(), 8);
-    assert_eq!(
-        groups
-            .iter()
-            .map(|g| g["cases"].as_array().unwrap().len())
-            .sum::<usize>(),
-        38
-    );
+    assert_eq!(groups.iter().map(|g| g["cases"].as_array().unwrap().len()).sum::<usize>(), 38);
     let (backend, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
     let mut failures = Vec::new();
     for (index, group) in groups.iter().enumerate() {
         let name = group["name"].as_str().unwrap();
-        let ir =
-            compile(group["grammar"].as_str().unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let ir = compile(group["grammar"].as_str().unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
         let cases = group["cases"].as_array().unwrap();
-        let inputs: Vec<(Value, Value)> = cases
-            .iter()
-            .map(|c| (c["input"].clone(), c["bindings"].clone()))
-            .collect();
-        let (responses, mismatched) = run_group(
-            &scratch.0,
-            java.as_deref(),
-            &format!("corpus-{index}"),
-            &ir,
-            None,
-            &inputs,
-        );
+        let inputs: Vec<(Value, Value)> = cases.iter().map(|c| (c["input"].clone(), c["bindings"].clone())).collect();
+        let (responses, mismatched) = run_group(&scratch.0, java.as_deref(), &format!("corpus-{index}"), &ir, None, &inputs);
         failures.extend(mismatched);
         for (n, case) in cases.iter().enumerate() {
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
@@ -322,11 +252,7 @@ fn semantic_predicate_corpus_matches_classic() {
                 cmp.check(
                     "prefix",
                     &case["prefix"],
-                    &json!([
-                        response["accepted"],
-                        response["consumed"],
-                        response["matched"]
-                    ]),
+                    &json!([response["accepted"], response["consumed"], response["matched"]]),
                 );
                 cmp.check("candidates", &case["candidates"], &candidates(response));
                 cmp.check("mappingError", &Value::Null, &response["mappingError"]);
@@ -343,11 +269,7 @@ fn semantic_predicate_corpus_matches_classic() {
                     });
                     cmp.check("diagnostic", want, &observed);
                 } else {
-                    cmp.check(
-                        "diagnostic",
-                        &Value::Null,
-                        diagnostic.unwrap_or(&Value::Null),
-                    );
+                    cmp.check("diagnostic", &Value::Null, diagnostic.unwrap_or(&Value::Null));
                 }
                 if !cmp.0.is_empty() {
                     failures.push(format!(
@@ -359,11 +281,7 @@ fn semantic_predicate_corpus_matches_classic() {
             }
         }
     }
-    assert!(
-        failures.is_empty(),
-        "{backend}: Classic と異なります\n{}",
-        failures.join("\n")
-    );
+    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
 }
 
 /// `full.tsv` の `UBNF:` の行。`"😀\r\n" X 'c'` を `"😀\r\nc"` で解析し、X は `@predicate R ::= shape` の規則。
@@ -393,20 +311,11 @@ fn semantic_predicate_full_input_ubnf_rows_match_classic() {
         );
         let ir = compile(&source).unwrap_or_else(|e| panic!("{e}\n{source}"));
         // 候補 "c" の行は oneOf:c で受理、補集合（const:false 相当の oneOf:z）で拒否。空の候補はその逆。
-        let inputs = [
-            (json!("😀\r\nc"), json!({"p": "oneOf:c"})),
-            (json!("😀\r\nc"), json!({"p": "oneOf:"})),
-        ];
+        let inputs = [(json!("😀\r\nc"), json!({"p": "oneOf:c"})), (json!("😀\r\nc"), json!({"p": "oneOf:"}))];
         // root に mapping の無い文法の AST の表し方は言語別の既存差（`exchange_both`）。この表は候補と成否を
         // 比べるので、入口を明示して AST を共有契約から外す。
-        let (responses, mismatched) = run_group(
-            &scratch.0,
-            java.as_deref(),
-            &format!("full-{index}"),
-            &ir,
-            Some("Start"),
-            &inputs,
-        );
+        let (responses, mismatched) =
+            run_group(&scratch.0, java.as_deref(), &format!("full-{index}"), &ir, Some("Start"), &inputs);
         failures.extend(mismatched);
         let (text, start) = row[1].split_once('@').unwrap();
         let text = if text == "~" { "" } else { text };
@@ -419,18 +328,10 @@ fn semantic_predicate_full_input_ubnf_rows_match_classic() {
                 cmp.check("accepted", &json!(accepting), &response["allConsumed"]);
                 cmp.check("candidates", &want, &candidates(response));
                 if !cmp.0.is_empty() {
-                    failures.push(format!(
-                        "{} #{n} {mode_name}: {}",
-                        row[0],
-                        serde_json::to_string(&cmp.0).unwrap()
-                    ));
+                    failures.push(format!("{} #{n} {mode_name}: {}", row[0], serde_json::to_string(&cmp.0).unwrap()));
                 }
             }
         }
     }
-    assert!(
-        failures.is_empty(),
-        "{backend}: Classic と異なります\n{}",
-        failures.join("\n")
-    );
+    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
 }

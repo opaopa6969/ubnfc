@@ -38,9 +38,10 @@ pub(super) fn lower(
     // スキーマの参照キーにはその field の代表 site を保存する（前方参照も可）。
     // #174: `@nestedCaptures` の所有規則の `@typeof` は外側の意味型の浅い比較（Classic
     // `docs/nested-typeof.md`）。flat の実行時の型の同一性（D-028）と区別する。
-    let nested = rule.annotations.iter().any(
-        |a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION),
-    );
+    let nested = rule
+        .annotations
+        .iter()
+        .any(|a| matches!(a, a::Annotation::Simple { name, .. } if name == crate::nested::ANNOTATION));
     // mapping params に無い capture（比較専用の private capture、Classic と同じく許す）を比べる
     // `@typeof` も、field の値ではなく capture の出現から外側の意味型で比べる。
     let params: Vec<&String> = rule

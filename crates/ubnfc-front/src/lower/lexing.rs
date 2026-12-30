@@ -52,9 +52,11 @@ fn goals(cx: &Context<'_>, grammar: &r::Grammar) -> Vec<LexicalGoal> {
                 else {
                     return None;
                 };
-                let literals = literals.iter().map(|value| LexingTerminal::Literal {
-                    value: value.clone(),
-                });
+                let literals = literals
+                    .iter()
+                    .map(|value| LexingTerminal::Literal {
+                        value: value.clone(),
+                    });
                 let tokens = grammar
                     .tokens
                     .iter()

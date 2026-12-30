@@ -1,9 +1,9 @@
 //! Data-only adapter declarations and resolution. Neither construction nor lookup loads
 //! a Java class, compiles a Rust provider, or invokes a token parser.
 // 宣言検査は Classic の adapters.rs と validate.rs（MIT）に由来する。
-use crate::ir::TokenAdapter;
-use crate::syntax::ast::{GlobalSetting, GrammarDecl, Span, TokenValue};
 use std::collections::{BTreeMap, BTreeSet};
+use crate::syntax::ast::{GlobalSetting, GrammarDecl, Span, TokenValue};
+use crate::ir::TokenAdapter;
 
 use crate::ir::BuiltinAdapter;
 
@@ -48,11 +48,7 @@ impl AdapterRegistry {
     pub fn from_grammar(grammar: &GrammarDecl) -> (Self, Vec<AdapterDiagnostic>) {
         let mut registry = Self::builtins();
         let mut diagnostics = Vec::new();
-        for setting in grammar
-            .settings
-            .iter()
-            .filter(|s| setting_key(s) == "tokenAdapter")
-        {
+        for setting in grammar.settings.iter().filter(|s| setting_key(s) == "tokenAdapter") {
             match parse_definition(setting) {
                 Ok((id, version, binding)) => {
                     let key = (id.clone(), version);
@@ -96,7 +92,11 @@ impl AdapterRegistry {
     }
 
     /// Resolve a parsed token reference without loading or executing its provider.
-    pub fn resolve(&self, id: &str, version: u64) -> Result<&TokenAdapter, (&'static str, String)> {
+    pub fn resolve(
+        &self,
+        id: &str,
+        version: u64,
+    ) -> Result<&TokenAdapter, (&'static str, String)> {
         if !valid_id(id) {
             return Err(("P-ADAPTER-DEFINITION", id.to_owned()));
         }
@@ -112,6 +112,7 @@ impl AdapterRegistry {
             Err(("P-ADAPTER-UNKNOWN", id.to_owned()))
         }
     }
+
 }
 
 fn parse_definition(setting: &GlobalSetting) -> Result<(String, u32, TokenAdapter), String> {
@@ -167,18 +168,14 @@ fn parse_definition(setting: &GlobalSetting) -> Result<(String, u32, TokenAdapte
     }
     let context_accessors = context_accessors(fields.get("context").copied().unwrap_or(""))
         .ok_or_else(|| id.to_owned())?;
-    Ok((
-        id.to_owned(),
-        version,
-        TokenAdapter::Custom {
-            java_class: java_class.to_owned(),
-            rust_function: rust_function.to_owned(),
-            accepts,
-            failure,
-            consumes,
-            context_accessors: context_accessors.into_iter().collect(),
-        },
-    ))
+    Ok((id.to_owned(), version, TokenAdapter::Custom {
+        java_class: java_class.to_owned(),
+        rust_function: rust_function.to_owned(),
+        accepts,
+        failure,
+        consumes,
+        context_accessors: context_accessors.into_iter().collect(),
+    }))
 }
 
 // String.isBlank uses Character.isWhitespace, not Unicode White_Space (Rust trim).
@@ -512,3 +509,4 @@ pub fn valid_rust_path(path: &str) -> bool {
                     ))
         })
 }
+

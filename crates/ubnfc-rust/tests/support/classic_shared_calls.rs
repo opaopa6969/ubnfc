@@ -15,12 +15,7 @@
 use super::adapters::{backend_and_java, Fixtures};
 use super::*;
 
-const GRAMMARS: [(&str, &str); 4] = [
-    ("childa", "ChildA"),
-    ("childb", "ChildB"),
-    ("boundary", "Boundary"),
-    ("parent", "Parent"),
-];
+const GRAMMARS: [(&str, &str); 4] = [("childa", "ChildA"), ("childb", "ChildB"), ("boundary", "Boundary"), ("parent", "Parent")];
 
 /// ChildA / ChildB の `shared.state`（Classic `StateToken` と同じく `a` を 1 文字受理する）。
 const HOST_CHILD_RUST: &str = r#"
@@ -500,12 +495,7 @@ fn java_files(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// 4 文法を 1 つの consumer にまとめて probe を実行し、出力の行を返す。
-fn run_probe(
-    work: &Path,
-    java: Option<&Path>,
-    irs: &[(&str, GrammarIr)],
-    inputs: [&Path; 3],
-) -> String {
+fn run_probe(work: &Path, java: Option<&Path>, irs: &[(&str, GrammarIr)], inputs: [&Path; 3]) -> String {
     if let Some(classes) = java {
         let sources = work.join("java");
         for (module, ir) in irs {
@@ -538,40 +528,18 @@ fn run_probe(
         // 生成物の最低 Java は 17（D-081）。custom ADAPTER の生成 Java も 17 で通る（#287）。
         success(
             Command::new("javac")
-                .args([
-                    "--release",
-                    "17",
-                    "-Xlint:all",
-                    "-Werror",
-                    "-encoding",
-                    "UTF-8",
-                    "-d",
-                ])
+                .args(["--release", "17", "-Xlint:all", "-Werror", "-encoding", "UTF-8", "-d"])
                 .arg(&classes_out)
                 .args(files)
                 .output()
                 .unwrap(),
         );
-        return success(
-            Command::new("java")
-                .arg("-cp")
-                .arg(&classes_out)
-                .arg("Probe")
-                .args(inputs)
-                .output()
-                .unwrap(),
-        );
+        return success(Command::new("java").arg("-cp").arg(&classes_out).arg("Probe").args(inputs).output().unwrap());
     }
     // 生成 crate ごとに `crate::state_token` などの provider の path が自分の root を指すので、文法ごとに rlib にする。
     for (module, ir) in irs {
-        let generated = ubnfc_rust::emit(
-            ir,
-            &ubnfc_rust::EmitOptions {
-                emit_driver: false,
-                ..Default::default()
-            },
-        )
-        .unwrap_or_else(|e| panic!("{module}: {e:?}"));
+        let generated = ubnfc_rust::emit(ir, &ubnfc_rust::EmitOptions { emit_driver: false, ..Default::default() })
+            .unwrap_or_else(|e| panic!("{module}: {e:?}"));
         let dir = work.join(module);
         generated.write_to(&dir).unwrap();
         let host = match *module {
@@ -584,61 +552,23 @@ fn run_probe(
         fs::write(dir.join("mod.rs"), root).unwrap();
     }
     let rlib = |name: &str| work.join(format!("lib{name}.rlib"));
-    for (module, externs) in [
-        ("childa", &[][..]),
-        ("childb", &[]),
-        ("boundary", &["childa"]),
-        ("parent", &["childa", "childb"]),
-    ] {
+    for (module, externs) in [("childa", &[][..]), ("childb", &[]), ("boundary", &["childa"]), ("parent", &["childa", "childb"])] {
         let mut command = Command::new("rustc");
-        command.args([
-            "--edition=2021",
-            "-Awarnings",
-            "--crate-type",
-            "rlib",
-            "--crate-name",
-            module,
-            "-L",
-        ]);
+        command.args(["--edition=2021", "-Awarnings", "--crate-type", "rlib", "--crate-name", module, "-L"]);
         command.arg(format!("dependency={}", work.display()));
         for name in externs {
-            command
-                .arg("--extern")
-                .arg(format!("{name}={}", rlib(name).display()));
+            command.arg("--extern").arg(format!("{name}={}", rlib(name).display()));
         }
-        success(
-            command
-                .arg(work.join(module).join("mod.rs"))
-                .arg("-o")
-                .arg(rlib(module))
-                .output()
-                .unwrap(),
-        );
+        success(command.arg(work.join(module).join("mod.rs")).arg("-o").arg(rlib(module)).output().unwrap());
     }
     fs::write(work.join("main.rs"), PROBE_RUST).unwrap();
     let mut command = Command::new("rustc");
-    command
-        .args(["--edition=2021", "-Awarnings", "-L"])
-        .arg(format!("dependency={}", work.display()));
+    command.args(["--edition=2021", "-Awarnings", "-L"]).arg(format!("dependency={}", work.display()));
     for name in ["childa", "childb", "boundary", "parent"] {
-        command
-            .arg("--extern")
-            .arg(format!("{name}={}", rlib(name).display()));
+        command.arg("--extern").arg(format!("{name}={}", rlib(name).display()));
     }
-    success(
-        command
-            .arg(work.join("main.rs"))
-            .arg("-o")
-            .arg(work.join("probe"))
-            .output()
-            .unwrap(),
-    );
-    success(
-        Command::new(work.join("probe"))
-            .args(inputs)
-            .output()
-            .unwrap(),
-    )
+    success(command.arg(work.join("main.rs")).arg("-o").arg(work.join("probe")).output().unwrap());
+    success(Command::new(work.join("probe")).args(inputs).output().unwrap())
 }
 
 /// Classic `controls.tsv` のうち ubnfc の API で観測できる行と、比べる列の数。
@@ -674,34 +604,16 @@ fn shared_language_calls_match_classic() {
         .into_iter()
         .map(|(module, name)| {
             let source = fixtures.text(&format!("shared-language-calls/{name}.ubnf"));
-            (
-                module,
-                compile(&source).unwrap_or_else(|e| panic!("{name}: {e}")),
-            )
+            (module, compile(&source).unwrap_or_else(|e| panic!("{name}: {e}")))
         })
         .collect();
     let parent = &irs[3].1;
-    let token = |id: &str| {
-        parent
-            .semantics
-            .symbols
-            .iter()
-            .find(|s| s.name == id)
-            .unwrap()
-            .id
-            .clone()
-    };
+    let token = |id: &str| parent.semantics.symbols.iter().find(|s| s.name == id).unwrap().id.clone();
     let (a, b) = (token("A"), token("B"));
     let mut calls = String::new();
     for expr in &parent.semantics.expressions {
         if let ubnfc_front::ir::ExprNode::TokenRef { symbol_id } = &expr.node {
-            let grammar = if *symbol_id == a {
-                "ChildA"
-            } else if *symbol_id == b {
-                "ChildB"
-            } else {
-                continue;
-            };
+            let grammar = if *symbol_id == a { "ChildA" } else if *symbol_id == b { "ChildB" } else { continue };
             calls.push_str(&format!("{}\t{grammar}\n", expr.id.0));
         }
     }
@@ -715,21 +627,12 @@ fn shared_language_calls_match_classic() {
             "ChildB" => ("BValue", "a"),
             _ => ("-", "-"),
         };
-        want.push(format!(
-            "case\t{}\t{}\t{kind}\t{child}",
-            row[0],
-            row[2..].join("\t")
-        ));
+        want.push(format!("case\t{}\t{}\t{kind}\t{child}", row[0], row[2..].join("\t")));
     }
     let controls = fixtures.text("shared-language-calls/controls.tsv");
     assert_eq!(controls.lines().count(), 19, "Classic の 19 制御");
     for (name, columns) in CONTROLS {
-        let row: Vec<&str> = controls
-            .lines()
-            .find(|l| l.split('\t').next() == Some(name))
-            .unwrap()
-            .split('\t')
-            .collect();
+        let row: Vec<&str> = controls.lines().find(|l| l.split('\t').next() == Some(name)).unwrap().split('\t').collect();
         let mut fields = row[..columns].to_vec();
         if name == "local-failure" {
             fields.insert(1, "SYNTAX");
@@ -743,11 +646,7 @@ fn shared_language_calls_match_classic() {
     }
     want.extend(EXTRA.iter().map(|l| (*l).to_owned()));
     let scratch = Scratch::new().unwrap();
-    let paths = [
-        scratch.0.join("cases.tsv"),
-        scratch.0.join("calls.tsv"),
-        scratch.0.join("lexical.tsv"),
-    ];
+    let paths = [scratch.0.join("cases.tsv"), scratch.0.join("calls.tsv"), scratch.0.join("lexical.tsv")];
     fs::write(&paths[0], &cases).unwrap();
     fs::write(&paths[1], &calls).unwrap();
     fs::write(&paths[2], &lexical).unwrap();
@@ -769,22 +668,12 @@ fn shared_language_calls_match_classic() {
             }
         }
         for line in lines.iter().filter(|l| l.starts_with("mode\t")) {
-            failures.push(format!(
-                "{label}: memo・最適化の on/off で結果が異なります: {line}"
-            ));
+            failures.push(format!("{label}: memo・最適化の on/off で結果が異なります: {line}"));
         }
         outputs.push(output);
     }
     if outputs.len() == 2 && outputs[0] != outputs[1] {
-        failures.push(format!(
-            "Java と Rust の出力が異なります\nRust:\n{}\nJava:\n{}",
-            outputs[0], outputs[1]
-        ));
+        failures.push(format!("Java と Rust の出力が異なります\nRust:\n{}\nJava:\n{}", outputs[0], outputs[1]));
     }
-    assert!(
-        failures.is_empty(),
-        "{backend}: Classic と異なります\n{}\n出力:\n{}",
-        failures.join("\n"),
-        outputs[0]
-    );
+    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}\n出力:\n{}", failures.join("\n"), outputs[0]);
 }

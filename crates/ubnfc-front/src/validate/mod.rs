@@ -10,8 +10,8 @@ mod general;
 mod limits;
 mod mapping;
 mod operators;
-pub(crate) mod simple;
 mod token_stream;
+pub(crate) mod simple;
 
 use crate::resolve::{Grammar, ResolvedAtom, ResolvedBody, ResolvedGrammar, ResolvedRule};
 use crate::syntax::ast::Annotation;

@@ -50,10 +50,7 @@ fn name_predicate_invalid_grammars_match_classic() {
                 Err(error) => error["diagnostics"][0]["code"].as_str().unwrap().to_owned(),
             };
             if code != group["code"] {
-                failures.push(format!(
-                    "{name} {label}: Classic {} / ubnfc {code}",
-                    group["code"]
-                ));
+                failures.push(format!("{name} {label}: Classic {} / ubnfc {code}", group["code"]));
             }
         }
     }
@@ -83,11 +80,7 @@ fn tampered_name_predicate_ir_is_rejected_by_both_backends() {
             .iter_mut()
             .find(|r| r.annotations.iter().any(|a| a.name == "namePredicate"))
             .unwrap();
-        let annotation = rule
-            .annotations
-            .iter_mut()
-            .find(|a| a.name == "namePredicate")
-            .unwrap();
+        let annotation = rule.annotations.iter_mut().find(|a| a.name == "namePredicate").unwrap();
         annotation
             .arguments
             .insert(key.into(), ubnfc_front::ir::JsonValue::String(value.into()));
@@ -102,8 +95,7 @@ fn tampered_name_predicate_ir_is_rejected_by_both_backends() {
         if let Some(classpath) = java.as_deref() {
             let path = scratch.0.join(format!("tampered-{case}"));
             fs::create_dir(&path).unwrap();
-            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader")
-            {
+            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader") {
                 failures.push(format!("{case}: Java の IR 検証が拒否しませんでした"));
             }
         }
@@ -117,13 +109,7 @@ fn name_predicate_corpus_matches_classic() {
     let corpus = fixtures.json("name-predicate/corpus.json");
     let groups = corpus.as_array().unwrap();
     assert_eq!(groups.len(), 4);
-    assert_eq!(
-        groups
-            .iter()
-            .map(|g| g["cases"].as_array().unwrap().len())
-            .sum::<usize>(),
-        24
-    );
+    assert_eq!(groups.iter().map(|g| g["cases"].as_array().unwrap().len()).sum::<usize>(), 24);
     let (backend, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
     let mut failures = Vec::new();
@@ -149,8 +135,7 @@ fn name_predicate_corpus_matches_classic() {
         }
         let path = scratch.0.join(format!("corpus-{index}"));
         fs::create_dir(&path).unwrap();
-        let (responses, mismatched) =
-            exchange_both(&path, java.as_deref(), &ir, SMILE_X, name, &requests);
+        let (responses, mismatched) = exchange_both(&path, java.as_deref(), &ir, SMILE_X, name, &requests);
         failures.extend(mismatched);
         for (n, case) in cases.iter().enumerate() {
             for (mode, (mode_name, _)) in MODES.iter().enumerate() {
@@ -158,19 +143,11 @@ fn name_predicate_corpus_matches_classic() {
                 assert!(response.get("error").is_none(), "{name}: {response}");
                 let mut cmp = Comparison::default();
                 let recovered = !response["recoveries"].as_array().unwrap().is_empty();
-                cmp.check(
-                    "accepted",
-                    &case["accepted"],
-                    &json!(response["allConsumed"] == true && !recovered),
-                );
+                cmp.check("accepted", &case["accepted"], &json!(response["allConsumed"] == true && !recovered));
                 cmp.check(
                     "prefix",
                     &case["prefix"],
-                    &json!([
-                        response["accepted"],
-                        response["consumed"],
-                        response["matched"]
-                    ]),
+                    &json!([response["accepted"], response["consumed"], response["matched"]]),
                 );
                 cmp.check("mappingError", &Value::Null, &response["mappingError"]);
                 if let Some(ast) = case.get("ast") {
@@ -189,19 +166,12 @@ fn name_predicate_corpus_matches_classic() {
                     });
                     cmp.check("diagnostic", want, &observed);
                 } else {
-                    cmp.check(
-                        "diagnostic",
-                        &Value::Null,
-                        diagnostic.unwrap_or(&Value::Null),
-                    );
+                    cmp.check("diagnostic", &Value::Null, diagnostic.unwrap_or(&Value::Null));
                 }
                 if let Some(span) = case.get("nameSpan") {
                     let observed = diagnostic.map_or(Value::Null, |d| {
                         let offset = d["offset"].as_u64().unwrap();
-                        json!([
-                            offset,
-                            offset + d["length"].as_u64().unwrap_or(u64::MAX - offset)
-                        ])
+                        json!([offset, offset + d["length"].as_u64().unwrap_or(u64::MAX - offset)])
                     });
                     cmp.check("nameSpan", span, &observed);
                 }
@@ -216,21 +186,13 @@ fn name_predicate_corpus_matches_classic() {
         }
         fs::remove_dir_all(path).unwrap();
     }
-    assert!(
-        failures.is_empty(),
-        "{backend}: Classic と異なります\n{}",
-        failures.join("\n")
-    );
+    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
 }
 
 /// Classic の runtime 試験の文法と同じ言語（名前の字句に前後の空白を含む）。`recovery` の行は root に
 /// 構文回復を付ける。
 fn runtime_grammar(recovery: bool) -> String {
-    let root = if recovery {
-        "@root @recovery(sync=';')"
-    } else {
-        "@root"
-    };
+    let root = if recovery { "@root @recovery(sync=';')" } else { "@root" };
     format!(
         "grammar NameRuntime {{\n  @ubnf: v2\n  @package: org.example.namepredicate\n\
   token NAME ::= (' ' | '\\t' | 'T' | 'U' | '😀')+;\n  token ARG ::= CHAR_RANGE('a','z')+;\n\
@@ -265,8 +227,7 @@ fn name_snapshot_runtime_matches_classic() {
         let mut requests = Vec::new();
         for row in &selected {
             for (_, flags) in MODES {
-                let mut options =
-                    json!({"lexical": false, "scope": true, "bindings": row["bindings"]});
+                let mut options = json!({"lexical": false, "scope": true, "bindings": row["bindings"]});
                 for (flag, value) in flags {
                     options[flag] = json!(value);
                 }
@@ -278,13 +239,8 @@ fn name_snapshot_runtime_matches_classic() {
         }
         let path = scratch.0.join(format!("runtime-{recovery}"));
         fs::create_dir(&path).unwrap();
-        let label = if recovery {
-            "runtime-recovery"
-        } else {
-            "runtime"
-        };
-        let (responses, mismatched) =
-            exchange_both(&path, java.as_deref(), &ir, SMILE_X, label, &requests);
+        let label = if recovery { "runtime-recovery" } else { "runtime" };
+        let (responses, mismatched) = exchange_both(&path, java.as_deref(), &ir, SMILE_X, label, &requests);
         failures.extend(mismatched);
         for (n, row) in selected.iter().enumerate() {
             let expected = &row["expected"];
@@ -311,15 +267,7 @@ fn name_snapshot_runtime_matches_classic() {
                     "cst": if response["allConsumed"] == true { row["input"].clone() } else { Value::Null },
                 });
                 let mut cmp = Comparison::default();
-                for key in [
-                    "accepted",
-                    "cursor",
-                    "matched",
-                    "selection",
-                    "kind",
-                    "span",
-                    "cst",
-                ] {
+                for key in ["accepted", "cursor", "matched", "selection", "kind", "span", "cst"] {
                     cmp.check(key, &expected[key], &observed[key]);
                 }
                 if !cmp.0.is_empty() {
@@ -333,9 +281,5 @@ fn name_snapshot_runtime_matches_classic() {
         }
         fs::remove_dir_all(path).unwrap();
     }
-    assert!(
-        failures.is_empty(),
-        "{backend}: Classic と異なります\n{}",
-        failures.join("\n")
-    );
+    assert!(failures.is_empty(), "{backend}: Classic と異なります\n{}", failures.join("\n"));
 }

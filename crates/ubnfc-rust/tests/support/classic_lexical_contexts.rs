@@ -26,13 +26,7 @@ fn lexical_context_corpus_matches_classic() {
     let corpus = fixtures.json("contextual-lexing/corpus.json");
     let groups = corpus.as_array().unwrap();
     assert_eq!(groups.len(), 8);
-    assert_eq!(
-        groups
-            .iter()
-            .map(|g| g["cases"].as_array().unwrap().len())
-            .sum::<usize>(),
-        42
-    );
+    assert_eq!(groups.iter().map(|g| g["cases"].as_array().unwrap().len()).sum::<usize>(), 42);
     let (_, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
     let mut failures = Vec::new();
@@ -44,8 +38,7 @@ fn lexical_context_corpus_matches_classic() {
         let scannerless = source.replace(" @tokenStream: enabled\n", "");
         for (kind, text) in [("stream", source), ("scannerless", &scannerless)] {
             let name = format!("{}/{kind}", group["name"].as_str().unwrap());
-            let ir = compile_modules(text, &modules(&fixtures))
-                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let ir = compile_modules(text, &modules(&fixtures)).unwrap_or_else(|e| panic!("{name}: {e}"));
             let folder = scratch.0.join(format!("{kind}-{index}"));
             fs::create_dir(&folder).unwrap();
             let executable = generate(&to_canonical_json(&ir), &folder, java.as_deref()).unwrap();
@@ -68,25 +61,16 @@ fn lexical_context_corpus_matches_classic() {
                             for (key, value) in flags {
                                 options[key] = json!(value);
                             }
-                            requests.push(
-                                json!({"id": requests.len(), "grammar": "Input", "entry": null,
-                                "input": row["input"], "options": options, "observations": {}}),
-                            );
+                            requests.push(json!({"id": requests.len(), "grammar": "Input", "entry": null,
+                                "input": row["input"], "options": options, "observations": {}}));
                             scenarios.push((mode, preserve, optimization, row));
                         }
                     }
                 }
             }
-            let responses =
-                runner::exchange(&executable.program, &executable.args, &requests).unwrap();
-            assert_eq!(
-                responses.len(),
-                requests.len(),
-                "{name}: 全要求への応答が必要"
-            );
-            for ((mode, preserve, optimization, row), (_, response)) in
-                scenarios.into_iter().zip(&responses)
-            {
+            let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
+            assert_eq!(responses.len(), requests.len(), "{name}: 全要求への応答が必要");
+            for ((mode, preserve, optimization, row), (_, response)) in scenarios.into_iter().zip(&responses) {
                 let mut check = |what: &str, actual: &Value, expected: &Value| {
                     if actual != expected {
                         failures.push(format!(
@@ -101,23 +85,13 @@ fn lexical_context_corpus_matches_classic() {
                     if ["default", "memo-off"].contains(&optimization) {
                         // Classic の probe は root の規則の capture だけを読む。子の規則にも capture がある
                         // generics では、期待する capture が入っていることを見る。
-                        let captures: Vec<_> = response["captures"]
-                            .as_array()
-                            .unwrap()
-                            .iter()
+                        let captures: Vec<_> = response["captures"].as_array().unwrap().iter()
                             .map(|c| json!({"name": c["name"], "span": c["span"]}))
-                            .filter(|c| {
-                                index != 0 || row["captures"].as_array().unwrap().contains(c)
-                            })
-                            .collect();
+                            .filter(|c| index != 0 || row["captures"].as_array().unwrap().contains(c)).collect();
                         check("captures", &json!(captures), &row["captures"]);
                     }
                 } else {
-                    check(
-                        "farthest",
-                        &response["diagnostics"][0]["farthestOffset"],
-                        &row["farthest"],
-                    );
+                    check("farthest", &response["diagnostics"][0]["farthestOffset"], &row["farthest"]);
                 }
                 for cursor in ["consumed", "matched"] {
                     if let Some(expected) = row.get(cursor) {
@@ -125,24 +99,14 @@ fn lexical_context_corpus_matches_classic() {
                     }
                 }
                 if let (Some(lexemes), "stream") = (row["lexemes"].as_array(), kind) {
-                    let expected: Vec<_> = lexemes
-                        .iter()
-                        .filter(|part| {
-                            preserve || matches!(part["kind"].as_str(), Some("token" | "error"))
-                        })
-                        .cloned()
-                        .collect();
+                    let expected: Vec<_> = lexemes.iter()
+                        .filter(|part| preserve || matches!(part["kind"].as_str(), Some("token" | "error"))).cloned().collect();
                     check("lexemes", &response["lexemes"], &json!(expected));
                 }
             }
         }
     }
-    assert!(
-        failures.is_empty(),
-        "{} 件\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
+    assert!(failures.is_empty(), "{} 件\n{}", failures.len(), failures.join("\n"));
 }
 
 #[test]
@@ -160,11 +124,7 @@ fn lexical_context_invalid_declarations_match_classic() {
             let span = [0, 1].map(|i| {
                 let offset = group["span"][i].as_u64().unwrap() as usize;
                 let newlines = source.chars().take(offset).filter(|c| *c == '\n').count();
-                if ending == "CRLF" {
-                    offset + newlines
-                } else {
-                    offset
-                }
+                if ending == "CRLF" { offset + newlines } else { offset }
             });
             let observed = match compile(&text) {
                 Ok(_) => json!("受理"),
@@ -174,15 +134,9 @@ fn lexical_context_invalid_declarations_match_classic() {
                 }
             };
             let code = group["code"].as_str().unwrap();
-            let expected = json!([
-                code,
-                format!("{code}: {}", group["subject"].as_str().unwrap()),
-                span
-            ]);
+            let expected = json!([code, format!("{code}: {}", group["subject"].as_str().unwrap()), span]);
             if observed != expected {
-                failures.push(format!(
-                    "{name} {ending}: Classic {expected} / ubnfc {observed}"
-                ));
+                failures.push(format!("{name} {ending}: Classic {expected} / ubnfc {observed}"));
             }
         }
     }
@@ -196,78 +150,24 @@ fn tampered_lexical_goals_are_rejected_by_both_backends() {
         @root @mapping(V, params=[v]) @lexicalContext(tokens=['A'], literals=['!']) R ::= A @v S; S ::= '!'; }";
     let ir: Value = serde_json::from_str(&to_canonical_json(&compile(source).unwrap())).unwrap();
     let goal = ir["semantics"]["lexing"][0]["goals"][0].clone();
-    let terminal = |name: &str| {
-        ir["semantics"]["symbols"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|s| s["name"] == name)
-            .unwrap()["id"]
-            .clone()
-    };
+    let terminal = |name: &str| ir["semantics"]["symbols"].as_array().unwrap().iter().find(|s| s["name"] == name).unwrap()["id"].clone();
     type Tamper<'a> = Box<dyn Fn(&mut Value) + 'a>;
     let cases: Vec<(&str, Tamper)> = vec![
-        (
-            "feature",
-            Box::new(|ir| {
-                ir["requiredFeatures"]
-                    .as_array_mut()
-                    .unwrap()
-                    .retain(|f| f != "lexicalContext")
-            }),
-        ),
-        (
-            "duplicate-goal",
-            Box::new(|ir| {
-                ir["semantics"]["lexing"][0]["goals"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(goal.clone())
-            }),
-        ),
-        (
-            "rule",
-            Box::new(|ir| {
-                ir["semantics"]["lexing"][0]["goals"][0]["ruleId"] = json!("sym:missing")
-            }),
-        ),
-        (
-            "nullable",
-            Box::new(|ir| {
-                ir["semantics"]["lexing"][0]["goals"][0]["terminals"][1]["symbolId"] = terminal("E")
-            }),
-        ),
-        (
-            "empty-literal",
-            Box::new(|ir| {
-                ir["semantics"]["lexing"][0]["goals"][0]["terminals"][0]["value"] = json!("")
-            }),
-        ),
-        (
-            "limit",
-            Box::new(|ir| {
-                ir["semantics"]["lexing"][0]["goals"][0]["terminals"] = (0..257)
-                    .map(|i| json!({"kind": "literal", "value": format!("l{i}")}))
-                    .collect();
-            }),
-        ),
-        (
-            "memo",
-            Box::new(|ir| {
-                for entry in ir["analysis"]["expressions"].as_array_mut().unwrap() {
-                    entry["memoSafety"] = json!({"failure": true, "success": true, "reasons": []});
-                }
-            }),
-        ),
-        (
-            "no-goals",
-            Box::new(|ir| {
-                ir["semantics"]["lexing"][0]
-                    .as_object_mut()
-                    .unwrap()
-                    .remove("goals");
-            }),
-        ),
+        ("feature", Box::new(|ir| ir["requiredFeatures"].as_array_mut().unwrap().retain(|f| f != "lexicalContext"))),
+        ("duplicate-goal", Box::new(|ir| ir["semantics"]["lexing"][0]["goals"].as_array_mut().unwrap().push(goal.clone()))),
+        ("rule", Box::new(|ir| ir["semantics"]["lexing"][0]["goals"][0]["ruleId"] = json!("sym:missing"))),
+        ("nullable", Box::new(|ir| ir["semantics"]["lexing"][0]["goals"][0]["terminals"][1]["symbolId"] = terminal("E"))),
+        ("empty-literal", Box::new(|ir| ir["semantics"]["lexing"][0]["goals"][0]["terminals"][0]["value"] = json!(""))),
+        ("limit", Box::new(|ir| {
+            ir["semantics"]["lexing"][0]["goals"][0]["terminals"] =
+                (0..257).map(|i| json!({"kind": "literal", "value": format!("l{i}")})).collect();
+        })),
+        ("memo", Box::new(|ir| {
+            for entry in ir["analysis"]["expressions"].as_array_mut().unwrap() {
+                entry["memoSafety"] = json!({"failure": true, "success": true, "reasons": []});
+            }
+        })),
+        ("no-goals", Box::new(|ir| { ir["semantics"]["lexing"][0].as_object_mut().unwrap().remove("goals"); })),
     ];
     let (_, java) = backend_and_java();
     let scratch = Scratch::new().unwrap();
@@ -285,8 +185,7 @@ fn tampered_lexical_goals_are_rejected_by_both_backends() {
         if let Some(classpath) = java.as_deref() {
             let path = scratch.0.join(format!("tampered-{case}"));
             fs::create_dir(&path).unwrap();
-            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader")
-            {
+            if !matches!(generate(&serialized, &path, Some(classpath)), Err(error) if error["stage"] == "loader") {
                 failures.push(format!("{case}: Java の IR 検証が拒否しませんでした"));
             }
         }
@@ -324,30 +223,15 @@ fn independent_entries_do_not_inherit_lexical_goals() {
                 for (key, value) in flags {
                     options[key] = json!(value);
                 }
-                requests.push(
-                    json!({"id": requests.len(), "grammar": "Input", "entry": entry,
-                    "input": input, "options": options, "observations": {}}),
-                );
-                wants.push((
-                    mode,
-                    entry,
-                    input,
-                    if mode.starts_with("TOKENS_") {
-                        tokens
-                    } else {
-                        direct
-                    },
-                ));
+                requests.push(json!({"id": requests.len(), "grammar": "Input", "entry": entry,
+                    "input": input, "options": options, "observations": {}}));
+                wants.push((mode, entry, input, if mode.starts_with("TOKENS_") { tokens } else { direct }));
             }
         }
     }
     let responses = runner::exchange(&executable.program, &executable.args, &requests).unwrap();
     for ((mode, entry, input, want), (_, response)) in wants.into_iter().zip(&responses) {
-        let observed = if response["accepted"] == true {
-            &response["consumed"]
-        } else {
-            &Value::Null
-        };
+        let observed = if response["accepted"] == true { &response["consumed"] } else { &Value::Null };
         assert_eq!(observed, want, "{entry} {input:?} {mode}: {response}");
     }
 }

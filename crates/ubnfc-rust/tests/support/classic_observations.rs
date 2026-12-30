@@ -1,6 +1,6 @@
 //! Classic 由来の観測を、生成 driver の wire 形式と比較する。
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 pub type Differences = BTreeMap<String, BTreeMap<String, Value>>;
@@ -51,12 +51,10 @@ pub fn expected_front(group: &Value) -> Value {
 /// Classic の frontend は構文解析と名前解決の共通段階。ubnfc の細分類は実測値に残す。
 pub fn front_matches(source: &str, classic: &Value, actual: &Value) -> bool {
     if classic["anyOf"] == true {
-        return matches!(
-            actual["stage"].as_str(),
-            Some("syntax" | "resolve" | "validate")
-        ) && actual["diagnostics"]
-            .as_array()
-            .is_some_and(|all| all.iter().any(|d| d["code"] == classic["code"]));
+        return matches!(actual["stage"].as_str(), Some("syntax" | "resolve" | "validate"))
+            && actual["diagnostics"]
+                .as_array()
+                .is_some_and(|all| all.iter().any(|d| d["code"] == classic["code"]));
     }
     let stage = match actual["stage"].as_str().unwrap() {
         "syntax" | "resolve" => "frontend",
@@ -262,13 +260,9 @@ pub fn compare(
             cmp.check("mappingError", &Value::Null, &actual["mappingError"]);
             if row["resource"] == true {
                 let limit = actual["diagnostics"].as_array().unwrap().iter().any(|d| {
-                    d["expected"].as_array().is_some_and(|labels| {
-                        labels.iter().any(|label| {
-                            label.as_str().is_some_and(|text| {
-                                text.starts_with("maximum parse depth exceeded")
-                            })
-                        })
-                    })
+                    d["expected"].as_array().is_some_and(|labels| labels.iter().any(|label| {
+                        label.as_str().is_some_and(|text| text.starts_with("maximum parse depth exceeded"))
+                    }))
                 });
                 cmp.check("resourceLimit", &json!(true), &json!(limit));
             }
@@ -276,9 +270,7 @@ pub fn compare(
         "cut-labeled-failure" | "auto-commit" => {
             // Classic の diagnose と同じ優先順位で、全入力解析の結果を 1 つの outcome に畳む（D-127）。
             let diagnostics = actual["diagnostics"].as_array().unwrap();
-            let raised = diagnostics
-                .iter()
-                .find(|d| d["kind"] == "commit" || d["kind"] == "label");
+            let raised = diagnostics.iter().find(|d| d["kind"] == "commit" || d["kind"] == "label");
             let recovery = diagnostics.iter().find(|d| d["origin"] == "recovery");
             let observed = if let Some(d) = raised {
                 json!({"outcome": d["kind"], "offset": d["offset"], "message": d["expected"][0]})

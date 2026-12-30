@@ -80,11 +80,7 @@ fn skipped_annotations_are_warned_about() {
             if let Some(message) = expected.get("message") {
                 assert_eq!(warning.message(), message.as_str().unwrap(), "{name}");
             }
-            assert_eq!(
-                &source[warning.span.start..warning.span.end],
-                "@autoCommit",
-                "{name}"
-            );
+            assert_eq!(&source[warning.span.start..warning.span.end], "@autoCommit", "{name}");
         }
         // 検証の結果にも同じ警告が同じ位置で出る。
         let owned = source.to_owned();

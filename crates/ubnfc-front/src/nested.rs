@@ -187,10 +187,7 @@ pub fn typeof_usages(body: &RuleBody) -> Vec<(String, String)> {
     fn walk(body: &RuleBody, out: &mut Vec<(String, String)>) {
         for element in body.alternatives().iter().flat_map(|s| &s.elements) {
             if let Some(reference) = &element.typeof_constraint {
-                out.push((
-                    element.capture.clone().unwrap_or_default(),
-                    reference.clone(),
-                ));
+                out.push((element.capture.clone().unwrap_or_default(), reference.clone()));
             }
             if let Some(inner) = bodies(&element.atom) {
                 walk(inner, out);
@@ -261,15 +258,10 @@ pub fn validate(grammar: &GrammarDecl) -> Option<(usize, Rejection)> {
             for name in params {
                 let own = own_sites[name];
                 let Some(other) = other_sites.get(name) else {
-                    return Some((
-                        index,
-                        error(rule, "shared nested mapping is missing a capture"),
-                    ));
+                    return Some((index, error(rule, "shared nested mapping is missing a capture")));
                 };
                 let shape = |element: &Element| {
-                    element_shape(grammar, element, 0)
-                        .map(nominal_free)
-                        .map_err(|e| error(rule, e))
+                    element_shape(grammar, element, 0).map(nominal_free).map_err(|e| error(rule, e))
                 };
                 let (left, right) = match (shape(own), shape(other)) {
                     (Ok(left), Ok(right)) => (left, right),
@@ -324,11 +316,7 @@ fn nominal_atom(grammar: &GrammarDecl, atom: &Atom) -> Option<String> {
         _ => None,
     };
     match atom {
-        Atom::Ref {
-            name,
-            namespace: None,
-            ..
-        } => grammar
+        Atom::Ref { name, namespace: None, .. } => grammar
             .rules
             .iter()
             .find(|r| &r.name == name)
@@ -367,10 +355,7 @@ fn validate_rule(grammar: &GrammarDecl, rule: &RuleDecl) -> Result<(), Rejection
         return Err(error(rule, "@mapping required"));
     };
     if has(rule, |a| {
-        matches!(
-            a,
-            Annotation::LeftAssoc { .. } | Annotation::RightAssoc { .. }
-        )
+        matches!(a, Annotation::LeftAssoc { .. } | Annotation::RightAssoc { .. })
     }) {
         return Err(error(
             rule,
@@ -402,18 +387,11 @@ fn validate_rule(grammar: &GrammarDecl, rule: &RuleDecl) -> Result<(), Rejection
     // として所有する（Classic と同じ）。未知の参照・capture の無い `@typeof` は、validate の
     // `E-TYPEOF-UNKNOWN-CAPTURE` / `E-TYPEOF-MISSING-CAPTURE` に任せる。
     let usages = typeof_usages(&rule.body);
-    if usages
-        .iter()
-        .any(|(own, reference)| own.is_empty() || !values.contains_key(reference))
-    {
+    if usages.iter().any(|(own, reference)| own.is_empty() || !values.contains_key(reference)) {
         return Ok(());
     }
-    let typeof_names: Vec<&String> = usages
-        .iter()
-        .flat_map(|(own, reference)| [own, reference])
-        .collect();
-    let names: std::collections::BTreeSet<&String> =
-        params.iter().chain(typeof_names.iter().copied()).collect();
+    let typeof_names: Vec<&String> = usages.iter().flat_map(|(own, reference)| [own, reference]).collect();
+    let names: std::collections::BTreeSet<&String> = params.iter().chain(typeof_names.iter().copied()).collect();
     if values.len() != names.len() || !names.iter().all(|p| values.contains_key(*p)) {
         return Err(error(rule, "mapping must name each unique outer capture"));
     }
@@ -424,10 +402,7 @@ fn validate_rule(grammar: &GrammarDecl, rule: &RuleDecl) -> Result<(), Rejection
         }
     }
     let local_trivia = has(rule, |a| {
-        matches!(
-            a,
-            Annotation::Whitespace { .. } | Annotation::Interleave { .. }
-        )
+        matches!(a, Annotation::Whitespace { .. } | Annotation::Interleave { .. })
     });
     for name in ordered {
         element_shape(grammar, values[name], 0).map_err(|e| error(rule, e))?;
@@ -440,10 +415,7 @@ fn validate_rule(grammar: &GrammarDecl, rule: &RuleDecl) -> Result<(), Rejection
         }
     }
     if values.values().any(|value| {
-        matches!(
-            element_shape(grammar, value, 0).map(parts),
-            Ok((Kind::Value, _))
-        )
+        matches!(element_shape(grammar, value, 0).map(parts), Ok((Kind::Value, _)))
     }) {
         for candidate in &grammar.rules {
             let reserved = mapping(candidate).is_some_and(|(class, _)| {
@@ -487,11 +459,7 @@ struct Expansion {
 }
 
 /// 要素（量指定子を含む）の形。Classic `shape` の深さの数え方に合わせる。
-pub fn element_shape(
-    grammar: &GrammarDecl,
-    element: &Element,
-    depth: usize,
-) -> Result<Kind, String> {
+pub fn element_shape(grammar: &GrammarDecl, element: &Element, depth: usize) -> Result<Kind, String> {
     element_shape_in(grammar, element, depth, &mut Expansion::default())
 }
 
@@ -543,16 +511,8 @@ fn atom_shape(
             Container::Many,
             body_shape_in(grammar, body, depth + 1, helpers)?,
         ),
-        Atom::Literal { .. }
-        | Atom::Builtin {
-            call: BuiltinCall::SameAs { .. },
-            ..
-        } => Kind::Text,
-        Atom::Ref {
-            name,
-            namespace: None,
-            ..
-        } => {
+        Atom::Literal { .. } | Atom::Builtin { call: BuiltinCall::SameAs { .. }, .. } => Kind::Text,
+        Atom::Ref { name, namespace: None, .. } => {
             if let Some(token) = grammar.tokens.iter().find(|t| &t.name == name) {
                 if integer_token(&token.value) {
                     Kind::Integer
@@ -643,16 +603,12 @@ fn has_bindings(body: &RuleBody) -> bool {
 fn atom_has_bindings(atom: &Atom) -> bool {
     match atom {
         Atom::Builtin { call, .. } => match call {
-            BuiltinCall::Capture { .. }
-            | BuiltinCall::CaptureScope { .. }
-            | BuiltinCall::SameAs { .. } => true,
-            BuiltinCall::Commit { body, .. }
-            | BuiltinCall::Label { body, .. }
-            | BuiltinCall::Catch { body, .. } => has_bindings(body),
+            BuiltinCall::Capture { .. } | BuiltinCall::CaptureScope { .. } | BuiltinCall::SameAs { .. } => true,
+            BuiltinCall::Commit { body, .. } | BuiltinCall::Label { body, .. } | BuiltinCall::Catch { body, .. } => {
+                has_bindings(body)
+            }
         },
-        Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => {
-            has_bindings(body)
-        }
+        Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => has_bindings(body),
         _ => false,
     }
 }
@@ -660,12 +616,7 @@ fn atom_has_bindings(atom: &Atom) -> bool {
 /// nested capture の中で `atom` の代わりになる透過 alias の 1 要素、または通常の葉のままの参照なら
 /// `None`（Classic `inlined_alias`。検査を通った文法だけに使うので循環は無い）。
 pub fn inlined_alias<'a>(grammar: &'a GrammarDecl, atom: &Atom) -> Option<&'a Element> {
-    let Atom::Ref {
-        name,
-        namespace: None,
-        ..
-    } = atom
-    else {
+    let Atom::Ref { name, namespace: None, .. } = atom else {
         return None;
     };
     if grammar.tokens.iter().any(|t| &t.name == name) {
@@ -673,10 +624,7 @@ pub fn inlined_alias<'a>(grammar: &'a GrammarDecl, atom: &Atom) -> Option<&'a El
     }
     let rule = grammar.rules.iter().find(|r| &r.name == name)?;
     if has(rule, |a| {
-        matches!(
-            a,
-            Annotation::Enum { .. } | Annotation::Skip { .. } | Annotation::Mapping { .. }
-        )
+        matches!(a, Annotation::Enum { .. } | Annotation::Skip { .. } | Annotation::Mapping { .. })
     }) {
         return None;
     }
@@ -703,13 +651,8 @@ fn has_inlined_alias(grammar: &GrammarDecl, atom: &Atom) -> bool {
         _ => false,
     };
     match atom {
-        Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => {
-            single(body)
-        }
-        Atom::Builtin {
-            call: BuiltinCall::Capture { body, .. } | BuiltinCall::CaptureScope { body },
-            ..
-        } => single(body),
+        Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => single(body),
+        Atom::Builtin { call: BuiltinCall::Capture { body, .. } | BuiltinCall::CaptureScope { body }, .. } => single(body),
         _ => false,
     }
 }
@@ -724,14 +667,8 @@ fn helper_in<'a>(grammar: &GrammarDecl, element: &'a Element) -> Option<&'a str>
                 .find_map(|element| helper_in(grammar, element))
         };
         match value {
-            Atom::Ref {
-                name,
-                namespace: None,
-                ..
-            } => is_helper(grammar, name).then_some(name.as_str()),
-            Atom::Group { body: v, .. }
-            | Atom::Optional { body: v, .. }
-            | Atom::Repeat { body: v, .. } => body(v),
+            Atom::Ref { name, namespace: None, .. } => is_helper(grammar, name).then_some(name.as_str()),
+            Atom::Group { body: v, .. } | Atom::Optional { body: v, .. } | Atom::Repeat { body: v, .. } => body(v),
             Atom::Builtin { call, .. } => match call {
                 BuiltinCall::Capture { body: v, .. }
                 | BuiltinCall::CaptureScope { body: v }
@@ -743,8 +680,7 @@ fn helper_in<'a>(grammar: &GrammarDecl, element: &'a Element) -> Option<&'a str>
             _ => None,
         }
     }
-    atom(grammar, &element.atom)
-        .or_else(|| element.separator.as_ref().and_then(|s| atom(grammar, s)))
+    atom(grammar, &element.atom).or_else(|| element.separator.as_ref().and_then(|s| atom(grammar, s)))
 }
 
 fn is_helper(grammar: &GrammarDecl, name: &str) -> bool {
@@ -785,9 +721,7 @@ fn body_shape_in(
         };
         let current = if let Some(old) = &result {
             if matches!(old, Kind::Nested { .. }) || matches!(current, Kind::Nested { .. }) {
-                return Err(
-                    "choice with container alternatives is not supported yet (#693)".into(),
-                );
+                return Err("choice with container alternatives is not supported yet (#693)".into());
             }
             if old != &current || matches!(current, Kind::Node(_) | Kind::Enum(_) | Kind::Value) {
                 Kind::Value

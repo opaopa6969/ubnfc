@@ -152,9 +152,7 @@ impl Reach<'_, '_> {
             ExprNode::Choice { alternatives, .. } => {
                 alternatives.iter().map(|id| self.at(id)).collect()
             }
-            ExprNode::Catch {
-                child, alternative, ..
-            } => vec![self.at(child), self.at(alternative)],
+            ExprNode::Catch { child, alternative, .. } => vec![self.at(child), self.at(alternative)],
             ExprNode::Separated { element, .. } => vec![self.at(element)],
             _ => Vec::new(),
         }
@@ -203,12 +201,7 @@ impl Reach<'_, '_> {
                     }
                 }
             }
-            ExprNode::Group { child }
-            | ExprNode::OwnedCapture { child, .. }
-            | ExprNode::CaptureScope { child }
-            | ExprNode::Commit { child, .. }
-            | ExprNode::Label { child, .. }
-            | ExprNode::Lookahead { child } => {
+            ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } | ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } | ExprNode::Lookahead { child } => {
                 let at = self.at(&child);
                 let map = self.lead_value(at);
                 merge(&mut out, map, true, false, &outer);
@@ -220,9 +213,7 @@ impl Reach<'_, '_> {
             }
             ExprNode::Choice { .. } | ExprNode::Catch { .. } => {
                 let alternatives = match self.node(i) {
-                    ExprNode::Catch {
-                        child, alternative, ..
-                    } => vec![child.clone(), alternative.clone()],
+                    ExprNode::Catch { child, alternative, .. } => vec![child.clone(), alternative.clone()],
                     ExprNode::Choice { alternatives, .. } => alternatives.clone(),
                     _ => unreachable!(),
                 };
@@ -296,10 +287,7 @@ impl Reach<'_, '_> {
                 ExprNode::Seq { items } => self.at(items.first()?),
                 ExprNode::Choice {
                     alternatives,
-                    selection:
-                        ChoiceSelection::Ordered
-                        | ChoiceSelection::Longest
-                        | ChoiceSelection::UniqueLongest,
+                    selection: ChoiceSelection::Ordered | ChoiceSelection::Longest | ChoiceSelection::UniqueLongest,
                     ..
                 } => self.at(alternatives.first()?),
                 ExprNode::Group { child } | ExprNode::Optional { child } => self.at(child),

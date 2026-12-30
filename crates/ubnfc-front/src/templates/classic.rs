@@ -422,16 +422,8 @@ impl<'a> Check<'a> {
             }
         }
         let mut flow = Flow {
-            kept: self
-                .defs
-                .iter()
-                .map(|(&n, d)| (n, vec![false; d.params.len()]))
-                .collect(),
-            scopes: self
-                .defs
-                .iter()
-                .map(|(&n, d)| (n, vec![None; d.params.len()]))
-                .collect(),
+            kept: self.defs.iter().map(|(&n, d)| (n, vec![false; d.params.len()])).collect(),
+            scopes: self.defs.iter().map(|(&n, d)| (n, vec![None; d.params.len()])).collect(),
         };
         for &rule in &order {
             let def = self.defs[rule];
@@ -523,12 +515,7 @@ impl<'a> Check<'a> {
 
     /// 実体化を数えて検査する。`sites` には呼出しの原文の位置ごとの instance 名を積む。
     fn expand_instances(&self, sites: &mut BTreeMap<(usize, usize), String>) -> CheckResult<()> {
-        let arity = self
-            .defs
-            .values()
-            .map(|d| d.params.len())
-            .max()
-            .unwrap_or(0);
+        let arity = self.defs.values().map(|d| d.params.len()).max().unwrap_or(0);
         let hidden: Vec<String> = (0..arity).map(|i| format!("{VALUE_PREFIX}{i}")).collect();
         let captures: BTreeMap<&str, Vec<Option<String>>> = self
             .defs
@@ -566,11 +553,11 @@ impl<'a> Check<'a> {
             total: 0,
             sites: BTreeMap::new(),
         };
-        let result = self.grammar.rules.iter().try_for_each(|rule| {
-            expander
-                .body(&lower_body(&rule.body), &BTreeMap::new(), 1)
-                .map(drop)
-        });
+        let result = self
+            .grammar
+            .rules
+            .iter()
+            .try_for_each(|rule| expander.body(&lower_body(&rule.body), &BTreeMap::new(), 1).map(drop));
         sites.append(&mut expander.sites);
         result?;
         if let Some((rule, name, span)) = self

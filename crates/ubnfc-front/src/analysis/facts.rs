@@ -203,23 +203,18 @@ pub(super) fn token(spec: &TokenSpec) -> Facts {
             certainty: MayStartCertainty::Unknown,
             ..Facts::leaf(CharSet::all(), 1)
         },
-        TokenSpec::Adapter {
-            binding: TokenAdapter::Builtin { builtin },
-            ..
-        } => {
+        TokenSpec::Adapter { binding: TokenAdapter::Builtin { builtin }, .. } => {
             let (initial, min) = match builtin {
                 BuiltinAdapter::StringLiteral => ("'\"", 2),
                 _ => ("`", 3),
             };
             Facts::leaf(CharSet::chars(initial), min)
         }
-        TokenSpec::Adapter {
-            binding: TokenAdapter::Custom { consumes, .. },
-            ..
-        } if consumes.as_deref() == Some("always") => Facts {
-            certainty: MayStartCertainty::Unknown,
-            ..Facts::leaf(CharSet::all(), 1)
-        },
+        TokenSpec::Adapter { binding: TokenAdapter::Custom { consumes, .. }, .. }
+            if consumes.as_deref() == Some("always") => Facts {
+                certainty: MayStartCertainty::Unknown,
+                ..Facts::leaf(CharSet::all(), 1)
+            },
         TokenSpec::Extern { .. } | TokenSpec::Adapter { .. } => Facts::unknown(),
         TokenSpec::Eof {} => Facts {
             zero: Zero::AtEof,
@@ -291,9 +286,7 @@ fn evaluate(cx: &Context<'_>, i: usize) -> Facts {
         ExprNode::Eof {} => token(&TokenSpec::Eof {}),
         ExprNode::Empty {} => token(&TokenSpec::Empty {}),
         ExprNode::Error { .. } => Facts::bottom(),
-        ExprNode::Group { child }
-        | ExprNode::OwnedCapture { child, .. }
-        | ExprNode::CaptureScope { child } => cx.fact(child).clone(),
+        ExprNode::Group { child } | ExprNode::OwnedCapture { child, .. } | ExprNode::CaptureScope { child } => cx.fact(child).clone(),
         // 子の通常失敗は raised failure になるので、どの文字（EOF を含む）でも候補を除外できない。
         // 成功の形（nullable・最小消費）は子と同じ（D-127）。
         ExprNode::Commit { child, .. } | ExprNode::Label { child, .. } => {
@@ -304,9 +297,7 @@ fn evaluate(cx: &Context<'_>, i: usize) -> Facts {
             f
         }
         // CATCH は本体と代わりの選択と同じ形で成功し、本体の raised failure を受けるので候補を除外できない（D-128）。
-        ExprNode::Catch {
-            child, alternative, ..
-        } => {
+        ExprNode::Catch { child, alternative, .. } => {
             let mut f = Facts::bottom();
             f.union(cx.fact(child));
             f.union(cx.fact(alternative));

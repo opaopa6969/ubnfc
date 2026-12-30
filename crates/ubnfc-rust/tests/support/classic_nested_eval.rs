@@ -73,14 +73,7 @@ pub fn compare(
         fs::write(&manifest, content).unwrap();
         Command::new(env!("CARGO"))
             .current_dir(scratch)
-            .args([
-                "run",
-                "--offline",
-                "--quiet",
-                "--bin",
-                "eval_probe",
-                "--target-dir",
-            ])
+            .args(["run", "--offline", "--quiet", "--bin", "eval_probe", "--target-dir"])
             .arg(scratch.join("target"))
             .arg("--")
             .args(&inputs)
@@ -307,10 +300,7 @@ fn eval_selected(probe: &mut Probe, ast: &Ast) -> EvalResult { probe.eval(ast) }
     };
     let main = RUST_JSON
         .replace("|p| p.eval(&ast)", "|p| eval_selected(p, &ast)")
-        .replace(
-            "|p| p.eval(select(&ast))",
-            "|p| eval_selected(p, select(&ast))",
-        );
+        .replace("|p| p.eval(select(&ast))", "|p| eval_selected(p, select(&ast))");
     format!("#![allow(non_snake_case)]\nuse ubnfc_generated::{{parse_with_options, ParseOptions, ast::*, evaluator::*}};\n{body}\n{main}")
 }
 

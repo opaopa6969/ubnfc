@@ -21,16 +21,11 @@ pub struct Declaration {
 }
 
 /// `@embedded` の key（Classic と同じ 7 つ）。
-pub const KEYS: [&str; 7] = [
-    "rule", "body", "language", "package", "version", "grammar", "entry",
-];
+pub const KEYS: [&str; 7] = ["rule", "body", "language", "package", "version", "grammar", "entry"];
 
 /// grammar が embedding の provider API を生成するか（`@embedding` か `@embedded` があるか）。
 pub fn enabled(grammar: &GrammarDecl) -> bool {
-    grammar
-        .settings
-        .iter()
-        .any(|s| matches!(key(s), "embedding" | "embedded"))
+    grammar.settings.iter().any(|s| matches!(key(s), "embedding" | "embedded"))
 }
 
 fn key(setting: &GlobalSetting) -> &str {
@@ -66,9 +61,7 @@ pub fn declarations(grammar: &GrammarDecl) -> Result<Vec<Declaration>, Validatio
     for setting in &grammar.settings {
         if key(setting) == "embedding" {
             profiles += 1;
-            if profiles > 1
-                || !matches!(setting, GlobalSetting::String { value, .. } if value == "enabled")
-            {
+            if profiles > 1 || !matches!(setting, GlobalSetting::String { value, .. } if value == "enabled") {
                 return Err(invalid(name, "embedding must be enabled once"));
             }
         }
@@ -91,13 +84,7 @@ pub fn declarations(grammar: &GrammarDecl) -> Result<Vec<Declaration>, Validatio
                 "embedding fields must be rule/body/language/package/version/grammar/entry",
             ));
         }
-        let value = |k: &str| {
-            values
-                .iter()
-                .find(|(key, _)| *key == k)
-                .map(|(_, v)| (*v).to_owned())
-                .unwrap()
-        };
+        let value = |k: &str| values.iter().find(|(key, _)| *key == k).map(|(_, v)| (*v).to_owned()).unwrap();
         let rule_name = value("rule");
         let body = value("body");
         if result.iter().any(|d| d.rule == rule_name) {
@@ -111,18 +98,12 @@ pub fn declarations(grammar: &GrammarDecl) -> Result<Vec<Declaration>, Validatio
         let RuleBody::Choice { alternatives, .. } = &rule.body;
         let shape = "embedding needs one direct body capture in an unrecovered sequence";
         if alternatives.len() != 1
-            || rule
-                .annotations
-                .iter()
-                .any(|a| matches!(a, crate::syntax::ast::Annotation::Recovery { .. }))
+            || rule.annotations.iter().any(|a| matches!(a, crate::syntax::ast::Annotation::Recovery { .. }))
         {
             return Err(invalid(name, shape));
         }
-        let direct: Vec<_> = alternatives[0]
-            .elements
-            .iter()
-            .filter(|e| e.capture.as_deref() == Some(body.as_str()))
-            .collect();
+        let direct: Vec<_> =
+            alternatives[0].elements.iter().filter(|e| e.capture.as_deref() == Some(body.as_str())).collect();
         if direct.len() != 1 || count(&rule.body, &body) != 1 {
             return Err(invalid(name, shape));
         }
@@ -157,9 +138,7 @@ fn count(body: &RuleBody, name: &str) -> usize {
         .map(|e| {
             let own = usize::from(e.capture.as_deref() == Some(name));
             let nested = match &e.atom {
-                Atom::Group { body, .. }
-                | Atom::Optional { body, .. }
-                | Atom::Repeat { body, .. } => count(body, name),
+                Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. } => count(body, name),
                 Atom::Builtin { call, .. } => match call {
                     BuiltinCall::Capture { body, .. }
                     | BuiltinCall::CaptureScope { body }
@@ -171,11 +150,9 @@ fn count(body: &RuleBody, name: &str) -> usize {
                 _ => 0,
             };
             let separator = match &e.separator {
-                Some(
-                    Atom::Group { body, .. }
-                    | Atom::Optional { body, .. }
-                    | Atom::Repeat { body, .. },
-                ) => count(body, name),
+                Some(Atom::Group { body, .. } | Atom::Optional { body, .. } | Atom::Repeat { body, .. }) => {
+                    count(body, name)
+                }
                 _ => 0,
             };
             own + nested + separator
@@ -210,21 +187,13 @@ pub struct IrEmbedding {
 pub fn from_ir(ir: &crate::ir::GrammarIr) -> Result<Option<IrEmbedding>, String> {
     use crate::ir::JsonValue;
     let declared = |u: &crate::ir::GrammarUnit| {
-        u.annotations
-            .iter()
-            .any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))
+        u.annotations.iter().any(|a| matches!(a.name.as_str(), "embedded" | "embedding"))
     };
-    let feature = ir
-        .required_features
-        .contains(&crate::ir::RequiredFeature::EmbeddedGrammars);
+    let feature = ir.required_features.contains(&crate::ir::RequiredFeature::EmbeddedGrammars);
     if feature != ir.grammar_units.iter().any(declared) {
         return Err("embeddedGrammars feature mismatch".into());
     }
-    let Some(unit) = ir
-        .grammar_units
-        .iter()
-        .find(|u| u.id == ir.entry.grammar_id)
-    else {
+    let Some(unit) = ir.grammar_units.iter().find(|u| u.id == ir.entry.grammar_id) else {
         return Err("missing entry grammar".into());
     };
     if !declared(unit) {
@@ -253,14 +222,9 @@ pub fn from_ir(ir: &crate::ir::GrammarIr) -> Result<Option<IrEmbedding>, String>
                     return Err("embedded needs a block".into());
                 };
                 if fields.len() != KEYS.len()
-                    || !KEYS.iter().all(
-                        |k| matches!(fields.get(*k), Some(JsonValue::String(v)) if !v.is_empty()),
-                    )
+                    || !KEYS.iter().all(|k| matches!(fields.get(*k), Some(JsonValue::String(v)) if !v.is_empty()))
                 {
-                    return Err(
-                        "embedding fields must be rule/body/language/package/version/grammar/entry"
-                            .into(),
-                    );
+                    return Err("embedding fields must be rule/body/language/package/version/grammar/entry".into());
                 }
                 let field = |k: &str| match &fields[k] {
                     JsonValue::String(v) => v.clone(),
@@ -280,9 +244,7 @@ pub fn from_ir(ir: &crate::ir::GrammarIr) -> Result<Option<IrEmbedding>, String>
                     .filter(|c| c.rule_id == symbol.id && c.name == field("body"))
                     .collect();
                 let [site] = sites[..] else {
-                    return Err(
-                        "embedding needs one direct body capture in an unrecovered sequence".into(),
-                    );
+                    return Err("embedding needs one direct body capture in an unrecovered sequence".into());
                 };
                 if site.skip
                     || site.cardinality != crate::ir::Cardinality::Scalar

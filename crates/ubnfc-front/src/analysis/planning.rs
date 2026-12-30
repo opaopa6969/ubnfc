@@ -60,19 +60,13 @@ pub fn scope_schedule(
 /// それを評価し得る式の memo は成功・失敗とも作らない（#166 で、owned capture の子の memo 計画を
 /// Java の IR 検証が拒否したことで見つかった）。
 pub(super) fn unsafe_token(t: &Token) -> bool {
-    matches!(
-        t.spec,
-        TokenSpec::Extern { .. }
-            | TokenSpec::Adapter {
-                binding: TokenAdapter::Custom { .. },
-                ..
-            }
-    ) && !(t.memo_safety.success
-        && t.memo_safety.failure
-        && t.memo_safety.provenance == MemoSafetyProvenance::UserAliasAssertion
-        && t.memo_safety.asserted_alias.as_ref().is_some_and(|a| {
-            a == &t.symbol_id || Some(a.as_str()) == t.symbol_id.rsplit("::").next()
-        }))
+    matches!(t.spec, TokenSpec::Extern { .. } | TokenSpec::Adapter { binding: TokenAdapter::Custom { .. }, .. })
+        && !(t.memo_safety.success
+            && t.memo_safety.failure
+            && t.memo_safety.provenance == MemoSafetyProvenance::UserAliasAssertion
+            && t.memo_safety.asserted_alias.as_ref().is_some_and(|a| {
+                a == &t.symbol_id || Some(a.as_str()) == t.symbol_id.rsplit("::").next()
+            }))
 }
 
 /// `effects` の明示スタック 1 段。`Exit` は再帰版で子の走査から戻った後の処理に当たる。

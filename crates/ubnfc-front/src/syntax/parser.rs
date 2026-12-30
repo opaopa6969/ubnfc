@@ -100,10 +100,8 @@ impl Parser<'_> {
                 Kind::Punct('}') if depth == 0 => break,
                 Kind::Punct('}') => depth -= 1,
                 Kind::Identifier(name)
-                    if matches!(
-                        self.tokens.get(i + 1).map(|t| &t.kind),
-                        Some(Kind::Punct('('))
-                    ) && self.tokens[i].span.end == self.tokens[i + 1].span.start =>
+                    if matches!(self.tokens.get(i + 1).map(|t| &t.kind), Some(Kind::Punct('(')))
+                        && self.tokens[i].span.end == self.tokens[i + 1].span.start =>
                 {
                     // `(` [`=`] 名前 { `,` [`=`] 名前 } `)` `::=`
                     let mut j = i + 2;
@@ -112,20 +110,14 @@ impl Parser<'_> {
                         if matches!(self.tokens.get(j).map(|t| &t.kind), Some(Kind::Punct('='))) {
                             j += 1;
                         }
-                        if !matches!(
-                            self.tokens.get(j).map(|t| &t.kind),
-                            Some(Kind::Identifier(_))
-                        ) {
+                        if !matches!(self.tokens.get(j).map(|t| &t.kind), Some(Kind::Identifier(_))) {
                             break;
                         }
                         j += 1;
                         match self.tokens.get(j).map(|t| &t.kind) {
                             Some(Kind::Punct(',')) => j += 1,
                             Some(Kind::Punct(')')) => {
-                                ok = matches!(
-                                    self.tokens.get(j + 1).map(|t| &t.kind),
-                                    Some(Kind::Define)
-                                );
+                                ok = matches!(self.tokens.get(j + 1).map(|t| &t.kind), Some(Kind::Define));
                                 break;
                             }
                             _ => break,
@@ -899,22 +891,9 @@ impl Parser<'_> {
         }
         // 引数が要る名前を `(` なしで書いた形も Simple 注釈（`@mapping`、#715）。
         const NEEDS_ARGUMENTS: &[&str] = &[
-            "mapping",
-            "eval",
-            "interleave",
-            "backref",
-            "symbolRef",
-            "sameText",
-            "scopeTree",
-            "declares",
-            "catalog",
-            "precedence",
-            "doc",
-            "recovery",
-            "commonField",
-            "lexicalContext",
-            "namePredicate",
-            "predicate",
+            "mapping", "eval", "interleave", "backref", "symbolRef", "sameText", "scopeTree",
+            "declares", "catalog", "precedence", "doc", "recovery", "commonField",
+            "lexicalContext", "namePredicate", "predicate",
         ];
         // Classic の catch-all は `@namePredicate` / `@predicate` の 1 語を除くので、`(` の無い形は
         // 構文エラー（Classic #1006、spec-corpus/simple-annotations/rejected.json）。`@` の後に

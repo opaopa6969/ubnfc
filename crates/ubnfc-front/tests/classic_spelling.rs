@@ -190,8 +190,7 @@ fn owned_captures_cuts_and_catch_compile() {
                   Rest ::= CAPTURE_SCOPE('y') COMMIT('z', 'msg') LABEL(l, 'a') CATCH('b', 'c', l) ; }";
     assert!(rejection(source).is_empty(), "{:?}", rejection(source));
     // CATCH の label の静的検査は Classic と同じ位置で拒否する（D-128）。
-    let source =
-        "grammar G { @root Root ::= LABEL(l, 'a') CATCH('b', 'c', l, l) CATCH('d', 'e', m) ; }";
+    let source = "grammar G { @root Root ::= LABEL(l, 'a') CATCH('b', 'c', l, l) CATCH('d', 'e', m) ; }";
     let mut got = rejection(source);
     got.sort();
     let mut want: Vec<(String, String)> = [
@@ -216,9 +215,7 @@ fn value_parameters_expand_to_owned_captures() {
     let source = "grammar G { @whitespace: none @root Root ::= '<' Body(Name) ; \
                   Name ::= 'a' { 'a' } ; Body(= tag) ::= '>' '</' tag '>' ; }";
     assert!(rejection(source).is_empty(), "{:?}", rejection(source));
-    let ir = compile("/virtual/main.ubnf", &|_| Ok(source.to_owned()))
-        .unwrap()
-        .ir;
+    let ir = compile("/virtual/main.ubnf", &|_| Ok(source.to_owned())).unwrap().ir;
     let json = ubnfc_front::ir::to_canonical_json(&ir);
     assert!(json.contains("\"Body(=tag)\""), "{json}");
     // 本体で値渡しの引数と同名の SAME_AS は E-PARAM-SHADOW（値を照合するには `tag` と書く）。

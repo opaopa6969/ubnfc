@@ -14,13 +14,7 @@ pub(super) fn lower(cx: &mut Context<'_>, grammar: &r::Grammar) {
         let asserted = assertion.as_ref().map(|(name, _)| name.clone());
         let original = Some(cx.text(token.unit)[token.span.start..token.span.end].to_owned());
         let external = matches!(token.value, T::Extern { .. });
-        let custom_adapter = matches!(
-            token.value,
-            T::Adapter {
-                binding: TokenAdapter::Custom { .. },
-                ..
-            }
-        );
+        let custom_adapter = matches!(token.value, T::Adapter { binding: TokenAdapter::Custom { .. }, .. });
         let asserted = asserted.filter(|_| !custom_adapter);
         let safe = !custom_adapter && (!external || asserted.is_some());
         let mut annotations = vec![];
@@ -32,11 +26,7 @@ pub(super) fn lower(cx: &mut Context<'_>, grammar: &r::Grammar) {
             });
         }
         let spec = match &token.value {
-            T::Adapter {
-                id,
-                version,
-                binding,
-            } => TokenSpec::Adapter {
+            T::Adapter { id, version, binding } => TokenSpec::Adapter {
                 id: id.clone(),
                 version: *version,
                 binding: binding.clone(),

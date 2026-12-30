@@ -70,9 +70,7 @@ pub(crate) fn takes_arguments(name: &str) -> bool {
 /// `W-ANNOTATION-IGNORED: <rule>: ...`（Classic の `Warning::message` と同じ 3 種類）。
 pub(crate) fn message(rule: &str, name: &str, excludes: bool) -> String {
     let effect = if excludes {
-        format!(
-            "is not used by the generator, but it excludes rule {rule} from @autoCommit analysis"
-        )
+        format!("is not used by the generator, but it excludes rule {rule} from @autoCommit analysis")
     } else {
         "has no effect".to_owned()
     };

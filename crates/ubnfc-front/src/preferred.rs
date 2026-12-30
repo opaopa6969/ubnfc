@@ -5,14 +5,12 @@
 //! 決めず、原文の形だけから決める。区切り付き反復の 2 個目以降の加算（+2）は、区切りと要素の組の
 //! 式（`…/lower/separated/2`）の加算値として持つ。
 
-use crate::ir::{
-    Cardinality, ExprNode, Semantics, SourceCallSite, SourceCandidate, SourceProjection,
-};
+use crate::ir::{Cardinality, ExprNode, Semantics, SourceCallSite, SourceCandidate, SourceProjection};
 use crate::lower::{LowerError, SEPARATED_PAIR};
-use crate::recursive_shapes::{self, one, transparent, Solver};
 use crate::resolve::{
     ResolvedAtom as A, ResolvedBody, ResolvedElement, ResolvedGrammar, ResolvedRule, SymbolId,
 };
+use crate::recursive_shapes::{self, one, transparent, Solver};
 use crate::syntax::ast::Annotation;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};

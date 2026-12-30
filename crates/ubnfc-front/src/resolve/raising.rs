@@ -48,59 +48,31 @@ struct Walk<'a> {
 }
 
 impl<'a> Walk<'a> {
-    fn body(
-        &mut self,
-        cx: &Cx<'a>,
-        rule: SymbolId,
-        body: &'a ResolvedBody,
-        catching: &BTreeSet<&'a str>,
-    ) {
+    fn body(&mut self, cx: &Cx<'a>, rule: SymbolId, body: &'a ResolvedBody, catching: &BTreeSet<&'a str>) {
         for element in body.alternatives.iter().flatten() {
             self.atom(cx, rule, &element.atom, catching);
         }
     }
 
-    fn atom(
-        &mut self,
-        cx: &Cx<'a>,
-        rule: SymbolId,
-        atom: &'a ResolvedAtom,
-        catching: &BTreeSet<&'a str>,
-    ) {
+    fn atom(&mut self, cx: &Cx<'a>, rule: SymbolId, atom: &'a ResolvedAtom, catching: &BTreeSet<&'a str>) {
         use ResolvedAtom as A;
         if repeated(atom).is_some_and(|item| {
             matches!(item, A::Commit { .. } | A::Label { .. }) || cx.rule_ref(item).is_some()
         }) {
-            self.sites.push(Site {
-                rule,
-                atom,
-                catching: Some(catching.clone()),
-            });
+            self.sites.push(Site { rule, atom, catching: Some(catching.clone()) });
         }
         match atom {
             A::Label { label, body, .. } => {
                 self.declared.insert(label);
-                self.sites.push(Site {
-                    rule,
-                    atom,
-                    catching: None,
-                });
+                self.sites.push(Site { rule, atom, catching: None });
                 self.body(cx, rule, body, catching);
             }
             A::Commit { body, .. } => {
-                self.sites.push(Site {
-                    rule,
-                    atom,
-                    catching: None,
-                });
+                self.sites.push(Site { rule, atom, catching: None });
                 self.body(cx, rule, body, catching);
             }
             A::Catch { choice, labels, .. } => {
-                self.sites.push(Site {
-                    rule,
-                    atom,
-                    catching: None,
-                });
+                self.sites.push(Site { rule, atom, catching: None });
                 // 捕捉するのは本体だけで、代わりは捕捉の後に走る（Classic と同じ）。
                 let (body, alternative) = ResolvedAtom::catch_operands(choice);
                 let mut inner = catching.clone();
@@ -110,11 +82,7 @@ impl<'a> Walk<'a> {
             }
             A::Ref { symbol, .. } => {
                 if cx.rules.contains_key(symbol) {
-                    self.references.push(Reference {
-                        from: rule,
-                        to: *symbol,
-                        catching: catching.clone(),
-                    });
+                    self.references.push(Reference { from: rule, to: *symbol, catching: catching.clone() });
                 }
             }
             A::OwnedCapture { body, .. }
@@ -122,12 +90,8 @@ impl<'a> Walk<'a> {
             | A::Group { body, .. }
             | A::Optional { body, .. }
             | A::Repeat { body, .. } => self.body(cx, rule, body, catching),
-            A::OneOrMore { body, .. } | A::Bounded { body, .. } => {
-                self.atom(cx, rule, body, catching)
-            }
-            A::Separated {
-                element, separator, ..
-            } => {
+            A::OneOrMore { body, .. } | A::Bounded { body, .. } => self.atom(cx, rule, body, catching),
+            A::Separated { element, separator, .. } => {
                 self.atom(cx, rule, element, catching);
                 self.atom(cx, rule, separator, catching);
             }
@@ -168,18 +132,13 @@ struct Raising<'a> {
 fn recovery(rule: &ResolvedRule) -> Option<bool> {
     rule.annotations.iter().find_map(|a| match a {
         Annotation::Recovery { mode, .. } => Some(
-            !mode
-                .as_deref()
-                .is_some_and(|m| m.eq_ignore_ascii_case("auto") || m.eq_ignore_ascii_case("skip")),
+            !mode.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("auto") || m.eq_ignore_ascii_case("skip")),
         ),
         _ => None,
     })
 }
 
-pub(super) fn problems<'a>(
-    resolved: &'a ResolvedGrammar,
-    grammar: &'a Grammar,
-) -> Vec<Problem<'a>> {
+pub(super) fn problems<'a>(resolved: &'a ResolvedGrammar, grammar: &'a Grammar) -> Vec<Problem<'a>> {
     let cx = Cx {
         rules: grammar
             .rules
@@ -188,9 +147,7 @@ pub(super) fn problems<'a>(
             .map(|r| (r.id, r))
             .collect(),
         empty_literal_succeeds: grammar.settings.iter().any(|s| match s {
-            GlobalSetting::String { key, .. } | GlobalSetting::Block { key, .. } => {
-                key == "tokenStream"
-            }
+            GlobalSetting::String { key, .. } | GlobalSetting::Block { key, .. } => key == "tokenStream",
         }) || crate::lexical_contexts::grammar_enabled(grammar),
     };
     let mut walk = Walk::default();
@@ -201,52 +158,32 @@ pub(super) fn problems<'a>(
     for site in walk.sites.iter().filter(|s| s.catching.is_none()) {
         let rule = cx.rules[&site.rule];
         let mut problem = |span: Span, code: &'static str, message: String| {
-            problems.push(Problem {
-                rule,
-                span,
-                code,
-                message: format!("rule {}: {message}", rule.name),
-            })
+            problems.push(Problem { rule, span, code, message: format!("rule {}: {message}", rule.name) })
         };
         match site.atom {
-            ResolvedAtom::Commit { message, span, .. } if message.is_empty() => problem(
-                *span,
-                "E-COMMIT-EMPTY-MESSAGE",
-                "COMMIT の message が空です".to_owned(),
-            ),
-            ResolvedAtom::Catch { labels, span, .. } if labels.is_empty() => problem(
-                *span,
-                "E-CATCH-EMPTY",
-                "CATCH には捕捉する label が 1 つ以上必要です".to_owned(),
-            ),
+            ResolvedAtom::Commit { message, span, .. } if message.is_empty() => {
+                problem(*span, "E-COMMIT-EMPTY-MESSAGE", "COMMIT の message が空です".to_owned())
+            }
+            ResolvedAtom::Catch { labels, span, .. } if labels.is_empty() => {
+                problem(*span, "E-CATCH-EMPTY", "CATCH には捕捉する label が 1 つ以上必要です".to_owned())
+            }
             ResolvedAtom::Catch { labels, span, .. } => {
                 let mut seen = BTreeSet::new();
                 for label in labels {
                     if !seen.insert(label.as_str()) {
-                        problem(
-                            *span,
-                            "E-CATCH-DUPLICATE-LABEL",
-                            format!("CATCH の label {label} が重複しています"),
-                        );
+                        problem(*span, "E-CATCH-DUPLICATE-LABEL", format!("CATCH の label {label} が重複しています"));
                     } else if !walk.declared.contains(label.as_str()) {
-                        problem(
-                            *span,
-                            "E-CATCH-UNKNOWN-LABEL",
-                            format!("CATCH の label {label} を raise する LABEL がありません"),
-                        );
+                        problem(*span, "E-CATCH-UNKNOWN-LABEL", format!("CATCH の label {label} を raise する LABEL がありません"));
                     }
                 }
             }
             _ => {}
         }
     }
-    let has_raise = walk.sites.iter().any(|s| {
-        s.catching.is_none()
-            && matches!(
-                s.atom,
-                ResolvedAtom::Commit { .. } | ResolvedAtom::Label { .. }
-            )
-    });
+    let has_raise = walk
+        .sites
+        .iter()
+        .any(|s| s.catching.is_none() && matches!(s.atom, ResolvedAtom::Commit { .. } | ResolvedAtom::Label { .. }));
     if !has_raise {
         return problems;
     }
@@ -428,9 +365,7 @@ impl<'a> Raising<'a> {
             // 通常の文法の `''` は Classic の WordParser("") と同じく必ず失敗する（#749）。
             A::Literal { value, .. } => value.is_empty() && self.cx.empty_literal_succeeds,
             A::Error { .. } => false,
-            A::Ref { symbol, .. } => {
-                !self.cx.rules.contains_key(symbol) || self.nullable.contains(symbol)
-            }
+            A::Ref { symbol, .. } => !self.cx.rules.contains_key(symbol) || self.nullable.contains(symbol),
             A::OwnedCapture { body, .. }
             | A::CaptureScope { body, .. }
             | A::Group { body, .. }
@@ -447,16 +382,8 @@ impl<'a> Raising<'a> {
     /// 通常失敗せず、成功すると必ず入力を消費する。
     fn only_raises(&self, atom: &ResolvedAtom) -> bool {
         match atom {
-            ResolvedAtom::Commit { body, .. } | ResolvedAtom::Label { body, .. } => {
-                !self.nullable_body(body)
-            }
-            _ if self
-                .cx
-                .rule_ref(atom)
-                .is_some_and(|n| self.only.contains(&n)) =>
-            {
-                true
-            }
+            ResolvedAtom::Commit { body, .. } | ResolvedAtom::Label { body, .. } => !self.nullable_body(body),
+            _ if self.cx.rule_ref(atom).is_some_and(|n| self.only.contains(&n)) => true,
             _ => self.always_raises(atom),
         }
     }
@@ -465,9 +392,7 @@ impl<'a> Raising<'a> {
         if let Some(item) = repeated(atom) {
             return self.only_raises(item);
         }
-        self.cx
-            .rule_ref(atom)
-            .is_some_and(|n| self.always.contains(&n))
+        self.cx.rule_ref(atom).is_some_and(|n| self.always.contains(&n))
     }
 
     fn only_body(&self, body: &ResolvedBody) -> bool {
@@ -497,10 +422,7 @@ fn repeated(atom: &ResolvedAtom) -> Option<&ResolvedAtom> {
             Some([item]) => Some(&item.atom),
             _ => None,
         },
-        ResolvedAtom::OneOrMore { body, .. }
-        | ResolvedAtom::Bounded {
-            body, max: None, ..
-        } => Some(body),
+        ResolvedAtom::OneOrMore { body, .. } | ResolvedAtom::Bounded { body, max: None, .. } => Some(body),
         _ => None,
     }
 }

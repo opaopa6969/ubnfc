@@ -47,7 +47,9 @@ impl Default for Config {
                 .unwrap_or_else(|| workspace.join("target/debug/ubnfc")),
             java_generator: std::env::var_os("UBNFC_JAVA_GENERATOR")
                 .map(PathBuf::from)
-                .unwrap_or_else(|| workspace.join("ubnfc-java/target/ubnfc-java-0.1.0.jar")),
+                .unwrap_or_else(|| {
+                    workspace.join("ubnfc-java/target/ubnfc-java-0.1.0.jar")
+                }),
             families: Vec::new(),
             jobs: 4,
         }
