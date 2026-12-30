@@ -376,8 +376,13 @@ fn unterminated_strings_report_the_opening_quote_through_eof() {
 }
 
 #[test]
-fn block_comments_and_unexpected_unicode_are_positioned_lex_errors() {
-    for (source, invalid) in [("/* comment */ grammar G {}", "/"), ("grammar 😀 {}", "😀")] {
+fn unclosed_block_comments_and_unexpected_unicode_are_positioned_lex_errors() {
+    assert!(parse_file("/* comment */ grammar G {}").is_ok());
+    for (source, invalid) in [
+        ("grammar G {} /* 😀", "/*"),
+        ("/* a */ / grammar G {}", "/"),
+        ("grammar 😀 {}", "😀"),
+    ] {
         let error = parse_file(source).unwrap_err();
         assert_eq!(&source[error.span.start..error.span.end], invalid);
         assert!(!error.expected.is_empty());

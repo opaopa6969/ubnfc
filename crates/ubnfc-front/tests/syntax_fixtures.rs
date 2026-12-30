@@ -85,6 +85,26 @@ fn collect_ubnf(directory: &Path, paths: &mut Vec<PathBuf>) {
     }
 }
 
+/// 構文エラーになる fixture と、その理由。
+const REJECTED: &[(&str, &str)] = &[
+    (
+        "rust/unlaxer-generator/tests/fixtures/portability/syntax.ubnf",
+        "Classic も拒否する入力",
+    ),
+    (
+        "spec-corpus/parse-forest/invalid-syntax.ubnf",
+        "Classic も拒否する入力",
+    ),
+    (
+        "rust/unlaxer-ubnf/tests/fixtures/known/spaced-annotation.ubnf",
+        "@typeof( 選択肢 ) を capture 名として読む形（unlaxer-parser #893・#902）は未対応",
+    ),
+    (
+        "rust/unlaxer-ubnf/tests/fixtures/positive/parameterized-rules-higher-order.ubnf",
+        "規則を受け取る引数 `f/1` は未対応",
+    ),
+];
+
 #[test]
 fn all_unlaxer_ubnf_files_parse() {
     let root = unlaxer_root();
@@ -146,13 +166,10 @@ fn all_unlaxer_ubnf_files_parse() {
             );
             continue;
         }
-        // `@typeof( 選択肢 )` の capture 名としての読み方（unlaxer-parser #893・#902）は未対応。
-        if path.ends_with("rust/unlaxer-generator/tests/fixtures/portability/syntax.ubnf")
-            || path.ends_with("rust/unlaxer-ubnf/tests/fixtures/known/spaced-annotation.ubnf")
-        {
+        if REJECTED.iter().any(|(file, _)| path.ends_with(file)) {
             assert!(
                 parse_file(&read(path)).is_err(),
-                "既知の構文エラー: {}",
+                "既知の構文エラーが解消した: {}",
                 path.display()
             );
             continue;

@@ -67,12 +67,12 @@ unlaxer-dsl の versioned `ADAPTER(...)` registry や `@feature` capability 契�
 AST 値・位置を比較する。可変長 fence、CRLF、非 BMP、局所 capture、import の
 閉じた名前解決を含む。不正文法と module graph は別テストで拒否を確認する。
 
-`ubnf.ubnf` は 6 宣言的 token / 66 rule のまま IR と Rust parser を生成する。
+`ubnf.ubnf` は 6 宣言的 token / 85 rule で、手を加えずに IR と Rust parser を生成する。
 生成 frontend は採用 occurrence 木から lexical AST を構築する。文字列・反復数の
-scalar decode に lexer を使うが、手書き parser への再解析 fallback はしない。
+scalar decode に手書き frontend と同じ関数を使うが、手書き parser への再解析 fallback はしない。
 手書きとの AST/span 一致、生成 frontend 由来 IR の byte 固定点、および生成物全
 ファイルの byte 固定点をテストする。v2 の word boundary により既知の `@rooted`
-差分は解消し、従来の 25 fixture 中 21 件が AST/span まで一致する。
+差分は解消し、従来の 25 fixture 中 23 件が AST/span まで一致する。
 
 再生成は `UNLAXER_PARSER_DIR=/path/to/unlaxer-parser cargo run -p ubnfc-selfhost
 --example regenerate`（1 行）で実行できる。続けて `cargo fmt --all` と

@@ -6,6 +6,12 @@
 
 ### 追加
 
+- token 宣言と規則宣言を、grammar の中で交互に置ける（#301、D-179。Classic #1215 と同じ）。規則の近くに、その規則で
+  使う token を書ける。旧形式の `token N = …` も同じ。`@import` → 設定 → 宣言の順は変わらない。`token ::= 'a';` は
+  これまでどおり、名前が `token` の規則。UBNF のコメントに `/* … */` も使える（入れ子にはならない）。
+  どちらも `validate`・`ir`・`gen`・自己ホストの parser・UBNF の LSP / VS Code 拡張で同じ。これまでの文法の IR と生成物は
+  変わらない。Classic の固定版を `298b9e8d` に上げ、自己ホストの parser は `@mapping` の修飾名・`@eval` の `=`・
+  `@declares` の capture 名も受け付けるようになった。
 - 生成 DAP（Java と Rust）と、VS Code の拡張に同梱の client の文も、表示言語に合わせて日本語と英語から選ぶ（#297、D-178）。
   DAP は `initialize` の `locale` で選び、選び方は LSP（#272）と同じ（`en` で始まるタグなら英語、ほかは日本語）。対象は
   止まらない breakpoint の理由、未対応の要求の誤り（Debug Console の `EvaluatorBridge` の案内を含む）、条件と logpoint の評価の
