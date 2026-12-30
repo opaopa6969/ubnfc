@@ -281,15 +281,18 @@ impl Parser<'_> {
         while self.is_at(0, "@") && self.is_at(2, ":") {
             settings.push(self.setting()?);
         }
+        // token 宣言と規則宣言は交互に置ける（Classic #1215）。一覧ごとに宣言順を保つ。
         let mut tokens = Vec::new();
-        while self.is_at(0, "token") && matches!(self.peek(1).kind, Kind::Identifier(_)) {
-            tokens.push(self.token_decl()?);
-        }
         let mut rules = Vec::new();
         let mut templates = Vec::new();
         while !self.is_at(0, "}") {
             if matches!(self.peek(0).kind, Kind::Eof) {
                 return Err(self.error(&["}"]));
+            }
+            // `token ::= …` は名前が token の規則。次が識別子のときだけ token 宣言。
+            if self.is_at(0, "token") && matches!(self.peek(1).kind, Kind::Identifier(_)) {
+                tokens.push(self.token_decl()?);
+                continue;
             }
             match self.rule_or_template()? {
                 Declaration::Rule(rule) => rules.push(rule),

@@ -75,18 +75,65 @@ pub(crate) fn project<'a>(ast: &'a Ast, out: &mut MappedNodes<'a>) {
         }
         Ast::g_UBNFAST_2e_LexicalElement(node) => {
             project(&node.g_atom, out);
-            if let Some(child) = &node.g_suffix {
+            if let Some(child) = &node.g_bounds {
                 project(child, out);
             }
             out.node("LexicalElement", node.span);
         }
-        Ast::g_UBNFAST_2e_LexicalSuffix(node) => {
-            out.node("LexicalSuffix", node.span)
-                .field("text", [node.g_text.as_str()]);
+        Ast::g_UBNFAST_2e_LexicalLiteral(node) => {
+            out.node("LexicalLiteral", node.span)
+                .field("value", [node.g_value.as_str()]);
         }
-        Ast::g_UBNFAST_2e_LexicalAtom(node) => {
-            project(&node.g_value, out);
-            out.node("LexicalAtom", node.span);
+        Ast::g_UBNFAST_2e_LexicalGroup(node) => {
+            project(&node.g_body, out);
+            out.node("LexicalGroup", node.span);
+        }
+        Ast::g_UBNFAST_2e_LexicalOptional(node) => {
+            project(&node.g_body, out);
+            out.node("LexicalOptional", node.span);
+        }
+        Ast::g_UBNFAST_2e_LexicalRepeat(node) => {
+            project(&node.g_body, out);
+            out.node("LexicalRepeat", node.span);
+        }
+        Ast::g_UBNFAST_2e_LexicalLookahead(node) => {
+            project(&node.g_body, out);
+            out.node("LexicalLookahead", node.span);
+        }
+        Ast::g_UBNFAST_2e_LexicalNegativeLookahead(node) => {
+            project(&node.g_body, out);
+            out.node("LexicalNegativeLookahead", node.span);
+        }
+        Ast::g_UBNFAST_2e_LexicalCapture(node) => {
+            project(&node.g_body, out);
+            out.node("LexicalCapture", node.span)
+                .field("name", [node.g_name.as_str()]);
+        }
+        Ast::g_UBNFAST_2e_LexicalSameAs(node) => {
+            out.node("LexicalSameAs", node.span)
+                .field("name", [node.g_name.as_str()]);
+        }
+        Ast::g_UBNFAST_2e_LexicalRange(node) => {
+            out.node("LexicalRange", node.span)
+                .field("min", [node.g_min.as_str()])
+                .field("max", [node.g_max.as_str()]);
+        }
+        Ast::g_UBNFAST_2e_LexicalNegation(node) => {
+            out.node("LexicalNegation", node.span)
+                .field("chars", [node.g_chars.as_str()]);
+        }
+        Ast::g_UBNFAST_2e_LexicalXidIdentifier(node) => {
+            out.node("LexicalXidIdentifier", node.span);
+        }
+        Ast::g_UBNFAST_2e_LexicalReference(node) => {
+            project(&node.g_name, out);
+            out.node("LexicalReference", node.span);
+        }
+        Ast::g_UBNFAST_2e_BoundedQuantifier(node) => {
+            out.node("BoundedQuantifier", node.span)
+                .field("min", [node.g_min.as_str()])
+                .field("open", node.g_open.as_deref())
+                .field("max", node.g_max.as_deref());
         }
         Ast::g_UBNFAST_2e_AdapterExpression(node) => {
             out.node("AdapterExpression", node.span)
@@ -139,15 +186,21 @@ pub(crate) fn project<'a>(ast: &'a Ast, out: &mut MappedNodes<'a>) {
             out.node("RootAnnotation", node.span);
         }
         Ast::g_UBNFAST_2e_MappingAnnotation(node) => {
+            project(&node.g_className, out);
             out.node("MappingAnnotation", node.span)
-                .field("className", [node.g_className.as_str()])
                 .field("paramNames", node.g_paramNames.iter().map(String::as_str));
         }
         Ast::g_UBNFAST_2e_EvalAnnotation(node) => {
-            for child in &node.g_entries {
+            for child in &node.g_params {
                 project(child, out);
             }
-            out.node("EvalAnnotation", node.span);
+            out.node("EvalAnnotation", node.span)
+                .field("kind", [node.g_kind.as_str()]);
+        }
+        Ast::g_UBNFAST_2e_EvalParam(node) => {
+            out.node("EvalParam", node.span)
+                .field("key", [node.g_key.as_str()])
+                .field("value", [node.g_value.as_str()]);
         }
         Ast::g_UBNFAST_2e_WhitespaceAnnotation(node) => {
             out.node("WhitespaceAnnotation", node.span)
@@ -246,7 +299,10 @@ pub(crate) fn project<'a>(ast: &'a Ast, out: &mut MappedNodes<'a>) {
         }
         Ast::g_UBNFAST_2e_AnnotatedElement(node) => {
             project(&node.g_element, out);
-            if let Some(child) = &node.g_typeofConstraint {
+            for child in [&node.g_bounds, &node.g_separator, &node.g_typeofConstraint]
+                .into_iter()
+                .flatten()
+            {
                 project(child, out);
             }
             out.node("AnnotatedElement", node.span)
@@ -301,6 +357,8 @@ pub(crate) fn project<'a>(ast: &'a Ast, out: &mut MappedNodes<'a>) {
             out.node("TerminalElement", node.span)
                 .field("value", [node.g_value.as_str()]);
         }
+        // `@namespace` / `@name` は capture から読む（反復の成分の並びをそのまま使う）。
+        Ast::g_UBNFAST_2e_RuleRefElement(_) => {}
         Ast::g_UBNFAST_2e_TypeofElement(node) => {
             out.node("TypeofElement", node.span)
                 .field("captureName", [node.g_captureName.as_str()]);

@@ -85,6 +85,26 @@ fn collect_ubnf(directory: &Path, paths: &mut Vec<PathBuf>) {
     }
 }
 
+/// 構文エラーになる fixture と、その理由。
+const REJECTED: &[(&str, &str)] = &[
+    (
+        "rust/unlaxer-generator/tests/fixtures/portability/syntax.ubnf",
+        "Classic も拒否する入力",
+    ),
+    (
+        "spec-corpus/parse-forest/invalid-syntax.ubnf",
+        "Classic も拒否する入力",
+    ),
+    (
+        "rust/unlaxer-ubnf/tests/fixtures/known/spaced-annotation.ubnf",
+        "@typeof( 選択肢 ) を capture 名として読む形（unlaxer-parser #893・#902）は未対応",
+    ),
+    (
+        "rust/unlaxer-ubnf/tests/fixtures/positive/parameterized-rules-higher-order.ubnf",
+        "規則を受け取る引数 `f/1` は未対応",
+    ),
+];
+
 #[test]
 fn all_unlaxer_ubnf_files_parse() {
     let root = unlaxer_root();
@@ -146,10 +166,10 @@ fn all_unlaxer_ubnf_files_parse() {
             );
             continue;
         }
-        if path.ends_with("rust/unlaxer-generator/tests/fixtures/portability/syntax.ubnf") {
+        if REJECTED.iter().any(|(file, _)| path.ends_with(file)) {
             assert!(
                 parse_file(&read(path)).is_err(),
-                "既知の構文エラー: {}",
+                "既知の構文エラーが解消した: {}",
                 path.display()
             );
             continue;
@@ -160,7 +180,7 @@ fn all_unlaxer_ubnf_files_parse() {
 }
 
 #[test]
-fn self_description_has_seven_tokens_and_75_rules() {
+fn self_description_has_six_tokens_and_85_rules() {
     let path = unlaxer_root().join("unlaxer-dsl/grammar/ubnf.ubnf");
     let source = read(&path);
     let file = parse_fixture(&source, &path);
@@ -169,8 +189,10 @@ fn self_description_has_seven_tokens_and_75_rules() {
     assert_eq!(grammar.name, "UBNF");
     // 2026-10 の更新（REGEX 廃止、CAPTURE( などの関数形式、NOT_OWNED_CALL / XID_IDENTIFIER、
     // @lexicalContext などの注釈）で 6 token / 66 規則から 7 token / 75 規則になった。
-    assert_eq!(grammar.tokens.len(), 7);
-    assert_eq!(grammar.rules.len(), 75);
+    // 2026-12-31 の固定版（unlaxer-parser #1069・#1215）では、CLASS_NAME が DottedIdentifier になり、
+    // 宣言的 token の式の各形が規則に分かれて、6 token / 85 規則。
+    assert_eq!(grammar.tokens.len(), 6);
+    assert_eq!(grammar.rules.len(), 85);
     // 行頭の独立した宣言を数える。文字列内の '::=' は数えない。
     let declarations = source
         .lines()

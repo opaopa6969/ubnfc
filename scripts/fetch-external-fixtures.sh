@@ -63,6 +63,16 @@ fetch() {
 }
 
 fetch unlaxer-parser UNLAXER_PARSER
+# fixtures/classic の原本の照合（`git show <commit>:<path>`）が読む commit を、同じ checkout に足す。
+# 固定版（文法・仕様・corpus）とは別に進む（issue #301）。
+classic=$(sed -n 's/^ *"commit": "\([0-9a-f]\{40\}\)",$/\1/p' "$ROOT/fixtures/classic/manifest.json")
+if [[ ! "$classic" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "fixtures/classic/manifest.json: 40 桁の commit が 1 つ要る（$classic）" >&2
+  exit 2
+fi
+if ! git -C "$dest/unlaxer-parser" cat-file -e "$classic^{commit}" 2>/dev/null; then
+  git -C "$dest/unlaxer-parser" fetch -q --depth 1 --no-tags origin "$classic"
+fi
 fetch tinyexpression TINYEXPRESSION
 
 out=$(printf '%s\n' \

@@ -31,7 +31,7 @@
       "expected": [
         {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": false, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
         {"type": "event", "seq": 2, "event": "initialized"},
-        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 19 AST node step(s)\n"}},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 22 AST node step(s)\n"}},
         {"type": "response", "seq": 4, "request_seq": 2, "command": "launch", "success": true},
         {"type": "event", "seq": 5, "event": "stopped", "body": {"reason": "entry", "threadId": 1, "allThreadsStopped": true}},
         {"type": "response", "seq": 6, "request_seq": 3, "command": "configurationDone", "success": true},
@@ -56,7 +56,7 @@
         {"type": "response", "seq": 25, "request_seq": 16, "command": "stackTrace", "success": true, "body": {"stackFrames": [{"id": 7, "name": "SequenceBody", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 3, "column": 12, "endLine": 3, "endColumn": 30}, {"id": 6, "name": "ChoiceBody", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 3, "column": 12, "endLine": 3, "endColumn": 30}, {"id": 5, "name": "RuleDecl", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 3, "column": 3, "endLine": 4, "endColumn": 3}, {"id": 2, "name": "GrammarDecl", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 1, "column": 1, "endLine": 6, "endColumn": 1}, {"id": 1, "name": "UBNFFile", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 1, "column": 1, "endLine": 6, "endColumn": 1}], "totalFrames": 5}},
         {"type": "event", "seq": 26, "event": "stopped", "body": {"reason": "step", "threadId": 1, "allThreadsStopped": true}},
         {"type": "response", "seq": 27, "request_seq": 17, "command": "stepOut", "success": true},
-        {"type": "response", "seq": 28, "request_seq": 18, "command": "stackTrace", "success": true, "body": {"stackFrames": [{"id": 16, "name": "RuleDecl", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 4, "column": 3, "endLine": 5, "endColumn": 1}, {"id": 2, "name": "GrammarDecl", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 1, "column": 1, "endLine": 6, "endColumn": 1}, {"id": 1, "name": "UBNFFile", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 1, "column": 1, "endLine": 6, "endColumn": 1}], "totalFrames": 3}},
+        {"type": "response", "seq": 28, "request_seq": 18, "command": "stackTrace", "success": true, "body": {"stackFrames": [{"id": 18, "name": "RuleDecl", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 4, "column": 3, "endLine": 5, "endColumn": 1}, {"id": 2, "name": "GrammarDecl", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 1, "column": 1, "endLine": 6, "endColumn": 1}, {"id": 1, "name": "UBNFFile", "source": {"name": "valid-basic.ubnf", "path": "<program>"}, "line": 1, "column": 1, "endLine": 6, "endColumn": 1}], "totalFrames": 3}},
         {"type": "event", "seq": 29, "event": "output", "body": {"category": "stdout", "output": "Completed: <program>\n"}},
         {"type": "event", "seq": 30, "event": "terminated", "body": {}},
         {"type": "event", "seq": 31, "event": "exited", "body": {"exitCode": 0}},
@@ -84,7 +84,7 @@
       "expected": [
         {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": false, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
         {"type": "event", "seq": 2, "event": "initialized"},
-        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 12 AST node step(s)\n"}},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 14 AST node step(s)\n"}},
         {"type": "response", "seq": 4, "request_seq": 2, "command": "launch", "success": true},
         {"type": "event", "seq": 5, "event": "stopped", "body": {"reason": "entry", "threadId": 1, "allThreadsStopped": true}},
         {"type": "response", "seq": 6, "request_seq": 3, "command": "configurationDone", "success": true},
@@ -139,7 +139,7 @@
       "expected": [
         {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": false, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
         {"type": "event", "seq": 2, "event": "initialized"},
-        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 19 AST node step(s)\n"}},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 22 AST node step(s)\n"}},
         {"type": "response", "seq": 4, "request_seq": 2, "command": "launch", "success": true},
         {"type": "event", "seq": 5, "event": "output", "body": {"category": "stdout", "output": "Completed: <program>\n"}},
         {"type": "event", "seq": 6, "event": "terminated", "body": {}},

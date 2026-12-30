@@ -13,3 +13,14 @@
 
 ubnfc の既存 general rule import は引き続き利用可能。unlaxer-parser の初期 token-only
 loader 制約（`rule-module` / `host-parser-module`）は ubnfc の一般 import を廃止する条件ではない。
+
+## token 宣言の並びとブロックコメント（#301）
+
+`unlaxer-parser` commit `298b9e8d`（#1223 の merge）の写し。内容は変えていない。
+
+| ここ | 元 | 使う試験 |
+|---|---|---|
+| `token-declaration-order/cases.json` | `spec-corpus/token-declaration-order.json` | `crates/ubnfc-selfhost/tests/token_declaration_order.rs`、`crates/ubnfc-rust/tests/support/token_declaration_order.rs`（Java は `ClassicParityTest` から） |
+| `ubnf-block-comments/cases.json` | `spec-corpus/ubnf-block-comments/cases.json` | `crates/ubnfc-selfhost/tests/token_declaration_order.rs` |
+
+`source` は規則のあとに token を置いた文法、`grouped` は token を前に集めた同等の文法。

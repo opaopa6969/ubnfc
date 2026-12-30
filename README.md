@@ -112,13 +112,10 @@ root への `@recovery` 無効化など）で、新契約 `recovery-projection` 
 `allConsumed == (全入力解析が成功したか)`（D-024）。
 
 self-host（[`docs/design/05-selfhost.md`](docs/design/05-selfhost.md)）: 比較対象 25 件のうち
-`ubnf.ubnf` が記述する構文だけを使う 21 件は `UbnfFile` が全 field / span まで一致する。
-残り**4 件**は**手書き frontend だけが持つ互換拡張**（dotted mapping class、`@eval` の `=` 区切り、
-setting block 内の二重引用符、`@declares` description の非 STRING capture）で、
+`ubnf.ubnf` が記述する構文だけを使う 23 件は `UbnfFile` が全 field / span まで一致する。
+残り**2 件**は**手書き frontend だけが持つ互換拡張**（setting block 内の二重引用符、`@whitespace` の修飾名）で、
 生成パーサが表の byte offset で拒否する。self-host を通すための文法 / IR の加工はしていない。
-これとは別に**唯一の逆向き乖離**（生成側だけが広い）があり、`ubnf.ubnf` 自身が `@whitespace: javaStyle`
-経由で UBNF が定義していない `/* ... */` ブロックコメントを受理してしまう問題を、
-`ubnfc_selfhost::parse_file` が生成パーサの外でブロックコメントを拒否する字句の門（**D-051**）で閉じている。
+ブロックコメント `/* ... */` は、Classic の仕様に合わせて両 frontend が受け付ける（**D-179**）。
 以前は「8 件目」として記録していた**3 段以上の dotted ルール参照（`a.b.Value`）は解消済み**
 （[`unlaxer-parser` PR #285](https://github.com/opaopa6969/unlaxer-parser/pull/285) が
 `ubnf.ubnf` の `QuantifiedRef` を chained dot 対応へ直し、ubnfc 側は
@@ -127,7 +124,7 @@ setting block 内の二重引用符、`@declares` description の非 STRING capt
 [`docs/reports/2026-09-24-spec-derived-oracle.md`](docs/reports/2026-09-24-spec-derived-oracle.md) §9.6・追記。
 
 **仕様由来オラクル**: 旧実装の記録された振る舞いとの一致とは別に、`unlaxer-dsl/specs/*.md` の規範文だけから
-期待値を導いた corpus（`corpus/spec/` — UBNF 129 ケース、P4 32 ケース、JSON 283 ケース。
+期待値を導いた corpus（`corpus/spec/` — UBNF 132 ケース、P4 32 ケース、JSON 283 ケース。
 どの実装の観測値も使っていない）を
 4 実装（ubnfc 手書き frontend、ubnfc 自己ホスト生成、`unlaxer-ubnf`、Java bootstrap）へ流している
 （PR [#10](https://github.com/opaopa6969/ubnfc/pull/10) が初回計測、PR
@@ -328,7 +325,7 @@ v2 の表層機能は front が v1 の正規形へ脱糖するので、backend �
   driver の wire キーの不一致など）は記録済みで未修正。
 - **差分ファジングが見ていない範囲**: 両 backend が同じように間違っている場合、左再帰の
   runtime 差、`REGEX` token、`@import` の非最小形、大きな入力、`@root` 以外の entry。
-- **self-host の 4 件の既知乖離 + ブロックコメントの字句の門**（§3.1）。
+- **self-host の 2 件の既知乖離**（§3.1）。
   `known/keyword-boundary.ubnf` は宣言的 token 対応の v2 メタ文法更新で解消した。
   [`宣言的 token と module`](docs/design/08-declarative-tokens.md) を参照。3 段以上の dotted 参照（旧「8 件目」）は
   [unlaxer-parser #285](https://github.com/opaopa6969/unlaxer-parser/pull/285) +
@@ -535,7 +532,7 @@ cd examples/p4-java && mvn -o -q -DskipTests package && bash scripts/benchmark.s
 | `crates/ubnfc-rt-template` | 両 backend が写す runtime の原本（input / cursor / scope / memo / diag） |
 | `ir/schema`, `ir/fixtures`, `ir/examples` | Grammar IR v1 の JSON Schema、22 の golden IR、解説用の例（`tinycalc.ir.json`、v2 の code point クラスを固定する `json-v2.ir.json`、scope 注釈を固定する `stax.ir.json`、行指向文法の否定先読み回避パターンを固定する `formula-info.ir.json`） |
 | `corpus/oracle` | 旧実装から採取した独立 oracle 107 ファイル（+ `divergences.json`・採取ツール）。`ubnfc-harness list` の「oracle」107 ファイル / 398 ケース |
-| `corpus/spec` | 規範文書から導いた期待値（UBNF 129 ケース / P4 32 ケース / JSON 283 ケース）。実装の観測値を使わない。`corpus/spec/README.md`、issue #5・#26 |
+| `corpus/spec` | 規範文書から導いた期待値（UBNF 132 ケース / P4 32 ケース / JSON 283 ケース）。実装の観測値を使わない。`corpus/spec/README.md`、issue #5・#26 |
 | `scanners/` | Extern token の scanner registry（`first-chars.json` と Java / Rust 実装） |
 | `examples/handwritten-target` | 生成物の**目標形**を手書きで固定した Operators / Power（Java・Rust） |
 | `examples/p4-java`, `examples/p4-rust` | tinyexpression P4（124 規則）の生成物を commit した実行例とベンチ |
@@ -556,7 +553,7 @@ cd examples/p4-java && mvn -o -q -DskipTests package && bash scripts/benchmark.s
 |---|---|
 | [`docs/design/03-design-v1.md`](docs/design/03-design-v1.md) | **正本**。全体構成、実行意味論、IR 契約、結果 API、マイルストーン、**§8 の決定表 D-001 … D-066**（本 commit 時点で 64 行。D-034 は採番の欠番。行は増え続けている） |
 | [`docs/design/04-cursor-and-diagnostics-contract.md`](docs/design/04-cursor-and-diagnostics-contract.md) | 二重カーソルの遷移表、診断の主位置、self-host、左再帰、IR スキーマの要点 |
-| [`docs/design/05-selfhost.md`](docs/design/05-selfhost.md) | self-host 経路と固定点、既知の 4 差分 + ブロックコメントの字句の門 |
+| [`docs/design/05-selfhost.md`](docs/design/05-selfhost.md) | self-host 経路と固定点、既知の 2 差分 |
 | [`docs/design/08-declarative-tokens.md`](docs/design/08-declarative-tokens.md) | 機械可読 token、局所 capture、lexical module、Java/Rust 生成 |
 | [`docs/design/06-ubnf-v2.md`](docs/design/06-ubnf-v2.md) | 言語の弱点と v2 の計画・実装状況 |
 | [`docs/design/07-annotation-inventory.md`](docs/design/07-annotation-inventory.md) | 26 の表層アノテーションの棚卸しと統廃合案（順位付き P1〜P7）。**P1/P2/P3/P5 と P7-1/P7-3 は実装済み（D-045〜D-049）、P7-2 は誤りと判明、P4/P6/P7-4 は未着手**（§3.3） |

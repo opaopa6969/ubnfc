@@ -40,6 +40,21 @@ pub(crate) fn lex(source: &str) -> Result<Vec<Token<'_>>, SyntaxError> {
                 .unwrap_or(bytes.len() - offset);
             continue;
         }
+        // `/* ... */` は最初の `*/` で閉じる。入れ子にはならない（Classic と同じ）。
+        if source[offset..].starts_with("/*") {
+            let Some(length) = source[offset + 2..].find("*/") else {
+                return Err(SyntaxError {
+                    message: "`/*` で始まるコメントが閉じられていません".into(),
+                    span: Span {
+                        start,
+                        end: start + 2,
+                    },
+                    expected: vec!["*/"],
+                });
+            };
+            offset += 2 + length + 2;
+            continue;
+        }
         let kind = match byte {
             b'a'..=b'z' | b'A'..=b'Z' | b'_' => {
                 offset += 1;
@@ -86,11 +101,7 @@ pub(crate) fn lex(source: &str) -> Result<Vec<Token<'_>>, SyntaxError> {
             _ => {
                 let unexpected = source[offset..].chars().next().unwrap();
                 return Err(SyntaxError {
-                    message: if source[offset..].starts_with("/*") {
-                        "UBNF のコメントは // 行コメントのみです".into()
-                    } else {
-                        format!("使用できない文字: {unexpected:?}")
-                    },
+                    message: format!("使用できない文字: {unexpected:?}"),
                     span: Span {
                         start,
                         end: start + unexpected.len_utf8(),

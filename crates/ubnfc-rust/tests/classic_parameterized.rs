@@ -49,6 +49,8 @@ mod observations;
 mod semantic_models;
 #[path = "support/package_json.rs"]
 mod package_json;
+#[path = "support/token_declaration_order.rs"]
+mod token_declaration_order;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {

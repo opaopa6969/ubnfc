@@ -2,371 +2,455 @@
 //! tests/regenerate.rs で全 site の一致を検証する。
 pub(crate) const CAPTURE_RULES: &[(&str, &str)] = &[
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:1728:1743:body/0/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:1725:1740:body/0/repeat/capture/0",
         "UBNF::UBNFFile",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:1911:1921:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:1908:1918:body/1/tokenRef/capture/0",
         "UBNF::ImportDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:1936:1942:body/3/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:1933:1939:body/3/tokenRef/capture/0",
         "UBNF::ImportDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2092:2102:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2089:2099:body/1/tokenRef/capture/0",
         "UBNF::GrammarDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2125:2139:body/3/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2122:2136:body/3/repeat/capture/0",
         "UBNF::GrammarDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2159:2176:body/4/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2156:2173:body/4/repeat/capture/0",
         "UBNF::GrammarDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2194:2207:body/5/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2193:2202:body/5/0/ruleRef/capture/0",
         "UBNF::GrammarDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2227:2239:body/6/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2221:2229:body/6/0/0/ruleRef/capture/0",
         "UBNF::GrammarDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2364:2374:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2239:2248:body/6/0/1/ruleRef/capture/0",
+        "UBNF::GrammarDecl",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2370:2380:body/1/tokenRef/capture/0",
         "UBNF::GlobalSetting",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2384:2396:body/3/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2390:2402:body/3/ruleRef/capture/0",
         "UBNF::GlobalSetting",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2557:2581:body/0/group/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2563:2587:body/0/group/capture/0",
         "UBNF::StringSettingValue",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2670:2686:body/1/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2676:2692:body/1/repeat/capture/0",
         "UBNF::BlockSettingValue",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2771:2781:body/0/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2777:2787:body/0/tokenRef/capture/0",
         "UBNF::KeyValuePair",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2791:2797:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2797:2803:body/2/tokenRef/capture/0",
         "UBNF::KeyValuePair",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2947:2957:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2953:2963:body/1/tokenRef/capture/0",
         "UBNF::TokenDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2974:2984:body/2/0/0/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:2980:2990:body/2/0/0/1/ruleRef/capture/0",
         "UBNF::TokenDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3000:3021:body/2/0/1/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3006:3027:body/2/0/1/1/ruleRef/capture/0",
         "UBNF::TokenDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3113:3124:body/0/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3119:3130:body/0/ruleRef/capture/0",
         "UBNF::DeclarativeTokenValue",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3206:3221:body/0/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3212:3227:body/0/ruleRef/capture/0",
         "UBNF::LexicalBody",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3242:3257:body/1/0/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3248:3263:body/1/0/1/ruleRef/capture/0",
         "UBNF::LexicalBody",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3345:3360:body/0/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3351:3366:body/0/repeat/capture/0",
         "UBNF::LexicalSequence",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3444:3455:body/0/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3459:3470:body/0/ruleRef/capture/0",
         "UBNF::LexicalElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3464:3477:body/1/0/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3479:3496:body/1/0/0/ruleRef/capture/0",
         "UBNF::LexicalElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3551:3630:body/0/group/capture/0",
-        "UBNF::LexicalSuffix",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3508:3525:body/1/0/1/ruleRef/capture/0",
+        "UBNF::LexicalElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3701:4063:body/0/group/capture/0",
-        "UBNF::LexicalAtom",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3890:3896:body/0/tokenRef/capture/0",
+        "UBNF::LexicalLiteral",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4524:4530:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:3969:3980:body/1/ruleRef/capture/0",
+        "UBNF::LexicalGroup",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4062:4073:body/1/ruleRef/capture/0",
+        "UBNF::LexicalOptional",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4151:4162:body/1/ruleRef/capture/0",
+        "UBNF::LexicalRepeat",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4258:4269:body/2/ruleRef/capture/0",
+        "UBNF::LexicalLookahead",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4390:4401:body/2/ruleRef/capture/0",
+        "UBNF::LexicalNegativeLookahead",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4497:4507:body/2/tokenRef/capture/0",
+        "UBNF::LexicalCapture",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4518:4529:body/4/ruleRef/capture/0",
+        "UBNF::LexicalCapture",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4617:4627:body/2/tokenRef/capture/0",
+        "UBNF::LexicalSameAs",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4720:4726:body/2/tokenRef/capture/0",
+        "UBNF::LexicalRange",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4736:4742:body/4/tokenRef/capture/0",
+        "UBNF::LexicalRange",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4835:4841:body/2/tokenRef/capture/0",
+        "UBNF::LexicalNegation",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5001:5017:body/0/ruleRef/capture/0",
+        "UBNF::LexicalReference",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5477:5483:body/2/tokenRef/capture/0",
         "UBNF::UntilExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4664:4670:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5617:5623:body/2/tokenRef/capture/0",
         "UBNF::NegationExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4807:4813:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5760:5766:body/2/tokenRef/capture/0",
         "UBNF::LookaheadExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:4986:4992:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5939:5945:body/2/tokenRef/capture/0",
         "UBNF::NegativeLookaheadExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5132:5138:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6085:6091:body/2/tokenRef/capture/0",
         "UBNF::CharRangeExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5148:5154:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6101:6107:body/4/tokenRef/capture/0",
         "UBNF::CharRangeExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5258:5264:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6211:6217:body/2/tokenRef/capture/0",
         "UBNF::CIExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5417:5423:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6370:6376:body/2/tokenRef/capture/0",
         "UBNF::AdapterExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5446:5462:body/6/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6399:6415:body/6/tokenRef/capture/0",
         "UBNF::AdapterExpression",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5878:5892:body/0/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6831:6845:body/0/repeat/capture/0",
         "UBNF::RuleDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5911:5921:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6864:6874:body/1/tokenRef/capture/0",
         "UBNF::RuleDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:5939:5947:body/3/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6892:6900:body/3/ruleRef/capture/0",
         "UBNF::RuleDecl",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6836:6846:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7789:7805:body/2/ruleRef/capture/0",
         "UBNF::MappingAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6888:6898:body/3/0/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7847:7857:body/3/0/4/tokenRef/capture/0",
         "UBNF::MappingAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:6917:6927:body/3/0/5/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7876:7886:body/3/0/5/0/1/tokenRef/capture/0",
         "UBNF::MappingAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7041:7053:body/2/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8016:8022:body/4/tokenRef/capture/0",
         "UBNF::EvalAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7069:7081:body/3/0/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8035:8044:body/5/0/1/ruleRef/capture/0",
         "UBNF::EvalAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7199:7209:body/1/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8124:8134:body/0/tokenRef/capture/0",
+        "UBNF::EvalParam",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8144:8150:body/2/tokenRef/capture/0",
+        "UBNF::EvalParam",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8260:8270:body/1/0/1/tokenRef/capture/0",
         "UBNF::WhitespaceAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7364:7370:body/5/0/0/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8425:8431:body/5/0/0/tokenRef/capture/0",
         "UBNF::LexicalContextAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7385:7391:body/5/0/1/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8446:8452:body/5/0/1/0/1/tokenRef/capture/0",
         "UBNF::LexicalContextAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7435:7441:body/7/0/4/0/0/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8496:8502:body/7/0/4/0/0/tokenRef/capture/0",
         "UBNF::LexicalContextAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7458:7464:body/7/0/4/0/1/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8519:8525:body/7/0/4/0/1/0/1/tokenRef/capture/0",
         "UBNF::LexicalContextAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7605:7615:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8666:8676:body/4/tokenRef/capture/0",
         "UBNF::InterleaveAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7730:7740:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8791:8801:body/4/tokenRef/capture/0",
         "UBNF::BackrefAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:7858:7868:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8919:8929:body/4/tokenRef/capture/0",
         "UBNF::ScopeTreeAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8000:8010:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9061:9071:body/4/tokenRef/capture/0",
         "UBNF::DeclaresAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8043:8049:body/5/0/3/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9104:9114:body/5/0/3/tokenRef/capture/0",
         "UBNF::DeclaresAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8176:8182:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9241:9247:body/4/tokenRef/capture/0",
         "UBNF::CatalogAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8692:8698:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9757:9763:body/4/tokenRef/capture/0",
         "UBNF::NamePredicateAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8727:8733:body/8/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9792:9798:body/8/tokenRef/capture/0",
         "UBNF::NamePredicateAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8758:8764:body/12/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9823:9829:body/12/tokenRef/capture/0",
         "UBNF::NamePredicateAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8786:8792:body/16/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9851:9857:body/16/tokenRef/capture/0",
         "UBNF::NamePredicateAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:8896:8902:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9961:9967:body/2/tokenRef/capture/0",
         "UBNF::PredicateAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9122:9138:body/4/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10187:10203:body/4/tokenRef/capture/0",
         "UBNF::PrecedenceAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9228:9234:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10293:10299:body/2/tokenRef/capture/0",
         "UBNF::DocAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9363:9369:body/2/0/0/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10428:10434:body/2/0/0/2/tokenRef/capture/0",
         "UBNF::RecoveryAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9384:9394:body/2/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10449:10459:body/2/0/1/tokenRef/capture/0",
         "UBNF::RecoveryAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9650:9660:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10715:10725:body/2/tokenRef/capture/0",
         "UBNF::CommonFieldAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9679:9689:body/3/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10744:10754:body/3/0/1/tokenRef/capture/0",
         "UBNF::CommonFieldAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:9900:9910:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10965:10975:body/1/tokenRef/capture/0",
         "UBNF::SimpleAnnotation",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10030:10042:body/0/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11095:11107:body/0/ruleRef/capture/0",
         "UBNF::ChoiceBody",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10063:10075:body/1/0/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11128:11140:body/1/0/1/ruleRef/capture/0",
         "UBNF::ChoiceBody",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10177:10194:body/0/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11242:11259:body/0/repeat/capture/0",
         "UBNF::SequenceBody",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10359:10372:body/0/0/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11452:11465:body/0/0/ruleRef/capture/0",
         "UBNF::AnnotatedElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10400:10413:body/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11493:11506:body/1/ruleRef/capture/0",
         "UBNF::AnnotatedElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:10517:10527:body/5/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11525:11542:body/2/0/ruleRef/capture/0",
         "UBNF::AnnotatedElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11339:11349:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11563:11580:body/3/0/ruleRef/capture/0",
+        "UBNF::AnnotatedElement",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11604:11617:body/4/0/1/ruleRef/capture/0",
+        "UBNF::AnnotatedElement",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11667:11677:body/5/0/1/tokenRef/capture/0",
+        "UBNF::AnnotatedElement",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11924:11940:body/1/tokenRef/capture/0",
+        "UBNF::BoundedQuantifier",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11948:11951:body/2/0/0/literal/capture/0",
+        "UBNF::BoundedQuantifier",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11960:11976:body/2/0/1/0/tokenRef/capture/0",
+        "UBNF::BoundedQuantifier",
+    ),
+    (
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12480:12490:body/1/tokenRef/capture/0",
         "UBNF::OwnedCaptureElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11360:11368:body/3/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12501:12509:body/3/ruleRef/capture/0",
         "UBNF::OwnedCaptureElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11454:11464:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12595:12605:body/1/tokenRef/capture/0",
         "UBNF::ReplayElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11568:11576:body/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12709:12717:body/1/ruleRef/capture/0",
         "UBNF::CaptureScopeElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11853:11861:body/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12994:13002:body/1/ruleRef/capture/0",
         "UBNF::CommitElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11874:11880:body/2/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13015:13021:body/2/0/1/tokenRef/capture/0",
         "UBNF::CommitElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11977:11987:body/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13118:13128:body/1/tokenRef/capture/0",
         "UBNF::LabelElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:11999:12007:body/3/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13140:13148:body/3/ruleRef/capture/0",
         "UBNF::LabelElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12113:12121:body/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13254:13262:body/1/ruleRef/capture/0",
         "UBNF::CatchElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12132:12140:body/3/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13273:13281:body/3/ruleRef/capture/0",
         "UBNF::CatchElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12167:12177:body/4/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13308:13318:body/4/0/1/tokenRef/capture/0",
         "UBNF::CatchElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12285:12293:body/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13426:13434:body/1/ruleRef/capture/0",
         "UBNF::GroupElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12397:12405:body/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13538:13546:body/1/ruleRef/capture/0",
         "UBNF::OptionalElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12510:12518:body/1/ruleRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13651:13659:body/1/ruleRef/capture/0",
         "UBNF::RepeatElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12640:12646:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13781:13787:body/2/tokenRef/capture/0",
         "UBNF::ErrorElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:12754:12760:body/0/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13895:13901:body/0/tokenRef/capture/0",
         "UBNF::TerminalElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13112:13130:body/1/repeat/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:14249:14259:body/1/0/0/tokenRef/capture/0",
         "UBNF::QuantifiedRef",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13142:13152:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:14277:14287:body/2/tokenRef/capture/0",
         "UBNF::QuantifiedRef",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13292:13302:body/2/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:14428:14438:body/2/tokenRef/capture/0",
         "UBNF::TypeofElement",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13423:13433:body/0/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:14559:14569:body/0/tokenRef/capture/0",
         "UBNF::DottedIdentifier",
     ),
     (
-        "expr:unlaxer-dsl/grammar/ubnf.ubnf:13447:13457:body/1/0/1/tokenRef/capture/0",
+        "expr:unlaxer-dsl/grammar/ubnf.ubnf:14583:14593:body/1/0/1/tokenRef/capture/0",
         "UBNF::DottedIdentifier",
     ),
 ];

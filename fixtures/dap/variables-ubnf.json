@@ -36,7 +36,7 @@
       "expected": [
         {"type": "response", "seq": 1, "request_seq": 1, "command": "initialize", "success": true, "body": {"supportsConfigurationDoneRequest": true, "supportsConditionalBreakpoints": false, "supportsHitConditionalBreakpoints": true, "supportsEvaluateForHovers": false, "exceptionBreakpointFilters": [], "supportsStepBack": false, "supportsSetVariable": false, "supportsLogPoints": true, "supportsSetExpression": false, "supportsTerminateRequest": false, "supportsBreakpointLocationsRequest": true}},
         {"type": "event", "seq": 2, "event": "initialized"},
-        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 19 AST node step(s)\n"}},
+        {"type": "event", "seq": 3, "event": "output", "body": {"category": "stdout", "output": "Parsed <program>: 22 AST node step(s)\n"}},
         {"type": "response", "seq": 4, "request_seq": 2, "command": "launch", "success": true},
         {"type": "event", "seq": 5, "event": "stopped", "body": {"reason": "entry", "threadId": 1, "allThreadsStopped": true}},
         {"type": "response", "seq": 6, "request_seq": 3, "command": "configurationDone", "success": true},

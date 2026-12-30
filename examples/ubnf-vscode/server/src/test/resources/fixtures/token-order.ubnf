@@ -1,0 +1,7 @@
+grammar Order {
+  @ubnf: v2
+  @root Start ::= NUM @value | token ;
+  token NUM /* 😀 規則のあとの token */ ::= DIGIT+ ;
+  token ::= 'a' ;
+  token DIGIT = CHAR_RANGE('0','9')
+}

@@ -58,6 +58,7 @@ fn declarative_programs_and_module_syntax_match_including_spans() {
         "grammar G { @ubnf: v2 token X ::= CAPTURE(x, '😀'+) SAME_AS(x) LOOKAHEAD(EOF); @root R ::= X; }",
         "grammar G { @ubnf: v2 token X ::= BOL NEGATIVE_LOOKAHEAD('x') ANY* EOL; @root R ::= X; }",
         "grammar G { @ubnf: v2 token X ::= 'a'{ 2 // bound\n , } ; @root R ::= X; }",
+        "grammar G { @ubnf: v2 token X ::= CHAR_RANGE('\\u0041', '\\u{1F600}')+ | NEGATION('\\u0027\\n')? | ('b' XID_IDENTIFIER | m.Y)*; @root R ::= X; }",
     ] { same(source); }
 }
 
@@ -118,14 +119,6 @@ const FILES: &[&str] = &[
 const P4: &str = "tools/tinyexpression-p4-lsp-vscode/grammar/tinyexpression-p4.ubnf";
 
 const KNOWN_REJECTIONS: &[(&str, usize)] = &[
-    (
-        "rust/unlaxer-ubnf/tests/fixtures/positive/annotations.ubnf",
-        43,
-    ),
-    (
-        "rust/unlaxer-ubnf/tests/fixtures/known/eval-default.ubnf",
-        32,
-    ),
     ("unlaxer-dsl/examples/tinycalc.ubnf", 276),
     // P4 の `@whitespace(layout.SPACES_AND_COMMENTS)`（D-083）。自己記述文法の
     // WhitespaceAnnotation は `IDENTIFIER @style` で、修飾名を書けない。
@@ -162,41 +155,22 @@ fn fixture_acceptance_and_ast_parity() {
             accepted.push(file);
         }
     }
-    assert_eq!(accepted.len(), 21);
+    assert_eq!(accepted.len(), 23);
     assert_eq!(rejected.len(), KNOWN_REJECTIONS.len());
 }
 
-/// UBNF 自身のコメント構文は `//` だけである
-/// （`unlaxer-parser/unlaxer-dsl/specs/ubnf-syntax.md`「UBNF ファイル自体のコメント構文は
-/// `//` のみで、`/* ... */` は未対応です」）。`ubnf.ubnf` の `@whitespace: javaStyle` は
-/// javaStyle の既定区切りにブロックコメントを持ち込むので、**生成 frontend だけが**
-/// `/* */` を受理していた（2026-09-23 クロスチェック、既知乖離 6 件とは逆向き）。
-/// D-051 で self-host frontend 側に UBNF のコメント規則の門を置き、両 frontend の受理が
-/// 揃った。逆向き乖離（生成側が手書きより広い）の再発回帰。
+/// `/* ... */` は空白を置ける場所に書け、最初の `*/` で閉じる（unlaxer-parser の
+/// `specs/ubnf-syntax.md`「コメント」）。両 frontend の AST と位置が一致する。
 #[test]
-fn block_comments_are_rejected_by_both_frontends() {
+fn block_comments_match_in_both_frontends() {
     for source in [
-        "grammar G { /* no */ R ::= 'x'; }",
-        "/* no */ grammar G { R ::= 'x'; }",
-        "grammar G { R ::= 'x'; } /* no */",
-        "grammar G { R ::= 'x' /* no */ 'y'; }",
-    ] {
-        let manual = syntax::parse_file(source).unwrap_err();
-        let generated = ubnfc_selfhost::parse_file(source).unwrap_err();
-        assert_eq!(generated.span(), Some(manual.span), "{source:?}");
-    }
-    // 文字列リテラルの中の `/*` は従来どおりコメントではない（受理される）。
-    same("grammar G { R ::= '/* not a comment */'; }");
-    same("grammar G { R ::= 'x'; } // /* 行コメントの中も */");
-    // `/*` より手前に別の構文エラーがあるときは、そちらの位置を返す。
-    for source in [
-        "grammar G { R ::= ( 'x' ; } /* y */",
-        "grammar G { R ::= 'unclosed /* y */",
-    ] {
-        let manual = syntax::parse_file(source).unwrap_err();
-        let generated = ubnfc_selfhost::parse_file(source).unwrap_err();
-        assert_eq!(generated.span(), Some(manual.span), "{source:?}");
-    }
+        "/* 😀 */ grammar /* a */ G { /* b */ R /**/ ::= /* c */ 'x' /* d */ ; } /* e */",
+        "grammar G { R ::= 'x' /* , */ {1 /* \r\n */ , 2 /**/ } % /* s */ ',' /* n */ @xs; }",
+        "grammar G { R ::= a /* ' */ . /* ' */ b . C /* ' */ @x; }",
+        "grammar G { @mapping( /* m */ N /* n */ . M) @eval( /* k */ kind /**/ = 'x', y /**/ = 'z' /**/ ) R ::= 'x'; }",
+        "grammar G { token /* t */ N ::= 'x' /* p */ + /* q */ ; R ::= '/* not a comment */'; }",
+        "grammar G { R ::= 'x'; } // /* 行コメントの中 */",
+    ] { same(source); }
 }
 
 /// 段数上限のない dotted ルール参照（`a.b.Value`）。unlaxer-parser #285 で
@@ -252,9 +226,11 @@ fn syntax_error_positions() {
 fn three_validation_error_golden_sources_have_fixed_parse_outcomes() {
     let root = root("UNLAXER_PARSER_DIR", "../../../unlaxer-parser");
     let cases = [
+        // unlaxer-parser #1069 で `@mapping` の dotted class・`@eval` の `=`・`@declares` の
+        // capture 名が自己記述文法に入り、両 frontend が受理する。
         (
             "rust/unlaxer-ubnf/tests/fixtures/positive/annotations.ubnf",
-            Some(43),
+            None,
         ),
         (
             "rust/unlaxer-ubnf/tests/fixtures/positive/all-tokens.ubnf",

@@ -14,6 +14,9 @@ CI（`.github/workflows/ci.yml` の native job）は、[`scripts/external-pins.e
 
 1. `scripts/fetch-external-fixtures.sh "$RUNNER_TEMP/external"` が、各 repository を
    `git fetch --depth 1 origin <commit>` で取得し、detached HEAD で展開する。
+   unlaxer-parser の checkout には、`fixtures/classic/manifest.json` の `commit` も取得しておく
+   （作業ツリーには展開しない。同梱 fixture の原本を `git show <commit>:<path>` で照合するため）。
+   この commit は pin とは別に進む。pin を上げても、`fixtures/classic` の写しは変わらない。
 2. 同じスクリプトが `UNLAXER_PARSER_DIR` / `UNLAXER_PARSER_ROOT` / `TINYEXPRESSION_DIR` を
    `$GITHUB_ENV` へ書き、後続の step（`cargo test --workspace`）に渡す。
 3. 変数を読まずに sibling の相対パスで探すテストのために、`_work/ubnfc/` の sibling にも

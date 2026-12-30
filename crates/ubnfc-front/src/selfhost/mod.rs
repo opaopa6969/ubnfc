@@ -167,7 +167,7 @@ impl<'a> SourceOffsets<'a> {
     }
 
     /// 採用済み span の境界 trivia だけを除く。内部の構文の採否は決定しない。
-    /// 引用文字列の空白・// は残し、javaStyle の6文字と行コメントだけを除く。
+    /// 引用文字列の空白・`//`・`/*` は残し、javaStyle の6文字とコメントだけを除く。
     ///
     /// 走査は byte 単位で行う。判定に使う文字（空白・`/`・`\\`・`'`）はすべて ASCII で、
     /// 多 byte 文字の各 byte は 0x80 以上なのでどれにも一致せず「内容」として扱われる。
@@ -195,6 +195,12 @@ impl<'a> SourceOffsets<'a> {
                     }
                     // 行末の改行自体も trivia として読み飛ばす。
                     at += 1;
+                    continue;
+                }
+                if byte == b'/' && at + 1 < raw.end && source[at + 1] == b'*' {
+                    at = self.source[at + 2..raw.end]
+                        .find("*/")
+                        .map_or(raw.end, |length| at + 2 + length + 2);
                     continue;
                 }
             }
@@ -807,12 +813,41 @@ impl<'a> Converter<'a> {
             Ok(out)
         })
     }
+    /// occurrence の原文（前後の trivia を除く）。
+    fn text_of(&self, i: usize) -> Result<&'a str> {
+        let span = self.span(i)?;
+        Ok(&self.offsets.source[span.start..span.end])
+    }
+    /// `{n}` / `{n,}` / `{n,m}` の下限と上限。上限が無ければ `None`。
+    fn bounds<T: std::str::FromStr + Copy>(
+        &self,
+        i: usize,
+        message: &str,
+    ) -> Result<(T, Option<T>)> {
+        let number = |text: String| text.parse::<T>().map_err(|_| self.error(i, message));
+        let min = number(self.value(i, "min")?)?;
+        let max = match self.optional(i, "max")? {
+            Some(max) => Some(number(max)?),
+            None if self.optional(i, "open")?.is_some() => None,
+            None => Some(min),
+        };
+        Ok((min, max))
+    }
+    /// 宣言的 token の `CHAR_RANGE` / `NEGATION` の引数。手書き parser の `scalar_string` と
+    /// 同じく `\uXXXX` / `\u{X…}` を code point へ展開する（D-063）。
+    fn scalar_string(&self, i: usize, field: &str) -> Result<String> {
+        let raw = self.inner_raw(i, field)?;
+        if !crate::escape::has_unicode_escape(&raw) {
+            return self.string(i, field);
+        }
+        crate::escape::expand(&raw)
+            .map_err(|e| self.error(i, format!("{}: {}", e.code.code(), e.text)))
+    }
     /// Build the lexical program from generated-parser occurrences, never by
-    /// reparsing a declaration through the bootstrap parser. The lexer is used
-    /// only to decode scalar arguments and bounds already recognized by UBNF.
+    /// reparsing a declaration through the bootstrap parser.
     fn lexical(&self, i: usize) -> Result<crate::declarative::LexicalExpression> {
         use crate::declarative::{LexicalExpression as Lex, Op};
-        use crate::syntax::lexer::{lex, Kind};
+        let nested = || self.lexical(self.child(i, "LexicalBody")?);
         match self.kind(i) {
             "LexicalBody" | "LexicalSequence" => {
                 let (op, kind) = if self.kind(i) == "LexicalBody" {
@@ -828,127 +863,73 @@ impl<'a> Converter<'a> {
                 ))
             }
             "LexicalElement" => {
-                let atom = self.lexical(self.child(i, "LexicalAtom")?)?;
-                let Some(suffix) = self.children(i, "LexicalSuffix").next() else {
+                let atom = self.lexical(self.branch(self.child(i, "LexicalAtom")?)?)?;
+                let (min, max) = if let Some(j) = self.children(i, "PostfixQuantifier").next() {
+                    match self.text_of(j)? {
+                        "?" => (0, 1),
+                        "*" => (0, -1),
+                        "+" => (1, -1),
+                        _ => return Err(self.error(j, "未知の postfix")),
+                    }
+                } else if let Some(j) = self.children(i, "BoundedQuantifier").next() {
+                    let (min, max) = self.bounds::<i32>(j, "32-bit repeat bound")?;
+                    let max = max.unwrap_or(-1);
+                    if max >= 0 && min > max {
+                        return Err(self.error(j, "ordered repeat bounds"));
+                    }
+                    (min, max)
+                } else {
                     return Ok(atom);
                 };
-                let raw = self.raw_scalar(suffix, "text")?;
-                let bounds = match raw.trim() {
-                    "?" => (0, 1),
-                    "*" => (0, -1),
-                    "+" => (1, -1),
-                    _ => {
-                        let tokens = lex(raw).map_err(|e| self.error(suffix, e.to_string()))?;
-                        let values = tokens
-                            .iter()
-                            .filter_map(|t| {
-                                if let Kind::Digits(v) = t.kind {
-                                    Some(v)
-                                } else {
-                                    None
-                                }
-                            })
-                            .map(|v| {
-                                v.parse::<i32>()
-                                    .map_err(|_| self.error(suffix, "32-bit repeat bound"))
-                            })
-                            .collect::<Result<Vec<_>>>()?;
-                        let Some(&min) = values.first() else {
-                            return Err(self.error(suffix, "repeat bound"));
-                        };
-                        let comma = tokens.iter().any(|t| matches!(t.kind, Kind::Punct(',')));
-                        let max = values
-                            .get(1)
-                            .copied()
-                            .unwrap_or(if comma { -1 } else { min });
-                        if max >= 0 && min > max {
-                            return Err(self.error(suffix, "ordered repeat bounds"));
-                        }
-                        (min, max)
-                    }
-                };
-                Ok(Lex::repeat(atom, bounds.0, bounds.1))
+                Ok(Lex::repeat(atom, min, max))
             }
-            "LexicalAtom" => {
-                let raw = self.raw_scalar(i, "value")?;
-                let tokens = lex(raw).map_err(|e| self.error(i, e.to_string()))?;
-                let nested = || self.lexical(self.child(i, "LexicalBody")?);
-                let name_arg = || match tokens.get(2).map(|t| &t.kind) {
-                    Some(Kind::Identifier(name)) => Ok((*name).to_owned()),
-                    _ => Err(self.error(i, "capture name")),
+            "LexicalLiteral" => Ok(Lex::leaf(Op::LITERAL, self.string(i, "value")?)),
+            "LexicalGroup" => nested(),
+            "LexicalOptional" => Ok(Lex::repeat(nested()?, 0, 1)),
+            "LexicalRepeat" => Ok(Lex::repeat(nested()?, 0, -1)),
+            "LexicalLookahead" => Ok(Lex::node(Op::LOOK, vec![nested()?])),
+            "LexicalNegativeLookahead" => Ok(Lex::node(Op::NOT, vec![nested()?])),
+            "LexicalCapture" => Ok(Lex {
+                text: self.value(i, "name")?,
+                ..Lex::node(Op::CAPTURE, vec![nested()?])
+            }),
+            "LexicalSameAs" => Ok(Lex::leaf(Op::BACKREF, self.value(i, "name")?)),
+            "LexicalNegation" => Ok(Lex::leaf(Op::EXCEPT, self.scalar_string(i, "chars")?)),
+            "LexicalRange" => {
+                let scalar = |field| {
+                    let value = self.scalar_string(i, field)?;
+                    let mut chars = value.chars();
+                    match (chars.next(), chars.next()) {
+                        (Some(only), None) => Ok(only as i32),
+                        _ => Err(self.error(i, "one Unicode scalar")),
+                    }
                 };
-                match &tokens[0].kind {
-                    Kind::String { value, .. } => Ok(Lex::leaf(Op::LITERAL, value.clone())),
-                    Kind::Punct('(') => nested(),
-                    Kind::Punct('[') => Ok(Lex::repeat(nested()?, 0, 1)),
-                    Kind::Punct('{') => Ok(Lex::repeat(nested()?, 0, -1)),
-                    Kind::Identifier(name)
-                        if matches!(tokens.get(1).map(|t| &t.kind), Some(Kind::Punct('('))) =>
-                    {
-                        match *name {
-                            "LOOKAHEAD" | "NEGATIVE_LOOKAHEAD" => Ok(Lex::node(
-                                if *name == "LOOKAHEAD" {
-                                    Op::LOOK
-                                } else {
-                                    Op::NOT
-                                },
-                                vec![nested()?],
-                            )),
-                            "CAPTURE" => Ok(Lex {
-                                text: name_arg()?,
-                                ..Lex::node(Op::CAPTURE, vec![nested()?])
-                            }),
-                            "SAME_AS" => Ok(Lex::leaf(Op::BACKREF, name_arg()?)),
-                            "NEGATION" | "CHAR_RANGE" => {
-                                let strings = tokens
-                                    .iter()
-                                    .filter_map(|t| {
-                                        if let Kind::String { value, .. } = &t.kind {
-                                            Some(value.as_str())
-                                        } else {
-                                            None
-                                        }
-                                    })
-                                    .collect::<Vec<_>>();
-                                if *name == "NEGATION" && strings.len() == 1 {
-                                    return Ok(Lex::leaf(Op::EXCEPT, strings[0].into()));
-                                }
-                                if strings.len() != 2
-                                    || strings.iter().any(|s| s.chars().count() != 1)
-                                {
-                                    return Err(self.error(i, "one Unicode scalar"));
-                                }
-                                let min = strings[0].chars().next().unwrap() as i32;
-                                let max = strings[1].chars().next().unwrap() as i32;
-                                if min > max {
-                                    return Err(self.error(i, "ordered scalar range"));
-                                }
-                                Ok(Lex {
-                                    min,
-                                    max,
-                                    ..Lex::leaf(Op::RANGE, String::new())
-                                })
-                            }
-                            _ => Err(self.error(i, "unknown lexical operator")),
-                        }
-                    }
-                    Kind::Identifier(_) => {
-                        let name = self.dotted(self.child(i, "DottedIdentifier")?)?;
-                        let op = match name.as_str() {
-                            "ANY" => Op::ANY,
-                            "EOF" => Op::EOF,
-                            "BOF" => Op::BOF,
-                            "BOL" => Op::BOL,
-                            "EOL" => Op::EOL,
-                            _ => Op::REF,
-                        };
-                        Ok(Lex::leaf(
-                            op,
-                            if op == Op::REF { name } else { String::new() },
-                        ))
-                    }
-                    _ => Err(self.error(i, "lexical atom")),
+                let (min, max) = (scalar("min")?, scalar("max")?);
+                if min > max {
+                    return Err(self.error(i, "ordered scalar range"));
                 }
+                Ok(Lex {
+                    min,
+                    max,
+                    ..Lex::leaf(Op::RANGE, String::new())
+                })
+            }
+            // 手書き frontend と同じく、名前の解決に任せる。
+            "LexicalXidIdentifier" => Ok(Lex::leaf(Op::REF, "XID_IDENTIFIER".into())),
+            "LexicalReference" => {
+                let name = self.dotted(self.child(i, "DottedIdentifier")?)?;
+                let op = match name.as_str() {
+                    "ANY" => Op::ANY,
+                    "EOF" => Op::EOF,
+                    "BOF" => Op::BOF,
+                    "BOL" => Op::BOL,
+                    "EOL" => Op::EOL,
+                    _ => Op::REF,
+                };
+                Ok(Lex::leaf(
+                    op,
+                    if op == Op::REF { name } else { String::new() },
+                ))
             }
             _ => Err(self.error(i, "lexical occurrence")),
         }
@@ -981,6 +962,39 @@ impl<'a> Converter<'a> {
                 })
             })
             .collect()
+    }
+    /// `@eval(kind='…', key='…')`。先頭の `kind='…'` は独立した規則を持たないので、
+    /// `(` の次から値の終わりまでを位置にする。
+    fn eval_entries(&self, i: usize) -> Result<Vec<KeyValuePair>> {
+        let owner = self.span(i)?;
+        let value = self
+            .owned_captures
+            .slice(i)
+            .iter()
+            .map(|&c| &self.captures[c as usize])
+            .find(|c| c.name == "kind")
+            .ok_or_else(|| self.scalar_error(i, "kind"))?;
+        let value = self.offsets.content_span(value.span_cp)?;
+        let start = crate::syntax::lexer::lex(&self.offsets.source[owner.start..value.end])
+            .ok()
+            .and_then(|tokens| tokens.get(3).map(|token| owner.start + token.span.start))
+            .ok_or_else(|| self.error(i, "@eval の kind の位置がありません"))?;
+        let mut entries = vec![KeyValuePair {
+            key: "kind".into(),
+            value: self.string(i, "kind")?,
+            span: Span {
+                start,
+                end: value.end,
+            },
+        }];
+        for j in self.children(i, "EvalParam") {
+            entries.push(KeyValuePair {
+                key: self.value(j, "key")?,
+                value: self.string(j, "value")?,
+                span: self.span(j)?,
+            });
+        }
+        Ok(entries)
     }
     fn token(&self, i: usize) -> Result<TokenValue> {
         let span = self.span(i)?;
@@ -1051,12 +1065,12 @@ impl<'a> Converter<'a> {
         Ok(match self.kind(i) {
             "RootAnnotation" => Annotation::Root { span },
             "MappingAnnotation" => Annotation::Mapping {
-                class_name: self.value(i, "className")?,
+                class_name: self.dotted(self.child(i, "DottedIdentifier")?)?,
                 params: self.strings(i, "paramNames")?,
                 span,
             },
             "EvalAnnotation" => Annotation::Eval {
-                entries: self.entries(i)?,
+                entries: self.eval_entries(i)?,
                 span,
             },
             "WhitespaceAnnotation" => Annotation::Whitespace {
@@ -1079,7 +1093,7 @@ impl<'a> Converter<'a> {
             },
             "DeclaresAnnotation" => Annotation::Declares {
                 symbol: self.value(i, "symbol")?,
-                description: self.optional_string(i, "description")?,
+                description: self.optional(i, "description")?,
                 span,
             },
             "CatalogAnnotation" => Annotation::Catalog {
@@ -1170,13 +1184,18 @@ impl<'a> Converter<'a> {
         Ok(RuleBody::Choice { alternatives, span })
     }
     fn element(&self, i: usize) -> Result<Element> {
-        let atom = self.atom(self.child(i, "AtomicElement")?)?;
+        // 1 個目が要素、2 個目は `%` の区切り。
+        let mut atoms = self.children(i, "AtomicElement").map(|j| self.atom(j));
+        let atom = atoms
+            .next()
+            .ok_or_else(|| self.error(i, "AtomicElement がありません"))??;
+        let separator = atoms.next().transpose()?;
         let mut quantifier = self
             .children(i, "PostfixQuantifier")
             .next()
             .map(|j| {
                 let span = self.span(j)?;
-                match &self.offsets.source[span.start..span.end] {
+                match self.text_of(j)? {
                     "+" => Ok(Quantifier::Plus { span }),
                     "?" => Ok(Quantifier::Question { span }),
                     "*" => Ok(Quantifier::Star { span }),
@@ -1187,35 +1206,10 @@ impl<'a> Converter<'a> {
         let mut postfix_quantifier = None;
         if let Some(j) = self.children(i, "BoundedQuantifier").next() {
             let span = self.span(j)?;
-            let mut numbers = Vec::new();
-            for k in self.children(j, "Digits") {
-                let span = self.span(k)?;
-                numbers.push(
-                    self.offsets.source[span.start..span.end]
-                        .parse::<u64>()
-                        .map_err(|_| {
-                            self.error(k, "整数が u64 の範囲外、または連続した数字ではありません")
-                        })?,
-                );
-            }
-            let min = *numbers
-                .first()
-                .ok_or_else(|| self.error(j, "bounded の下限がありません"))?;
-            let max = if numbers.len() == 2 {
-                Some(numbers[1])
-            } else if self.offsets.source[span.start..span.end].contains(',') {
-                None
-            } else {
-                Some(min)
-            };
+            let (min, max) = self.bounds::<u64>(j, "整数が u64 の範囲外です")?;
             postfix_quantifier = quantifier.take();
             quantifier = Some(Quantifier::Bounded { min, max, span });
         }
-        let separator = self
-            .children(i, "SeparatedBy")
-            .next()
-            .map(|j| self.atom(self.child(j, "AtomicElement")?))
-            .transpose()?;
         let typeof_constraint = self
             .children(i, "TypeofElement")
             .next()

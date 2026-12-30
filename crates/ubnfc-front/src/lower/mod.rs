@@ -332,6 +332,8 @@ impl Context<'_> {
                         )
                     })
                     .unwrap(),
+                // 規則のあとの token も、前に集めた文法と同じ順にする（#301）。
+                s.kind != r::SymbolKind::Token,
                 s.span.start,
             )
         });
@@ -347,12 +349,14 @@ impl Context<'_> {
                     let text = self.text(symbol.unit);
                     loop {
                         offset += text[offset..].len() - text[offset..].trim_start().len();
-                        if !text[offset..].starts_with("//") {
+                        let rest = &text[offset..];
+                        offset += if rest.starts_with("//") {
+                            rest.find(['\r', '\n']).unwrap_or(rest.len())
+                        } else if rest.starts_with("/*") {
+                            rest.find("*/").map_or(rest.len(), |at| at + 2)
+                        } else {
                             break;
-                        }
-                        offset += text[offset..]
-                            .find(['\r', '\n'])
-                            .unwrap_or(text.len() - offset);
+                        };
                     }
                     source_span.start = offset;
                 }

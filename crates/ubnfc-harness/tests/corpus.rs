@@ -60,8 +60,8 @@ fn every_required_file_loads_with_the_measured_counts() {
     use Family::*;
     let expected = [
         ("nested-captures/corpus.json", InlineAst, 10),
-        // unlaxer-parser の rule-trivia corpus は 2026-10 に 33 → 81 件へ増えた。
-        ("rule-trivia/corpus.json", InlineAst, 81),
+        // unlaxer-parser の rule-trivia corpus は 2026-10 に 33 → 81 件、2026-12 に 384 件へ増えた。
+        ("rule-trivia/corpus.json", InlineAst, 384),
         ("scope-annotations/corpus.json", InlineAst, 14),
         ("primitives/corpus.json", Token, 115),
         ("lexical/corpus.json", Token, 78),
@@ -120,7 +120,7 @@ fn every_required_file_loads_with_the_measured_counts() {
                 InlineAst,
                 Counts {
                     files: 3,
-                    cases: 105
+                    cases: 408
                 }
             ),
             (
@@ -161,7 +161,7 @@ fn every_required_file_loads_with_the_measured_counts() {
         ])
     );
     let total: usize = corpus().iter().map(|file| file.cases.len()).sum();
-    assert_eq!(total, 1279);
+    assert_eq!(total, 1582);
 }
 
 // 各元 row の期待値キーを正規化側と照合。型付けによるキーや null の欠落を検出する。

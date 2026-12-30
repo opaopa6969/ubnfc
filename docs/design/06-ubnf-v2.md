@@ -483,6 +483,38 @@ Classic の拒否例 25 件のうち 20 件を、ubnfc も同じ趣旨の code �
   （平らな連鎖 128 段など）を ubnfc は受理する。この上限は `<...>` の雛形にも当たる（それまでは上限が無く、
   指数的に成長する文法で展開が止まらず、深い入れ子でスタックが溢れた）。
 
+## 10. grammar の中の並びとコメント — **実装済み（D-179）**
+
+版によらない（v1・v2 とも同じ）。正本は Classic の
+[`ubnf-syntax.md`](https://github.com/opaopa6969/unlaxer-parser/blob/master/unlaxer-dsl/specs/ubnf-syntax.md)
+と [`token-declaration-order.md`](https://github.com/opaopa6969/unlaxer-parser/blob/master/docs/token-declaration-order.md)。
+
+```
+GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { RuleDecl | TokenDecl } '}'
+```
+
+- 並びは `@import` → `@設定: 値` → 宣言。この 3 つの順は入れ替えられない。宣言が 1 つでも始まったあとの
+  設定と、設定のあとの `@import` は構文エラー。
+- token 宣言と規則宣言（雛形も）は、交互に置ける。規則の近くに、その規則で使う token を書ける。
+  旧形式の `token N = …` も同じ。参照は宣言の前後を問わない。
+
+  ```ubnf
+  grammar G {
+    @ubnf: v2
+    @root A ::= N ;
+    token N ::= CHAR_RANGE('0','9')+ ;
+  }
+  ```
+
+- `token` の次が識別子なら token 宣言、そうでなければ名前が `token` の規則。`token ::= 'a';` は規則で、
+  `tokenized ::= 'b';` のように `token` で始まる名前の規則も書ける。
+- 構文木の tokens と rules は、それぞれ文法の中の宣言順。位置は実際に書いた場所を指す。
+- IR の記号は、規則より token を先に並べる。そのため、token を前に集めた同等の文法と、同じ規則・同じ順の
+  生成物になる。生成コードの式の ID（`expr:<ファイル>:<始まり>:<終わり>:…`）は規則の位置を持つので、宣言を動かすと
+  その数字だけは変わる。規則の位置が同じなら、生成物は bytes まで一致する。
+- コメントは `// 行末まで` と `/* … */`。空白を置ける場所ならどこにも書ける。`/* … */` は最初の `*/` で閉じ、
+  入れ子にはならない。閉じていない `/*` は、その位置の構文エラー。文字列の中の `//` と `/*` はコメントではない。
+
 ## 実施順
 
 1. ~~§2 到達不能候補の検出（v1 で警告、低リスク）~~ **完了（D-037）**
@@ -495,3 +527,4 @@ Classic の拒否例 25 件のうち 20 件を、ubnfc も同じ趣旨の code �
 8. §6 の残り（P4 / P6 / P7-4）
 9. ~~§8 package の import~~ **完了（D-083）**
 10. ~~§9 Classic の綴り~~ **完了（D-084 / D-085）**
+11. ~~§10 宣言の並びとブロックコメント~~ **完了（D-179）**
