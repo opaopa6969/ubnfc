@@ -58,6 +58,7 @@ fn declarative_programs_and_module_syntax_match_including_spans() {
         "grammar G { @ubnf: v2 token X ::= CAPTURE(x, '😀'+) SAME_AS(x) LOOKAHEAD(EOF); @root R ::= X; }",
         "grammar G { @ubnf: v2 token X ::= BOL NEGATIVE_LOOKAHEAD('x') ANY* EOL; @root R ::= X; }",
         "grammar G { @ubnf: v2 token X ::= 'a'{ 2 // bound\n , } ; @root R ::= X; }",
+        "grammar G { @ubnf: v2 token X ::= CHAR_RANGE('\\u0041', '\\u{1F600}')+ | NEGATION('\\u0027\\n')? | ('b' XID_IDENTIFIER | m.Y)*; @root R ::= X; }",
     ] { same(source); }
 }
 
