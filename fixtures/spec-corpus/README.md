@@ -24,3 +24,15 @@ loader 制約（`rule-module` / `host-parser-module`）は ubnfc の一般 impor
 | `ubnf-block-comments/cases.json` | `spec-corpus/ubnf-block-comments/cases.json` | `crates/ubnfc-selfhost/tests/token_declaration_order.rs` |
 
 `source` は規則のあとに token を置いた文法、`grouped` は token を前に集めた同等の文法。
+
+## 回復の同期文字列（#302）
+
+`unlaxer-parser` commit `03011a6e`（#1227 の merge。#1212 を含む）の `spec-corpus/recovery` の写し。内容は変えていない。
+
+| ここ | 使う試験 |
+|---|---|
+| `recovery/corpus.json`・`recovery/partial.json` | `crates/ubnfc-rust/tests/support/recovery_sync.rs`（Java は `ClassicParityTest` から）、`crates/ubnfc-selfhost/tests/recovery_sync.rs` |
+| `recovery/invalid.json` | 同上（`E-ANNOTATION-RECOVERY-SYNC` の拒否） |
+
+`partial.json` の `partial`（Classic の部分 AST）は、ubnfc に対応する API が無いので比べない。
+`fixtures/classic/recovery/corpus.json` は旧 commit の写しで、空の `sync` を `;` と読む `EmptySyncDefault` を持つ。

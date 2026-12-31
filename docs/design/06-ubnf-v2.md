@@ -515,6 +515,45 @@ GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { Rule
 - コメントは `// 行末まで` と `/* … */`。空白を置ける場所ならどこにも書ける。`/* … */` は最初の `*/` で閉じ、
   入れ子にはならない。閉じていない `/*` は、その位置の構文エラー。文字列の中の `//` と `/*` はコメントではない。
 
+## 11. `@recovery` の同期文字列 — **実装済み（D-158・D-180）**
+
+版によらない（v1・v2 とも同じ）。正本は Classic の
+[`error-recovery.md`](https://github.com/opaopa6969/unlaxer-parser/blob/master/docs/error-recovery.md)「同期tokenとUnicode」。
+
+`@recovery(sync='…')` を付けた規則が失敗すると、同期文字列まで飛ばして続ける。値は `,` で区切った一覧で、
+各片の両端の U+0020 以下の文字を除き、空の片は捨てる。空白だけの片は、改行（LF・CR）を含むときだけ同期文字列になる
+（片の両端から改行以外の空白を除いた残り）。`sync='\n'` は、誤りのある行を飛ばして次の行から続ける。
+
+| 書き方 | 同期文字列 |
+|---|---|
+| `@recovery(sync)`（値なし。ubnfc だけの綴り） | `;` |
+| `sync=';,}'` | `;` または `}` |
+| `sync='\n'` | LF |
+| `sync='\n,;'` | LF または `;` |
+| `sync='\r\n,\n,\r'` | CRLF・LF・CR のどれでも 1 つの改行として読む |
+| `sync='\n;'` | `;` だけ。ほかの文字と同じ片の両端にある改行は除く |
+| `sync=''`、`sync='  '`、`sync='\t'`、`sync=', ,\t,'` | なし。`E-ANNOTATION-RECOVERY-SYNC` で拒否する |
+
+```ubnf
+@mapping(Line, params=[name])
+@recovery(sync='\n')
+Line ::= 'do' NAME @name NL;
+```
+
+この規則をくり返す文法に `do a⏎xx⏎do b⏎` を渡すと、2 行目の `[5,8)` だけを回復し、前後の行は AST に残る。
+
+- 最も手前の同期文字列で止まり、同じ位置では最長のものを選ぶ。同期文字列も回復の範囲に入る。
+- 改行は正規化しない。`'\n'` だけでも、CRLF の行は末尾の LF まで回復の範囲に入る（CR は飛ばした範囲に含まれる）。
+  CR だけの改行では止まらない。
+- `'\r'` だけを書くと、CRLF の行では CR の直後から再開し、LF が次の要素の先頭に残る。CR も扱うなら `'\r\n'` を
+  一緒に書く。
+- 回復しない行の CRLF は、文法の側で受理する（例: `token NL ::= '\r\n' | '\n' | '\r';`）。
+- カンマを同期文字列にする綴りと、token の名前を渡す綴り（`sync=NL`）はない。同じ同期文字列を 2 度書くと
+  `E-ANNOTATION-RECOVERY-SYNC` で拒否する。
+- 以前は、すべて空の `sync` を黙って `;` にしていた。`;` で同期するなら `sync=';'` と書く。
+
+回復の範囲と診断の決まりは [`03-design-v1.md`](03-design-v1.md) §3.10。
+
 ## 実施順
 
 1. ~~§2 到達不能候補の検出（v1 で警告、低リスク）~~ **完了（D-037）**
@@ -528,3 +567,4 @@ GrammarDecl ::= 'grammar' IDENTIFIER '{' { ImportDecl } { GlobalSetting } { Rule
 9. ~~§8 package の import~~ **完了（D-083）**
 10. ~~§9 Classic の綴り~~ **完了（D-084 / D-085）**
 11. ~~§10 宣言の並びとブロックコメント~~ **完了（D-179）**
+12. ~~§11 `@recovery` の同期文字列~~ **完了（D-180）**

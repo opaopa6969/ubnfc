@@ -447,15 +447,19 @@ fn structured_annotations_and_recovery_application_sites() {
     assert_eq!(sync.semantics.recovery[0].resolved_sync_patterns, [";"]);
     assert!(sync.semantics.recovery[0].application_sites.is_empty());
 }
-/// D-158: `sync=` は固定 Classic と同じくカンマ区切りの一覧。各片を Java の `trim()` の範囲で削り、
-/// 空片を捨てる。1 つも残らなければ `;`。
+/// D-158・D-180: `sync=` は Classic と同じくカンマ区切りの一覧。各片を Java の `trim()` の範囲で削り、
+/// 空片を捨てる。空白だけの片は改行（LF・CR）を残す。
 #[test]
 fn recovery_sync_is_a_comma_separated_list() {
     for (spelled, expected) in [
         (":,::", &[":", "::"][..]),
         (" ; , } ,, ", &[";", "}"]),
-        ("", &[";"]),
-        (" , ", &[";"]),
+        ("\\n", &["\n"]),
+        (" \\t\\n ", &["\n"]),
+        ("\\r\\n,\\n,\\r", &["\r\n", "\n", "\r"]),
+        ("\\n \\n", &["\n \n"]),
+        ("\\n;", &[";"]),
+        (" ,;,\\t", &[";"]),
         ("\u{a0},\u{2003}", &["\u{a0}", "\u{2003}"]),
     ] {
         let out = compile(&format!(
@@ -467,6 +471,9 @@ fn recovery_sync_is_a_comma_separated_list() {
             "{spelled:?}"
         );
     }
+    // 値を書かない綴りの既定は変わらない。
+    let out = compile("grammar G { @root @recovery(sync) R ::= 'a'; }").unwrap();
+    assert_eq!(out.semantics.recovery[0].resolved_sync_patterns, [";"]);
 }
 #[test]
 fn token_specs_and_choice_annotations() {

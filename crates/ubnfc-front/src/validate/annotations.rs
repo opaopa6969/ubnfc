@@ -110,12 +110,19 @@ pub(super) fn validate(rule: &ResolvedRule, scope: bool, v2: bool, cx: &mut Cont
                     "Use @recovery(sync), @recovery(sync='...'), @recovery(auto) or @recovery(skip).",
                 );
             }
-            // 固定 Classic の `RecoverySupport.validateSyncTokens` と同じく、正規化後の重複を拒否する。
+            // Classic と同じく、書いた値がすべて空の `sync` と、正規化後の重複を拒否する。
             Annotation::Recovery {
                 sync: Some(sync), ..
             } => {
                 let tokens = crate::lower::annotations::recovery_sync_tokens(Some(sync));
-                if let Some((_, token)) = tokens
+                if tokens.is_empty() {
+                    cx.rule(
+                        rule,
+                        "E-ANNOTATION-RECOVERY-SYNC",
+                        format!("rule {name} uses @recovery(sync=...) without a sync token"),
+                        "Write at least one token, for example sync=';' or sync='\\n'. Spaces and tabs alone are not a token.",
+                    );
+                } else if let Some((_, token)) = tokens
                     .iter()
                     .enumerate()
                     .find(|(i, token)| tokens[..*i].contains(token))

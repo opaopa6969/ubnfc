@@ -247,19 +247,25 @@ pub(crate) fn capture_doc(text: &str) -> Option<(&str, &str)> {
     }
     Some((name, tail.trim_start()))
 }
-/// `@recovery(sync='…')` の同期文字列（D-158、固定 Classic の `UBNFMapper` と同じ）。`,` で区切り、
-/// 各片を Java の `String.trim()` と同じ範囲で削り、空片を捨てる。1 つも残らなければ既定の `;`。
+/// `@recovery(sync='…')` の同期文字列（D-158・D-180、Classic の `UBNFMapper` と同じ）。`,` で区切り、
+/// 各片を [`sync_token`] で読み、空片を捨てる。値を書かない `@recovery(sync)` は既定の `;`。
+/// 書いた値がすべて空なら空の一覧を返す（検査が `E-ANNOTATION-RECOVERY-SYNC` で拒否する）。
 pub(crate) fn recovery_sync_tokens(sync: Option<&str>) -> Vec<String> {
-    let tokens: Vec<String> = sync
-        .unwrap_or_default()
+    sync.unwrap_or(";")
         .split(',')
-        .map(|token| token.trim_matches(|c| c <= '\u{20}').to_owned())
+        .map(sync_token)
         .filter(|token| !token.is_empty())
-        .collect();
-    if tokens.is_empty() {
-        vec![";".into()]
+        .map(str::to_owned)
+        .collect()
+}
+/// `sync=` の 1 片。Java の `String.trim()` と同じ範囲で削る。空白だけの片は改行（LF・CR）を残し、
+/// `'\n'` を同期文字列にする。
+fn sync_token(entry: &str) -> &str {
+    let trimmed = entry.trim_matches(|c| c <= '\u{20}');
+    if trimmed.is_empty() {
+        entry.trim_matches(|c| !matches!(c, '\n' | '\r'))
     } else {
-        tokens
+        trimmed
     }
 }
 pub(super) fn operator(cx: &mut Context<'_>, rule: &r::ResolvedRule) -> Option<Operator> {
