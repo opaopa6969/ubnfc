@@ -51,6 +51,8 @@ mod semantic_models;
 mod package_json;
 #[path = "support/token_declaration_order.rs"]
 mod token_declaration_order;
+#[path = "support/recovery_sync.rs"]
+mod recovery_sync;
 use observations::{Comparison, Differences};
 
 fn verify_source(root: &Path, commit: &str, name: &str, source: &Value) -> Vec<u8> {

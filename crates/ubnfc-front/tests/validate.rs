@@ -194,6 +194,10 @@ fn crosscheck_malformed_declarations_are_rejected() {
             "grammar G { @root @recovery(sync=';, ;') R ::= 'x'; }",
             "E-ANNOTATION-RECOVERY-SYNC",
         ),
+        (
+            "grammar G { @root @recovery(sync='\\n, \\n') R ::= 'x'; }",
+            "E-ANNOTATION-RECOVERY-SYNC",
+        ),
     ] {
         let issues = check(source);
         let issue = issues

@@ -42,6 +42,25 @@
         "diagnostic": {"expected": [""], "farthestExpected": [""], "farthestOffset": 0, "kind": "syntax", "offset": 0}
       }
     },
+    "recovery/EmptySyncDefault": {
+      "status": "intentional",
+      "reason": "D-180 すべて空の sync は拒否する（Classic #1212 の後の仕様。固定版はその前）",
+      "observed": {
+        "front": {
+          "diagnostics": [
+            {
+              "code": "E-ANNOTATION-RECOVERY-SYNC",
+              "message": "rule Root uses @recovery(sync=...) without a sync token",
+              "span": [
+                58,
+                114
+              ]
+            }
+          ],
+          "stage": "validate"
+        }
+      }
+    },
     "recursive-helpers/direct-node/4": {
       "status": "intentional",
       "reason": "D-070 / D-155 既定の再帰の上限は 10,000（Classic より深い入力を受理する）",
