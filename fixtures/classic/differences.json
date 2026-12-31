@@ -51,10 +51,7 @@
             {
               "code": "E-ANNOTATION-RECOVERY-SYNC",
               "message": "rule Root uses @recovery(sync=...) without a sync token",
-              "span": [
-                58,
-                114
-              ]
+              "span": null
             }
           ],
           "stage": "validate"
