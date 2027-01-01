@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# JSON 専用ライブラリ（Jackson / Gson）の jar を benchmarks/external/ に取得する（issue #68）。
+# JSON 専用ライブラリ（Jackson / Gson / fastjson2）の jar を benchmarks/external/ に取得する（issue #68）。
 #
 #   使い方: scripts/fetch-json-libraries.sh [--check]
 #
@@ -8,16 +8,17 @@
 # 出力（最後の行、`KEY=値` 形式。呼び出し側はこれを eval して使う）:
 #   JACKSON_CP=<jackson-core:jackson-databind:jackson-annotations の classpath>
 #   GSON_CP=<gson:error_prone_annotations の classpath>
-#   JSONLIB_CP=<上の 2 つを結合したもの>
-#   JACKSON_VERSION / GSON_VERSION
+#   FASTJSON2_CP=<fastjson2 の jar（実行時の依存は無い）>
+#   JSONLIB_CP=<上の 3 つを結合したもの>
+#   JACKSON_VERSION / GSON_VERSION / FASTJSON2_VERSION
 #
 # 取得先とバージョンは全て固定してある（下の PIN 群。sha256 は Maven Central の
 # `<jar>.sha256` をそのまま写した）。ネットワークが無い環境では「何が足りないか」を
 # 述べて非 0 で終わる（黙って別物を使うことはしない）。
 # benchmarks/external/ は .gitignore 済みで、この中身はコミットしない。
 #
-# Rust 側（serde_json）はここでは扱わない。crates.io は遮断されているので
-# `~/.cargo/registry` にあるものを `--offline` で使う（benchmarks/scripts/run-json-libraries.sh）。
+# Rust 側（serde_json / simd-json）はここでは扱わない。benchmarks/jsonlib/Cargo.{toml,lock} が
+# 版と sha256 を固定し、cargo が取得と照合をする（benchmarks/scripts/run-json-libraries.sh）。
 set -euo pipefail
 
 # ---- PIN（変更するときは sha256 も更新すること） --------------------------------
@@ -36,6 +37,10 @@ GSON_SHA256=2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f
 # 動くと pom 自身が書いているが、宣言どおり置いておく）。
 ERROR_PRONE_VERSION=2.48.0
 ERROR_PRONE_SHA256=b49c5c958316ed67a09c699dda9aa749caf434d51d863dea599ef36a49b9c855
+
+# fastjson2（2027-01-02 時点の Maven Central の最新安定）。
+FASTJSON2_VERSION=2.0.67
+FASTJSON2_SHA256=4826596715063e3a4f239c50ef2a7e1161ca8aa508ebc25db32ce42f080d30cc
 # ---------------------------------------------------------------------------------
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -47,6 +52,7 @@ JACKSON_DATABIND="$EXTERNAL/jackson-databind-${JACKSON_VERSION}.jar"
 JACKSON_ANNOTATIONS="$EXTERNAL/jackson-annotations-${JACKSON_ANNOTATIONS_VERSION}.jar"
 GSON_JAR="$EXTERNAL/gson-${GSON_VERSION}.jar"
 ERROR_PRONE_JAR="$EXTERNAL/error_prone_annotations-${ERROR_PRONE_VERSION}.jar"
+FASTJSON2_JAR="$EXTERNAL/fastjson2-${FASTJSON2_VERSION}.jar"
 
 CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
@@ -59,21 +65,23 @@ emit() {
   local gson="$GSON_JAR:$ERROR_PRONE_JAR"
   echo "JACKSON_CP=$jackson"
   echo "GSON_CP=$gson"
-  echo "JSONLIB_CP=$jackson:$gson"
+  echo "FASTJSON2_CP=$FASTJSON2_JAR"
+  echo "JSONLIB_CP=$jackson:$gson:$FASTJSON2_JAR"
   echo "JACKSON_VERSION=$JACKSON_VERSION"
   echo "JACKSON_ANNOTATIONS_VERSION=$JACKSON_ANNOTATIONS_VERSION"
   echo "GSON_VERSION=$GSON_VERSION"
+  echo "FASTJSON2_VERSION=$FASTJSON2_VERSION"
 }
 
 have_all() {
   [ -f "$JACKSON_CORE" ] && [ -f "$JACKSON_DATABIND" ] && [ -f "$JACKSON_ANNOTATIONS" ] \
-    && [ -f "$GSON_JAR" ] && [ -f "$ERROR_PRONE_JAR" ]
+    && [ -f "$GSON_JAR" ] && [ -f "$ERROR_PRONE_JAR" ] && [ -f "$FASTJSON2_JAR" ]
 }
 
 if [ "$CHECK_ONLY" = 1 ]; then
   if have_all; then emit; exit 0; fi
   missing=()
-  for f in "$JACKSON_CORE" "$JACKSON_DATABIND" "$JACKSON_ANNOTATIONS" "$GSON_JAR" "$ERROR_PRONE_JAR"; do
+  for f in "$JACKSON_CORE" "$JACKSON_DATABIND" "$JACKSON_ANNOTATIONS" "$GSON_JAR" "$ERROR_PRONE_JAR" "$FASTJSON2_JAR"; do
     [ -f "$f" ] || missing+=("$(basename "$f")")
   done
   die "未取得: ${missing[*]} — ネットワークのある環境で scripts/fetch-json-libraries.sh を実行すること"
@@ -114,6 +122,9 @@ fetch_jar "$GSON_JAR" \
 fetch_jar "$ERROR_PRONE_JAR" \
   "com/google/errorprone/error_prone_annotations/${ERROR_PRONE_VERSION}/error_prone_annotations-${ERROR_PRONE_VERSION}.jar" \
   "$ERROR_PRONE_SHA256"
+fetch_jar "$FASTJSON2_JAR" \
+  "com/alibaba/fastjson2/fastjson2/${FASTJSON2_VERSION}/fastjson2-${FASTJSON2_VERSION}.jar" \
+  "$FASTJSON2_SHA256"
 
 log "完了。以下のパスを使う:"
 emit
