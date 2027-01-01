@@ -195,18 +195,25 @@ pub(crate) fn functions(g: &Generator<'_>) -> String {
             format!("self.l{}(p)", expr(i))
         }
     };
-    let bodies: BTreeMap<usize, &str> = g
-        .ir
-        .semantics
-        .rules
-        .iter()
-        .map(|r| (g.expr[r.body.as_str()], r.symbol_id.as_str()))
-        .collect();
+    let bodies: BTreeMap<usize, &str> =
+        g.ir.semantics
+            .rules
+            .iter()
+            .map(|r| (g.expr[r.body.as_str()], r.symbol_id.as_str()))
+            .collect();
     let mut s = String::new();
-    for &i in &members {
+    // 表の並びに依らず、式の順に出す。
+    let mut ordered: Vec<_> = members.iter().copied().collect();
+    ordered.sort_by_key(|&i| expr(i));
+    for i in ordered {
         let mut body = String::new();
         if scanned(g, i) {
-            write!(body, "match self.s{}(p) {{Some(n)=>p+n,None=>LL1_FAIL}}", expr(i)).unwrap();
+            write!(
+                body,
+                "match self.s{}(p) {{Some(n)=>p+n,None=>LL1_FAIL}}",
+                expr(i)
+            )
+            .unwrap();
         } else {
             match &table[i].operation {
                 Ll1Operation::Sequence { targets } => {
@@ -321,7 +328,12 @@ pub(crate) fn functions(g: &Generator<'_>) -> String {
             writeln!(s, "/// LL(1): 規則 `{rule}` の入口。").unwrap();
         }
         let budget = if calls.contains(&i) { ",d:usize" } else { "" };
-        writeln!(s, "fn l{}(&self,p:usize{budget})->usize {{\n{body}\n}}", expr(i)).unwrap();
+        writeln!(
+            s,
+            "fn l{}(&self,p:usize{budget})->usize {{\n{body}\n}}",
+            expr(i)
+        )
+        .unwrap();
     }
     s
 }

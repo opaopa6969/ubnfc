@@ -12,7 +12,8 @@ fn unchanged_bytes_without_limit() {
             == include_bytes!("../../../ir/examples/json-v2.ir.json")
     );
     let generated = emit(&compiled.ir, &EmitOptions::default()).unwrap();
-    // 基準は #284 で実行時の API（ParseResult::farthest_cp）を足した後の値（その前は #269 の cursor_contexts の後の
+    // 基準は #307 で LL(1) の認識表を状態ごとの関数に替えた後の値（その前は #284 の ParseResult::farthest_cp の後の
+    // bbc7bd05…、 #269 の cursor_contexts の後の
     // 0d2debae…）。@limit と capture の説明（`@doc('@名前 説明')`）の導入では変わっていない（tests/capture_docs.rs）。
     // ファイル名順に名前と内容を長さ付きで連結する。
     let mut bytes = Vec::new();
@@ -24,6 +25,6 @@ fn unchanged_bytes_without_limit() {
     }
     assert_eq!(
         sha256(&bytes),
-        "bbc7bd05e2bc0c33805ed5fa428c477c1e88a6fbc596c15215896f3919e0f017"
+        "75b0d2aacda05440a6424f5b0e9afbb56a4c0b948c47d4e417892ab74ab1037a"
     );
 }

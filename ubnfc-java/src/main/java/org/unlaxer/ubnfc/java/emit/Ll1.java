@@ -322,7 +322,8 @@ final class Ll1 {
      */
     String source() {
         var out = new StringBuilder();
-        for (int state : emitted.stream().sorted().toList()) {
+        // 表の並びに依らず、式の順に出す。
+        for (int state : emitted.stream().sorted(java.util.Comparator.comparing(i -> exprIds.get(table.get(i).exprId()))).toList()) {
             String rule = ruleBodies.get(table.get(state).exprId());
             if (rule != null) out.append("    /** LL(1): 規則 {@code ").append(rule).append("} の入口。 */\n");
             out.append("    private static int ").append(name(state)).append("(char[] t, int p")
