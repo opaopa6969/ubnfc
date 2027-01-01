@@ -1,0 +1,22 @@
+関数	calls/parse	自己Ir%	Ir/parse
+合計	—	100	1958962.333
+serde_json::de::from_trait::<serde_json::read::StrRead, serde_core::de::ignored_any::IgnoredAny>	1.000	32.959	645651.000
+<serde_json::read::SliceRead>::skip_to_escape	11370.000	23.935	468874.000
+<serde_json::read::SliceRead as serde_json::read::Read>::ignore_str	5018.000	18.492	362244.000
+<serde_json::read::SliceRead as serde_json::read::Read>::decode_hex_escape	5296.000	10.273	201248.000
+<serde_json::de::Deserializer<serde_json::read::StrRead>>::ignore_integer	924.000	7.264	142296.000
+serde_json::read::next_or_eof::<serde_json::read::SliceRead>	6352.000	6.809	133392.000
+<serde_json::read::StrRead as serde_json::read::Read>::ignore_str	5018.000	0.256	5018.000
+_int_free	1.000	0.003	64.000
+<alloc::raw_vec::RawVecInner>::finish_grow	1.000	0.002	40.000
+malloc	1.000	0.002	38.000
+<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>	1.000	0.002	36.000
+free	1.000	0.001	24.000
+attr::main::{closure#0}	1.000	0.001	16.000
+__rustc::__rdl_alloc	1.000	0.000	9.000
+attr::main	0.000	0.000	5.333
+ubnfc_profile_start	0.333	0.000	3.000
+__rustc::__rust_no_alloc_shim_is_unstable_v2	1.000	0.000	1.000
+__rustc::__rust_alloc	1.000	0.000	1.000
+__rustc::__rust_dealloc	1.000	0.000	1.000
+__rustc::__rdl_dealloc	1.000	0.000	1.000

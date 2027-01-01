@@ -15,6 +15,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 ubnfc=$(cd "$here/../.." && pwd)
 work=${WORK:?WORK を指定する}
 mkdir -p "$work"
+# ubnfc の生成器の target。CARGO_TARGET_DIR を指定した環境でも同じ場所を読む。
+target=${CARGO_TARGET_DIR:-$ubnfc/target}
 
 # 0. 外部ツール（未取得なら scripts/fetch-external-tools.sh が何が無いかを述べて落ちる）。
 eval "$("$ubnfc/scripts/fetch-external-tools.sh" --check)"
@@ -56,11 +58,11 @@ build_ts power "$ubnfc/examples/arith/treesitter/power"
 (cd "$ubnfc/ubnfc-java" && mvn -o -q -DskipTests package)
 jar=$ubnfc/ubnfc-java/target/ubnfc-java-0.1.0.jar
 rm -rf "$work/ubnfc"; mkdir -p "$work/ubnfc/ir" "$work/ubnfc/rust" "$work/ubnfc/java/src" "$work/ubnfc/java/classes"
-"$ubnfc/target/release/ubnfc" ir --grammar "$ubnfc/examples/json/json.ubnf" --out "$work/ubnfc/ir/json.ir.json"
+"$target/release/ubnfc" ir --grammar "$ubnfc/examples/json/json.ubnf" --out "$work/ubnfc/ir/json.ir.json"
 cp "$ubnfc/ir/fixtures/unlaxer-dsl__src__test__resources__associative__Operators.ubnf.ir.json" "$work/ubnfc/ir/operators.ir.json"
 cp "$ubnfc/ir/fixtures/unlaxer-dsl__src__test__resources__right-associative__Power.ubnf.ir.json" "$work/ubnfc/ir/power.ir.json"
 for name in json operators power; do
-  "$ubnfc/target/release/ubnfc-rust" --ir "$work/ubnfc/ir/$name.ir.json" --out "$work/ubnfc/rust/$name" --no-emit-driver
+  "$target/release/ubnfc-rust" --ir "$work/ubnfc/ir/$name.ir.json" --out "$work/ubnfc/rust/$name" --no-emit-driver
   sed -i "s/^name = \"ubnfc-generated\"/name = \"gen-$name\"/" "$work/ubnfc/rust/$name/Cargo.toml"
   java -cp "$jar" org.unlaxer.ubnfc.java.Main --ir "$work/ubnfc/ir/$name.ir.json" \
     --out "$work/ubnfc/java/src" --package "gen.$name" --no-emit-driver
@@ -77,7 +79,7 @@ cp "$ubnfc/benchmarks/src/family_ext.rs" "$work/bench-ext/src/main.rs"
   echo "gen-json = { path = \"$work/ubnfc/rust/json\" }"
   echo "gen-operators = { path = \"$work/ubnfc/rust/operators\" }"
   echo "gen-power = { path = \"$work/ubnfc/rust/power\" }"; } > "$work/bench-ext/Cargo.toml"
-(cd "$work/bench-ext" && cargo build --offline --release)
+(cd "$work/bench-ext" && cargo build --offline --release --target-dir "$work/bench-ext/target")
 
 # 5. 速度比較の入力。
 mkdir -p "$work/inputs"

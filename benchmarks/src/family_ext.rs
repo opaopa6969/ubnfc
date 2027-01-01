@@ -2,8 +2,10 @@
 //
 //   family_ext check <json|operators|power> <file>...
 //       1 行 1 ファイルで TSV: path<TAB>accept|reject<TAB>理由
-//   family_ext bench <json|operators|power> <認識|AST> <file>...
-//       CSV は bench_util.rs の共通形式
+//   family_ext bench <json|operators|power> <認識|AST|木> <file>...
+//       CSV は bench_util.rs の共通形式。`木` は所有 AST を作らず arena のまま返す（`ast_tree`、D-077）
+//   family_ext loop <文法> <認識|AST|木> <反復数> <file>
+//       計時せずに回すだけ（命令数の採取用。benchmarks/c/insn_count.c）
 //
 // 判定の作法:
 //   - 入力は byte 列を**厳密な** UTF-8 として復号する。生成 Rust の入口は `&str` なので、
@@ -50,6 +52,7 @@ fn scan_enabled() -> bool {
 struct Entry {
     recognize: fn(&str) -> (bool, usize),
     ast: fn(&str) -> (bool, usize),
+    tree: fn(&str) -> (bool, usize),
 }
 
 fn json_entry() -> Entry {
@@ -67,7 +70,14 @@ fn json_entry() -> Entry {
         );
         (r.ok && r.ast.is_some(), r.consumed_cp)
     }
-    Entry { recognize, ast }
+    fn tree(text: &str) -> (bool, usize) {
+        let r = gen_json::parse_with_options(
+            text,
+            gen_json::ParseOptions { build_ast: false, ast_tree: true, scan: scan_enabled(), limits: limits!(gen_json), ..Default::default() },
+        );
+        (r.ok && r.tree.is_some(), r.consumed_cp)
+    }
+    Entry { recognize, ast, tree }
 }
 
 fn operators_entry() -> Entry {
@@ -85,7 +95,14 @@ fn operators_entry() -> Entry {
         );
         (r.ok && r.ast.is_some(), r.consumed_cp)
     }
-    Entry { recognize, ast }
+    fn tree(text: &str) -> (bool, usize) {
+        let r = gen_operators::parse_with_options(
+            text,
+            gen_operators::ParseOptions { build_ast: false, ast_tree: true, scan: scan_enabled(), limits: limits!(gen_operators), ..Default::default() },
+        );
+        (r.ok && r.tree.is_some(), r.consumed_cp)
+    }
+    Entry { recognize, ast, tree }
 }
 
 fn power_entry() -> Entry {
@@ -103,7 +120,14 @@ fn power_entry() -> Entry {
         );
         (r.ok && r.ast.is_some(), r.consumed_cp)
     }
-    Entry { recognize, ast }
+    fn tree(text: &str) -> (bool, usize) {
+        let r = gen_power::parse_with_options(
+            text,
+            gen_power::ParseOptions { build_ast: false, ast_tree: true, scan: scan_enabled(), limits: limits!(gen_power), ..Default::default() },
+        );
+        (r.ok && r.tree.is_some(), r.consumed_cp)
+    }
+    Entry { recognize, ast, tree }
 }
 
 fn entry(grammar: &str) -> Entry {
@@ -144,13 +168,26 @@ fn main() {
         print!("{out}");
         return;
     }
+    let pick = |mode: &str| match mode {
+        "AST" => (entry.ast, "typed AST"),
+        "木" => (entry.tree, "typed AST(arena)"),
+        _ => (entry.recognize, "認識のみ"),
+    };
+    if args[0] == "loop" && args.len() == 5 {
+        let (parse, _) = pick(&args[2]);
+        let n: usize = args[3].parse().expect("反復数");
+        let text = read(&args[4]).unwrap_or_else(|e| panic!("{e}"));
+        for _ in 0..n {
+            let r = parse(std::hint::black_box(text.as_str()));
+            assert!(r.0, "受理できない");
+        }
+        return;
+    }
     if args[0] != "bench" || args.len() < 4 {
         eprintln!("bad arguments");
         std::process::exit(2);
     }
-    let build_ast = args[2] == "AST";
-    let parse = if build_ast { entry.ast } else { entry.recognize };
-    let mode = if build_ast { "typed AST" } else { "認識のみ" };
+    let (parse, mode) = pick(&args[2]);
     header();
     for path in &args[3..] {
         let text = read(path).unwrap_or_else(|e| panic!("{path}: {e}"));

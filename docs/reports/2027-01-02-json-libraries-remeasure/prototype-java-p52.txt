@@ -1,0 +1,11 @@
+java-ll1-100k min 0.01825 us/byte
+java-direct-100k min 0.00750 us/byte
+java-ast-json-100k.json min 0.15147 us/byte alloc 15,674,192
+木は一致 nodes 11885
+java-tree-json-100k.json min 0.00912 us/byte alloc 1,088,176
+java-rec-1m min 0.02382 us/byte
+java-ll1-1m min 0.01718 us/byte
+java-direct-1m min 0.00691 us/byte
+java-ast-json-1m.json min 0.19665 us/byte alloc 160,030,928
+木は一致 nodes 118895
+java-tree-json-1m.json min 0.00866 us/byte alloc 10,883,160
