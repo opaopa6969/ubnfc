@@ -265,9 +265,10 @@ final class Ll1 {
         Integer root = roots.get(id);
         if (root == null) return "";
         String budget = calling.contains(root) ? ", s.ll1Budget(" + callLimit(root) + ")" : "";
-        return "if (s.ll1 && !f.invert && f.c == f.m && f.c >= s.ll1Resume) { Match r = s.recognizeLl1(" + name(root)
-            + "(s.chars, f.c" + budget + "), f);" + (scanning.resetsToFalse(id, true) ? " if (r != null) f.reset = false;" : "")
-            + " if (r != null) return r; }\n        ";
+        // 省いた候補の深さも数えているので、不一致は参照経路の失敗と同じ。読み直さずに失敗を返す（一括走査と同じ扱い）。
+        return "if (s.ll1 && !f.invert && f.c == f.m && f.c >= s.ll1Resume) { int end = " + name(root)
+            + "(s.chars, f.c" + budget + "); if (end >= -1) {" + (scanning.resetsToFalse(id, true) ? " f.reset = false;" : "")
+            + " return s.recognizeLl1(end, f); } s.ll1Resume = Math.max(-2 - end, f.c + 1); }\n        ";
     }
 
     private String name(int state) { return "ll" + exprIds.get(table.get(state).exprId()); }

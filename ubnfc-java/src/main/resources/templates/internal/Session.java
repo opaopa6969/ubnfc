@@ -620,20 +620,16 @@ public final class Session {
         if (!tree) return success(start, end);
         return (r & 1) == 0 ? Match.empty(start, end) : new Match(List.of(), List.of(), List.of(), List.of(), start, end, false, List.of(), List.of(), null, List.of());
     }
-    /** LL(1) の関数が止まった位置。参照経路がここへ進むまで、関数を試さない。 */
+    /**
+     * LL(1) の関数が止まった位置。参照経路がここへ進むまで、関数を試さない。深さの上限で止まった範囲を
+     * 内側の規則が試し直さないので、入れ子が深くても関数が読む量は入力の長さに比例する。
+     */
     public int ll1Resume;
     public int ll1Budget(int limit) { return Math.min(limit, options.maxDepth() - depth); }
-    /**
-     * LL(1) の関数の答え（終わりの位置、-1 = 不一致、-2 - p = 位置 p では決められない）を {@code Match} にする。
-     * null なら呼出し側は参照経路で評価する。深さの上限で止まった範囲を内側の規則が試し直さないので、
-     * 入れ子が深くても関数が読む量は入力の長さに比例する。
-     */
+    /** LL(1) の関数の答え（終わりの位置、-1 = 不一致）を {@code Match} にする。不一致では frame に触れない。 */
     public Match recognizeLl1(int end, Frame f) {
+        if (end < 0) return null;
         int start = f.c;
-        if (end < 0) {
-            if (end < -1) ll1Resume = Math.max(-2 - end, start + 1);
-            return null;
-        }
         f.c = end; f.m = end;
         progressAt(end);
         return success(start, end);
