@@ -81,9 +81,17 @@ fn parse_simd_owned(text: &str) -> Result<(), String> {
 fn mode_of(mode: &str) -> (&'static str, &'static str, Parse) {
     match mode {
         "ignored" => ("serde_json", "IgnoredAny(何も作らない)", parse_ignored),
-        "value" => ("serde_json", "serde_json::Value(木・span なし)", parse_value),
+        "value" => (
+            "serde_json",
+            "serde_json::Value(木・span なし)",
+            parse_value,
+        ),
         "simd-tape" => ("simd-json", "tape(平らな列・span なし)", parse_simd_tape),
-        "simd-borrowed" => ("simd-json", "BorrowedValue(木・span なし)", parse_simd_borrowed),
+        "simd-borrowed" => (
+            "simd-json",
+            "BorrowedValue(木・span なし)",
+            parse_simd_borrowed,
+        ),
         "simd-owned" => ("simd-json", "OwnedValue(木・span なし)", parse_simd_owned),
         other => {
             eprintln!("unknown mode: {other}");
@@ -111,7 +119,11 @@ fn main() {
         std::process::exit(2);
     }
     if args[0] == "check" || args[0] == "check-simd" {
-        let judge: Parse = if args[0] == "check" { parse_ignored } else { parse_simd_tape };
+        let judge: Parse = if args[0] == "check" {
+            parse_ignored
+        } else {
+            parse_simd_tape
+        };
         let mut out = String::new();
         for path in &args[1..] {
             let (verdict, reason) = match read(path) {
