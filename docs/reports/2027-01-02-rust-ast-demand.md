@@ -56,7 +56,25 @@ event を記録しており、同じ変更が効く。
 | P4 complex | 1,333 | 675 | 51% |
 | P4 complex-x64 | 81,342 | 40,806 | 50% |
 
-@@TIME@@
+## 時間（参考、p52）
+
+同じ周で A と B を交互に 5 周測り、最小値どうしを比べた。1 コアに固定、load は 2〜4。
+
+| 文法 / 作るもの | 入力 | A µs | B µs | 倍率 |
+|---|---|---:|---:|---:|
+| JSON typed AST（arena） | 10 KB | 334.7 | 219.7 | 1.52 |
+| JSON typed AST（arena） | 100 KB | 3,525.1 | 2,178.4 | **1.62** |
+| JSON typed AST（arena） | 1 MB | 49,579.8 | 23,875.0 | **2.08** |
+| JSON typed AST（所有） | 100 KB | 4,206.6 | 2,796.7 | 1.50 |
+| JSON typed AST（所有） | 1 MB | 56,047.1 | 30,063.9 | 1.86 |
+| JSON 認識 | 100 KB | 1,236.2 | 1,191.9 | 1.04 |
+| JSON 認識（LL(1) 表） | 100 KB | 1,364.5 | 1,382.5 | 0.99 |
+| P4 typed AST（arena） | complex | 143.5 | 121.9 | 1.18 |
+| P4 typed AST（arena） | complex-x64 | 7,945.4 | 7,183.8 | 1.11 |
+| P4 typed AST（所有） | complex-x64 | 8,550.9 | 7,621.4 | 1.12 |
+| P4 認識 | complex-x64 | 7,109.8 | 6,351.0 | 1.12 |
+
+JSON 1 MB の倍率が命令数の比より大きいのは、event の arena が約 50 MB から 14 MB に縮み、キャッシュに乗りやすくなったため。
 
 ## 結果が変わらないことの確かめ
 
@@ -66,7 +84,12 @@ event を記録しており、同じ変更が効く。
   `require_eof: false`・字句 cache。
 - `crates/ubnfc-rust/tests/event_demand.rs` は、値の読み方の違う規則を集めた文法と JSON で、省いた解析と全 event を記録する
   解析（`occurrences: true`）の結果を比べ、JSON の event が半分未満であることも確かめる。
-@@SELF@@
+- driver の本解析を、毎回 `occurrences: true` の解析とも比べるように一時的に書き換え、差分 fuzzing（v1 と v2 の seed、各 60、
+  3,328 入力）を流した。食い違いは 0 件で、実際に event が減った受理は 1,793 回あった（書き換えは製品に入れていない）。
+  fuzz が報告した Java との差 5 件は登録済みのもので、変更前の生成器でも Rust の結果は同じ。
+- 全 corpus の run-all は `lexical` を求めるので、全 event を記録する経路の確かめになる。Fail 97 件（`rule-trivia` の token の反復 95 件と
+  `lexical` 2 件）は認識の差で、この変更の前からある。`rule-trivia` は落ちた 95 入力の結果が A と B で同一、`lexical` は A の生成器でも
+  同じ 2 件が落ちることを確かめた。
 
 ## 残るもの
 
