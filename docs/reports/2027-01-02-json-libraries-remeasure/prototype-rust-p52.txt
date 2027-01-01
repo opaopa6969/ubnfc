@@ -1,0 +1,38 @@
+8.47 5.89 3.55 5/2105 3465645
+== 10k
+base           min 0.01693 us/byte rules 1
+base-noll1     min 0.01539 us/byte rules 2079
+direct         min 0.00462 us/byte rules 1
+input          min 0.01533 us/byte rules 1
+both           min 0.00415 us/byte rules 1
+ast-base       min 0.04687 us/byte rules 2079
+ast-input      min 0.04640 us/byte rules 2079
+tree           min 0.00479 us/byte rules 1
+serde-value    min 0.00755 us/byte rules 0
+arena-base     min 0.03984 us/byte rules 1187
+serde-ignored  min 0.00162 us/byte rules 0
+== 100k
+base           min 0.01796 us/byte rules 1
+base-noll1     min 0.01665 us/byte rules 20865
+direct         min 0.00471 us/byte rules 1
+input          min 0.01618 us/byte rules 1
+both           min 0.00419 us/byte rules 1
+ast-base       min 0.05964 us/byte rules 20865
+ast-input      min 0.05955 us/byte rules 20865
+tree           min 0.00497 us/byte rules 1
+serde-value    min 0.00785 us/byte rules 0
+arena-base     min 0.05170 us/byte rules 11886
+serde-ignored  min 0.00161 us/byte rules 0
+== 1m
+base           min 0.01829 us/byte rules 1
+base-noll1     min 0.01671 us/byte rules 208727
+direct         min 0.00479 us/byte rules 1
+input          min 0.01706 us/byte rules 1
+both           min 0.00437 us/byte rules 1
+ast-base       min 0.07487 us/byte rules 208727
+ast-input      min 0.07066 us/byte rules 208727
+tree           min 0.00506 us/byte rules 1
+serde-value    min 0.00853 us/byte rules 0
+arena-base     min 0.06338 us/byte rules 118896
+serde-ignored  min 0.00175 us/byte rules 0
+6.92 6.11 3.89 8/2201 3470603

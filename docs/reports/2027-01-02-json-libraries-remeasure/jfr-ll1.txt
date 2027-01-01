@@ -1,0 +1,29 @@
+== ll1 parses=10260 us/parse=1169.6 gcpause=0.5% samples=871
+-- CPU
+ 66.6% Ll1Machine.run
+ 11.6% JsonParser.scan58
+ 11.1% Arrays.binarySearch0
+  2.8% JsonParser.scan6
+  2.1% MemoTable.<init>
+  1.6% JsonParser.scan87
+  0.9% Session.identifierChar
+  0.7% StringUTF16.toChars
+  0.6% JsonParser.scan81
+  0.5% StringUTF16.getChars
+  0.3% Character.isHighSurrogate
+  0.3% JsonParser.scan57
+  0.2% A.main
+  0.1% ThreadLocal.get
+  0.1% Session.rule
+  0.1% JsonParser.scan107
+  0.1% MethodNode.<init>
+  0.1% Session$Payloads.acquire
+  0.1% Session.parse
+-- 型
+ 99.6% [C
+  0.4% [Ljava.lang.String;
+  0.0% java.util.ArrayList$Itr
+-- 場所
+ 99.6% StringUTF16.toChars<String.toCharArray<Input.<init><
+  0.4% Object.clone<Session.<init><JsonParser.parseEntryAttempt<
+  0.0% ArrayList.iterator<PeriodicEvents.doPeriodic<PlatformRecorder.periodicTask<
