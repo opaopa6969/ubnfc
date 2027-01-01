@@ -1,0 +1,12 @@
+# JSON 専用ライブラリ（serde_json / simd-json）の計測 crate（#68）。
+# 版は下の `=` と、同じ場所の Cargo.lock（crates.io の sha256）で固定する。
+# ubnfc の workspace には入れない。run-json-libraries.sh が $WORK へ写して `--locked` で組む。
+[workspace]
+[package]
+name = "jsonlib-bench"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+serde = "=1.0.230"
+serde_json = "=1.0.151"
+simd-json = "=0.19.0"

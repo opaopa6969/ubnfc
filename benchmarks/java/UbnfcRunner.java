@@ -1,7 +1,9 @@
 // 外部比較（issue #26）の ubnfc Java 側ドライバ。AntlrRunner と同じ入出力にしてある。
 //
 //   UbnfcRunner check <json|operators|power> <file>...
-//   UbnfcRunner bench <json|operators|power> <認識|AST> <runs> <runSeconds> <file>...
+//   UbnfcRunner bench <json|operators|power> <認識|認識LL1|AST> <runs> <runSeconds> <file>...
+//       認識LL1 は RECOGNIZE.withLl1(true)（既定は off。D-105）
+//   UbnfcRunner loop <文法> <mode> <反復数> <file>   計時せずに回すだけ（命令数の採取用）
 //
 // 判定の作法:
 //   - 入力は byte 列を**厳密な** UTF-8 として復号する（不正なら not-utf8 で拒否）。
@@ -23,6 +25,8 @@ import java.util.Arrays;
 public final class UbnfcRunner {
 
   /** 文法ごとの入口。戻り値は (ok, consumedCp)。 */
+  private static boolean ll1;
+
   private interface Entry {
     long parse(String text, boolean buildAst);
   }
@@ -37,7 +41,7 @@ public final class UbnfcRunner {
         return (text, buildAst) -> {
           var options = buildAst
               ? gen.json.api.ParseOptions.DEFAULT.withObservations(false, false)
-              : gen.json.api.ParseOptions.RECOGNIZE;
+              : gen.json.api.ParseOptions.RECOGNIZE.withLl1(ll1);
           var r = gen.json.JsonParser.parse(text, options);
           return pack(r.ok() && (!buildAst || r.ast().isPresent()), r.consumedCp());
         };
@@ -45,7 +49,7 @@ public final class UbnfcRunner {
         return (text, buildAst) -> {
           var options = buildAst
               ? gen.operators.api.ParseOptions.DEFAULT.withObservations(false, false)
-              : gen.operators.api.ParseOptions.RECOGNIZE;
+              : gen.operators.api.ParseOptions.RECOGNIZE.withLl1(ll1);
           var r = gen.operators.OperatorsParser.parse(text, options);
           return pack(r.ok() && (!buildAst || r.ast().isPresent()), r.consumedCp());
         };
@@ -53,7 +57,7 @@ public final class UbnfcRunner {
         return (text, buildAst) -> {
           var options = buildAst
               ? gen.power.api.ParseOptions.DEFAULT.withObservations(false, false)
-              : gen.power.api.ParseOptions.RECOGNIZE;
+              : gen.power.api.ParseOptions.RECOGNIZE.withLl1(ll1);
           var r = gen.power.PowerParser.parse(text, options);
           return pack(r.ok() && (!buildAst || r.ast().isPresent()), r.consumedCp());
         };
@@ -76,6 +80,15 @@ public final class UbnfcRunner {
       System.exit(2);
     }
     Entry entry = entry(args[1]);
+    if (args[0].equals("loop")) {
+      ll1 = args[2].equals("認識LL1");
+      boolean ast = args[2].equals("AST");
+      String text = decodeStrictUtf8(Files.readAllBytes(Path.of(args[4])));
+      for (int i = Integer.parseInt(args[3]); i > 0; i--) {
+        if ((entry.parse(text, ast) >>> 32) == 0) { throw new IllegalStateException("受理できない"); }
+      }
+      return;
+    }
     if (args[0].equals("check")) {
       StringBuilder out = new StringBuilder();
       for (String file : Arrays.copyOfRange(args, 2, args.length)) {
@@ -111,6 +124,7 @@ public final class UbnfcRunner {
       System.exit(2);
     }
     boolean buildAst = args[2].equals("AST");
+    ll1 = args[2].equals("認識LL1");
     int runs = Integer.parseInt(args[3]);
     double runSeconds = Double.parseDouble(args[4]);
     com.sun.management.ThreadMXBean threads =
@@ -129,6 +143,7 @@ public final class UbnfcRunner {
       // 暖機は**反復数**で切る（時間で切ると、遅い解釈実行のせいで数回で終わってしまう）。
       // 既定 200 反復、ただし最長 20 秒で打ち切る。-Dbench.warmupIterations / -Dbench.warmupSeconds。
       int warmupTarget = Integer.parseInt(System.getProperty("bench.warmupIterations", "200"));
+      double warmupMin = Double.parseDouble(System.getProperty("bench.warmupMinSeconds", "0.0"));
       double warmupCap = Double.parseDouble(System.getProperty("bench.warmupSeconds", "20.0"));
       long warmStart = System.nanoTime();
       int warmup = 0;
@@ -136,7 +151,7 @@ public final class UbnfcRunner {
         once.run();
         warmup++;
         double elapsed = (System.nanoTime() - warmStart) / 1e9;
-        if (warmup >= warmupTarget || (elapsed >= warmupCap && warmup >= 5)) { break; }
+        if ((warmup >= warmupTarget && elapsed >= warmupMin) || (elapsed >= warmupCap && warmup >= 5)) { break; }
       }
       long t0 = System.nanoTime();
       once.run();
@@ -154,7 +169,7 @@ public final class UbnfcRunner {
       long allocated = threads.getThreadAllocatedBytes(self) - before;
       double median = samples[runs / 2];
       System.out.printf("ubnfc-java(生成),%s,%d,%s,%d,%d,%d,%.6f,%.6f,%.6f,%.4f,%.2f,%d%n",
-          Path.of(file).getFileName(), bytes.length, buildAst ? "typed AST" : "認識のみ",
+          Path.of(file).getFileName(), bytes.length, buildAst ? "typed AST" : ll1 ? "認識のみ(LL1)" : "認識のみ",
           iterations, warmup, runs, median, samples[0], samples[runs - 1],
           median * 1e3 / Math.max(1, bytes.length),
           bytes.length / (median * 1e-3) / 1e6, allocated);

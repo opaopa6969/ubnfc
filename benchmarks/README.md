@@ -46,17 +46,23 @@ WORK=$WORK benchmarks/scripts/p4-antlr-idiomatic.sh profile
 WORK=$WORK CORE=26 RUNS=7 benchmarks/scripts/p4-antlr-idiomatic.sh speed
 ```
 
-JSON を **JSON 専用ライブラリ**（Jackson / Gson / serde_json）と並べるのは `run-json-libraries.sh`（issue #68）。
-`prepare-external.sh` が作った `$WORK`（ANTLR4 / tree-sitter / ubnfc / 入力）を借り、入力ごとに 15 モードを交互に回す。
-jar は `scripts/fetch-json-libraries.sh` が sha256 固定で `benchmarks/external/` に取る。serde_json は `--offline`。
-報告は `docs/reports/2026-09-24-json-libraries-comparison.md`。
+JSON を **JSON 専用ライブラリ**（serde_json / simd-json / Jackson / Gson / fastjson2）と並べるのは
+`run-json-libraries.sh`（issue #68）。`prepare-external.sh` が作った `$WORK`（ANTLR4 / tree-sitter / ubnfc / 入力）を借り、
+入力ごとに 22 セルを交互に回す。jar は `scripts/fetch-json-libraries.sh` が sha256 固定で `benchmarks/external/` に取り、
+Rust の 2 つは `jsonlib/Cargo.{toml,lock}` が版と sha256 を固定する。どちらも計測の中だけで使い、製品の依存にはならない。
+報告は `docs/reports/2027-01-02-json-libraries-remeasure.md`（前回は `2026-09-24-json-libraries-comparison.md`）。
 
 ```sh
 WORK=$WORK benchmarks/scripts/run-json-libraries.sh prepare
-WORK=$WORK benchmarks/scripts/run-json-libraries.sh bench
-WORK=$WORK benchmarks/scripts/run-json-libraries.sh check           # JSONTestSuite: Jackson 3 設定 / Gson 2 設定 / serde_json
+WORK=$WORK ROUNDS=3 benchmarks/scripts/run-json-libraries.sh bench  # INPUTS="10k 100k 1m"、ONLY=<セルの正規表現>
+WORK=$WORK benchmarks/scripts/run-json-libraries.sh insn            # user 空間の命令数（権限も perf も要らない）
+WORK=$WORK benchmarks/scripts/run-json-libraries.sh check           # JSONTestSuite の判定
 WORK=$WORK benchmarks/scripts/run-json-libraries.sh check-features  # Jackson の寛容 feature 別の切り分け
+benchmarks/scripts/summarize-json-libraries.py $WORK/results-jsonlib/json-libraries.csv $WORK/results-jsonlib/json-libraries-insn.csv
 ```
+
+命令数は `c/insn_count.c` が `perf_event_open` で自分の子プロセスの分だけを数える（`perf_event_paranoid` が 2 以下で動く）。
+反復数 n と 2n の差を n で割るので、起動と読み込みは消える。ホストの負荷の影響を受けにくいので、時間と並べて読む。
 
 Rust typed AST の arena 化（issue #59、D-077）の A/B は `run-arena-ab.sh`。基準 revision（`BASE`）の生成器と
 作業ツリーの生成器で P4 / JSON / Operators を生成し、1 つの bin（`src/family_arena.rs`）で 5 変種
