@@ -78,12 +78,11 @@ pub struct ParseOptions {
     /// design v1 §3.6 calls them optional outputs) (D-035).
     ///
     /// `false` (the default) does not build the tables, so a consumer that only wants
-    /// the AST does not pay for rows it never reads. Building an AST still walks the
-    /// event arena once (it needs each rule's immediate captures), but that walk is
-    /// independent of these tables and nothing else in the result changes. With
-    /// neither an AST nor a request the walk is skipped entirely. `lexical: true`
-    /// implies this flag, because the rule / token occurrence tables are the entire
-    /// point of lexical mode.
+    /// the AST does not pay for rows it never reads. Without a request the events that
+    /// no AST value reads are not even recorded, and the whole-arena walk is skipped
+    /// (#308); nothing else in the result changes except `Statistics::recipes`.
+    /// `lexical: true` implies this flag, because the rule / token occurrence tables
+    /// are the entire point of lexical mode.
     ///
     /// Set it to `true` for occurrence-consuming frontends (LSP-style projection,
     /// the self-host bootstrap, the harness driver).

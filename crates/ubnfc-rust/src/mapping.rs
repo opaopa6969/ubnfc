@@ -352,7 +352,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
             }
             writeln!(
                 s,
-                "{i}=>{{let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;"
+                "{i}=>{{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;"
             )
             .unwrap();
             for (n, f) in fields.iter().enumerate() {
@@ -388,16 +388,17 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                     };
                     writeln!(s, "let f{n}=self.nested_value(&caps,&{sites:?},{leaf})?;").unwrap();
                 } else if text_type(&f.value_type) {
+                    // 値は `out` の上に積み、field ごとに作業用の Vec を借りない（#308）。1 つの値は
+                    // すぐに降ろし、list は node を作るまで `out` に残す。
+                    writeln!(s, "let s{n}=out.len();self.text_values(&caps,&{sites:?},out);").unwrap();
                     match f.cardinality {
                         Cardinality::Scalar => {
-                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if t{n}.len()!=1 {{return Err(mapping_failure({:?}));}}let f{n}=t{n}.pop().unwrap();self.give_values(t{n});",format!("{} requires one value",f.name)).unwrap();
+                            writeln!(s,"if out.len()==s{n} && self.missing_field(&caps,&{sites:?}) {{out.truncate(base);return Ok(());}}if out.len()!=s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=out.pop().unwrap();",format!("{} requires one value",f.name)).unwrap();
                         }
                         Cardinality::Optional => {
-                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}=t{n}.pop();self.give_values(t{n});",format!("{} requires at most one value", f.name)).unwrap();
+                            writeln!(s,"if out.len()>s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=if out.len()>s{n} {{out.pop()}} else {{None}};",format!("{} requires at most one value", f.name)).unwrap();
                         }
-                        _ => {
-                            writeln!(s, "let mut f{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut f{n});").unwrap();
-                        }
+                        _ => writeln!(s, "let f{n}=[s{n},out.len()];").unwrap(),
                     }
                 } else {
                     let fallback = recipe.leaf_fallback.as_ref().map(|l| {
@@ -407,15 +408,9 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                             .position(|t| t.id() == l.type_id)
                             .unwrap()
                     });
-                    // 作業 Vec はどれも pool から借りる（list は木の slot へ写してから返す）。
-                    let (var, alloc) = if f.cardinality == Cardinality::List {
-                        (format!("f{n}"), format!("let mut f{n}=self.take_values();"))
-                    } else {
-                        (format!("v{n}"), format!("let mut v{n}=self.take_values();"))
-                    };
-                    s.push_str(&alloc);
+                    writeln!(s, "let s{n}=out.len();").unwrap();
                     if matches!(rf.conversion, Conversion::Text | Conversion::Number) {
-                        writeln!(s, "self.text_nodes(&caps,&{sites:?},&mut {var});").unwrap();
+                        writeln!(s, "self.text_nodes(&caps,&{sites:?},out);").unwrap();
                     } else {
                         // #89: 出現の中身が text だけ（意味形 None）の site は、出現 1 つにつき
                         // 一致範囲の字句 1 つを値にする（D-032）。
@@ -433,34 +428,34 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                             .collect::<Vec<_>>();
                         writeln!(
                             s,
-                            "self.node_values(&caps,&{sites:?},&{text_sites:?},&{empty_sites:?},{fallback:?},&mut {var})?;"
+                            "self.node_values(&caps,&{sites:?},&{text_sites:?},&{empty_sites:?},{fallback:?},out)?;"
                         )
                         .unwrap();
                     }
                     let check = accepts(g, &f.value_type, "value");
                     writeln!(
                         s,
-                        "if !{var}.iter().all(|value|{check}) {{return Err(mapping_failure({:?}));}}",
+                        "if !out[s{n}..].iter().all(|value|{check}) {{return Err(mapping_failure({:?}));}}",
                         format!("{}: mapped value type mismatch", f.name)
                     )
                     .unwrap();
                     match f.cardinality {
-                        Cardinality::List => {}
+                        Cardinality::List => writeln!(s, "let f{n}=[s{n},out.len()];").unwrap(),
                         Cardinality::Optional => {
-                            writeln!(s,"if {var}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
+                            writeln!(s,"if out.len()>s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=if out.len()>s{n} {{out.pop()}} else {{None}};",format!("{} requires at most one node",f.name)).unwrap();
                         }
                         Cardinality::Scalar if nullable(&f.value_type) => {
-                            writeln!(s,"if {var}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
+                            writeln!(s,"if out.len()>s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=if out.len()>s{n} {{out.pop()}} else {{None}};",format!("{} requires at most one node",f.name)).unwrap();
                         }
                         _ => {
-                            writeln!(s,"if {var}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if {var}.len()!=1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop().unwrap();self.give_values({var});",format!("{} requires one node",f.name)).unwrap();
+                            writeln!(s,"if out.len()==s{n} && self.missing_field(&caps,&{sites:?}) {{out.truncate(base);return Ok(());}}if out.len()!=s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=out.pop().unwrap();",format!("{} requires one node",f.name)).unwrap();
                         }
                     }
                 }
                 let fty = match repr {
                     Repr::Text | Repr::Node | Repr::Nested => "u32",
                     Repr::OptText | Repr::OptNode => "Option<u32>",
-                    Repr::TextList | Repr::NodeList => "Vec<u32>",
+                    Repr::TextList | Repr::NodeList => "[usize;2]",
                 };
                 writeln!(s, "let f{n}:{fty}=f{n};").unwrap();
             }
@@ -555,7 +550,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                         slots.push(format!("f{n}.unwrap_or(tree::NONE)"))
                     }
                     Repr::TextList | Repr::NodeList => {
-                        write!(s, "let l{n}=self.tree.list(&f{n});self.give_values(f{n});")
+                        write!(s, "let l{n}=self.tree.list(&out[f{n}[0]..f{n}[1]]);")
                             .unwrap();
                         slots.push(format!("l{n}[0]"));
                         slots.push(format!("l{n}[1]"));
@@ -564,7 +559,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
             }
             writeln!(
                 s,
-                "let node=self.tree.record(tree::{},{i},span,&[{}]);out.push(node);Ok(())}},",
+                "let node=self.tree.record(tree::{},{i},span,&[{}]);out.truncate(base);out.push(node);Ok(())}},",
                 kind_const(ty),
                 slots.join(",")
             )

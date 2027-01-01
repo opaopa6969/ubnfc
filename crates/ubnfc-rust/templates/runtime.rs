@@ -358,18 +358,20 @@ pub(crate) struct Saved {
     display: DisplaySnapshot,
 }
 impl Saved {
+    /// 位置・event の番号・効果の番号は、入力・arena・効果の上限で u32 に収まっている。
+    #[inline]
     fn new(step: Step, effects: Span, display: DisplaySnapshot) -> Self {
         Self {
             display,
-            consumed: u32::try_from(step.state.consumed).expect("cursor"),
-            matched: u32::try_from(step.state.matched).expect("cursor"),
-            events: u32::try_from(step.events.0).expect("arena"),
+            consumed: w32(step.state.consumed),
+            matched: w32(step.state.matched),
+            events: w32(step.events.0),
             diag: step.diag.id,
             diag_pos: step.diag.pos,
             flags: step.ok as u32
                 | ((step.state.invert as u32) << 1)
                 | ((step.state.reset as u32) << 2),
-            effects: effects.map(|p| u32::try_from(p).expect("effects")),
+            effects: effects.map(w32),
         }
     }
     fn step(self) -> Step {
@@ -766,7 +768,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             scaled_default_arena_entries(text.len())
         } else {
             options.limits.arena_entries
-        };
+        }
+        .min(u32::MAX as usize);
         let arena_capacity = if options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY || HAS_SOURCES {
             // P4 実測 約 4.4 event / byte（小さい入力はこの見積りで倍々伸長を避ける）。
             // D-077: 大きい入力は 2 event / byte を下限に見積もる（JSON は D-072 後 1.56、
@@ -1273,7 +1276,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     }
     #[inline]
     fn record_event(&mut self, packed: PackedEvent) -> EventId {
-        if self.arena.len() >= self.arena_limit.min(u32::MAX as usize) {
+        if self.arena.len() >= self.arena_limit {
             self.resource_failure
                 .get_or_insert((0, "arena budget exceeded"));
             return EventId(0);

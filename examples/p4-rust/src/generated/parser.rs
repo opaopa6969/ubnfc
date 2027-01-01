@@ -263,7 +263,7 @@ let mut out=self.e0_c(state);
 if out.ok {
 self.effect_scope_at(ScanEffect::Leave,"lexical",self.cp(out.state.consumed),0,"Formula");
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:0,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:0,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["FormulaParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(0,out.diag);out
@@ -272,7 +272,7 @@ fn r1_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state)
 let mut out=self.e13_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:1,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:1,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["CodeBlockParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(1,out.diag);out
@@ -281,7 +281,7 @@ fn r2_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state)
 let mut out=self.e17_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:2,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:2,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'import'", "'as'", "';'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(2,out.diag);out
@@ -290,7 +290,7 @@ fn r3_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state)
 let mut out=self.e27_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:3,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:3,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["ClassNameParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(3,out.diag);out
@@ -299,7 +299,7 @@ fn r4_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state)
 let mut out=self.e33_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:4,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:4,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'$'", "';'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(4,out.diag);out
@@ -314,7 +314,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:5,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:5,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'variable'", "'var'", "'$'", "';'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(5,out.diag);out
@@ -329,7 +329,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:6,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:6,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'variable'", "'var'", "'$'", "';'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(6,out.diag);out
@@ -344,7 +344,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:7,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:7,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'variable'", "'var'", "'$'", "';'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(7,out.diag);out
@@ -359,7 +359,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:8,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:8,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'variable'", "'var'", "'$'", "';'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(8,out.diag);out
@@ -368,7 +368,7 @@ fn r9_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state)
 let mut out=self.e110_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:9,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:9,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'as'", "'number'", "'Number'", "'string'", "'String'", "'boolean'", "'Boolean'", "'object'", "'Object'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(9,out.diag);out
@@ -377,7 +377,7 @@ fn r10_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e123_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:10,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:10,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'as'", "'number'", "'Number'", "'float'", "'Float'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(10,out.diag);out
@@ -386,7 +386,7 @@ fn r11_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e132_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:11,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:11,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'as'", "'string'", "'String'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(11,out.diag);out
@@ -395,7 +395,7 @@ fn r12_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e139_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:12,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:12,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'as'", "'boolean'", "'Boolean'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(12,out.diag);out
@@ -404,7 +404,7 @@ fn r13_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e146_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:13,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:13,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'as'", "'object'", "'Object'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(13,out.diag);out
@@ -413,7 +413,7 @@ fn r14_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e153_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:14,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:14,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'if'", "'not'", "'exists'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(14,out.diag);out
@@ -422,7 +422,7 @@ fn r15_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e157_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:15,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:15,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'description'", "'='"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(15,out.diag);out
@@ -431,7 +431,7 @@ fn r16_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e161_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:16,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:16,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'@'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(16,out.diag);out
@@ -440,7 +440,7 @@ fn r17_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e168_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:17,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:17,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'='"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(17,out.diag);out
@@ -449,7 +449,7 @@ fn r18_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e174_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:18,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:18,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'='"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(18,out.diag);out
@@ -458,7 +458,7 @@ fn r19_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e178_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:19,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:19,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'('", "')'", "'{'", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(19,out.diag);out
@@ -475,7 +475,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:20,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:20,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'number'", "'float'", "'('", "')'", "'{'", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(20,out.diag);out
@@ -492,7 +492,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:21,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:21,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'string'", "'('", "')'", "'{'", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(21,out.diag);out
@@ -509,7 +509,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:22,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:22,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'boolean'", "'('", "')'", "'{'", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(22,out.diag);out
@@ -526,7 +526,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:23,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:23,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'object'", "'('", "')'", "'{'", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(23,out.diag);out
@@ -535,7 +535,7 @@ fn r24_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e223_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:24,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:24,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["MethodParametersParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(24,out.diag);out
@@ -550,7 +550,7 @@ self.effect_at(ScanEffect::Declare{name,offset_cp},"lexical",offset_cp,len_cp);
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:25,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:25,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(25,out.diag);out
@@ -559,7 +559,7 @@ fn r26_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e236_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:26,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:26,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'number'", "'float'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(26,out.diag);out
@@ -568,7 +568,7 @@ fn r27_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e239_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:27,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:27,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'string'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(27,out.diag);out
@@ -577,7 +577,7 @@ fn r28_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e241_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:28,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:28,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'boolean'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(28,out.diag);out
@@ -586,7 +586,7 @@ fn r29_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e243_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:29,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:29,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'object'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(29,out.diag);out
@@ -595,7 +595,7 @@ fn r30_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e245_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:30,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:30,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'number'", "'float'", "'string'", "'boolean'", "'object'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(30,out.diag);out
@@ -604,7 +604,7 @@ fn r31_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e250_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:31,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:31,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'external'", "'boolean'", "':'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(31,out.diag);out
@@ -613,7 +613,7 @@ fn r32_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e271_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:32,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:32,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'external'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(32,out.diag);out
@@ -622,7 +622,7 @@ fn r33_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e297_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:33,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:33,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'external'", "'string'", "':'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(33,out.diag);out
@@ -631,7 +631,7 @@ fn r34_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e318_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:34,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:34,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'external'", "'object'", "':'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(34,out.diag);out
@@ -640,7 +640,7 @@ fn r35_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e339_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:35,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:35,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'call'", "'internal'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(35,out.diag);out
@@ -655,7 +655,7 @@ self.effect_at(ScanEffect::Use{name,offset_cp,len_cp},"lexical",offset_cp,len_cp
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:36,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:36,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'internal'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(36,out.diag);out
@@ -664,7 +664,7 @@ fn r37_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e352_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:37,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:37,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'?'", "':'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(37,out.diag);out
@@ -673,7 +673,7 @@ fn r38_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e358_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:38,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:38,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["ArgumentExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(38,out.diag);out
@@ -682,7 +682,7 @@ fn r39_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e363_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:39,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:39,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["ArgumentsParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(39,out.diag);out
@@ -691,7 +691,7 @@ fn r40_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e369_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:40,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:40,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["NumberExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(40,out.diag);out
@@ -700,7 +700,7 @@ fn r41_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e375_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:41,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:41,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["NumberTermParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(41,out.diag);out
@@ -709,7 +709,7 @@ fn r42_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e381_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:42,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:42,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'+'", "'-'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(42,out.diag);out
@@ -718,7 +718,7 @@ fn r43_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e384_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:43,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:43,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'*'", "'/'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(43,out.diag);out
@@ -727,7 +727,7 @@ fn r44_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e387_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:44,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:44,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'sin'", "'('", "')'", "'cos'", "'tan'", "'sqrt'", "'min'", "'max'", "'random'", "'abs'", "'round'", "'ceil'", "'floor'", "'pow'", "','", "'log'", "'exp'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(44,out.diag);out
@@ -736,7 +736,7 @@ fn r45_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e402_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:45,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:45,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'sin'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(45,out.diag);out
@@ -745,7 +745,7 @@ fn r46_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e407_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:46,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:46,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'cos'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(46,out.diag);out
@@ -754,7 +754,7 @@ fn r47_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e412_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:47,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:47,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'tan'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(47,out.diag);out
@@ -763,7 +763,7 @@ fn r48_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e417_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:48,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:48,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'sqrt'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(48,out.diag);out
@@ -772,7 +772,7 @@ fn r49_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e422_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:49,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:49,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'min'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(49,out.diag);out
@@ -781,7 +781,7 @@ fn r50_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e431_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:50,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:50,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'max'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(50,out.diag);out
@@ -790,7 +790,7 @@ fn r51_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e440_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:51,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:51,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'random'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(51,out.diag);out
@@ -799,7 +799,7 @@ fn r52_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e444_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:52,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:52,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'abs'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(52,out.diag);out
@@ -808,7 +808,7 @@ fn r53_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e449_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:53,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:53,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'round'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(53,out.diag);out
@@ -817,7 +817,7 @@ fn r54_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e454_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:54,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:54,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'ceil'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(54,out.diag);out
@@ -826,7 +826,7 @@ fn r55_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e459_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:55,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:55,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'floor'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(55,out.diag);out
@@ -835,7 +835,7 @@ fn r56_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e464_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:56,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:56,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'pow'", "'('", "','", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(56,out.diag);out
@@ -844,7 +844,7 @@ fn r57_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e471_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:57,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:57,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'log'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(57,out.diag);out
@@ -853,7 +853,7 @@ fn r58_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e476_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:58,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:58,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'exp'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(58,out.diag);out
@@ -862,7 +862,7 @@ fn r59_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e481_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:59,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:59,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'toNum'", "'('", "','", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(59,out.diag);out
@@ -871,7 +871,7 @@ fn r60_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e488_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:60,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:60,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'('", "'?'", "':'", "')'", "'match'", "'{'", "','", "'}'", "'if'", "'else'", "'toNum'", "'.length'", "'len'", "'length'", "'external'", "'$'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(60,out.diag);out
@@ -880,7 +880,7 @@ fn r61_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e505_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:61,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:61,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'toUpperCase'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(61,out.diag);out
@@ -889,7 +889,7 @@ fn r62_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e510_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:62,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:62,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'toLowerCase'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(62,out.diag);out
@@ -898,7 +898,7 @@ fn r63_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e515_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:63,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:63,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'trim'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(63,out.diag);out
@@ -907,7 +907,7 @@ fn r64_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e520_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:64,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:64,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'length'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(64,out.diag);out
@@ -916,7 +916,7 @@ fn r65_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e525_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:65,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:65,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'len'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(65,out.diag);out
@@ -925,7 +925,7 @@ fn r66_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e530_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:66,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:66,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.toUpperCase'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(66,out.diag);out
@@ -934,7 +934,7 @@ fn r67_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e535_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:67,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:67,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.toLowerCase'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(67,out.diag);out
@@ -943,7 +943,7 @@ fn r68_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e540_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:68,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:68,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.trim'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(68,out.diag);out
@@ -952,7 +952,7 @@ fn r69_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e545_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:69,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:69,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.length'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(69,out.diag);out
@@ -961,7 +961,7 @@ fn r70_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e550_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:70,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:70,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'startsWith'", "'('", "','", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(70,out.diag);out
@@ -970,7 +970,7 @@ fn r71_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e561_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:71,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:71,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'endsWith'", "'('", "','", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(71,out.diag);out
@@ -979,7 +979,7 @@ fn r72_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e572_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:72,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:72,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'contains'", "'('", "','", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(72,out.diag);out
@@ -988,7 +988,7 @@ fn r73_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e583_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:73,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:73,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.in'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(73,out.diag);out
@@ -997,7 +997,7 @@ fn r74_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e593_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:74,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:74,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.startsWith'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(74,out.diag);out
@@ -1006,7 +1006,7 @@ fn r75_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e603_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:75,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:75,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.endsWith'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(75,out.diag);out
@@ -1015,7 +1015,7 @@ fn r76_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e613_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:76,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:76,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'.contains'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(76,out.diag);out
@@ -1024,7 +1024,7 @@ fn r77_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e623_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:77,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:77,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'toLowerCase'", "'('", "')'", "'toUpperCase'", "'trim'", "'$'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(77,out.diag);out
@@ -1033,7 +1033,7 @@ fn r78_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e628_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:78,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:78,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'isPresent'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(78,out.diag);out
@@ -1042,7 +1042,7 @@ fn r79_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e633_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:79,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:79,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'inTimeRange'", "'('", "','", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(79,out.diag);out
@@ -1051,7 +1051,7 @@ fn r80_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e640_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:80,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:80,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'inDayTimeRange'", "'('", "','", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(80,out.diag);out
@@ -1060,7 +1060,7 @@ fn r81_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e651_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:81,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:81,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'MONDAY'", "'TUESDAY'", "'WEDNESDAY'", "'THURSDAY'", "'FRIDAY'", "'SATURDAY'", "'SUNDAY'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(81,out.diag);out
@@ -1069,7 +1069,7 @@ fn r82_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e659_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:82,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:82,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'external'", "'('", "')'", "'toUpperCase'", "'toLowerCase'", "'trim'", "'.toUpperCase'", "'.toLowerCase'", "'.trim'", "'$'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(82,out.diag);out
@@ -1078,7 +1078,7 @@ fn r83_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e675_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:83,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:83,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["SliceStartIndexParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(83,out.diag);out
@@ -1087,7 +1087,7 @@ fn r84_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e677_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:84,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:84,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["SliceEndIndexParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(84,out.diag);out
@@ -1096,7 +1096,7 @@ fn r85_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e679_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:85,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:85,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["SliceStepIndexParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(85,out.diag);out
@@ -1105,7 +1105,7 @@ fn r86_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e681_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:86,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:86,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'['", "':'", "']'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(86,out.diag);out
@@ -1114,7 +1114,7 @@ fn r87_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e738_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:87,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:87,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'['", "':'", "']'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(87,out.diag);out
@@ -1123,7 +1123,7 @@ fn r88_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e795_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:88,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:88,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["SliceExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(88,out.diag);out
@@ -1132,7 +1132,7 @@ fn r89_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e798_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:89,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:89,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["StringExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(89,out.diag);out
@@ -1141,7 +1141,7 @@ fn r90_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e804_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:90,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:90,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(90,out.diag);out
@@ -1150,7 +1150,7 @@ fn r91_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e808_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:91,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:91,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'match'", "'{'", "','", "'}'", "'if'", "'('", "')'", "'else'", "'$'", "'as'", "'external'", "'toUpperCase'", "'toLowerCase'", "'trim'", "'.toUpperCase'", "'.toLowerCase'", "'.trim'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(91,out.diag);out
@@ -1159,7 +1159,7 @@ fn r92_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e825_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:92,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:92,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'('", "'string'", "'String'", "')'", "'$'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(92,out.diag);out
@@ -1168,7 +1168,7 @@ fn r93_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e834_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:93,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:93,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'$'", "'as'", "'string'", "'String'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(93,out.diag);out
@@ -1177,7 +1177,7 @@ fn r94_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e842_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:94,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:94,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["BooleanExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(94,out.diag);out
@@ -1186,7 +1186,7 @@ fn r95_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e848_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:95,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:95,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["BooleanAndExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(95,out.diag);out
@@ -1195,7 +1195,7 @@ fn r96_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e854_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:96,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:96,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["BooleanXorExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(96,out.diag);out
@@ -1204,7 +1204,7 @@ fn r97_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e860_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:97,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:97,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'not'", "'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(97,out.diag);out
@@ -1213,7 +1213,7 @@ fn r98_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e865_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:98,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:98,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'not'", "'('", "')'", "'if'", "'{'", "'}'", "'else'", "'match'", "','", "'external'", "'.in'", "'.startsWith'", "'.endsWith'", "'.contains'", "'startsWith'", "'endsWith'", "'contains'", "'isPresent'", "'inTimeRange'", "'inDayTimeRange'", "'true'", "'false'", "'$'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(98,out.diag);out
@@ -1222,7 +1222,7 @@ fn r99_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(state
 let mut out=self.e888_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:99,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:99,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["BooleanEqualityExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(99,out.diag);out
@@ -1231,7 +1231,7 @@ fn r100_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e892_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:100,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:100,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["BooleanFactorParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(100,out.diag);out
@@ -1240,7 +1240,7 @@ fn r101_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e897_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:101,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:101,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["StringComparisonExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(101,out.diag);out
@@ -1249,7 +1249,7 @@ fn r102_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e901_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:102,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:102,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'=='", "'!='"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(102,out.diag);out
@@ -1258,7 +1258,7 @@ fn r103_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e904_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:103,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:103,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["ComparisonExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(103,out.diag);out
@@ -1267,7 +1267,7 @@ fn r104_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e908_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:104,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:104,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(104,out.diag);out
@@ -1276,7 +1276,7 @@ fn r105_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e915_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:105,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:105,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["ObjectExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(105,out.diag);out
@@ -1285,7 +1285,7 @@ fn r106_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e922_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:106,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:106,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'if'", "'('", "')'", "'{'", "'}'", "'else'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(106,out.diag);out
@@ -1294,7 +1294,7 @@ fn r107_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e934_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:107,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:107,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["BranchExpressionParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(107,out.diag);out
@@ -1303,7 +1303,7 @@ fn r108_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e943_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:108,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:108,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'('", "'?'", "':'", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(108,out.diag);out
@@ -1312,7 +1312,7 @@ fn r109_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e951_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:109,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:109,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'match'", "'{'", "','", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(109,out.diag);out
@@ -1321,7 +1321,7 @@ fn r110_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e962_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:110,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:110,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(110,out.diag);out
@@ -1330,7 +1330,7 @@ fn r111_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e966_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:111,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:111,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'default'", "'->'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(111,out.diag);out
@@ -1339,7 +1339,7 @@ fn r112_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e970_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:112,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:112,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["NumberCaseValueParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(112,out.diag);out
@@ -1348,7 +1348,7 @@ fn r113_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e972_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:113,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:113,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'match'", "'{'", "','", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(113,out.diag);out
@@ -1357,7 +1357,7 @@ fn r114_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e983_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:114,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:114,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(114,out.diag);out
@@ -1366,7 +1366,7 @@ fn r115_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e987_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:115,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:115,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'default'", "'->'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(115,out.diag);out
@@ -1375,7 +1375,7 @@ fn r116_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e991_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:116,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:116,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["StringCaseValueParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(116,out.diag);out
@@ -1384,7 +1384,7 @@ fn r117_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e993_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:117,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:117,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'match'", "'{'", "','", "'}'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(117,out.diag);out
@@ -1393,7 +1393,7 @@ fn r118_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e1004_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:118,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:118,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(118,out.diag);out
@@ -1402,7 +1402,7 @@ fn r119_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e1008_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:119,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:119,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'default'", "'->'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(119,out.diag);out
@@ -1411,7 +1411,7 @@ fn r120_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e1012_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:120,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:120,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["BooleanCaseValueParser"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(120,out.diag);out
@@ -1426,7 +1426,7 @@ self.effect_at(ScanEffect::Use{name,offset_cp,len_cp},"lexical",offset_cp,len_cp
 let _=(offset_cp,len_cp); }
 self.give_scope(scope_sites);
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:121,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:121,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(121,out.diag);out
@@ -1435,7 +1435,7 @@ fn r122_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e1022_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:122,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:122,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'number'", "'Number'", "'float'", "'Float'", "'string'", "'String'", "'boolean'", "'Boolean'", "'object'", "'Object'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(122,out.diag);out
@@ -1444,7 +1444,7 @@ fn r123_c(&mut self,state:State)->Step { if let Some(limit)=self.enter_rule(stat
 let mut out=self.e1033_c(state);
 if out.ok {
 let end=out.state.consumed;
-out.events=self.event(Event::Rule {rule:123,span:[state.consumed,end],child:out.events,caps:(0,0)});
+out.events=self.event(Event::Rule {rule:123,span:[state.consumed,end],child:out.events});
 } else { self.restore(mark); }
 if !out.ok {self.display_failures(state.consumed.max(state.matched),&["'('", "')'"]);}
 self.depth-=1;if !out.ok {out.diag=self.diag_frame(state,out.diag);}out.diag=self.diag_rule(123,out.diag);out
@@ -1454,7 +1454,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:0,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b0_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -1484,7 +1484,7 @@ out
 fn e1_c(&mut self,state:State)->Step {
 let mut out=self.b1_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -1502,7 +1502,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e2_c(&mut self,state:State)->Step {
-let mut out=self.b2_c(state);
+let mut out=self.b2_c(state);if self.slim {out.events=EventId(0);}
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -1515,7 +1515,7 @@ out
 fn e3_c(&mut self,state:State)->Step {
 let mut out=self.b3_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -1548,7 +1548,7 @@ out
 fn e5_c(&mut self,state:State)->Step {
 let mut out=self.b5_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -1581,7 +1581,7 @@ out
 fn e7_c(&mut self,state:State)->Step {
 let mut out=self.b7_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'('", "')'", "'@'"]);}
 out
 }
@@ -1599,7 +1599,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e8_c(&mut self,state:State)->Step {
-let mut out=self.b8_c(state);
+let mut out=self.b8_c(state);if self.slim {out.events=EventId(0);}
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -1625,7 +1625,7 @@ out
 fn e10_c(&mut self,state:State)->Step {
 let mut out=self.b10_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -1656,7 +1656,7 @@ out=self.r19_c(out.state);
 out
 }
 fn e12_c(&mut self,state:State)->Step {
-let mut out=self.b12_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b12_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,12,0);
 } else {self.display_failures(state.consumed.max(state.matched),&["EndOfSourceParser"]);}
@@ -1670,7 +1670,7 @@ out
 fn e13_c(&mut self,state:State)->Step {
 let mark=self.mark();
 let key=self.memo_key(Key {expression:13,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
-self.display_enter(state.consumed.max(state.matched));let mut out=self.b13_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+self.display_enter(state.consumed.max(state.matched));let record=self.mute();let mut out=self.b13_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
@@ -1732,7 +1732,7 @@ out
 fn e17_c(&mut self,state:State)->Step {
 let mut out=self.b17_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
 }
@@ -1758,7 +1758,7 @@ out
 }
 fn e18_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'import'","\u{1}ImportDeclaration","",Self::e18_c);}
-let mut out=self.b18_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b18_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,18,2);
 } else {self.display_failures(state.consumed.max(state.matched),&["'import'"]);}
@@ -1823,7 +1823,7 @@ out
 }
 fn e22_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'#'","\u{1}ImportDeclaration","",Self::e22_c);}
-let mut out=self.b22_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b22_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,22,2);
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
@@ -1837,7 +1837,7 @@ out
 }
 fn e23_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ImportDeclaration","\u{1}ImportDeclaration\u{1}method",Self::e23_c);}
-let mut out=self.b23_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b23_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,23,2);
 out.events=self.event(Event::Capture {site:5,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -1851,7 +1851,7 @@ out
 }
 fn e24_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'as'","\u{1}ImportDeclaration","",Self::e24_c);}
-let mut out=self.b24_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b24_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,24,2);
 } else {self.display_failures(state.consumed.max(state.matched),&["'as'"]);}
@@ -1865,7 +1865,7 @@ out
 }
 fn e25_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ImportDeclaration","\u{1}ImportDeclaration\u{1}alias",Self::e25_c);}
-let mut out=self.b25_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b25_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,25,2);
 out.events=self.event(Event::Capture {site:6,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -1879,7 +1879,7 @@ out
 }
 fn e26_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"';'","\u{1}ImportDeclaration","",Self::e26_c);}
-let mut out=self.b26_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b26_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,26,2);
 } else {self.display_failures(state.consumed.max(state.matched),&["';'"]);}
@@ -1911,7 +1911,7 @@ out
 }
 fn e28_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ClassName","\u{1}ClassName\u{1}head",Self::e28_c);}
-let mut out=self.b28_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b28_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,28,3);
 out.events=self.event(Event::Capture {site:7,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -1962,7 +1962,7 @@ out
 }
 fn e31_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.'","\u{1}ClassName","",Self::e31_c);}
-let mut out=self.b31_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b31_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,31,3);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.'"]);}
@@ -1976,7 +1976,7 @@ out
 }
 fn e32_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ClassName","\u{1}ClassName\u{1}tail",Self::e32_c);}
-let mut out=self.b32_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b32_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,32,3);
 out.events=self.event(Event::Capture {site:8,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -2062,7 +2062,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:38,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b38_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -2090,7 +2090,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e39_c(&mut self,state:State)->Step {
-let mut out=self.b39_c(state);
+let record=self.mute();let mut out=self.b39_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'var'", "'variable'"]);}
 out
@@ -2147,7 +2147,7 @@ out
 }
 fn e43_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}NumberVariableDeclaration","",Self::e43_c);}
-let mut out=self.b43_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b43_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,43,5);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -2161,7 +2161,7 @@ out
 }
 fn e44_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}NumberVariableDeclaration","\u{1}NumberVariableDeclaration\u{1}varName",Self::e44_c);}
-let mut out=self.b44_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b44_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,44,5);
 out.events=self.event(Event::Capture {site:9,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -2174,7 +2174,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e45_c(&mut self,state:State)->Step {
-let mut out=self.b45_c(state);
+let record=self.mute();let mut out=self.b45_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
@@ -2207,7 +2207,7 @@ out
 fn e47_c(&mut self,state:State)->Step {
 let mut out=self.b47_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -2228,7 +2228,7 @@ out
 fn e48_c(&mut self,state:State)->Step {
 let mut out=self.b48_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -2248,7 +2248,7 @@ out
 }
 fn e49_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'set'","\u{1}NumberVariableDeclaration","",Self::e49_c);}
-let mut out=self.b49_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b49_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,49,5);
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
@@ -2263,7 +2263,7 @@ out
 fn e50_c(&mut self,state:State)->Step {
 let mut out=self.b50_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -2342,7 +2342,7 @@ out
 }
 fn e55_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"';'","\u{1}NumberVariableDeclaration","",Self::e55_c);}
-let mut out=self.b55_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b55_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,55,5);
 } else {self.display_failures(state.consumed.max(state.matched),&["';'"]);}
@@ -2359,7 +2359,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:56,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b56_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -2387,7 +2387,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e57_c(&mut self,state:State)->Step {
-let mut out=self.b57_c(state);
+let record=self.mute();let mut out=self.b57_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'var'", "'variable'"]);}
 out
@@ -2444,7 +2444,7 @@ out
 }
 fn e61_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}StringVariableDeclaration","",Self::e61_c);}
-let mut out=self.b61_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b61_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,61,6);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -2458,7 +2458,7 @@ out
 }
 fn e62_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}StringVariableDeclaration","\u{1}StringVariableDeclaration\u{1}varName",Self::e62_c);}
-let mut out=self.b62_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b62_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,62,6);
 out.events=self.event(Event::Capture {site:13,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -2471,7 +2471,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e63_c(&mut self,state:State)->Step {
-let mut out=self.b63_c(state);
+let record=self.mute();let mut out=self.b63_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
@@ -2504,7 +2504,7 @@ out
 fn e65_c(&mut self,state:State)->Step {
 let mut out=self.b65_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -2525,7 +2525,7 @@ out
 fn e66_c(&mut self,state:State)->Step {
 let mut out=self.b66_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -2545,7 +2545,7 @@ out
 }
 fn e67_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'set'","\u{1}StringVariableDeclaration","",Self::e67_c);}
-let mut out=self.b67_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b67_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,67,6);
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
@@ -2560,7 +2560,7 @@ out
 fn e68_c(&mut self,state:State)->Step {
 let mut out=self.b68_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -2639,7 +2639,7 @@ out
 }
 fn e73_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"';'","\u{1}StringVariableDeclaration","",Self::e73_c);}
-let mut out=self.b73_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b73_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,73,6);
 } else {self.display_failures(state.consumed.max(state.matched),&["';'"]);}
@@ -2656,7 +2656,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:74,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b74_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -2684,7 +2684,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e75_c(&mut self,state:State)->Step {
-let mut out=self.b75_c(state);
+let record=self.mute();let mut out=self.b75_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'var'", "'variable'"]);}
 out
@@ -2741,7 +2741,7 @@ out
 }
 fn e79_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}BooleanVariableDeclaration","",Self::e79_c);}
-let mut out=self.b79_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b79_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,79,7);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -2755,7 +2755,7 @@ out
 }
 fn e80_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}BooleanVariableDeclaration","\u{1}BooleanVariableDeclaration\u{1}varName",Self::e80_c);}
-let mut out=self.b80_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b80_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,80,7);
 out.events=self.event(Event::Capture {site:17,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -2768,7 +2768,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e81_c(&mut self,state:State)->Step {
-let mut out=self.b81_c(state);
+let record=self.mute();let mut out=self.b81_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
@@ -2801,7 +2801,7 @@ out
 fn e83_c(&mut self,state:State)->Step {
 let mut out=self.b83_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -2822,7 +2822,7 @@ out
 fn e84_c(&mut self,state:State)->Step {
 let mut out=self.b84_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -2842,7 +2842,7 @@ out
 }
 fn e85_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'set'","\u{1}BooleanVariableDeclaration","",Self::e85_c);}
-let mut out=self.b85_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b85_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,85,7);
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
@@ -2857,7 +2857,7 @@ out
 fn e86_c(&mut self,state:State)->Step {
 let mut out=self.b86_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -2936,7 +2936,7 @@ out
 }
 fn e91_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"';'","\u{1}BooleanVariableDeclaration","",Self::e91_c);}
-let mut out=self.b91_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b91_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,91,7);
 } else {self.display_failures(state.consumed.max(state.matched),&["';'"]);}
@@ -2953,7 +2953,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:92,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b92_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -2981,7 +2981,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e93_c(&mut self,state:State)->Step {
-let mut out=self.b93_c(state);
+let record=self.mute();let mut out=self.b93_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'var'", "'variable'"]);}
 out
@@ -3038,7 +3038,7 @@ out
 }
 fn e97_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}ObjectVariableDeclaration","",Self::e97_c);}
-let mut out=self.b97_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b97_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,97,8);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -3052,7 +3052,7 @@ out
 }
 fn e98_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ObjectVariableDeclaration","\u{1}ObjectVariableDeclaration\u{1}varName",Self::e98_c);}
-let mut out=self.b98_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b98_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,98,8);
 out.events=self.event(Event::Capture {site:21,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -3065,7 +3065,7 @@ out=self.token_1::<false>(out.state,"IDENTIFIER","IdentifierParser");
 out
 }
 fn e99_c(&mut self,state:State)->Step {
-let mut out=self.b99_c(state);
+let record=self.mute();let mut out=self.b99_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
@@ -3098,7 +3098,7 @@ out
 fn e101_c(&mut self,state:State)->Step {
 let mut out=self.b101_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -3119,7 +3119,7 @@ out
 fn e102_c(&mut self,state:State)->Step {
 let mut out=self.b102_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
 out
 }
@@ -3139,7 +3139,7 @@ out
 }
 fn e103_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'set'","\u{1}ObjectVariableDeclaration","",Self::e103_c);}
-let mut out=self.b103_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b103_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,103,8);
 } else {self.display_failures(state.consumed.max(state.matched),&["'set'"]);}
@@ -3154,7 +3154,7 @@ out
 fn e104_c(&mut self,state:State)->Step {
 let mut out=self.b104_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -3233,7 +3233,7 @@ out
 }
 fn e109_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"';'","\u{1}ObjectVariableDeclaration","",Self::e109_c);}
-let mut out=self.b109_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b109_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,109,8);
 } else {self.display_failures(state.consumed.max(state.matched),&["';'"]);}
@@ -3246,7 +3246,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"';'");}
 out
 }
 fn e110_c(&mut self,state:State)->Step {
-let mut out=self.b110_c(state);
+let record=self.mute();let mut out=self.b110_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -3450,7 +3450,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Object'");}
 out
 }
 fn e123_c(&mut self,state:State)->Step {
-let mut out=self.b123_c(state);
+let record=self.mute();let mut out=self.b123_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -3590,7 +3590,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Float'");}
 out
 }
 fn e132_c(&mut self,state:State)->Step {
-let mut out=self.b132_c(state);
+let record=self.mute();let mut out=self.b132_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -3698,7 +3698,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'String'");}
 out
 }
 fn e139_c(&mut self,state:State)->Step {
-let mut out=self.b139_c(state);
+let record=self.mute();let mut out=self.b139_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -3806,7 +3806,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Boolean'");}
 out
 }
 fn e146_c(&mut self,state:State)->Step {
-let mut out=self.b146_c(state);
+let record=self.mute();let mut out=self.b146_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -3914,7 +3914,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'Object'");}
 out
 }
 fn e153_c(&mut self,state:State)->Step {
-let mut out=self.b153_c(state);
+let record=self.mute();let mut out=self.b153_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -4386,7 +4386,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:183,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b183_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -4416,7 +4416,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e184_c(&mut self,state:State)->Step {
-let mut out=self.b184_c(state);
+let record=self.mute();let mut out=self.b184_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -4428,7 +4428,7 @@ out
 }
 fn e185_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}NumberMethodDeclaration","\u{1}NumberMethodDeclaration\u{1}methodName",Self::e185_c);}
-let mut out=self.b185_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b185_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,185,20);
 out.events=self.event(Event::Capture {site:25,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -4442,7 +4442,7 @@ out
 }
 fn e186_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}NumberMethodDeclaration","",Self::e186_c);}
-let mut out=self.b186_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b186_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,186,20);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -4457,7 +4457,7 @@ out
 fn e187_c(&mut self,state:State)->Step {
 let mut out=self.b187_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -4490,7 +4490,7 @@ out
 }
 fn e189_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}NumberMethodDeclaration","",Self::e189_c);}
-let mut out=self.b189_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b189_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,189,20);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -4504,7 +4504,7 @@ out
 }
 fn e190_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}NumberMethodDeclaration","",Self::e190_c);}
-let mut out=self.b190_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b190_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,190,20);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -4531,7 +4531,7 @@ out
 }
 fn e192_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}NumberMethodDeclaration","",Self::e192_c);}
-let mut out=self.b192_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b192_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,192,20);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -4548,7 +4548,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:193,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b193_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -4578,7 +4578,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e194_c(&mut self,state:State)->Step {
-let mut out=self.b194_c(state);
+let record=self.mute();let mut out=self.b194_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -4590,7 +4590,7 @@ out
 }
 fn e195_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}StringMethodDeclaration","\u{1}StringMethodDeclaration\u{1}methodName",Self::e195_c);}
-let mut out=self.b195_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b195_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,195,21);
 out.events=self.event(Event::Capture {site:28,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -4604,7 +4604,7 @@ out
 }
 fn e196_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}StringMethodDeclaration","",Self::e196_c);}
-let mut out=self.b196_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b196_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,196,21);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -4619,7 +4619,7 @@ out
 fn e197_c(&mut self,state:State)->Step {
 let mut out=self.b197_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -4652,7 +4652,7 @@ out
 }
 fn e199_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}StringMethodDeclaration","",Self::e199_c);}
-let mut out=self.b199_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b199_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,199,21);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -4666,7 +4666,7 @@ out
 }
 fn e200_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}StringMethodDeclaration","",Self::e200_c);}
-let mut out=self.b200_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b200_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,200,21);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -4693,7 +4693,7 @@ out
 }
 fn e202_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}StringMethodDeclaration","",Self::e202_c);}
-let mut out=self.b202_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b202_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,202,21);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -4710,7 +4710,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:203,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b203_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -4740,7 +4740,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e204_c(&mut self,state:State)->Step {
-let mut out=self.b204_c(state);
+let record=self.mute();let mut out=self.b204_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -4752,7 +4752,7 @@ out
 }
 fn e205_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}BooleanMethodDeclaration","\u{1}BooleanMethodDeclaration\u{1}methodName",Self::e205_c);}
-let mut out=self.b205_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b205_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,205,22);
 out.events=self.event(Event::Capture {site:31,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -4766,7 +4766,7 @@ out
 }
 fn e206_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}BooleanMethodDeclaration","",Self::e206_c);}
-let mut out=self.b206_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b206_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,206,22);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -4781,7 +4781,7 @@ out
 fn e207_c(&mut self,state:State)->Step {
 let mut out=self.b207_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -4814,7 +4814,7 @@ out
 }
 fn e209_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}BooleanMethodDeclaration","",Self::e209_c);}
-let mut out=self.b209_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b209_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,209,22);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -4828,7 +4828,7 @@ out
 }
 fn e210_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}BooleanMethodDeclaration","",Self::e210_c);}
-let mut out=self.b210_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b210_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,210,22);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -4855,7 +4855,7 @@ out
 }
 fn e212_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}BooleanMethodDeclaration","",Self::e212_c);}
-let mut out=self.b212_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b212_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,212,22);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -4872,7 +4872,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:213,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b213_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -4902,7 +4902,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e214_c(&mut self,state:State)->Step {
-let mut out=self.b214_c(state);
+let record=self.mute();let mut out=self.b214_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -4914,7 +4914,7 @@ out
 }
 fn e215_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ObjectMethodDeclaration","\u{1}ObjectMethodDeclaration\u{1}methodName",Self::e215_c);}
-let mut out=self.b215_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b215_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,215,23);
 out.events=self.event(Event::Capture {site:34,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -4928,7 +4928,7 @@ out
 }
 fn e216_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ObjectMethodDeclaration","",Self::e216_c);}
-let mut out=self.b216_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b216_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,216,23);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -4943,7 +4943,7 @@ out
 fn e217_c(&mut self,state:State)->Step {
 let mut out=self.b217_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -4976,7 +4976,7 @@ out
 }
 fn e219_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ObjectMethodDeclaration","",Self::e219_c);}
-let mut out=self.b219_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b219_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,219,23);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -4990,7 +4990,7 @@ out
 }
 fn e220_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}ObjectMethodDeclaration","",Self::e220_c);}
-let mut out=self.b220_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b220_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,220,23);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -5017,7 +5017,7 @@ out
 }
 fn e222_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}ObjectMethodDeclaration","",Self::e222_c);}
-let mut out=self.b222_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b222_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,222,23);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -5034,7 +5034,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:223,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b223_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -5067,7 +5067,7 @@ out
 fn e225_c(&mut self,state:State)->Step {
 let mut out=self.b225_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -5087,7 +5087,7 @@ out
 fn e226_c(&mut self,state:State)->Step {
 let mut out=self.b226_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -5105,7 +5105,7 @@ out
 }
 fn e227_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}MethodParameters","",Self::e227_c);}
-let mut out=self.b227_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b227_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,227,24);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -5155,7 +5155,7 @@ out
 }
 fn e230_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}MethodParameter","",Self::e230_c);}
-let mut out=self.b230_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b230_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,230,25);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -5169,7 +5169,7 @@ out
 }
 fn e231_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}MethodParameter","\u{1}MethodParameter\u{1}paramName",Self::e231_c);}
-let mut out=self.b231_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b231_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,231,25);
 out.events=self.event(Event::Capture {site:39,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -5221,7 +5221,7 @@ out
 }
 fn e234_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'as'","\u{1}MethodParameter","",Self::e234_c);}
-let mut out=self.b234_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b234_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,234,25);
 } else {self.display_failures(state.consumed.max(state.matched),&["'as'"]);}
@@ -5235,7 +5235,7 @@ out
 }
 fn e235_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}MethodParameter\u{1}type",Self::e235_c);}
-let mut out=self.b235_c(state);
+let mut out=self.b235_c(state);if self.slim {out.events=EventId(0);}
 if out.ok {
 out.events=self.event(Event::Capture {site:40,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["__CaptureSite"]);}
@@ -5247,7 +5247,7 @@ out=self.r30_c(out.state);
 out
 }
 fn e236_c(&mut self,state:State)->Step {
-let mut out=self.b236_c(state);
+let record=self.mute();let mut out=self.b236_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -5292,7 +5292,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'float'");}
 out
 }
 fn e239_c(&mut self,state:State)->Step {
-let mut out=self.b239_c(state);
+let record=self.mute();let mut out=self.b239_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -5322,7 +5322,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'string'");}
 out
 }
 fn e241_c(&mut self,state:State)->Step {
-let mut out=self.b241_c(state);
+let record=self.mute();let mut out=self.b241_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -5352,7 +5352,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'boolean'");}
 out
 }
 fn e243_c(&mut self,state:State)->Step {
-let mut out=self.b243_c(state);
+let record=self.mute();let mut out=self.b243_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -5456,7 +5456,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:250,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b250_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -5487,7 +5487,7 @@ out
 }
 fn e251_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'external'","\u{1}ExternalBooleanInvocation","",Self::e251_c);}
-let mut out=self.b251_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b251_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,251,31);
 } else {self.display_failures(state.consumed.max(state.matched),&["'external'"]);}
@@ -5500,7 +5500,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'external'");}
 out
 }
 fn e252_c(&mut self,state:State)->Step {
-let mut out=self.b252_c(state);
+let record=self.mute();let mut out=self.b252_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'returning'"]);}
 out
@@ -5586,7 +5586,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'as'");}
 out
 }
 fn e257_c(&mut self,state:State)->Step {
-let mut out=self.b257_c(state);
+let record=self.mute();let mut out=self.b257_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -5597,7 +5597,7 @@ out=self.r28_c(out.state);
 out
 }
 fn e258_c(&mut self,state:State)->Step {
-let mut out=self.b258_c(state);
+let record=self.mute();let mut out=self.b258_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
 out
@@ -5633,7 +5633,7 @@ out
 fn e260_c(&mut self,state:State)->Step {
 let mut out=self.b260_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -5663,7 +5663,7 @@ out
 fn e262_c(&mut self,state:State)->Step {
 let mut out=self.b262_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -5696,7 +5696,7 @@ out
 }
 fn e264_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'#'","\u{1}ExternalBooleanInvocation","",Self::e264_c);}
-let mut out=self.b264_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b264_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,264,31);
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
@@ -5710,7 +5710,7 @@ out
 }
 fn e265_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalBooleanInvocation","\u{1}ExternalBooleanInvocation\u{1}name",Self::e265_c);}
-let mut out=self.b265_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b265_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,265,31);
 out.events=self.event(Event::Capture {site:42,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -5724,10 +5724,10 @@ out
 }
 fn e266_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalBooleanInvocation","\u{1}ExternalBooleanInvocation\u{1}name",Self::e266_c);}
-let mut out=self.b266_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b266_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,266,31);
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});}
 out.events=self.event(Event::Capture {site:43,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["IdentifierParser", "__CaptureSite"]);}
 out
@@ -5739,7 +5739,7 @@ out
 }
 fn e267_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ExternalBooleanInvocation","",Self::e267_c);}
-let mut out=self.b267_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b267_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,267,31);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -5754,7 +5754,7 @@ out
 fn e268_c(&mut self,state:State)->Step {
 let mut out=self.b268_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -5787,7 +5787,7 @@ out
 }
 fn e270_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ExternalBooleanInvocation","",Self::e270_c);}
-let mut out=self.b270_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b270_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,270,31);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -5804,7 +5804,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:271,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b271_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -5831,7 +5831,7 @@ out
 }
 fn e272_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'external'","\u{1}ExternalNumberInvocation","",Self::e272_c);}
-let mut out=self.b272_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b272_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,272,32);
 } else {self.display_failures(state.consumed.max(state.matched),&["'external'"]);}
@@ -5844,7 +5844,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'external'");}
 out
 }
 fn e273_c(&mut self,state:State)->Step {
-let mut out=self.b273_c(state);
+let record=self.mute();let mut out=self.b273_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
 out
@@ -6059,7 +6059,7 @@ out
 fn e286_c(&mut self,state:State)->Step {
 let mut out=self.b286_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -6089,7 +6089,7 @@ out
 fn e288_c(&mut self,state:State)->Step {
 let mut out=self.b288_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -6122,7 +6122,7 @@ out
 }
 fn e290_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'#'","\u{1}ExternalNumberInvocation","",Self::e290_c);}
-let mut out=self.b290_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b290_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,290,32);
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
@@ -6136,7 +6136,7 @@ out
 }
 fn e291_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalNumberInvocation","\u{1}ExternalNumberInvocation\u{1}name",Self::e291_c);}
-let mut out=self.b291_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b291_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,291,32);
 out.events=self.event(Event::Capture {site:46,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -6150,10 +6150,10 @@ out
 }
 fn e292_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalNumberInvocation","\u{1}ExternalNumberInvocation\u{1}name",Self::e292_c);}
-let mut out=self.b292_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b292_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,292,32);
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});}
 out.events=self.event(Event::Capture {site:47,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["IdentifierParser", "__CaptureSite"]);}
 out
@@ -6165,7 +6165,7 @@ out
 }
 fn e293_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ExternalNumberInvocation","",Self::e293_c);}
-let mut out=self.b293_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b293_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,293,32);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -6180,7 +6180,7 @@ out
 fn e294_c(&mut self,state:State)->Step {
 let mut out=self.b294_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -6213,7 +6213,7 @@ out
 }
 fn e296_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ExternalNumberInvocation","",Self::e296_c);}
-let mut out=self.b296_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b296_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,296,32);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -6230,7 +6230,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:297,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b297_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -6261,7 +6261,7 @@ out
 }
 fn e298_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'external'","\u{1}ExternalStringInvocation","",Self::e298_c);}
-let mut out=self.b298_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b298_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,298,33);
 } else {self.display_failures(state.consumed.max(state.matched),&["'external'"]);}
@@ -6274,7 +6274,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'external'");}
 out
 }
 fn e299_c(&mut self,state:State)->Step {
-let mut out=self.b299_c(state);
+let record=self.mute();let mut out=self.b299_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'returning'"]);}
 out
@@ -6360,7 +6360,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'as'");}
 out
 }
 fn e304_c(&mut self,state:State)->Step {
-let mut out=self.b304_c(state);
+let record=self.mute();let mut out=self.b304_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -6371,7 +6371,7 @@ out=self.r27_c(out.state);
 out
 }
 fn e305_c(&mut self,state:State)->Step {
-let mut out=self.b305_c(state);
+let record=self.mute();let mut out=self.b305_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
 out
@@ -6407,7 +6407,7 @@ out
 fn e307_c(&mut self,state:State)->Step {
 let mut out=self.b307_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -6437,7 +6437,7 @@ out
 fn e309_c(&mut self,state:State)->Step {
 let mut out=self.b309_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -6470,7 +6470,7 @@ out
 }
 fn e311_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'#'","\u{1}ExternalStringInvocation","",Self::e311_c);}
-let mut out=self.b311_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b311_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,311,33);
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
@@ -6484,7 +6484,7 @@ out
 }
 fn e312_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalStringInvocation","\u{1}ExternalStringInvocation\u{1}name",Self::e312_c);}
-let mut out=self.b312_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b312_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,312,33);
 out.events=self.event(Event::Capture {site:50,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -6498,10 +6498,10 @@ out
 }
 fn e313_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalStringInvocation","\u{1}ExternalStringInvocation\u{1}name",Self::e313_c);}
-let mut out=self.b313_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b313_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,313,33);
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});}
 out.events=self.event(Event::Capture {site:51,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["IdentifierParser", "__CaptureSite"]);}
 out
@@ -6513,7 +6513,7 @@ out
 }
 fn e314_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ExternalStringInvocation","",Self::e314_c);}
-let mut out=self.b314_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b314_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,314,33);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -6528,7 +6528,7 @@ out
 fn e315_c(&mut self,state:State)->Step {
 let mut out=self.b315_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -6561,7 +6561,7 @@ out
 }
 fn e317_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ExternalStringInvocation","",Self::e317_c);}
-let mut out=self.b317_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b317_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,317,33);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -6578,7 +6578,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:318,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b318_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -6609,7 +6609,7 @@ out
 }
 fn e319_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'external'","\u{1}ExternalObjectInvocation","",Self::e319_c);}
-let mut out=self.b319_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b319_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,319,34);
 } else {self.display_failures(state.consumed.max(state.matched),&["'external'"]);}
@@ -6622,7 +6622,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'external'");}
 out
 }
 fn e320_c(&mut self,state:State)->Step {
-let mut out=self.b320_c(state);
+let record=self.mute();let mut out=self.b320_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'returning'"]);}
 out
@@ -6708,7 +6708,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'as'");}
 out
 }
 fn e325_c(&mut self,state:State)->Step {
-let mut out=self.b325_c(state);
+let record=self.mute();let mut out=self.b325_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -6719,7 +6719,7 @@ out=self.r29_c(out.state);
 out
 }
 fn e326_c(&mut self,state:State)->Step {
-let mut out=self.b326_c(state);
+let record=self.mute();let mut out=self.b326_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
 out
@@ -6755,7 +6755,7 @@ out
 fn e328_c(&mut self,state:State)->Step {
 let mut out=self.b328_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -6785,7 +6785,7 @@ out
 fn e330_c(&mut self,state:State)->Step {
 let mut out=self.b330_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
 out
 }
@@ -6818,7 +6818,7 @@ out
 }
 fn e332_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'#'","\u{1}ExternalObjectInvocation","",Self::e332_c);}
-let mut out=self.b332_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b332_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,332,34);
 } else {self.display_failures(state.consumed.max(state.matched),&["'#'"]);}
@@ -6832,7 +6832,7 @@ out
 }
 fn e333_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalObjectInvocation","\u{1}ExternalObjectInvocation\u{1}name",Self::e333_c);}
-let mut out=self.b333_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b333_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,333,34);
 out.events=self.event(Event::Capture {site:54,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -6846,10 +6846,10 @@ out
 }
 fn e334_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}ExternalObjectInvocation","\u{1}ExternalObjectInvocation\u{1}name",Self::e334_c);}
-let mut out=self.b334_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b334_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,334,34);
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:true});}
 out.events=self.event(Event::Capture {site:55,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["IdentifierParser", "__CaptureSite"]);}
 out
@@ -6861,7 +6861,7 @@ out
 }
 fn e335_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ExternalObjectInvocation","",Self::e335_c);}
-let mut out=self.b335_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b335_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,335,34);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -6876,7 +6876,7 @@ out
 fn e336_c(&mut self,state:State)->Step {
 let mut out=self.b336_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -6909,7 +6909,7 @@ out
 }
 fn e338_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ExternalObjectInvocation","",Self::e338_c);}
-let mut out=self.b338_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b338_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,338,34);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -6922,7 +6922,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e339_c(&mut self,state:State)->Step {
-let mut out=self.b339_c(state);
+let record=self.mute();let mut out=self.b339_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -7024,7 +7024,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:345,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b345_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -7048,7 +7048,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e346_c(&mut self,state:State)->Step {
-let mut out=self.b346_c(state);
+let record=self.mute();let mut out=self.b346_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -7060,7 +7060,7 @@ out
 }
 fn e347_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}MethodInvocation","\u{1}MethodInvocation\u{1}name",Self::e347_c);}
-let mut out=self.b347_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b347_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,347,36);
 out.events=self.event(Event::Capture {site:57,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -7074,7 +7074,7 @@ out
 }
 fn e348_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}MethodInvocation","",Self::e348_c);}
-let mut out=self.b348_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b348_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,348,36);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -7089,7 +7089,7 @@ out
 fn e349_c(&mut self,state:State)->Step {
 let mut out=self.b349_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Optional"]);}
 out
 }
@@ -7122,7 +7122,7 @@ out
 }
 fn e351_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}MethodInvocation","",Self::e351_c);}
-let mut out=self.b351_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b351_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,351,36);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -7139,7 +7139,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:352,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b352_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -7177,7 +7177,7 @@ out
 }
 fn e354_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'?'","\u{1}ArgumentTernary","",Self::e354_c);}
-let mut out=self.b354_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b354_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,354,37);
 } else {self.display_failures(state.consumed.max(state.matched),&["'?'"]);}
@@ -7204,7 +7204,7 @@ out
 }
 fn e356_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}ArgumentTernary","",Self::e356_c);}
-let mut out=self.b356_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b356_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,356,37);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -7311,7 +7311,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:363,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b363_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -7344,7 +7344,7 @@ out
 fn e365_c(&mut self,state:State)->Step {
 let mut out=self.b365_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -7364,7 +7364,7 @@ out
 fn e366_c(&mut self,state:State)->Step {
 let mut out=self.b366_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -7382,7 +7382,7 @@ out
 }
 fn e367_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}Arguments","",Self::e367_c);}
-let mut out=self.b367_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b367_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,367,39);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -7412,7 +7412,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:369,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b369_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -7445,7 +7445,7 @@ out
 fn e371_c(&mut self,state:State)->Step {
 let mut out=self.b371_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -7465,7 +7465,7 @@ out
 fn e372_c(&mut self,state:State)->Step {
 let mut out=self.b372_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["NumberExpressionRepeat0Parser"]);}
 out
 }
@@ -7483,7 +7483,7 @@ out
 }
 fn e373_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}NumberExpression\u{1}op",Self::e373_c);}
-let mut out=self.b373_c(state);
+let record=self.mute();let mut out=self.b373_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:69,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'+'", "'-'"]);}
@@ -7512,7 +7512,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:375,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b375_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -7545,7 +7545,7 @@ out
 fn e377_c(&mut self,state:State)->Step {
 let mut out=self.b377_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -7565,7 +7565,7 @@ out
 fn e378_c(&mut self,state:State)->Step {
 let mut out=self.b378_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["NumberTermRepeat0Parser"]);}
 out
 }
@@ -7583,7 +7583,7 @@ out
 }
 fn e379_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}NumberTerm\u{1}op",Self::e379_c);}
-let mut out=self.b379_c(state);
+let record=self.mute();let mut out=self.b379_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:72,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'*'", "'/'"]);}
@@ -7608,7 +7608,7 @@ out=self.r60_c(out.state);
 out
 }
 fn e381_c(&mut self,state:State)->Step {
-let mut out=self.b381_c(state);
+let record=self.mute();let mut out=self.b381_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -7665,7 +7665,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'-'");}
 out
 }
 fn e384_c(&mut self,state:State)->Step {
-let mut out=self.b384_c(state);
+let record=self.mute();let mut out=self.b384_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -7925,7 +7925,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:402,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b402_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -7948,7 +7948,7 @@ out
 }
 fn e403_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'sin'","\u{1}SinFunction","",Self::e403_c);}
-let mut out=self.b403_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b403_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,403,45);
 } else {self.display_failures(state.consumed.max(state.matched),&["'sin'"]);}
@@ -7962,7 +7962,7 @@ out
 }
 fn e404_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}SinFunction","",Self::e404_c);}
-let mut out=self.b404_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b404_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,404,45);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -7989,7 +7989,7 @@ out
 }
 fn e406_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}SinFunction","",Self::e406_c);}
-let mut out=self.b406_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b406_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,406,45);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8006,7 +8006,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:407,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b407_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8029,7 +8029,7 @@ out
 }
 fn e408_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'cos'","\u{1}CosFunction","",Self::e408_c);}
-let mut out=self.b408_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b408_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,408,46);
 } else {self.display_failures(state.consumed.max(state.matched),&["'cos'"]);}
@@ -8043,7 +8043,7 @@ out
 }
 fn e409_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}CosFunction","",Self::e409_c);}
-let mut out=self.b409_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b409_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,409,46);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8070,7 +8070,7 @@ out
 }
 fn e411_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}CosFunction","",Self::e411_c);}
-let mut out=self.b411_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b411_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,411,46);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8087,7 +8087,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:412,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b412_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8110,7 +8110,7 @@ out
 }
 fn e413_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'tan'","\u{1}TanFunction","",Self::e413_c);}
-let mut out=self.b413_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b413_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,413,47);
 } else {self.display_failures(state.consumed.max(state.matched),&["'tan'"]);}
@@ -8124,7 +8124,7 @@ out
 }
 fn e414_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}TanFunction","",Self::e414_c);}
-let mut out=self.b414_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b414_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,414,47);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8151,7 +8151,7 @@ out
 }
 fn e416_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}TanFunction","",Self::e416_c);}
-let mut out=self.b416_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b416_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,416,47);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8168,7 +8168,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:417,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b417_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8191,7 +8191,7 @@ out
 }
 fn e418_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'sqrt'","\u{1}SqrtFunction","",Self::e418_c);}
-let mut out=self.b418_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b418_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,418,48);
 } else {self.display_failures(state.consumed.max(state.matched),&["'sqrt'"]);}
@@ -8205,7 +8205,7 @@ out
 }
 fn e419_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}SqrtFunction","",Self::e419_c);}
-let mut out=self.b419_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b419_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,419,48);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8232,7 +8232,7 @@ out
 }
 fn e421_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}SqrtFunction","",Self::e421_c);}
-let mut out=self.b421_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b421_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,421,48);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8249,7 +8249,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:422,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b422_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8274,7 +8274,7 @@ out
 }
 fn e423_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'min'","\u{1}MinFunction","",Self::e423_c);}
-let mut out=self.b423_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b423_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,423,49);
 } else {self.display_failures(state.consumed.max(state.matched),&["'min'"]);}
@@ -8288,7 +8288,7 @@ out
 }
 fn e424_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}MinFunction","",Self::e424_c);}
-let mut out=self.b424_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b424_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,424,49);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8316,7 +8316,7 @@ out
 fn e426_c(&mut self,state:State)->Step {
 let mut out=self.b426_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -8336,7 +8336,7 @@ out
 fn e427_c(&mut self,state:State)->Step {
 let mut out=self.b427_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -8354,7 +8354,7 @@ out
 }
 fn e428_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}MinFunction","",Self::e428_c);}
-let mut out=self.b428_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b428_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,428,49);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -8381,7 +8381,7 @@ out
 }
 fn e430_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}MinFunction","",Self::e430_c);}
-let mut out=self.b430_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b430_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,430,49);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8398,7 +8398,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:431,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b431_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8423,7 +8423,7 @@ out
 }
 fn e432_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'max'","\u{1}MaxFunction","",Self::e432_c);}
-let mut out=self.b432_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b432_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,432,50);
 } else {self.display_failures(state.consumed.max(state.matched),&["'max'"]);}
@@ -8437,7 +8437,7 @@ out
 }
 fn e433_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}MaxFunction","",Self::e433_c);}
-let mut out=self.b433_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b433_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,433,50);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8465,7 +8465,7 @@ out
 fn e435_c(&mut self,state:State)->Step {
 let mut out=self.b435_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -8485,7 +8485,7 @@ out
 fn e436_c(&mut self,state:State)->Step {
 let mut out=self.b436_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -8503,7 +8503,7 @@ out
 }
 fn e437_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}MaxFunction","",Self::e437_c);}
-let mut out=self.b437_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b437_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,437,50);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -8530,7 +8530,7 @@ out
 }
 fn e439_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}MaxFunction","",Self::e439_c);}
-let mut out=self.b439_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b439_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,439,50);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8543,7 +8543,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e440_c(&mut self,state:State)->Step {
-let mut out=self.b440_c(state);
+let record=self.mute();let mut out=self.b440_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -8609,7 +8609,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:444,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b444_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8632,7 +8632,7 @@ out
 }
 fn e445_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'abs'","\u{1}AbsFunction","",Self::e445_c);}
-let mut out=self.b445_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b445_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,445,52);
 } else {self.display_failures(state.consumed.max(state.matched),&["'abs'"]);}
@@ -8646,7 +8646,7 @@ out
 }
 fn e446_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}AbsFunction","",Self::e446_c);}
-let mut out=self.b446_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b446_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,446,52);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8673,7 +8673,7 @@ out
 }
 fn e448_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}AbsFunction","",Self::e448_c);}
-let mut out=self.b448_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b448_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,448,52);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8690,7 +8690,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:449,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b449_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8713,7 +8713,7 @@ out
 }
 fn e450_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'round'","\u{1}RoundFunction","",Self::e450_c);}
-let mut out=self.b450_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b450_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,450,53);
 } else {self.display_failures(state.consumed.max(state.matched),&["'round'"]);}
@@ -8727,7 +8727,7 @@ out
 }
 fn e451_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}RoundFunction","",Self::e451_c);}
-let mut out=self.b451_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b451_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,451,53);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8754,7 +8754,7 @@ out
 }
 fn e453_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}RoundFunction","",Self::e453_c);}
-let mut out=self.b453_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b453_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,453,53);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8771,7 +8771,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:454,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b454_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8794,7 +8794,7 @@ out
 }
 fn e455_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'ceil'","\u{1}CeilFunction","",Self::e455_c);}
-let mut out=self.b455_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b455_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,455,54);
 } else {self.display_failures(state.consumed.max(state.matched),&["'ceil'"]);}
@@ -8808,7 +8808,7 @@ out
 }
 fn e456_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}CeilFunction","",Self::e456_c);}
-let mut out=self.b456_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b456_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,456,54);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8835,7 +8835,7 @@ out
 }
 fn e458_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}CeilFunction","",Self::e458_c);}
-let mut out=self.b458_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b458_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,458,54);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8852,7 +8852,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:459,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b459_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8875,7 +8875,7 @@ out
 }
 fn e460_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'floor'","\u{1}FloorFunction","",Self::e460_c);}
-let mut out=self.b460_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b460_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,460,55);
 } else {self.display_failures(state.consumed.max(state.matched),&["'floor'"]);}
@@ -8889,7 +8889,7 @@ out
 }
 fn e461_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}FloorFunction","",Self::e461_c);}
-let mut out=self.b461_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b461_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,461,55);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -8916,7 +8916,7 @@ out
 }
 fn e463_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}FloorFunction","",Self::e463_c);}
-let mut out=self.b463_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b463_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,463,55);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -8933,7 +8933,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:464,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b464_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -8960,7 +8960,7 @@ out
 }
 fn e465_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'pow'","\u{1}PowFunction","",Self::e465_c);}
-let mut out=self.b465_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b465_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,465,56);
 } else {self.display_failures(state.consumed.max(state.matched),&["'pow'"]);}
@@ -8974,7 +8974,7 @@ out
 }
 fn e466_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}PowFunction","",Self::e466_c);}
-let mut out=self.b466_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b466_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,466,56);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9001,7 +9001,7 @@ out
 }
 fn e468_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}PowFunction","",Self::e468_c);}
-let mut out=self.b468_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b468_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,468,56);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -9028,7 +9028,7 @@ out
 }
 fn e470_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}PowFunction","",Self::e470_c);}
-let mut out=self.b470_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b470_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,470,56);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9045,7 +9045,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:471,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b471_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9068,7 +9068,7 @@ out
 }
 fn e472_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'log'","\u{1}LogFunction","",Self::e472_c);}
-let mut out=self.b472_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b472_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,472,57);
 } else {self.display_failures(state.consumed.max(state.matched),&["'log'"]);}
@@ -9082,7 +9082,7 @@ out
 }
 fn e473_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}LogFunction","",Self::e473_c);}
-let mut out=self.b473_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b473_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,473,57);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9109,7 +9109,7 @@ out
 }
 fn e475_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}LogFunction","",Self::e475_c);}
-let mut out=self.b475_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b475_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,475,57);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9126,7 +9126,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:476,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b476_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9149,7 +9149,7 @@ out
 }
 fn e477_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'exp'","\u{1}ExpFunction","",Self::e477_c);}
-let mut out=self.b477_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b477_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,477,58);
 } else {self.display_failures(state.consumed.max(state.matched),&["'exp'"]);}
@@ -9163,7 +9163,7 @@ out
 }
 fn e478_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ExpFunction","",Self::e478_c);}
-let mut out=self.b478_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b478_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,478,58);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9190,7 +9190,7 @@ out
 }
 fn e480_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ExpFunction","",Self::e480_c);}
-let mut out=self.b480_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b480_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,480,58);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9207,7 +9207,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:481,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b481_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9234,7 +9234,7 @@ out
 }
 fn e482_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'toNum'","\u{1}ToNumFunction","",Self::e482_c);}
-let mut out=self.b482_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b482_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,482,59);
 } else {self.display_failures(state.consumed.max(state.matched),&["'toNum'"]);}
@@ -9248,7 +9248,7 @@ out
 }
 fn e483_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ToNumFunction","",Self::e483_c);}
-let mut out=self.b483_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b483_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,483,59);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9275,7 +9275,7 @@ out
 }
 fn e485_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}ToNumFunction","",Self::e485_c);}
-let mut out=self.b485_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b485_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,485,59);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -9302,7 +9302,7 @@ out
 }
 fn e487_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ToNumFunction","",Self::e487_c);}
-let mut out=self.b487_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b487_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,487,59);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9557,7 +9557,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:505,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b505_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9580,7 +9580,7 @@ out
 }
 fn e506_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'toUpperCase'","\u{1}ToUpperCaseFunction","",Self::e506_c);}
-let mut out=self.b506_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b506_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,506,61);
 } else {self.display_failures(state.consumed.max(state.matched),&["'toUpperCase'"]);}
@@ -9594,7 +9594,7 @@ out
 }
 fn e507_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ToUpperCaseFunction","",Self::e507_c);}
-let mut out=self.b507_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b507_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,507,61);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9621,7 +9621,7 @@ out
 }
 fn e509_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ToUpperCaseFunction","",Self::e509_c);}
-let mut out=self.b509_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b509_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,509,61);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9638,7 +9638,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:510,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b510_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9661,7 +9661,7 @@ out
 }
 fn e511_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'toLowerCase'","\u{1}ToLowerCaseFunction","",Self::e511_c);}
-let mut out=self.b511_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b511_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,511,62);
 } else {self.display_failures(state.consumed.max(state.matched),&["'toLowerCase'"]);}
@@ -9675,7 +9675,7 @@ out
 }
 fn e512_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ToLowerCaseFunction","",Self::e512_c);}
-let mut out=self.b512_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b512_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,512,62);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9702,7 +9702,7 @@ out
 }
 fn e514_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ToLowerCaseFunction","",Self::e514_c);}
-let mut out=self.b514_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b514_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,514,62);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9719,7 +9719,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:515,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b515_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9742,7 +9742,7 @@ out
 }
 fn e516_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'trim'","\u{1}TrimFunction","",Self::e516_c);}
-let mut out=self.b516_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b516_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,516,63);
 } else {self.display_failures(state.consumed.max(state.matched),&["'trim'"]);}
@@ -9756,7 +9756,7 @@ out
 }
 fn e517_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}TrimFunction","",Self::e517_c);}
-let mut out=self.b517_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b517_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,517,63);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9783,7 +9783,7 @@ out
 }
 fn e519_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}TrimFunction","",Self::e519_c);}
-let mut out=self.b519_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b519_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,519,63);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9800,7 +9800,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:520,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b520_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9823,7 +9823,7 @@ out
 }
 fn e521_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'length'","\u{1}LengthFunction","",Self::e521_c);}
-let mut out=self.b521_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b521_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,521,64);
 } else {self.display_failures(state.consumed.max(state.matched),&["'length'"]);}
@@ -9837,7 +9837,7 @@ out
 }
 fn e522_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}LengthFunction","",Self::e522_c);}
-let mut out=self.b522_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b522_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,522,64);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9864,7 +9864,7 @@ out
 }
 fn e524_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}LengthFunction","",Self::e524_c);}
-let mut out=self.b524_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b524_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,524,64);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9881,7 +9881,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:525,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b525_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9904,7 +9904,7 @@ out
 }
 fn e526_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'len'","\u{1}LenFunction","",Self::e526_c);}
-let mut out=self.b526_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b526_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,526,65);
 } else {self.display_failures(state.consumed.max(state.matched),&["'len'"]);}
@@ -9918,7 +9918,7 @@ out
 }
 fn e527_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}LenFunction","",Self::e527_c);}
-let mut out=self.b527_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b527_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,527,65);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -9945,7 +9945,7 @@ out
 }
 fn e529_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}LenFunction","",Self::e529_c);}
-let mut out=self.b529_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b529_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,529,65);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -9962,7 +9962,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:530,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b530_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -9998,7 +9998,7 @@ out
 }
 fn e532_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.toUpperCase'","\u{1}ToUpperCaseDotMethod","",Self::e532_c);}
-let mut out=self.b532_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b532_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,532,66);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.toUpperCase'"]);}
@@ -10012,7 +10012,7 @@ out
 }
 fn e533_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ToUpperCaseDotMethod","",Self::e533_c);}
-let mut out=self.b533_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b533_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,533,66);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10026,7 +10026,7 @@ out
 }
 fn e534_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ToUpperCaseDotMethod","",Self::e534_c);}
-let mut out=self.b534_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b534_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,534,66);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10043,7 +10043,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:535,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b535_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -10079,7 +10079,7 @@ out
 }
 fn e537_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.toLowerCase'","\u{1}ToLowerCaseDotMethod","",Self::e537_c);}
-let mut out=self.b537_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b537_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,537,67);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.toLowerCase'"]);}
@@ -10093,7 +10093,7 @@ out
 }
 fn e538_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ToLowerCaseDotMethod","",Self::e538_c);}
-let mut out=self.b538_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b538_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,538,67);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10107,7 +10107,7 @@ out
 }
 fn e539_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ToLowerCaseDotMethod","",Self::e539_c);}
-let mut out=self.b539_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b539_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,539,67);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10124,7 +10124,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:540,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b540_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -10160,7 +10160,7 @@ out
 }
 fn e542_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.trim'","\u{1}TrimDotMethod","",Self::e542_c);}
-let mut out=self.b542_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b542_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,542,68);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.trim'"]);}
@@ -10174,7 +10174,7 @@ out
 }
 fn e543_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}TrimDotMethod","",Self::e543_c);}
-let mut out=self.b543_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b543_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,543,68);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10188,7 +10188,7 @@ out
 }
 fn e544_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}TrimDotMethod","",Self::e544_c);}
-let mut out=self.b544_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b544_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,544,68);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10205,7 +10205,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:545,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b545_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -10241,7 +10241,7 @@ out
 }
 fn e547_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.length'","\u{1}LengthDotMethod","",Self::e547_c);}
-let mut out=self.b547_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b547_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,547,69);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.length'"]);}
@@ -10255,7 +10255,7 @@ out
 }
 fn e548_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}LengthDotMethod","",Self::e548_c);}
-let mut out=self.b548_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b548_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,548,69);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10269,7 +10269,7 @@ out
 }
 fn e549_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}LengthDotMethod","",Self::e549_c);}
-let mut out=self.b549_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b549_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,549,69);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10286,7 +10286,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:550,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b550_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -10315,7 +10315,7 @@ out
 }
 fn e551_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'startsWith'","\u{1}StartsWithFunction","",Self::e551_c);}
-let mut out=self.b551_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b551_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,551,70);
 } else {self.display_failures(state.consumed.max(state.matched),&["'startsWith'"]);}
@@ -10329,7 +10329,7 @@ out
 }
 fn e552_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}StartsWithFunction","",Self::e552_c);}
-let mut out=self.b552_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b552_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,552,70);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10356,7 +10356,7 @@ out
 }
 fn e554_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}StartsWithFunction","",Self::e554_c);}
-let mut out=self.b554_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b554_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,554,70);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -10384,7 +10384,7 @@ out
 fn e556_c(&mut self,state:State)->Step {
 let mut out=self.b556_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10404,7 +10404,7 @@ out
 fn e557_c(&mut self,state:State)->Step {
 let mut out=self.b557_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10422,7 +10422,7 @@ out
 }
 fn e558_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}StartsWithFunction","",Self::e558_c);}
-let mut out=self.b558_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b558_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,558,70);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -10449,7 +10449,7 @@ out
 }
 fn e560_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}StartsWithFunction","",Self::e560_c);}
-let mut out=self.b560_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b560_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,560,70);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10466,7 +10466,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:561,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b561_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -10495,7 +10495,7 @@ out
 }
 fn e562_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'endsWith'","\u{1}EndsWithFunction","",Self::e562_c);}
-let mut out=self.b562_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b562_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,562,71);
 } else {self.display_failures(state.consumed.max(state.matched),&["'endsWith'"]);}
@@ -10509,7 +10509,7 @@ out
 }
 fn e563_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}EndsWithFunction","",Self::e563_c);}
-let mut out=self.b563_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b563_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,563,71);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10536,7 +10536,7 @@ out
 }
 fn e565_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}EndsWithFunction","",Self::e565_c);}
-let mut out=self.b565_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b565_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,565,71);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -10564,7 +10564,7 @@ out
 fn e567_c(&mut self,state:State)->Step {
 let mut out=self.b567_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10584,7 +10584,7 @@ out
 fn e568_c(&mut self,state:State)->Step {
 let mut out=self.b568_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10602,7 +10602,7 @@ out
 }
 fn e569_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}EndsWithFunction","",Self::e569_c);}
-let mut out=self.b569_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b569_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,569,71);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -10629,7 +10629,7 @@ out
 }
 fn e571_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}EndsWithFunction","",Self::e571_c);}
-let mut out=self.b571_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b571_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,571,71);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10646,7 +10646,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:572,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b572_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -10675,7 +10675,7 @@ out
 }
 fn e573_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'contains'","\u{1}ContainsFunction","",Self::e573_c);}
-let mut out=self.b573_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b573_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,573,72);
 } else {self.display_failures(state.consumed.max(state.matched),&["'contains'"]);}
@@ -10689,7 +10689,7 @@ out
 }
 fn e574_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ContainsFunction","",Self::e574_c);}
-let mut out=self.b574_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b574_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,574,72);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10716,7 +10716,7 @@ out
 }
 fn e576_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}ContainsFunction","",Self::e576_c);}
-let mut out=self.b576_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b576_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,576,72);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -10744,7 +10744,7 @@ out
 fn e578_c(&mut self,state:State)->Step {
 let mut out=self.b578_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10764,7 +10764,7 @@ out
 fn e579_c(&mut self,state:State)->Step {
 let mut out=self.b579_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10782,7 +10782,7 @@ out
 }
 fn e580_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}ContainsFunction","",Self::e580_c);}
-let mut out=self.b580_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b580_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,580,72);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -10809,7 +10809,7 @@ out
 }
 fn e582_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ContainsFunction","",Self::e582_c);}
-let mut out=self.b582_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b582_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,582,72);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10826,7 +10826,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:583,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b583_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -10866,7 +10866,7 @@ out
 }
 fn e585_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.in'","\u{1}InMethod","",Self::e585_c);}
-let mut out=self.b585_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b585_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,585,73);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.in'"]);}
@@ -10880,7 +10880,7 @@ out
 }
 fn e586_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}InMethod","",Self::e586_c);}
-let mut out=self.b586_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b586_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,586,73);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -10908,7 +10908,7 @@ out
 fn e588_c(&mut self,state:State)->Step {
 let mut out=self.b588_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10928,7 +10928,7 @@ out
 fn e589_c(&mut self,state:State)->Step {
 let mut out=self.b589_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -10946,7 +10946,7 @@ out
 }
 fn e590_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}InMethod","",Self::e590_c);}
-let mut out=self.b590_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b590_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,590,73);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -10973,7 +10973,7 @@ out
 }
 fn e592_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}InMethod","",Self::e592_c);}
-let mut out=self.b592_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b592_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,592,73);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -10990,7 +10990,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:593,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b593_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -11030,7 +11030,7 @@ out
 }
 fn e595_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.startsWith'","\u{1}StartsWithDotMethod","",Self::e595_c);}
-let mut out=self.b595_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b595_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,595,74);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.startsWith'"]);}
@@ -11044,7 +11044,7 @@ out
 }
 fn e596_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}StartsWithDotMethod","",Self::e596_c);}
-let mut out=self.b596_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b596_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,596,74);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -11072,7 +11072,7 @@ out
 fn e598_c(&mut self,state:State)->Step {
 let mut out=self.b598_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -11092,7 +11092,7 @@ out
 fn e599_c(&mut self,state:State)->Step {
 let mut out=self.b599_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -11110,7 +11110,7 @@ out
 }
 fn e600_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}StartsWithDotMethod","",Self::e600_c);}
-let mut out=self.b600_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b600_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,600,74);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -11137,7 +11137,7 @@ out
 }
 fn e602_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}StartsWithDotMethod","",Self::e602_c);}
-let mut out=self.b602_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b602_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,602,74);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -11154,7 +11154,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:603,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b603_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -11194,7 +11194,7 @@ out
 }
 fn e605_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.endsWith'","\u{1}EndsWithDotMethod","",Self::e605_c);}
-let mut out=self.b605_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b605_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,605,75);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.endsWith'"]);}
@@ -11208,7 +11208,7 @@ out
 }
 fn e606_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}EndsWithDotMethod","",Self::e606_c);}
-let mut out=self.b606_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b606_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,606,75);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -11236,7 +11236,7 @@ out
 fn e608_c(&mut self,state:State)->Step {
 let mut out=self.b608_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -11256,7 +11256,7 @@ out
 fn e609_c(&mut self,state:State)->Step {
 let mut out=self.b609_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -11274,7 +11274,7 @@ out
 }
 fn e610_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}EndsWithDotMethod","",Self::e610_c);}
-let mut out=self.b610_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b610_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,610,75);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -11301,7 +11301,7 @@ out
 }
 fn e612_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}EndsWithDotMethod","",Self::e612_c);}
-let mut out=self.b612_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b612_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,612,75);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -11318,7 +11318,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:613,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b613_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -11358,7 +11358,7 @@ out
 }
 fn e615_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'.contains'","\u{1}ContainsDotMethod","",Self::e615_c);}
-let mut out=self.b615_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b615_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,615,76);
 } else {self.display_failures(state.consumed.max(state.matched),&["'.contains'"]);}
@@ -11372,7 +11372,7 @@ out
 }
 fn e616_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}ContainsDotMethod","",Self::e616_c);}
-let mut out=self.b616_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b616_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,616,76);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -11400,7 +11400,7 @@ out
 fn e618_c(&mut self,state:State)->Step {
 let mut out=self.b618_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -11420,7 +11420,7 @@ out
 fn e619_c(&mut self,state:State)->Step {
 let mut out=self.b619_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -11438,7 +11438,7 @@ out
 }
 fn e620_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}ContainsDotMethod","",Self::e620_c);}
-let mut out=self.b620_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b620_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,620,76);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -11465,7 +11465,7 @@ out
 }
 fn e622_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}ContainsDotMethod","",Self::e622_c);}
-let mut out=self.b622_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b622_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,622,76);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -11551,7 +11551,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:628,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b628_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -11574,7 +11574,7 @@ out
 }
 fn e629_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'isPresent'","\u{1}IsPresentFunction","",Self::e629_c);}
-let mut out=self.b629_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b629_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,629,78);
 } else {self.display_failures(state.consumed.max(state.matched),&["'isPresent'"]);}
@@ -11588,7 +11588,7 @@ out
 }
 fn e630_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}IsPresentFunction","",Self::e630_c);}
-let mut out=self.b630_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b630_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,630,78);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -11615,7 +11615,7 @@ out
 }
 fn e632_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}IsPresentFunction","",Self::e632_c);}
-let mut out=self.b632_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b632_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,632,78);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -11632,7 +11632,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:633,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b633_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -11659,7 +11659,7 @@ out
 }
 fn e634_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'inTimeRange'","\u{1}InTimeRangeFunction","",Self::e634_c);}
-let mut out=self.b634_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b634_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,634,79);
 } else {self.display_failures(state.consumed.max(state.matched),&["'inTimeRange'"]);}
@@ -11673,7 +11673,7 @@ out
 }
 fn e635_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}InTimeRangeFunction","",Self::e635_c);}
-let mut out=self.b635_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b635_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,635,79);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -11700,7 +11700,7 @@ out
 }
 fn e637_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}InTimeRangeFunction","",Self::e637_c);}
-let mut out=self.b637_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b637_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,637,79);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -11727,7 +11727,7 @@ out
 }
 fn e639_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}InTimeRangeFunction","",Self::e639_c);}
-let mut out=self.b639_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b639_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,639,79);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -11744,7 +11744,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:640,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b640_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -11779,7 +11779,7 @@ out
 }
 fn e641_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'inDayTimeRange'","\u{1}InDayTimeRangeFunction","",Self::e641_c);}
-let mut out=self.b641_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b641_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,641,80);
 } else {self.display_failures(state.consumed.max(state.matched),&["'inDayTimeRange'"]);}
@@ -11793,7 +11793,7 @@ out
 }
 fn e642_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}InDayTimeRangeFunction","",Self::e642_c);}
-let mut out=self.b642_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b642_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,642,80);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -11807,7 +11807,7 @@ out
 }
 fn e643_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}InDayTimeRangeFunction\u{1}startDay",Self::e643_c);}
-let mut out=self.b643_c(state);
+let record=self.mute();let mut out=self.b643_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:125,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'FRIDAY'", "'MONDAY'", "'SATURDAY'", "'SUNDAY'", "'THURSDAY'", "'TUESDAY'", "'WEDNESDAY'"]);}
@@ -11820,7 +11820,7 @@ out
 }
 fn e644_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}InDayTimeRangeFunction","",Self::e644_c);}
-let mut out=self.b644_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b644_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,644,80);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -11847,7 +11847,7 @@ out
 }
 fn e646_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}InDayTimeRangeFunction","",Self::e646_c);}
-let mut out=self.b646_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b646_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,646,80);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -11861,7 +11861,7 @@ out
 }
 fn e647_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}InDayTimeRangeFunction\u{1}endDay",Self::e647_c);}
-let mut out=self.b647_c(state);
+let record=self.mute();let mut out=self.b647_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:127,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'FRIDAY'", "'MONDAY'", "'SATURDAY'", "'SUNDAY'", "'THURSDAY'", "'TUESDAY'", "'WEDNESDAY'"]);}
@@ -11874,7 +11874,7 @@ out
 }
 fn e648_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}InDayTimeRangeFunction","",Self::e648_c);}
-let mut out=self.b648_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b648_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,648,80);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -11901,7 +11901,7 @@ out
 }
 fn e650_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}InDayTimeRangeFunction","",Self::e650_c);}
-let mut out=self.b650_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b650_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,650,80);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -11914,7 +11914,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"')'");}
 out
 }
 fn e651_c(&mut self,state:State)->Step {
-let mut out=self.b651_c(state);
+let record=self.mute();let mut out=self.b651_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -12428,7 +12428,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e690_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f19;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 diagnostic=self.diag_join(diagnostic,cur.diag);break 'factored cur;
 }
 self.display_failures(entry.consumed.max(entry.matched),&["':'", "'['", "']'"]);
@@ -12438,7 +12438,7 @@ self.restore(m17);cur=b18;
 let child=self.e697_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f20;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(133),None);
 self.retag(ev3,None,Some(693));
 self.retag(ev7,Some(134),None);
@@ -12458,7 +12458,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e705_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f21;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(136),None);
 self.retag(ev3,None,Some(700));
 self.retag(ev7,Some(137),None);
@@ -12472,7 +12472,7 @@ self.restore(m13);cur=b14;
 let child=self.e711_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f22;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(139),None);
 self.retag(ev3,None,Some(708));
 self.retag(ev7,Some(140),None);
@@ -12510,7 +12510,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e719_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f31;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(141),None);
 self.retag(ev3,None,Some(714));
 diagnostic=self.diag_join(diagnostic,cur.diag);break 'factored cur;
@@ -12522,7 +12522,7 @@ self.restore(m29);cur=b30;
 let child=self.e725_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f32;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(144),None);
 self.retag(ev3,None,Some(722));
 self.retag(ev23,None,Some(723));
@@ -12541,7 +12541,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e732_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f33;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(146),None);
 self.retag(ev3,None,Some(728));
 self.retag(ev23,None,Some(729));
@@ -12554,7 +12554,7 @@ self.restore(m25);cur=b26;
 let child=self.e737_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f34;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:true,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:true,text:false});}
 self.retag(ev0,Some(148),None);
 self.retag(ev3,None,Some(735));
 self.retag(ev23,None,Some(736));
@@ -12594,7 +12594,7 @@ out
 fn e682_c(&mut self,state:State)->Step {
 let mut out=self.b682_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -12637,7 +12637,7 @@ out
 }
 fn e684_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e684_c);}
-let mut out=self.b684_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b684_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,684,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -12664,7 +12664,7 @@ out
 }
 fn e686_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e686_c);}
-let mut out=self.b686_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b686_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,686,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -12691,7 +12691,7 @@ out
 }
 fn e688_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e688_c);}
-let mut out=self.b688_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b688_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,688,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -12718,7 +12718,7 @@ out
 }
 fn e690_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e690_c);}
-let mut out=self.b690_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b690_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,690,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -12733,7 +12733,7 @@ out
 fn e691_c(&mut self,state:State)->Step {
 let mut out=self.b691_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -12772,7 +12772,7 @@ out
 }
 fn e693_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e693_c);}
-let mut out=self.b693_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b693_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,693,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -12799,7 +12799,7 @@ out
 }
 fn e695_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e695_c);}
-let mut out=self.b695_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b695_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,695,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -12826,7 +12826,7 @@ out
 }
 fn e697_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e697_c);}
-let mut out=self.b697_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b697_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,697,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -12841,7 +12841,7 @@ out
 fn e698_c(&mut self,state:State)->Step {
 let mut out=self.b698_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -12882,7 +12882,7 @@ out
 }
 fn e700_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e700_c);}
-let mut out=self.b700_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b700_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,700,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -12909,7 +12909,7 @@ out
 }
 fn e702_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e702_c);}
-let mut out=self.b702_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b702_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,702,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -12923,7 +12923,7 @@ out
 }
 fn e703_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e703_c);}
-let mut out=self.b703_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b703_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,703,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -12950,7 +12950,7 @@ out
 }
 fn e705_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e705_c);}
-let mut out=self.b705_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b705_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,705,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -12965,7 +12965,7 @@ out
 fn e706_c(&mut self,state:State)->Step {
 let mut out=self.b706_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13002,7 +13002,7 @@ out
 }
 fn e708_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e708_c);}
-let mut out=self.b708_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b708_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,708,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -13029,7 +13029,7 @@ out
 }
 fn e710_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e710_c);}
-let mut out=self.b710_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b710_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,710,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13043,7 +13043,7 @@ out
 }
 fn e711_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e711_c);}
-let mut out=self.b711_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b711_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,711,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -13058,7 +13058,7 @@ out
 fn e712_c(&mut self,state:State)->Step {
 let mut out=self.b712_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13099,7 +13099,7 @@ out
 }
 fn e714_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e714_c);}
-let mut out=self.b714_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b714_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,714,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -13113,7 +13113,7 @@ out
 }
 fn e715_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e715_c);}
-let mut out=self.b715_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b715_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,715,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13140,7 +13140,7 @@ out
 }
 fn e717_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e717_c);}
-let mut out=self.b717_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b717_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,717,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13167,7 +13167,7 @@ out
 }
 fn e719_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e719_c);}
-let mut out=self.b719_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b719_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,719,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -13182,7 +13182,7 @@ out
 fn e720_c(&mut self,state:State)->Step {
 let mut out=self.b720_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13219,7 +13219,7 @@ out
 }
 fn e722_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e722_c);}
-let mut out=self.b722_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b722_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,722,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -13233,7 +13233,7 @@ out
 }
 fn e723_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e723_c);}
-let mut out=self.b723_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b723_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,723,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13260,7 +13260,7 @@ out
 }
 fn e725_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e725_c);}
-let mut out=self.b725_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b725_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,725,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -13275,7 +13275,7 @@ out
 fn e726_c(&mut self,state:State)->Step {
 let mut out=self.b726_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13314,7 +13314,7 @@ out
 }
 fn e728_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e728_c);}
-let mut out=self.b728_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b728_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,728,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -13328,7 +13328,7 @@ out
 }
 fn e729_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e729_c);}
-let mut out=self.b729_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b729_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,729,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13342,7 +13342,7 @@ out
 }
 fn e730_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e730_c);}
-let mut out=self.b730_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b730_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,730,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13369,7 +13369,7 @@ out
 }
 fn e732_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e732_c);}
-let mut out=self.b732_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b732_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,732,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -13384,7 +13384,7 @@ out
 fn e733_c(&mut self,state:State)->Step {
 let mut out=self.b733_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13419,7 +13419,7 @@ out
 }
 fn e735_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceBaseExpression","",Self::e735_c);}
-let mut out=self.b735_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b735_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,735,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -13433,7 +13433,7 @@ out
 }
 fn e736_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceBaseExpression","",Self::e736_c);}
-let mut out=self.b736_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b736_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,736,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13447,7 +13447,7 @@ out
 }
 fn e737_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceBaseExpression","",Self::e737_c);}
-let mut out=self.b737_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b737_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,737,86);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -13530,7 +13530,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e747_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f19;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 diagnostic=self.diag_join(diagnostic,cur.diag);break 'factored cur;
 }
 self.display_failures(entry.consumed.max(entry.matched),&["':'", "'['", "']'"]);
@@ -13540,7 +13540,7 @@ self.restore(m17);cur=b18;
 let child=self.e754_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f20;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(153),None);
 self.retag(ev3,None,Some(750));
 self.retag(ev7,Some(154),None);
@@ -13560,7 +13560,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e762_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f21;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(156),None);
 self.retag(ev3,None,Some(757));
 self.retag(ev7,Some(157),None);
@@ -13574,7 +13574,7 @@ self.restore(m13);cur=b14;
 let child=self.e768_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f22;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(159),None);
 self.retag(ev3,None,Some(765));
 self.retag(ev7,Some(160),None);
@@ -13612,7 +13612,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e776_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f31;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(161),None);
 self.retag(ev3,None,Some(771));
 diagnostic=self.diag_join(diagnostic,cur.diag);break 'factored cur;
@@ -13624,7 +13624,7 @@ self.restore(m29);cur=b30;
 let child=self.e782_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f32;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(164),None);
 self.retag(ev3,None,Some(779));
 self.retag(ev23,None,Some(780));
@@ -13643,7 +13643,7 @@ let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 let child=self.e789_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f33;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:false,text:false});}
 self.retag(ev0,Some(166),None);
 self.retag(ev3,None,Some(785));
 self.retag(ev23,None,Some(786));
@@ -13656,7 +13656,7 @@ self.restore(m25);cur=b26;
 let child=self.e794_c(cur.state);cur=self.combine(cur,child);if !cur.ok {break 'f34;}
 let trivia=self.trivia_1::<false>(cur.state);cur=self.combine(cur,trivia);
 cur.state=st.commit(cur.state);
-cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:true,text:false});
+if !self.slim {cur.events=self.event(Event::Values{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:true,text:false});}
 self.retag(ev0,Some(168),None);
 self.retag(ev3,None,Some(792));
 self.retag(ev23,None,Some(793));
@@ -13696,7 +13696,7 @@ out
 fn e739_c(&mut self,state:State)->Step {
 let mut out=self.b739_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13739,7 +13739,7 @@ out
 }
 fn e741_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e741_c);}
-let mut out=self.b741_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b741_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,741,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -13766,7 +13766,7 @@ out
 }
 fn e743_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e743_c);}
-let mut out=self.b743_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b743_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,743,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13793,7 +13793,7 @@ out
 }
 fn e745_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e745_c);}
-let mut out=self.b745_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b745_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,745,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13820,7 +13820,7 @@ out
 }
 fn e747_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e747_c);}
-let mut out=self.b747_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b747_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,747,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -13835,7 +13835,7 @@ out
 fn e748_c(&mut self,state:State)->Step {
 let mut out=self.b748_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13874,7 +13874,7 @@ out
 }
 fn e750_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e750_c);}
-let mut out=self.b750_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b750_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,750,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -13901,7 +13901,7 @@ out
 }
 fn e752_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e752_c);}
-let mut out=self.b752_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b752_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,752,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -13928,7 +13928,7 @@ out
 }
 fn e754_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e754_c);}
-let mut out=self.b754_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b754_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,754,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -13943,7 +13943,7 @@ out
 fn e755_c(&mut self,state:State)->Step {
 let mut out=self.b755_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -13984,7 +13984,7 @@ out
 }
 fn e757_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e757_c);}
-let mut out=self.b757_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b757_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,757,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -14011,7 +14011,7 @@ out
 }
 fn e759_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e759_c);}
-let mut out=self.b759_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b759_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,759,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14025,7 +14025,7 @@ out
 }
 fn e760_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e760_c);}
-let mut out=self.b760_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b760_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,760,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14052,7 +14052,7 @@ out
 }
 fn e762_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e762_c);}
-let mut out=self.b762_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b762_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,762,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -14067,7 +14067,7 @@ out
 fn e763_c(&mut self,state:State)->Step {
 let mut out=self.b763_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -14104,7 +14104,7 @@ out
 }
 fn e765_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e765_c);}
-let mut out=self.b765_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b765_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,765,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -14131,7 +14131,7 @@ out
 }
 fn e767_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e767_c);}
-let mut out=self.b767_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b767_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,767,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14145,7 +14145,7 @@ out
 }
 fn e768_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e768_c);}
-let mut out=self.b768_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b768_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,768,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -14160,7 +14160,7 @@ out
 fn e769_c(&mut self,state:State)->Step {
 let mut out=self.b769_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -14201,7 +14201,7 @@ out
 }
 fn e771_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e771_c);}
-let mut out=self.b771_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b771_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,771,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -14215,7 +14215,7 @@ out
 }
 fn e772_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e772_c);}
-let mut out=self.b772_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b772_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,772,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14242,7 +14242,7 @@ out
 }
 fn e774_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e774_c);}
-let mut out=self.b774_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b774_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,774,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14269,7 +14269,7 @@ out
 }
 fn e776_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e776_c);}
-let mut out=self.b776_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b776_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,776,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -14284,7 +14284,7 @@ out
 fn e777_c(&mut self,state:State)->Step {
 let mut out=self.b777_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -14321,7 +14321,7 @@ out
 }
 fn e779_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e779_c);}
-let mut out=self.b779_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b779_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,779,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -14335,7 +14335,7 @@ out
 }
 fn e780_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e780_c);}
-let mut out=self.b780_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b780_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,780,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14362,7 +14362,7 @@ out
 }
 fn e782_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e782_c);}
-let mut out=self.b782_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b782_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,782,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -14377,7 +14377,7 @@ out
 fn e783_c(&mut self,state:State)->Step {
 let mut out=self.b783_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -14416,7 +14416,7 @@ out
 }
 fn e785_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e785_c);}
-let mut out=self.b785_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b785_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,785,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -14430,7 +14430,7 @@ out
 }
 fn e786_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e786_c);}
-let mut out=self.b786_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b786_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,786,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14444,7 +14444,7 @@ out
 }
 fn e787_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e787_c);}
-let mut out=self.b787_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b787_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,787,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14471,7 +14471,7 @@ out
 }
 fn e789_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e789_c);}
-let mut out=self.b789_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b789_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,789,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -14486,7 +14486,7 @@ out
 fn e790_c(&mut self,state:State)->Step {
 let mut out=self.b790_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["':'", "'['", "']'"]);}
 out
 }
@@ -14521,7 +14521,7 @@ out
 }
 fn e792_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'['","\u{1}SliceNestedExpression","",Self::e792_c);}
-let mut out=self.b792_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b792_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,792,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["'['"]);}
@@ -14535,7 +14535,7 @@ out
 }
 fn e793_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}SliceNestedExpression","",Self::e793_c);}
-let mut out=self.b793_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b793_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,793,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -14549,7 +14549,7 @@ out
 }
 fn e794_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"']'","\u{1}SliceNestedExpression","",Self::e794_c);}
-let mut out=self.b794_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b794_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,794,87);
 } else {self.display_failures(state.consumed.max(state.matched),&["']'"]);}
@@ -14608,7 +14608,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:798,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b798_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -14641,7 +14641,7 @@ out
 fn e800_c(&mut self,state:State)->Step {
 let mut out=self.b800_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -14661,7 +14661,7 @@ out
 fn e801_c(&mut self,state:State)->Step {
 let mut out=self.b801_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'+'"]);}
 out
 }
@@ -14679,7 +14679,7 @@ out
 }
 fn e802_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'+'","\u{1}StringExpression","\u{1}StringExpression\u{1}op",Self::e802_c);}
-let mut out=self.b802_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b802_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,802,89);
 out.events=self.event(Event::Capture {site:170,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -15022,7 +15022,7 @@ out
 }
 fn e826_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}StringCastVariable","",Self::e826_c);}
-let mut out=self.b826_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b826_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,826,92);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -15035,7 +15035,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'('");}
 out
 }
 fn e827_c(&mut self,state:State)->Step {
-let mut out=self.b827_c(state);
+let record=self.mute();let mut out=self.b827_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'String'", "'string'"]);}
 out
@@ -15092,7 +15092,7 @@ out
 }
 fn e831_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}StringCastVariable","",Self::e831_c);}
-let mut out=self.b831_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b831_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,831,92);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -15106,7 +15106,7 @@ out
 }
 fn e832_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}StringCastVariable","",Self::e832_c);}
-let mut out=self.b832_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b832_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,832,92);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -15120,7 +15120,7 @@ out
 }
 fn e833_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}StringCastVariable","\u{1}StringCastVariable\u{1}name",Self::e833_c);}
-let mut out=self.b833_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b833_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,833,92);
 out.events=self.event(Event::Capture {site:172,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -15156,7 +15156,7 @@ out
 }
 fn e835_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}StringTypedVariable","",Self::e835_c);}
-let mut out=self.b835_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b835_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,835,93);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -15170,7 +15170,7 @@ out
 }
 fn e836_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}StringTypedVariable","\u{1}StringTypedVariable\u{1}name",Self::e836_c);}
-let mut out=self.b836_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b836_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,836,93);
 out.events=self.event(Event::Capture {site:173,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -15184,7 +15184,7 @@ out
 }
 fn e837_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'as'","\u{1}StringTypedVariable","",Self::e837_c);}
-let mut out=self.b837_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b837_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,837,93);
 } else {self.display_failures(state.consumed.max(state.matched),&["'as'"]);}
@@ -15197,7 +15197,7 @@ if !out.ok {self.display_fail(state.consumed.max(state.matched),"'as'");}
 out
 }
 fn e838_c(&mut self,state:State)->Step {
-let mut out=self.b838_c(state);
+let record=self.mute();let mut out=self.b838_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'String'", "'string'"]);}
 out
@@ -15257,7 +15257,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:842,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b842_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -15290,7 +15290,7 @@ out
 fn e844_c(&mut self,state:State)->Step {
 let mut out=self.b844_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -15310,7 +15310,7 @@ out
 fn e845_c(&mut self,state:State)->Step {
 let mut out=self.b845_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'|'"]);}
 out
 }
@@ -15328,7 +15328,7 @@ out
 }
 fn e846_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'|'","\u{1}BooleanExpression","\u{1}BooleanExpression\u{1}op",Self::e846_c);}
-let mut out=self.b846_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b846_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,846,94);
 out.events=self.event(Event::Capture {site:175,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -15359,7 +15359,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:848,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b848_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -15392,7 +15392,7 @@ out
 fn e850_c(&mut self,state:State)->Step {
 let mut out=self.b850_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -15412,7 +15412,7 @@ out
 fn e851_c(&mut self,state:State)->Step {
 let mut out=self.b851_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'&'"]);}
 out
 }
@@ -15430,7 +15430,7 @@ out
 }
 fn e852_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'&'","\u{1}BooleanAndExpression","\u{1}BooleanAndExpression\u{1}op",Self::e852_c);}
-let mut out=self.b852_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b852_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,852,95);
 out.events=self.event(Event::Capture {site:178,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -15461,7 +15461,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:854,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b854_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -15494,7 +15494,7 @@ out
 fn e856_c(&mut self,state:State)->Step {
 let mut out=self.b856_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["Repeat"]);}
 out
 }
@@ -15514,7 +15514,7 @@ out
 fn e857_c(&mut self,state:State)->Step {
 let mut out=self.b857_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'^'"]);}
 out
 }
@@ -15532,7 +15532,7 @@ out
 }
 fn e858_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'^'","\u{1}BooleanXorExpression","\u{1}BooleanXorExpression\u{1}op",Self::e858_c);}
-let mut out=self.b858_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b858_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,858,96);
 out.events=self.event(Event::Capture {site:181,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -15563,7 +15563,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:860,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b860_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -15586,7 +15586,7 @@ out
 }
 fn e861_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'not'","\u{1}NotExpression","",Self::e861_c);}
-let mut out=self.b861_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b861_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,861,97);
 } else {self.display_failures(state.consumed.max(state.matched),&["'not'"]);}
@@ -15600,7 +15600,7 @@ out
 }
 fn e862_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}NotExpression","",Self::e862_c);}
-let mut out=self.b862_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b862_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,862,97);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -15627,7 +15627,7 @@ out
 }
 fn e864_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}NotExpression","",Self::e864_c);}
-let mut out=self.b864_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b864_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,864,97);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -15965,7 +15965,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:888,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b888_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -15999,7 +15999,7 @@ out
 }
 fn e890_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}BooleanEqualityExpression\u{1}op",Self::e890_c);}
-let mut out=self.b890_c(state);
+let record=self.mute();let mut out=self.b890_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:185,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'!='", "'=='"]);}
@@ -16105,7 +16105,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:897,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b897_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -16139,7 +16139,7 @@ out
 }
 fn e899_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}StringComparisonExpression\u{1}op",Self::e899_c);}
-let mut out=self.b899_c(state);
+let record=self.mute();let mut out=self.b899_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:192,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'!='", "'=='"]);}
@@ -16164,7 +16164,7 @@ out=self.r89_c(out.state);
 out
 }
 fn e901_c(&mut self,state:State)->Step {
-let mut out=self.b901_c(state);
+let record=self.mute();let mut out=self.b901_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -16213,7 +16213,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:904,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b904_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -16247,7 +16247,7 @@ out
 }
 fn e906_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}ComparisonExpression\u{1}op",Self::e906_c);}
-let mut out=self.b906_c(state);
+let record=self.mute();let mut out=self.b906_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:195,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'!='", "'<'", "'<='", "'=='", "'>'", "'>='"]);}
@@ -16272,7 +16272,7 @@ out=self.r40_c(out.state);
 out
 }
 fn e908_c(&mut self,state:State)->Step {
-let mut out=self.b908_c(state);
+let record=self.mute();let mut out=self.b908_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -16492,7 +16492,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:922,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b922_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -16529,7 +16529,7 @@ out
 }
 fn e923_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'if'","\u{1}IfExpression","",Self::e923_c);}
-let mut out=self.b923_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b923_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,923,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["'if'"]);}
@@ -16543,7 +16543,7 @@ out
 }
 fn e924_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}IfExpression","",Self::e924_c);}
-let mut out=self.b924_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b924_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,924,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -16570,7 +16570,7 @@ out
 }
 fn e926_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}IfExpression","",Self::e926_c);}
-let mut out=self.b926_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b926_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,926,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -16584,7 +16584,7 @@ out
 }
 fn e927_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}IfExpression","",Self::e927_c);}
-let mut out=self.b927_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b927_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,927,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -16611,7 +16611,7 @@ out
 }
 fn e929_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}IfExpression","",Self::e929_c);}
-let mut out=self.b929_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b929_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,929,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -16625,7 +16625,7 @@ out
 }
 fn e930_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'else'","\u{1}IfExpression","",Self::e930_c);}
-let mut out=self.b930_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b930_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,930,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["'else'"]);}
@@ -16639,7 +16639,7 @@ out
 }
 fn e931_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}IfExpression","",Self::e931_c);}
-let mut out=self.b931_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b931_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,931,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -16666,7 +16666,7 @@ out
 }
 fn e933_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}IfExpression","",Self::e933_c);}
-let mut out=self.b933_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b933_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,933,106);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -16820,7 +16820,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:943,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b943_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -16849,7 +16849,7 @@ out
 }
 fn e944_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}TernaryExpression","",Self::e944_c);}
-let mut out=self.b944_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b944_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,944,108);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -16876,7 +16876,7 @@ out
 }
 fn e946_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'?'","\u{1}TernaryExpression","",Self::e946_c);}
-let mut out=self.b946_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b946_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,946,108);
 } else {self.display_failures(state.consumed.max(state.matched),&["'?'"]);}
@@ -16903,7 +16903,7 @@ out
 }
 fn e948_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"':'","\u{1}TernaryExpression","",Self::e948_c);}
-let mut out=self.b948_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b948_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,948,108);
 } else {self.display_failures(state.consumed.max(state.matched),&["':'"]);}
@@ -16930,7 +16930,7 @@ out
 }
 fn e950_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}TernaryExpression","",Self::e950_c);}
-let mut out=self.b950_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b950_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,950,108);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}
@@ -16947,7 +16947,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:951,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b951_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -16976,7 +16976,7 @@ out
 }
 fn e952_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'match'","\u{1}NumberMatchExpression","",Self::e952_c);}
-let mut out=self.b952_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b952_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,952,109);
 } else {self.display_failures(state.consumed.max(state.matched),&["'match'"]);}
@@ -16990,7 +16990,7 @@ out
 }
 fn e953_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}NumberMatchExpression","",Self::e953_c);}
-let mut out=self.b953_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b953_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,953,109);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -17018,7 +17018,7 @@ out
 fn e955_c(&mut self,state:State)->Step {
 let mut out=self.b955_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -17038,7 +17038,7 @@ out
 fn e956_c(&mut self,state:State)->Step {
 let mut out=self.b956_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -17056,7 +17056,7 @@ out
 }
 fn e957_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}NumberMatchExpression","",Self::e957_c);}
-let mut out=self.b957_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b957_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,957,109);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -17083,7 +17083,7 @@ out
 }
 fn e959_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}NumberMatchExpression","",Self::e959_c);}
-let mut out=self.b959_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b959_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,959,109);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -17110,7 +17110,7 @@ out
 }
 fn e961_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}NumberMatchExpression","",Self::e961_c);}
-let mut out=self.b961_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b961_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,961,109);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -17127,7 +17127,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:962,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b962_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17161,7 +17161,7 @@ out
 }
 fn e964_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'->'","\u{1}NumberCase","",Self::e964_c);}
-let mut out=self.b964_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b964_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,964,110);
 } else {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
@@ -17191,7 +17191,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:966,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b966_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17212,7 +17212,7 @@ out
 }
 fn e967_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'default'","\u{1}NumberDefaultCase","",Self::e967_c);}
-let mut out=self.b967_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b967_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,967,111);
 } else {self.display_failures(state.consumed.max(state.matched),&["'default'"]);}
@@ -17226,7 +17226,7 @@ out
 }
 fn e968_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'->'","\u{1}NumberDefaultCase","",Self::e968_c);}
-let mut out=self.b968_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b968_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,968,111);
 } else {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
@@ -17256,7 +17256,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:970,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b970_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17289,7 +17289,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:972,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b972_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17318,7 +17318,7 @@ out
 }
 fn e973_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'match'","\u{1}StringMatchExpression","",Self::e973_c);}
-let mut out=self.b973_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b973_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,973,113);
 } else {self.display_failures(state.consumed.max(state.matched),&["'match'"]);}
@@ -17332,7 +17332,7 @@ out
 }
 fn e974_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}StringMatchExpression","",Self::e974_c);}
-let mut out=self.b974_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b974_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,974,113);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -17360,7 +17360,7 @@ out
 fn e976_c(&mut self,state:State)->Step {
 let mut out=self.b976_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -17380,7 +17380,7 @@ out
 fn e977_c(&mut self,state:State)->Step {
 let mut out=self.b977_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -17398,7 +17398,7 @@ out
 }
 fn e978_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}StringMatchExpression","",Self::e978_c);}
-let mut out=self.b978_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b978_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,978,113);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -17425,7 +17425,7 @@ out
 }
 fn e980_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}StringMatchExpression","",Self::e980_c);}
-let mut out=self.b980_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b980_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,980,113);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -17452,7 +17452,7 @@ out
 }
 fn e982_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}StringMatchExpression","",Self::e982_c);}
-let mut out=self.b982_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b982_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,982,113);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -17469,7 +17469,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:983,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b983_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17503,7 +17503,7 @@ out
 }
 fn e985_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'->'","\u{1}StringCase","",Self::e985_c);}
-let mut out=self.b985_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b985_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,985,114);
 } else {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
@@ -17533,7 +17533,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:987,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b987_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17554,7 +17554,7 @@ out
 }
 fn e988_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'default'","\u{1}StringDefaultCase","",Self::e988_c);}
-let mut out=self.b988_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b988_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,988,115);
 } else {self.display_failures(state.consumed.max(state.matched),&["'default'"]);}
@@ -17568,7 +17568,7 @@ out
 }
 fn e989_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'->'","\u{1}StringDefaultCase","",Self::e989_c);}
-let mut out=self.b989_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b989_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,989,115);
 } else {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
@@ -17598,7 +17598,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:991,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b991_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17631,7 +17631,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:993,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b993_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17660,7 +17660,7 @@ out
 }
 fn e994_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'match'","\u{1}BooleanMatchExpression","",Self::e994_c);}
-let mut out=self.b994_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b994_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,994,117);
 } else {self.display_failures(state.consumed.max(state.matched),&["'match'"]);}
@@ -17674,7 +17674,7 @@ out
 }
 fn e995_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'{'","\u{1}BooleanMatchExpression","",Self::e995_c);}
-let mut out=self.b995_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b995_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,995,117);
 } else {self.display_failures(state.consumed.max(state.matched),&["'{'"]);}
@@ -17702,7 +17702,7 @@ out
 fn e997_c(&mut self,state:State)->Step {
 let mut out=self.b997_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -17722,7 +17722,7 @@ out
 fn e998_c(&mut self,state:State)->Step {
 let mut out=self.b998_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
 out
 }
@@ -17740,7 +17740,7 @@ out
 }
 fn e999_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}BooleanMatchExpression","",Self::e999_c);}
-let mut out=self.b999_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b999_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,999,117);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -17767,7 +17767,7 @@ out
 }
 fn e1001_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"','","\u{1}BooleanMatchExpression","",Self::e1001_c);}
-let mut out=self.b1001_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1001_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1001,117);
 } else {self.display_failures(state.consumed.max(state.matched),&["','"]);}
@@ -17794,7 +17794,7 @@ out
 }
 fn e1003_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'}'","\u{1}BooleanMatchExpression","",Self::e1003_c);}
-let mut out=self.b1003_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1003_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1003,117);
 } else {self.display_failures(state.consumed.max(state.matched),&["'}'"]);}
@@ -17811,7 +17811,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:1004,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b1004_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17845,7 +17845,7 @@ out
 }
 fn e1006_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'->'","\u{1}BooleanCase","",Self::e1006_c);}
-let mut out=self.b1006_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1006_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1006,118);
 } else {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
@@ -17875,7 +17875,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:1008,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b1008_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17896,7 +17896,7 @@ out
 }
 fn e1009_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'default'","\u{1}BooleanDefaultCase","",Self::e1009_c);}
-let mut out=self.b1009_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1009_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1009,119);
 } else {self.display_failures(state.consumed.max(state.matched),&["'default'"]);}
@@ -17910,7 +17910,7 @@ out
 }
 fn e1010_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'->'","\u{1}BooleanDefaultCase","",Self::e1010_c);}
-let mut out=self.b1010_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1010_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1010,119);
 } else {self.display_failures(state.consumed.max(state.matched),&["'->'"]);}
@@ -17940,7 +17940,7 @@ let mark=self.mark();
 let key=self.memo_key(Key {expression:1012,state,matched_mode:false,version:self.scope.state_version()});if let Some(hit)=self.lookup(key.as_ref()) {return hit;}
 self.display_enter(state.consumed.max(state.matched));let mut out=self.b1012_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:true,text:false});}
 } else {self.restore(mark);self.display_failures(state.consumed.max(state.matched),&[]);}
 if (out.ok && true) || (!out.ok && true) {self.store(key.as_ref(),out,mark);}self.display_leave();
 out
@@ -17993,7 +17993,7 @@ out
 }
 fn e1015_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'$'","\u{1}VariableRef","",Self::e1015_c);}
-let mut out=self.b1015_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1015_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1015,121);
 } else {self.display_failures(state.consumed.max(state.matched),&["'$'"]);}
@@ -18007,7 +18007,7 @@ out
 }
 fn e1016_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"IDENTIFIER","\u{1}VariableRef","\u{1}VariableRef\u{1}name",Self::e1016_c);}
-let mut out=self.b1016_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1016_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1016,121);
 out.events=self.event(Event::Capture {site:238,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
@@ -18058,7 +18058,7 @@ out.state=if out.ok {state.commit(out.state)} else {state};
 out
 }
 fn e1019_c(&mut self,state:State)->Step {
-let mut out=self.b1019_c(state);
+let record=self.mute();let mut out=self.b1019_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&["'as'"]);}
 out
@@ -18093,7 +18093,7 @@ out
 }
 fn e1021_c(&mut self,state:State)->Step {
 if self.frames() {return self.frame(state,"\u{1}VariableRef\u{1}type",Self::e1021_c);}
-let mut out=self.b1021_c(state);
+let record=self.mute();let mut out=self.b1021_c(state);self.record=record;
 if out.ok {
 out.events=self.event(Event::Capture {site:239,span:[state.consumed,out.state.consumed],child:out.events,token_extent:false});
 } else {self.display_failures(state.consumed.max(state.matched),&["'Boolean'", "'Float'", "'Number'", "'Object'", "'String'", "'boolean'", "'float'", "'number'", "'object'", "'string'"]);}
@@ -18105,7 +18105,7 @@ out=self.r122_c(out.state);
 out
 }
 fn e1022_c(&mut self,state:State)->Step {
-let mut out=self.b1022_c(state);
+let record=self.mute();let mut out=self.b1022_c(state);self.record=record;
 if out.ok {
 } else {self.display_failures(state.consumed.max(state.matched),&[]);}
 out
@@ -18374,7 +18374,7 @@ out
 fn e1039_c(&mut self,state:State)->Step {
 let mut out=self.b1039_c(state);
 if out.ok {
-out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});
+if !self.slim {out.events=self.event(Event::Values{span:[state.consumed,out.state.consumed],child:out.events,wrap:false,text:false});}
 } else {self.display_failures(state.consumed.max(state.matched),&["'('", "')'"]);}
 out
 }
@@ -18394,7 +18394,7 @@ out
 }
 fn e1040_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"'('","\u{1}Expression","",Self::e1040_c);}
-let mut out=self.b1040_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1040_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1040,123);
 } else {self.display_failures(state.consumed.max(state.matched),&["'('"]);}
@@ -18421,7 +18421,7 @@ out
 }
 fn e1042_c(&mut self,state:State)->Step {
 if self.wants_terminals() {return self.terminal(state,"')'","\u{1}Expression","",Self::e1042_c);}
-let mut out=self.b1042_c(state);self.display_reach(out.state.consumed.max(out.state.matched));
+let record=self.mute();let mut out=self.b1042_c(state);self.record=record;self.display_reach(out.state.consumed.max(out.state.matched));
 if out.ok {
 out.events=self.relabel_token(out.events,1042,123);
 } else {self.display_failures(state.consumed.max(state.matched),&["')'"]);}

@@ -94,6 +94,10 @@
 
 ### 変更
 
+- Rust の生成 parser の typed AST が速くなった（#308、D-181）。誰も読まない event（区切り・空白・呼び捨ての規則など）を記録せず、
+  直下の capture を集める全体の走査をなくした。命令数は JSON 100 KB で 34%、P4 の式で 14% 減り、1 MB の JSON の event の数は 28% になった。
+  AST・範囲・診断は変わらない。`Statistics::recipes`（event の数）は小さくなり、`limits.arena_entries` を小さく指定しているときは、
+  これまでより大きい入力まで解析できる。出現表（`occurrences` / `lexical`）を求めた解析は、これまでどおり全部を記録する。
 - 生成 LSP（Java と Rust）の診断の送り方が変わった（#280、D-176。説明は `docs/lsp-language-adapters.md`）。
   - 変更が止まってから 250 ミリ秒後に、最後の版だけを解析して送る。前と同じく変更ごとに送るには `--diagnostics-delay-ms 0` を付ける。
     Rust で `serve_with`・`serve_regions` を呼んでいるサーバーは変わらない。待つようにするには `serve_stdio`・`serve_regions_stdio` に替える。
