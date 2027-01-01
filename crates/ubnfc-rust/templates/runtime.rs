@@ -548,6 +548,8 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     caps_flat: Vec<Cap>,
     caps_pending: Vec<Cap>,
     pub depth: usize,
+    /// LL(1) の関数が止まった位置。参照経路がここへ進むまで、関数を試さない。
+    pub ll1_resume: usize,
     stack_anchor: Option<usize>,
     depth_failure: Option<usize>,
     /// D-070: `depth_failure` が native stack 番兵（`native_stack_budget`）によるものか。
@@ -909,6 +911,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             caps_flat: buffers.caps_flat,
             caps_pending: buffers.caps_pending,
             depth: 0,
+            ll1_resume: 0,
             stack_anchor: None,
             depth_failure: None,
             depth_failure_is_stack: false,

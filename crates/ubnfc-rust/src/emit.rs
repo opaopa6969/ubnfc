@@ -634,7 +634,7 @@ pub(crate) fn generate(ir: &GrammarIr, options: &EmitOptions) -> Result<Generate
         }
         runtime.push_str("];\n");
     }
-    runtime.push_str(&crate::ll1::generate(&g));
+    runtime.push_str(crate::ll1::generate(&g));
     runtime.push_str(&crate::lexical::generate(&g));
     runtime.push_str(&crate::mapping::generate(&g)?);
     if let Some(projection) = &ir.semantics.source_projection {
@@ -904,7 +904,7 @@ if result.ok || !stack_exhausted {return Ok(result);}\n\
 impl<const DIAG: bool> Session<'_, DIAG> {\n",
     );
     p.push_str(&g.scan_source);
-    p.push_str(&crate::ll1::scanners(&g));
+    p.push_str(&crate::ll1::functions(&g));
     for (i, rule) in ir.semantics.rules.iter().enumerate() {
         for mode in [false, true] {
             if !g.modes.contains(&(g.expr[rule.body.as_str()], mode)) {

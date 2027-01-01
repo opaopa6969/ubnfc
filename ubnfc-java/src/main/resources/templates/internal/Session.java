@@ -620,10 +620,20 @@ public final class Session {
         if (!tree) return success(start, end);
         return (r & 1) == 0 ? Match.empty(start, end) : new Match(List.of(), List.of(), List.of(), List.of(), start, end, false, List.of(), List.of(), null, List.of());
     }
-    public Match recognizeLl1(Ll1Machine.Op[] ops, int root, Frame f) {
+    /** LL(1) の関数が止まった位置。参照経路がここへ進むまで、関数を試さない。 */
+    public int ll1Resume;
+    public int ll1Budget(int limit) { return Math.min(limit, options.maxDepth() - depth); }
+    /**
+     * LL(1) の関数の答え（終わりの位置、-1 = 不一致、-2 - p = 位置 p では決められない）を {@code Match} にする。
+     * null なら呼出し側は参照経路で評価する。深さの上限で止まった範囲を内側の規則が試し直さないので、
+     * 入れ子が深くても関数が読む量は入力の長さに比例する。
+     */
+    public Match recognizeLl1(int end, Frame f) {
         int start = f.c;
-        int end = Ll1Machine.run(ops, root, chars, start, options.maxDepth() - depth, scan);
-        if (end < 0) return null;
+        if (end < 0) {
+            if (end < -1) ll1Resume = Math.max(-2 - end, start + 1);
+            return null;
+        }
         f.c = end; f.m = end;
         progressAt(end);
         return success(start, end);
@@ -1956,7 +1966,7 @@ public final class Session {
         f.advance(word.length()); return success(at, at + word.length());
     }
     /** ASCII [A-Za-z0-9_]。組込み IdentifierParser の継続文字集合（D-040）。 */
-    static boolean identifierChar(int c) {
+    public static boolean identifierChar(int c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
     }
     public Match any(Frame f, String label) { return any(f, Label.of(label)); }
