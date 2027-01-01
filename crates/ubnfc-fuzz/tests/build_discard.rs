@@ -5,11 +5,15 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 use ubnfc_fuzz::gen;
-use ubnfc_harness::runner::Scratch;
+use ubnfc_harness::runner::{install_executable, Scratch};
 
+/// 起動するスクリプトは、この試験のプロセスで書き込みのために開かない（#311、ETXTBSY）。
+/// 原文は別の名前に書き、`cp` の子プロセスで写す。
 fn script(path: &Path, source: &str) {
-    std::fs::write(path, source).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let original = path.with_extension("source");
+    std::fs::write(&original, source).unwrap();
+    std::fs::set_permissions(&original, std::fs::Permissions::from_mode(0o700)).unwrap();
+    install_executable(&original, path).unwrap();
 }
 
 fn check_failure(backend: &str, message: &str) {

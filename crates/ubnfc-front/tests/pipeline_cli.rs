@@ -360,13 +360,23 @@ fn gen_invokes_both_backends_and_propagates_failure() {
     let dir = Sandbox::new();
     dir.write("main.ubnf", VALID);
     dir.write(
-        "fake backend",
+        "fake backend.source",
         "#!/bin/sh\nprintf '%s\\n' \"$@\" > arguments\nexit \"${BACKEND_STATUS:-0}\"\n",
     );
-    let fake = dir.0.join("fake backend");
-    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let source = dir.0.join("fake backend.source");
+    std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o755)).unwrap();
     dir.write("generator jar.jar", "placeholder");
-    std::fs::copy(&fake, dir.0.join("java")).unwrap();
+    // 起動するスクリプトは、この試験のプロセスで書き込みのために開かない。並行する試験が
+    // 起動した子に書き込みの記述子が残り、起動が ETXTBSY になるため（#311）。
+    for name in ["fake backend", "java"] {
+        let status = Command::new("cp")
+            .arg("--")
+            .arg(&source)
+            .arg(dir.0.join(name))
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
     for target in ["rust", "java"] {
         for status in [0, 7] {
             let output = Command::new(env!("CARGO_BIN_EXE_ubnfc"))
