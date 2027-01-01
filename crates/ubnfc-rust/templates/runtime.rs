@@ -81,10 +81,6 @@ pub(crate) enum Event {
         rule: usize,
         span: Span,
         child: EventId,
-        /// この rule の直下 capture が `caps_flat` のどこにあるか（開始, 個数）。
-        /// 出現収集が書き、AST 構築が読む。event を読むときに同じ cache line に載るので、
-        /// event id で索く別表（x64 で 640 KB の疎な書き込み）を持たない。
-        caps: (u32, u32),
     },
     Token {
         text_span: Option<Span>,
@@ -219,16 +215,13 @@ impl PackedEvent {
                 rule,
                 span,
                 child,
-                caps,
             } => {
                 p.tag = EV_RULE;
-                p.w[..6].copy_from_slice(&[
+                p.w[..4].copy_from_slice(&[
                     w32(rule),
                     w32(span[0]),
                     w32(span[1]),
                     w32(child.0),
-                    caps.0,
-                    caps.1,
                 ]);
             }
             Event::Token {
@@ -314,7 +307,6 @@ impl PackedEvent {
                 rule: w[0] as usize,
                 span: self.span_at(1),
                 child: EventId(w[3] as usize),
-                caps: (w[4], w[5]),
             },
             EV_TOKEN => Event::Token {
                 text_span: (self.flags & 1 != 0).then(|| self.span_at(2)),
@@ -450,8 +442,6 @@ pub(crate) struct Buffers {
     scope_pool: Vec<Vec<(usize, Span)>>,
     /// AST の構築先（D-077）。所有 `Ast` だけを返す parse では木を捨てずに再利用する。
     tree: AstTree,
-    caps_flat: Vec<Cap>,
-    caps_pending: Vec<Cap>,
 }
 const POOL_RETAIN_BYTES: usize = 64 << 20;
 /// 位置ごとの字句 cache の上限（入力長に比例するため）。超える入力では cache を使わない。
@@ -470,8 +460,6 @@ impl Buffers {
             + self.trivia_skip.capacity_bytes()
             + (self.effects.capacity() + self.saved_effects.capacity())
                 * std::mem::size_of::<Effect>()
-            + (self.caps_flat.capacity() + self.caps_pending.capacity())
-                * std::mem::size_of::<Cap>()
     }
 }
 /// 回復した規則の frame の公開候補（最遠位置 byte, label, 書ける終端）。
@@ -514,9 +502,16 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     owned_bindings: Vec<(&'static str, Span, usize, Option<u32>)>,
     pub text: &'a str,
     pub input: Input<'a>,
+    /// 直前の位置の変換の結果（`Input::byte_to_cp_near`）。
+    cp_near: std::cell::Cell<usize>,
     pub options: ParseOptions,
     pub scanner: &'a mut dyn TokenScanner,
     pub arena: Vec<PackedEvent>,
+    /// event を記録するか。認識だけの parse（scope / recovery の無い文法）は最初から記録しない。
+    pub record: bool,
+    /// #308: 読む側のいない event を省くか。公開の出現表（`lexical` / `occurrences`）は全 event を読むので、
+    /// 求められた解析では省かない。
+    pub slim: bool,
     /// `Event::Recovery` の本体（`Event::Recovery::detail` が索く）。
     recovery_events: Vec<RecoveryEvent>,
     /// ADAPTER が返した投影・生成 text（`Event::Source::text` が索く、#164）。
@@ -543,10 +538,6 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     captures_pool: Vec<Vec<Cap>>,
     values_pool: Vec<Vec<u32>>,
     scope_pool: Vec<Vec<(usize, Span)>>,
-    /// 出現収集で組み立てる「rule ごとの直下 capture」の並び。どの区間がどの rule のものかは
-    /// `Event::Rule::caps`（開始, 個数）が持つ。AST 構築はその区間を写すだけで木を再走査しない。
-    caps_flat: Vec<Cap>,
-    caps_pending: Vec<Cap>,
     pub depth: usize,
     stack_anchor: Option<usize>,
     depth_failure: Option<usize>,
@@ -859,8 +850,6 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                 values_pool: vec![],
                 scope_pool: vec![],
                 tree: AstTree::default(),
-                caps_flat: vec![],
-                caps_pending: vec![],
             },
         };
         if HAS_RECOVERY {
@@ -870,6 +859,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         buffers.diag.enable(diag_on);
         buffers.display.enable(diag_on);
         let mut arena = buffers.arena;
+        let record = options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY || HAS_SOURCES;
         arena.push(PackedEvent::EMPTY);
         Self {
             stream_cache: Default::default(),
@@ -881,9 +871,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             stream_lexemes: Default::default(),
             text,
             input: Input::new(text),
+            cp_near: std::cell::Cell::new(0),
             options,
             scanner,
             arena,
+            record,
+            slim: record && !options.lexical && !options.occurrences,
             diag: buffers.diag,
             display: buffers.display,
             memo: buffers.memo,
@@ -906,8 +899,6 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             captures_pool: buffers.captures_pool,
             values_pool: buffers.values_pool,
             scope_pool: buffers.scope_pool,
-            caps_flat: buffers.caps_flat,
-            caps_pending: buffers.caps_pending,
             depth: 0,
             stack_anchor: None,
             depth_failure: None,
@@ -950,16 +941,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             values_pool: std::mem::take(&mut self.values_pool),
             scope_pool: std::mem::take(&mut self.scope_pool),
             tree: std::mem::take(&mut self.tree),
-            caps_flat: std::mem::take(&mut self.caps_flat),
-            caps_pending: std::mem::take(&mut self.caps_pending),
         };
         if buffers.bytes() > POOL_RETAIN_BYTES {
             // 伸長の倍々で余った容量だけで上限を超えることがある（JSON 1 MB: event 156 万に
             // 容量 210 万）。使った分へ縮めて収まるなら保持する。同じ規模の次の parse は
             // 伸長しないので、縮めるのは規模が変わったときだけ。
             buffers.arena.shrink_to_fit();
-            buffers.caps_flat.shrink_to_fit();
-            buffers.caps_pending.shrink_to_fit();
         }
         if buffers.bytes() <= POOL_RETAIN_BYTES {
             POOL.with(|p| *p.borrow_mut() = Some(buffers));
@@ -1015,7 +1002,10 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         None
     }
     pub fn cp(&self, byte: usize) -> usize {
-        self.input.byte_to_cp(byte).expect("parser UTF-8 boundary")
+        let mut near = self.cp_near.get();
+        let cp = self.input.byte_to_cp_near(byte, &mut near);
+        self.cp_near.set(near);
+        cp.expect("parser UTF-8 boundary")
     }
     pub fn span(&self, span: Span) -> Span {
         [self.cp(span[0]), self.cp(span[1])]
@@ -1044,9 +1034,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             owned: self.owned,
         }
     }
+    #[inline]
     pub fn restore(&mut self, mark: Mark) {
         self.scope.restore(mark.scope);
-        self.effects.truncate(mark.effects);
+        if self.effects.len() != mark.effects {
+            self.effects.truncate(mark.effects);
+        }
         self.owned = mark.owned;
     }
     /// `span`: 子が消費せずに成功したとき、先読みした原文（matched の範囲）を値にするか（D-164、
@@ -1265,17 +1258,18 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     }
     #[inline(always)]
     pub fn event(&mut self, event: Event) -> EventId {
-        // 認識だけの parse（scope / recovery の無い文法）は記録しない。判定だけを呼出し側へ inline する。
-        if !self.options.build_ast
-            && !self.options.ast_tree
-            && !self.options.lexical
-            && !HAS_SCOPE
-            && !HAS_RECOVERY
-            && !HAS_SOURCES
-        {
+        // 判定だけを呼出し側へ inline する。
+        if !self.record {
             return EventId(0);
         }
         self.record_event(PackedEvent::pack(event))
+    }
+    /// #308: 読む側のいない式の評価の間、event の記録を止める。戻り値を `record` に戻して終える。
+    #[inline(always)]
+    pub fn mute(&mut self) -> bool {
+        let record = self.record;
+        self.record = record && !self.slim;
+        record
     }
     #[inline]
     fn record_event(&mut self, packed: PackedEvent) -> EventId {
@@ -1293,32 +1287,21 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
     pub fn ev(&self, id: EventId) -> Event {
         self.arena[id.0].unpack()
     }
-    /// literal / token 参照の結果の Token event を、expr と規則を付け替えて複製する
-    /// （`Event` に戻さず packed のまま写す。Token でなければ `id` をそのまま返す）。
+    /// literal / token 参照の結果の Token event に、expr と規則を書く。終端の event は呼出しのたびに
+    /// 作られ（trivia は event を持たず、memo は書いた後の結果を保存する）、ほかから参照されないので、
+    /// 複製せずその場で書く。Token でなければ何もしない。
     #[inline(always)]
     pub fn relabel_token(&mut self, id: EventId, expr: usize, rule: usize) -> EventId {
-        // 認識だけの parse では event を記録しない（`id` は 0 = Empty）ので、判定だけを inline にする。
-        if self.arena[id.0].tag != EV_TOKEN {
-            return id;
+        // 記録しない parse では `id` は 0（Empty）。
+        if id.0 != 0 {
+            let packed = &mut self.arena[id.0];
+            if packed.tag == EV_TOKEN {
+                debug_assert!(rule < NO_RULE as usize && packed.rule == NO_RULE);
+                packed.rule = rule as u16;
+                packed.w[6] = w32(expr);
+            }
         }
-        self.relabel_token_copy(id, expr, rule)
-    }
-    #[inline(never)]
-    fn relabel_token_copy(&mut self, id: EventId, expr: usize, rule: usize) -> EventId {
-        let mut packed = self.arena[id.0];
-        debug_assert!(rule < NO_RULE as usize);
-        packed.rule = rule as u16;
-        packed.w[6] = w32(expr);
-        self.record_event(packed)
-    }
-    /// Rule event の直下 capture 表の区間（出現収集が書く）。
-    #[inline]
-    pub fn set_rule_caps(&mut self, id: EventId, caps: (u32, u32)) {
-        let packed = &mut self.arena[id.0];
-        if packed.tag == EV_RULE {
-            packed.w[4] = caps.0;
-            packed.w[5] = caps.1;
-        }
+        id
     }
     /// event を書き換える（書き換える箇所は Token / Capture だけ）。
     #[inline(always)]
@@ -1883,12 +1866,65 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         }
         self.nested_roots.iter().map(|&(site, cell)| walk(self, site, cell)).collect()
     }
-    /// rule の直下 capture 出現（完了順）を出現収集が並べた区間から写す。
-    /// 以前は rule ごとに局所 event を再走査していた（`collect_captures`）。同じ木を 2 度
-    /// 下るのをやめ、出現収集の 1 回の走査で rule ごとに切り出しておく。
-    pub fn rule_captures(&mut self, caps: (u32, u32), out: &mut Vec<Cap>) {
-        let (offset, len) = (caps.0 as usize, caps.1 as usize);
-        out.extend_from_slice(&self.caps_flat[offset..offset + len]);
+    /// 規則の直下の capture の出現を完了順（内側が先）に集める。`root` は規則の本体の event。参照した
+    /// 規則の中には入らない。値を組む規則だけが自分の範囲を 1 回たどるので、全 event の走査は要らない（#308）。
+    pub fn rule_captures(&mut self, root: EventId, out: &mut Vec<Cap>) {
+        // 連接も入れ子の capture も無い規則（capture が 1 つか 0 の規則）は stack を借りない。
+        match self.arena[root.0].tag {
+            EV_JOIN | EV_VALUES | EV_NEST => {}
+            EV_CAPTURE if self.holds_events(EventId(self.arena[root.0].w[3] as usize)) => {}
+            EV_CAPTURE => {
+                let cap = self.cap(root);
+                out.push(cap);
+                return;
+            }
+            _ => return,
+        }
+        let mut stack = self.take_stack();
+        let mut id = root;
+        let mut done = false;
+        loop {
+            let event = &self.arena[id.0];
+            match event.tag {
+                EV_JOIN => {
+                    stack.push((EventId(event.w[1] as usize), false));
+                    id = EventId(event.w[0] as usize);
+                    continue;
+                }
+                EV_VALUES | EV_NEST => {
+                    id = EventId(event.w[2] as usize);
+                    continue;
+                }
+                EV_CAPTURE => {
+                    let child = EventId(event.w[3] as usize);
+                    // 中に capture を持ち得ない子（規則・字句・空）なら、そのまま完了する。
+                    if !done && self.holds_events(child) {
+                        stack.push((id, true));
+                        id = child;
+                        continue;
+                    }
+                    let cap = self.cap(id);
+                    out.push(cap);
+                }
+                _ => {}
+            }
+            let Some(next) = stack.pop() else { break };
+            (id, done) = next;
+        }
+        self.give_stack(stack);
+    }
+    /// 規則の直下の event を中に持つ event か（規則の出現・字句・空は持たない）。
+    #[inline(always)]
+    fn holds_events(&self, id: EventId) -> bool {
+        matches!(self.arena[id.0].tag, EV_JOIN | EV_VALUES | EV_NEST | EV_CAPTURE)
+    }
+    /// capture の event を出現にする。
+    #[inline(always)]
+    fn cap(&mut self, id: EventId) -> Cap {
+        let event = &self.arena[id.0];
+        let (site, span, child) = (event.w[0] as usize, event.span_at(1), EventId(event.w[3] as usize));
+        let extent = if event.flags != 0 { self.selected_extent(child, span) } else { span };
+        (site, extent, child)
     }
     pub fn take_captures(&mut self) -> Vec<Cap> {
         let mut v = self.captures_pool.pop().unwrap_or_default();
@@ -1979,6 +2015,9 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         false
     }
     pub fn selected_extent(&mut self, root: EventId, fallback: Span) -> Span {
+        if let Event::Token { span, .. } = self.ev(root) {
+            return span;
+        }
         let mut stack = self.take_stack();
         stack.push((root, false));
         let mut span = None;
@@ -2196,7 +2235,16 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             diag: failed.diag,
         }
     }
-    pub fn has_value_group(&mut self, root: EventId) -> bool {
+    pub fn has_value_group(&mut self, mut root: EventId) -> bool {
+        // 連接の無い 1 本の枝は、stack を借りずに降りる。
+        loop {
+            match self.ev(root) {
+                Event::Values { .. } => return true,
+                Event::Rule { child, .. } | Event::Capture { child, .. } | Event::Nest { child, .. } => root = child,
+                Event::Join(..) => break,
+                _ => return false,
+            }
+        }
         let mut stack = self.take_stack();
         stack.push((root, false));
         let mut found = false;

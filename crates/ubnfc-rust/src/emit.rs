@@ -45,6 +45,8 @@ pub(crate) struct Generator<'a> {
     pub call_depths: BTreeMap<&'a str, u64>,
     /// D-168: 一致範囲を 1 つの字句値に畳んでよい連接・群（`expressions::value_boundaries`）。
     pub value_boundaries: BTreeSet<usize>,
+    /// #308: 読む側のいない event の省略（demand.rs）。
+    pub demand: crate::demand::Demand,
 }
 impl<'a> Generator<'a> {
     pub fn new(ir: &'a GrammarIr) -> Self {
@@ -101,6 +103,7 @@ impl<'a> Generator<'a> {
             nested: BTreeMap::new(),
             call_depths: crate::mapped::call_depths(ir),
             value_boundaries: BTreeSet::new(),
+            demand: crate::demand::Demand::default(),
         };
         g.rule_shapes = crate::expressions::rule_shapes(&g);
         g.text_alternatives = crate::expressions::text_alternatives(&g);
@@ -173,6 +176,7 @@ impl<'a> Generator<'a> {
             .filter(|(_, n)| **n > 1)
             .map(|(i, _)| i)
             .collect();
+        g.demand = crate::demand::Demand::new(&g);
         for rule in &ir.semantics.rules {
             g.visit(g.expr[rule.body.as_str()], false);
         }
@@ -311,6 +315,12 @@ pub(crate) fn custom_adapters(ir: &GrammarIr) -> bool {
     ir.semantics.tokens.iter().any(|t| {
         matches!(t.spec, TokenSpec::Adapter { binding: TokenAdapter::Custom { .. }, .. })
     })
+}
+
+/// 規則の範囲の終わりを、最後の有意な token の終わりにする規則か（`Session::significant_end`）。
+pub(crate) fn ends_at_significant_token(rule: &Rule) -> bool {
+    let has = |names: &[&str]| rule.annotations.iter().any(|a| names.contains(&a.name.as_str()));
+    has(&["rightAssoc"]) && has(&["interleave", "whitespace", "comment"])
 }
 
 /// `@namePredicate` を持つ文法か（#180）。
@@ -1010,17 +1020,12 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
                     "out.state",
                 ));
             }
-            if rule.annotations.iter().any(|a| a.name == "rightAssoc")
-                && rule
-                    .annotations
-                    .iter()
-                    .any(|a| matches!(a.name.as_str(), "interleave" | "whitespace" | "comment"))
-            {
+            if ends_at_significant_token(rule) {
                 p.push_str("let end=if self.depth>1 {self.significant_end(out.events).unwrap_or(out.state.consumed)} else {out.state.consumed};\n");
             } else {
                 p.push_str("let end=out.state.consumed;\n");
             }
-            writeln!(p,"out.events=self.event(Event::Rule {{rule:{i},span:[state.consumed,end],child:out.events,caps:(0,0)}});\n}} else {{ self.restore(mark); }}").unwrap();
+            writeln!(p,"out.events=self.event(Event::Rule {{rule:{i},span:[state.consumed,end],child:out.events}});\n}} else {{ self.restore(mark); }}").unwrap();
             if let Some(recovery) = recovery {
                 // 回復つき規則が自分の開始位置で失敗したときは、同期文字列も「そこで
                 // 受け付けられたはずの候補」として載せる（Java `Session.rule` の
