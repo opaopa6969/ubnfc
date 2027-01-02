@@ -160,9 +160,11 @@ impl CacheEntry {
             fs::write(dest, content)?;
         }
         let program = self.executable().program;
-        fs::copy(
+        // fs::copy だと、書き込み中に別スレッドが起動した子に記述子が残り、直後の起動が
+        // ETXTBSY になる（#311）。
+        super::install_executable(
             executable,
-            ready.0.join(program.file_name().expect("driver filename")),
+            &ready.0.join(program.file_name().expect("driver filename")),
         )?;
         fs::create_dir_all(self.cache.parent().expect("cache parent"))?;
         if let Err(error) = fs::rename(&ready.0, &self.cache) {
