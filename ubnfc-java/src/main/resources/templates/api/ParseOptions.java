@@ -65,7 +65,7 @@ public record ParseOptions(boolean buildAst, boolean requireFullInput, boolean l
     }
     public ParseOptions(boolean buildAst, boolean requireFullInput, boolean lexical, boolean memo,
                         Map<String, TokenScanner> scanners, int maxDepth, boolean occurrences, boolean diagnostics) {
-        this(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, false);
+        this(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, true);
     }
     /** 既存の呼出し形。観測は従来どおり全て要求する。 */
     public ParseOptions(boolean buildAst, boolean requireFullInput, boolean lexical, boolean memo, Map<String, TokenScanner> scanners, int maxDepth) {
@@ -93,7 +93,7 @@ public record ParseOptions(boolean buildAst, boolean requireFullInput, boolean l
     public ParseOptions withMemo(boolean memo) {
         return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
     }
-    /** 認識専用で LL(1) 表を試す。表のない生成物や観測ありの解析にも渡せる。 */
+    /** 認識専用で LL(1) の関数を使うか。既定は true。関数のない生成物や観測ありの解析では何も変わらない。 */
     public ParseOptions withLl1(boolean ll1) {
         return new ParseOptions(buildAst, requireFullInput, lexical, memo, scanners, maxDepth, occurrences, diagnostics, ll1, valueSpans, bindings, lexingMode, collectLexemes, preserveTrivia, expectedTerminals);
     }

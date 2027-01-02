@@ -50,7 +50,7 @@ fn main() {
     let on = nested::parse_with_options("((1))", nested::ParseOptions { build_ast: false, ..Default::default() });
     let off = nested::parse_with_options("((1))", nested::ParseOptions { build_ast: false, ll1: false, ..Default::default() });
     assert!(on.ok);
-    assert!(on.statistics.rule_evaluations < off.statistics.rule_evaluations, "表の実行を確認");
+    assert!(on.statistics.rule_evaluations < off.statistics.rule_evaluations, "関数の実行を確認");
     for n in 0..40 {
         let text = format!("{}1{}", "(".repeat(n), ")".repeat(n));
         for depth in [0, 1, 2, 4, 32, 100] { nested_equal(&text, depth); }
@@ -60,6 +60,20 @@ fn main() {
         "\"\\u1234\\n\\\\\"", "[0,]", "[1. ]", "[1e+]", "{\"x\":}", "truex", "null_", "\"\u{1f}\"", "[] trailing"] {
         json_equal(text);
         for (end, _) in text.char_indices() { json_equal(&text[..end]); }
+    }
+    // 呼出しの上限を超える入れ子。止まった位置より先では LL(1) に戻る。
+    for levels in [31, 32, 33, 96, 300] {
+        let deep = format!("{}0{}", "[".repeat(levels), "]".repeat(levels));
+        for text in [deep.clone(), format!("[{deep}, 1, {{\"a\": {deep}}}, \"😀\"]"), format!("[1, {deep}"), format!("{deep}]")] {
+            for max_depth in [levels, 2 * levels, 10_000] {
+                let opt = json::ParseOptions { build_ast: false, max_depth, ..Default::default() };
+                let mut on = json::parse_with_options(&text, opt);
+                let mut off = json::parse_with_options(&text, json::ParseOptions { ll1: false, ..opt });
+                assert!(!off.ok || on.statistics.rule_evaluations < off.statistics.rule_evaluations);
+                on.statistics = Default::default(); off.statistics = Default::default();
+                assert_eq!(on, off, "{levels} 段、depth={max_depth}");
+            }
+        }
     }
     // 小さい記号集合の全文字列。選択・反復の局所失敗と巻戻しを集中的に通す。
     let alphabet = ['[', ']', '0', ',', ' '];

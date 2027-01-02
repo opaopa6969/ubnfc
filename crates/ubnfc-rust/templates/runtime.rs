@@ -541,6 +541,8 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     values_pool: Vec<Vec<u32>>,
     scope_pool: Vec<Vec<(usize, Span)>>,
     pub depth: usize,
+    /// LL(1) の関数が止まった位置。参照経路がここへ進むまで、関数を試さない。
+    pub ll1_resume: usize,
     stack_anchor: Option<usize>,
     depth_failure: Option<usize>,
     /// D-070: `depth_failure` が native stack 番兵（`native_stack_budget`）によるものか。
@@ -903,6 +905,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             values_pool: buffers.values_pool,
             scope_pool: buffers.scope_pool,
             depth: 0,
+            ll1_resume: 0,
             stack_anchor: None,
             depth_failure: None,
             depth_failure_is_stack: false,

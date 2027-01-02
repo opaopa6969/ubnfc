@@ -2,7 +2,7 @@
 //
 //   UbnfcRunner check <json|operators|power> <file>...
 //   UbnfcRunner bench <json|operators|power> <認識|認識LL1|AST> <runs> <runSeconds> <file>...
-//       認識LL1 は RECOGNIZE.withLl1(true)（既定は off。D-105）
+//       認識LL1 は RECOGNIZE.withLl1(true)（既定。認識 は withLl1(false) の参照経路。D-105）
 //   UbnfcRunner loop <文法> <mode> <反復数> <file>   計時せずに回すだけ（命令数の採取用）
 //
 // 判定の作法:

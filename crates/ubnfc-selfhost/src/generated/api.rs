@@ -38,7 +38,7 @@ pub struct ParseOptions {
     /// diagnostics and occurrences are those of the reference path by construction;
     /// `false` is the reference path. Both produce the same result and diagnostics.
     pub scan: bool,
-    /// LL(1) 表による認識。診断・AST・出現表を要求すると参照経路を使う。
+    /// LL(1) の関数による認識。診断・AST・出現表を要求すると参照経路を使う。
     pub ll1: bool,
     /// Reuse the session's large buffers (memo table, diagnostics arena, event arena)
     /// across parses on the same thread instead of allocating them per parse. The

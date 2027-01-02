@@ -31,7 +31,7 @@
 #       ANTLR4      … 認識のみ(setBuildParseTree(false)) / parse tree+walk
 #       tree-sitter … CST 構築（必ず作られる） / CST+走査
 #       ubnfc       … 認識のみ / typed AST（span つき。失敗時だけ診断を作る） /
-#                     Rust の arena のままの typed AST / Java の LL(1) 表による認識（opt-in）
+#                     Rust の arena のままの typed AST / Java の LL(1) の関数による認識（既定。D-105）
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 ubnfc=$(cd "$here/../.." && pwd)

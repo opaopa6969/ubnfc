@@ -16,13 +16,16 @@ import org.unlaxer.ubnfc.java.ir.GrammarIr;
 import org.unlaxer.ubnfc.java.ir.GrammarIr.*;
 import org.unlaxer.ubnfc.java.emit.Prediction.Ranges;
 
-/** Java の意味論から命令・遷移の再検証を行い、認識専用 VM の閉領域を選ぶ。 */
+/** Java の意味論から命令・遷移の再検証を行い、認識専用の関数へ開く閉領域を選ぶ。 */
 final class Ll1 {
     private final List<Ll1State> table;
     private final Map<String, Integer> roots = new LinkedHashMap<>();
     private final Set<Integer> emitted = new HashSet<>();
     private final Scanning scanning;
-    private final String parser;
+    private final Map<String, Integer> exprIds;
+    /** 規則本体の式 id → 規則 id。 */
+    private final Map<String, String> ruleBodies = new HashMap<>();
+    private final Set<Integer> calling = new HashSet<>();
     private List<First> first;
 
     // depth は入力を進める前に入り得る規則数。選択で省く失敗候補の深さも含む。
@@ -33,10 +36,11 @@ final class Ll1 {
     }
 
     Ll1(GrammarIr ir, Map<String, Expr> expressions, Map<String, Rule> rules, Map<String, Token> tokens,
-        Predicate<String> memoized, Scanning scanning, String parser) {
+        Predicate<String> memoized, Scanning scanning, Map<String, Integer> exprIds) {
         this.table = ir.plan().ll1();
         this.scanning = scanning;
-        this.parser = parser;
+        this.exprIds = exprIds;
+        rules.values().forEach(rule -> ruleBodies.put(rule.body(), rule.symbolId()));
         if (table.isEmpty() || !ir.semantics().scope().effects().isEmpty() || !ir.semantics().recovery().isEmpty()) return;
         var ids = new HashSet<String>();
         for (Ll1State state : table) if (!ids.add(state.exprId())) return;
@@ -75,13 +79,15 @@ final class Ll1 {
         for (int i = 0; i < table.size(); i++) {
             Ll1State state = table.get(i);
             if (!Boolean.TRUE.equals(state.root())) continue;
+            if (scanned(i)) continue;
             var region = closure(i);
             if (region.size() < 3 || region.stream().map(table::get).map(Ll1State::operation)
                 .noneMatch(op -> op.kind().equals("choice") || op.kind().equals("repeat"))) continue;
             if (region.stream().anyMatch(row -> memoized.test(table.get(row).exprId()))) continue;
             roots.put(state.exprId(), i);
-            emitted.addAll(region);
+            emitted.addAll(region(i));
         }
+        findCalling();
     }
 
     private String target(Integer index) {
@@ -258,57 +264,147 @@ final class Ll1 {
     String fastPath(String id) {
         Integer root = roots.get(id);
         if (root == null) return "";
-        return "if (s.ll1 && !f.invert && f.c == f.m) { Match r = s.recognizeLl1(LL1, " + root
-            + ", f);" + (scanning.resetsToFalse(id, true) ? " if (r != null) f.reset = false;" : "")
-            + " if (r != null) return r; }\n        ";
+        String budget = calling.contains(root) ? ", s.ll1Budget(" + callLimit(root) + ")" : "";
+        // 省いた候補の深さも数えているので、不一致は参照経路の失敗と同じ。読み直さずに失敗を返す（一括走査と同じ扱い）。
+        return "if (s.ll1 && !f.invert && f.c == f.m && f.c >= s.ll1Resume) { int end = " + name(root)
+            + "(s.chars, f.c" + budget + "); if (end >= -1) {" + (scanning.resetsToFalse(id, true) ? " f.reset = false;" : "")
+            + " return s.recognizeLl1(end, f); } s.ll1Resume = Math.max(-2 - end, f.c + 1); }\n        ";
     }
 
+    private String name(int state) { return "ll" + exprIds.get(table.get(state).exprId()); }
+
+    /** 走査関数で済む状態か。その先の状態には関数を作らない。 */
+    private boolean scanned(int state) { return scanning.isRoot(table.get(state).exprId()); }
+
+    /** 根から、関数を作る状態（走査関数へ渡す状態を含む）。 */
+    private Set<Integer> region(int root) {
+        var seen = new HashSet<Integer>();
+        var pending = new ArrayDeque<Integer>(List.of(root));
+        while (!pending.isEmpty()) {
+            int i = pending.pop();
+            if (seen.add(i) && !scanned(i)) pending.addAll(targets(table.get(i).operation()));
+        }
+        return seen;
+    }
+
+    /** 1 つの規則の中で重なる関数の段数。式は木なので、Call をまたがなければ閉路は無い。 */
+    private int height(int state) {
+        Ll1Operation op = table.get(state).operation();
+        if (scanned(state) || op.kind().equals("call")) return 1;
+        return 1 + targets(op).stream().mapToInt(this::height).max().orElse(0);
+    }
+
+    /** 生成した関数が使う JVM stack を一定に保つ。呼出しは 32 段まで、関数の段数の合計は約 256 まで。 */
+    private int callLimit(int root) {
+        int tallest = region(root).stream().mapToInt(this::height).max().orElse(1);
+        return Math.clamp(256 / tallest, 1, 32);
+    }
+
+    /** 残りの段数 {@code d} を受け取る状態（規則の呼出しか、深さを見る選択に届くもの）。 */
+    private void findCalling() {
+        for (int size = -1; size != calling.size(); ) {
+            size = calling.size();
+            for (int i : emitted) {
+                Ll1Operation op = table.get(i).operation();
+                if (!scanned(i) && (op.kind().equals("call") || op.kind().equals("choice") && first.get(i).depth() > 0
+                    || targets(op).stream().anyMatch(calling::contains))) calling.add(i);
+            }
+        }
+    }
+
+    private String call(int target, String budget) {
+        return name(target) + "(t, p" + (calling.contains(target) ? ", " + budget : "") + ")";
+    }
+
+    /**
+     * 状態ごとの関数。{@code llN(t, p, d)} は式 N を位置 p から認識し、終わりの UTF-16 位置、不一致なら -1、
+     * ここで決められなければ {@code -2 - 止まった位置} を返す。d は残りの規則の段数。Session には触れない。
+     * 規則の入口は call の行き先の関数、出口はその戻り値。
+     */
     String source() {
-        if (!enabled()) return "";
-        var out = new StringBuilder("    private static final Ll1Machine.Op[] LL1 = ll1Table();\n"
-            + "    private static Ll1Machine.Op[] ll1Table() {\n"
-            + "        var ops = new Ll1Machine.Op[" + table.size() + "];\n");
-        var sorted = emitted.stream().sorted().toList();
-        final int chunk = 128;
-        for (int from = 0; from < sorted.size(); from += chunk)
-            out.append("        ll1Table").append(from).append("(ops);\n");
-        out.append("        return ops;\n    }\n");
-        for (int from = 0; from < sorted.size(); from += chunk) {
-            out.append("    private static void ll1Table").append(from).append("(Ll1Machine.Op[] ops) {\n");
-            for (int index : sorted.subList(from, Math.min(from + chunk, sorted.size())))
-                out.append("        ops[").append(index).append("] = ").append(instruction(index)).append(";\n");
-            out.append("    }\n");
+        var out = new StringBuilder();
+        // 表の並びに依らず、式の順に出す。
+        for (int state : emitted.stream().sorted(java.util.Comparator.comparing(i -> exprIds.get(table.get(i).exprId()))).toList()) {
+            String rule = ruleBodies.get(table.get(state).exprId());
+            if (rule != null) out.append("    /** LL(1): 規則 {@code ").append(rule).append("} の入口。 */\n");
+            out.append("    private static int ").append(name(state)).append("(char[] t, int p")
+                .append(calling.contains(state) ? ", int d" : "").append(") {\n        ")
+                .append(body(state).replace("\n", "\n        ")).append("\n    }\n");
         }
         return out.toString();
     }
 
-    private String instruction(int index) {
-        Ll1State state = table.get(index);
-        Ll1Operation op = state.operation();
-        String scan = scanning.isRoot(state.exprId()) ? parser + "::" + scanning.scan(state.exprId()) : "null";
-        String args = switch (op.kind()) {
-            case "sequence" -> ", " + ints(op.targets());
-            case "choice" -> ", " + first.get(index).depth() + ", " + op.transitions().stream()
-                .map(t -> "new Ll1Machine.Edge(" + t.target() + ", " + rangesSource(t.ranges()) + ")")
-                .collect(Collectors.joining(", "));
-            case "optional", "call" -> ", " + op.target();
-            case "repeat" -> ", " + op.target() + ", " + op.min() + ", " + (op.max() == null ? "Integer.MAX_VALUE" : op.max());
-            case "literal" -> ", " + JavaEmitter.q(op.value()) + ", " + op.wordBoundary();
-            case "class" -> ", " + rangesSource(op.ranges());
-            case "eof", "empty" -> "";
+    private String body(int state) {
+        Ll1Operation op = table.get(state).operation();
+        if (scanned(state))
+            return "long r = " + scanning.scan(table.get(state).exprId()) + "(t, p);\nreturn r < 0 ? -1 : (int) (r >>> 1);";
+        return switch (op.kind()) {
+            case "sequence" -> {
+                if (op.targets().isEmpty()) yield "return p;";
+                var s = new StringBuilder();
+                for (int target : op.targets().subList(0, op.targets().size() - 1))
+                    s.append("p = ").append(call(target, "d")).append("; if (p < 0) return p;\n");
+                yield s.append("return ").append(call(op.targets().getLast(), "d")).append(";").toString();
+            }
+            case "choice" -> {
+                // 省く候補も、先頭文字で確実に失敗するまでに深さ上限を超え得る。
+                int depth = first.get(state).depth();
+                var s = new StringBuilder(depth > 0 ? "if (d < " + depth + ") return -2 - p;\n" : "");
+                s.append("int c = p < t.length ? t[p] : -1;\n");
+                // 候補の先頭が ASCII だけなら、対になった surrogate はどの候補にも入らない。孤立 surrogate は参照経路が読む。
+                boolean ascii = op.transitions().stream().allMatch(t -> ascii(t.ranges()));
+                s.append(ascii ? "" : READ_PAIR);
+                for (var transition : op.transitions())
+                    if (!transition.ranges().isEmpty())
+                        s.append("if (").append(condition(transition.ranges())).append(") return ")
+                            .append(call(transition.target(), "d")).append(";\n");
+                yield s.append(ascii ? LONE_PAIR : LONE).append("return -1;").toString();
+            }
+            case "optional" -> "int end = " + call(op.target(), "d") + ";\nreturn end == -1 ? p : end;";
+            case "repeat" -> {
+                boolean counted = op.min() > 0 || op.max() != null;
+                yield (counted ? "int count = 0;\n" : "")
+                    + "while (" + (op.max() == null ? "true" : "count < " + op.max()) + ") {\n"
+                    + "    int end = " + call(op.target(), "d") + ";\n"
+                    + "    if (end == -1) break;\n"
+                    + "    if (end < 0) return end;\n"
+                    + "    if (end == p) return -2 - p;\n"
+                    + "    p = end;" + (counted ? " count++;" : "") + "\n}\n"
+                    + (op.min() > 0 ? "return count < " + op.min() + " ? -1 : p;" : "return p;");
+            }
+            case "call" -> "return d == 0 ? -2 - p : " + call(op.target(), "d - 1") + ";";
+            case "literal" -> {
+                String word = op.value();
+                int length = word.length();
+                var s = new StringBuilder();
+                if (length > 8) s.append("if (!Session.startsWith(t, p, ").append(JavaEmitter.q(word)).append(")");
+                else {
+                    s.append("if (p > t.length - ").append(length);
+                    for (int i = 0; i < length; i++)
+                        s.append(" || t[p").append(i == 0 ? "" : " + " + i).append("] != ").append((int) word.charAt(i));
+                }
+                if (op.wordBoundary()) s.append(" || p + ").append(length)
+                    .append(" < t.length && Session.identifierChar(Session.cpAt(t, p + ").append(length).append("))");
+                yield s.append(") return -1;\nreturn p + ").append(length).append(";").toString();
+            }
+            case "class" -> op.ranges().isEmpty() ? "return p < t.length && Character.isSurrogate(t[p]) ? -2 - p : -1;"
+                : "int c = p < t.length ? t[p] : -1;\n" + READ_PAIR
+                    + "if (" + condition(op.ranges()) + ") return p + Character.charCount(c);\n" + LONE + "return -1;";
+            case "eof" -> "return p == t.length ? p : -1;";
+            case "empty" -> "return p;";
             default -> throw new IllegalStateException(op.kind());
         };
-        String kind = op.kind().equals("class") ? "characterClass" : op.kind();
-        return "Ll1Machine." + kind + "(" + scan + args + ")";
     }
 
-    private static String ints(List<Integer> values) {
-        return values.stream().map(Object::toString).collect(Collectors.joining(",", "new int[]{", "}"));
-    }
+    private static final String READ_PAIR = "if (c >= 0xd800 && c <= 0xdfff) c = Session.cpAt(t, p);\n";
+    /** Rust の scalar 区間外でも Java の参照経路は孤立 surrogate を読める。 */
+    private static final String LONE = "if (c >= 0xd800 && c <= 0xdfff) return -2 - p;\n";
+    private static final String LONE_PAIR = "if (c >= 0xd800 && c <= 0xdfff && Session.cpAt(t, p) == c) return -2 - p;\n";
 
-    private static String rangesSource(List<CharRange> ranges) {
-        var values = new ArrayList<Integer>();
-        for (CharRange range : ranges) { values.add(range.start()); values.add(range.end()); }
-        return ints(values);
+    private static boolean ascii(List<CharRange> ranges) { return ranges.stream().allMatch(r -> r.end() < 0x80); }
+
+    private static String condition(List<CharRange> ranges) {
+        return ranges.stream().map(r -> r.start().equals(r.end()) ? "c == " + r.start()
+            : "c >= " + r.start() + " && c <= " + r.end()).collect(Collectors.joining(" || "));
     }
 }
