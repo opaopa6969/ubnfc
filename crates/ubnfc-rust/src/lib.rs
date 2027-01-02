@@ -3,6 +3,7 @@ mod ast;
 mod dap;
 mod demand;
 mod diagnostics;
+mod direct;
 mod driver;
 mod editor;
 mod emit;

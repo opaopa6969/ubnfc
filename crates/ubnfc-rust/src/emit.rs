@@ -47,6 +47,8 @@ pub(crate) struct Generator<'a> {
     pub value_boundaries: BTreeSet<usize>,
     /// #308: 読む側のいない event の省略（demand.rs）。
     pub demand: crate::demand::Demand,
+    /// #305: typed AST を直接組む入口（direct.rs）。
+    pub direct: crate::direct::Direct,
 }
 impl<'a> Generator<'a> {
     pub fn new(ir: &'a GrammarIr) -> Self {
@@ -104,6 +106,7 @@ impl<'a> Generator<'a> {
             call_depths: crate::mapped::call_depths(ir),
             value_boundaries: BTreeSet::new(),
             demand: crate::demand::Demand::default(),
+            direct: crate::direct::Direct::default(),
         };
         g.rule_shapes = crate::expressions::rule_shapes(&g);
         g.text_alternatives = crate::expressions::text_alternatives(&g);
@@ -229,6 +232,7 @@ impl<'a> Generator<'a> {
         g.scan_source = crate::scan::generate(&g, &mut scans);
         g.scans = scans;
         g.ll1_roots = crate::ll1::roots(&g);
+        g.direct = crate::direct::Direct::new(&g);
         g
     }
     fn visit(&mut self, i: usize, mode: bool) {
@@ -915,6 +919,7 @@ impl<const DIAG: bool> Session<'_, DIAG> {\n",
     );
     p.push_str(&g.scan_source);
     p.push_str(&crate::ll1::functions(&g));
+    p.push_str(&crate::direct::functions(&g));
     for (i, rule) in ir.semantics.rules.iter().enumerate() {
         for mode in [false, true] {
             if !g.modes.contains(&(g.expr[rule.body.as_str()], mode)) {

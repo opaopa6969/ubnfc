@@ -405,8 +405,14 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     if ok && self.options.wants_ast() {
         // 木の見積り（D-077）。根以外の値はどれかの capture の値なので、節点と slot の数は記録した
         // event の数でほぼ決まる。足りなければ伸長する。
-        self.tree.reserve(self.arena.len() / 4 + 8, self.arena.len() / 3 + 8);
-        match self.build_values(step.events).and_then(|mut nodes| {
+        // #305: 直接組んだ解析では、木はでき上がっていて、入口の値は `dv` にある。
+        let values = if self.direct {
+            Ok(std::mem::take(&mut self.dv))
+        } else {
+            self.tree.reserve(self.arena.len() / 4 + 8, self.arena.len() / 3 + 8);
+            self.build_values(step.events)
+        };
+        match values.and_then(|mut nodes| {
             /*__HIDDEN_ENTRY__*/
             // D-160: 入口の AST 値は node（写像した規則・enum）で数える（Java は入口の node の列、
             // Classic は投影した node の数で決める）。node が無く、値が字句 1 つだけのときは、その字句を

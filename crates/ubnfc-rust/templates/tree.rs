@@ -164,6 +164,19 @@ impl AstTree {
         self.nodes.reserve(nodes);
         self.slots.reserve(slots);
     }
+    /// #305: 直接組む途中の長さ（節点・slot・型付き節点の数）。失敗して戻るときに `rewind` へ渡す。
+    #[inline(always)]
+    #[doc(hidden)]
+    pub fn mark(&self) -> [u32; 3] {
+        [to_u32(self.nodes.len()), to_u32(self.slots.len()), self.typed]
+    }
+    #[inline(always)]
+    #[doc(hidden)]
+    pub fn rewind(&mut self, mark: [u32; 3]) {
+        self.nodes.truncate(mark[0] as usize);
+        self.slots.truncate(mark[1] as usize);
+        self.typed = mark[2];
+    }
     #[doc(hidden)]
     pub fn set_root(&mut self, root: u32) {
         self.root = root;

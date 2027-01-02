@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use ubnfc_front::ir::*;
 
-fn targets(op: &Ll1Operation) -> Vec<u64> {
+pub(crate) fn targets(op: &Ll1Operation) -> Vec<u64> {
     match op {
         Ll1Operation::Repeat {
             min: 0,
@@ -72,13 +72,13 @@ pub(crate) fn roots(g: &Generator<'_>) -> BTreeMap<usize, usize> {
 }
 
 /// 走査関数で済む状態か。その先の状態には関数を作らない。
-fn scanned(g: &Generator<'_>, state: usize) -> bool {
+pub(crate) fn scanned(g: &Generator<'_>, state: usize) -> bool {
     let id = g.ir.plan.ll1[state].expr_id.as_str();
     g.scans.roots.contains(&g.expr[id])
 }
 
 /// 根から、関数を作る状態（走査関数へ渡す状態を含む）。
-fn region(g: &Generator<'_>, roots: impl IntoIterator<Item = usize>) -> BTreeSet<usize> {
+pub(crate) fn region(g: &Generator<'_>, roots: impl IntoIterator<Item = usize>) -> BTreeSet<usize> {
     let mut seen = BTreeSet::new();
     let mut pending: Vec<_> = roots.into_iter().collect();
     while let Some(i) = pending.pop() {
@@ -107,7 +107,7 @@ fn height(g: &Generator<'_>, i: usize) -> usize {
 }
 
 /// 生成した関数が使う native stack を一定に保つ。呼出しは 32 段まで、関数の段数の合計は約 256 まで。
-fn call_limit(g: &Generator<'_>, root: usize) -> usize {
+pub(crate) fn call_limit(g: &Generator<'_>, root: usize) -> usize {
     let tallest = region(g, [root])
         .into_iter()
         .map(|i| height(g, i))
@@ -117,7 +117,7 @@ fn call_limit(g: &Generator<'_>, root: usize) -> usize {
 }
 
 /// 残りの段数 `d` を受け取る状態（規則の呼出しに届くもの）。
-fn calls(g: &Generator<'_>, region: &BTreeSet<usize>) -> BTreeSet<usize> {
+pub(crate) fn calls(g: &Generator<'_>, region: &BTreeSet<usize>) -> BTreeSet<usize> {
     let mut result = BTreeSet::new();
     loop {
         let size = result.len();
@@ -165,7 +165,7 @@ pub(crate) fn fast_path(g: &Generator<'_>, i: usize, mode: bool) -> Option<Strin
     Some(format!("if self.options.ll1 && !DIAG && state.consumed>=self.ll1_resume && self.can_replay(0) && !self.options.wants_ast() && !self.options.lexical && !self.options.occurrences && !state.invert && state.matched==state.consumed {{\nlet end=self.l{i}(state.consumed{budget});\nif let Some(end)=self.ll1_end(state.consumed,end) {{let mut next=state;{reset}if end>state.consumed {{next.advance::<false>(end-state.consumed);}}return Step::yes(next);}}\n}}\n"))
 }
 
-fn pattern(rs: &[CharRange]) -> String {
+pub(crate) fn pattern(rs: &[CharRange]) -> String {
     rs.iter()
         .map(|r| match (r.start as u32, r.end as u32) {
             (lo, hi) if lo == hi => format!("{lo}"),
@@ -175,8 +175,30 @@ fn pattern(rs: &[CharRange]) -> String {
         .join("|")
 }
 
-fn ascii(rs: &[CharRange]) -> bool {
+pub(crate) fn ascii(rs: &[CharRange]) -> bool {
     rs.iter().all(|r| (r.end as u32) < 0x80)
+}
+
+/// 選択の状態の振り分け。先頭の文字で候補を 1 つに決め、どれにも当たらなければ `fail`。
+/// `arm` は候補の状態の番号から、その候補を評価する式を作る（#305 の直接の構築も使う）。
+pub(crate) fn dispatch(
+    transitions: &[Ll1Transition],
+    arm: impl Fn(u64) -> String,
+    fail: &str,
+) -> String {
+    // 候補の先頭が ASCII だけなら byte で分かれる。非 ASCII の先頭 byte は 0x80 以上。
+    let bytes = transitions.iter().all(|t| ascii(&t.ranges));
+    let mut body = String::from(if bytes {
+        "match self.text.as_bytes().get(p).copied() {\n"
+    } else {
+        "match self.input.cp_at(p).map(|(c,_)|c as u32) {\n"
+    });
+    for t in transitions.iter().filter(|t| !t.ranges.is_empty()) {
+        writeln!(body, "Some({})=>{},", pattern(&t.ranges), arm(t.target)).unwrap();
+    }
+    writeln!(body, "_=>{fail},").unwrap();
+    body.push('}');
+    body
 }
 
 /// 状態ごとの関数。名前は式の番号で、`l{i}` は式 `i` を位置 `p` から認識した終わりの位置を返す。
@@ -233,18 +255,7 @@ pub(crate) fn functions(g: &Generator<'_>) -> String {
                 }
                 Ll1Operation::Empty {} => body.push('p'),
                 Ll1Operation::Choice { transitions } => {
-                    // 候補の先頭が ASCII だけなら byte で分かれる。非 ASCII の先頭 byte は 0x80 以上。
-                    let bytes = transitions.iter().all(|t| ascii(&t.ranges));
-                    body.push_str(if bytes {
-                        "match self.text.as_bytes().get(p).copied() {\n"
-                    } else {
-                        "match self.input.cp_at(p).map(|(c,_)|c as u32) {\n"
-                    });
-                    for t in transitions.iter().filter(|t| !t.ranges.is_empty()) {
-                        writeln!(body, "Some({})=>{},", pattern(&t.ranges), call(t.target, "d"))
-                            .unwrap();
-                    }
-                    body.push_str("_=>LL1_FAIL,\n}");
+                    body.push_str(&dispatch(transitions, |t| call(t, "d"), "LL1_FAIL"))
                 }
                 Ll1Operation::Optional { target } => write!(
                     body,
@@ -340,7 +351,7 @@ pub(crate) fn functions(g: &Generator<'_>) -> String {
 
 /// consumed と matched が等しい閉領域では途中の flag は位置に作用しないが、
 /// Delegate（Group / RuleRef）の出口 flag は後続の lookahead に渡るので再現する。
-fn sets_false(g: &Generator<'_>, i: usize, seen: &mut BTreeSet<usize>) -> bool {
+pub(crate) fn sets_false(g: &Generator<'_>, i: usize, seen: &mut BTreeSet<usize>) -> bool {
     if !seen.insert(i) {
         return false;
     }

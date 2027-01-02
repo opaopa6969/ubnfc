@@ -237,7 +237,7 @@ fn finish(g: &Generator<'_>) -> String {
 const HIDDEN_ENTRY: &str = "entry AST value is hidden by @skip";
 
 /// #86: 意味値を持たない（text だけの）写像されない規則。`semantic_shape` が `None` のもの。
-fn text_only_rule(g: &Generator<'_>, rule: &Rule) -> bool {
+pub(crate) fn text_only_rule(g: &Generator<'_>, rule: &Rule) -> bool {
     !rule.skip
         && rule.mapping_type_id.is_none()
         && crate::expressions::semantic_shape_of(g, &rule.body).is_none()
@@ -245,7 +245,7 @@ fn text_only_rule(g: &Generator<'_>, rule: &Rule) -> bool {
 
 /// #89: capture site の 1 出現の中身が意味値を持たない（text だけの）とき真。
 /// Optional / Repeat に付いた site は要素ごとに出現するので、要素の式で判定する。
-fn text_only_site(g: &Generator<'_>, site: usize) -> bool {
+pub(crate) fn text_only_site(g: &Generator<'_>, site: usize) -> bool {
     let capture = &g.ir.semantics.captures[site];
     let expr = &g.ir.semantics.expressions[g.expr[capture.expr_id.as_str()]];
     let occurrence = match &expr.node {
@@ -257,7 +257,7 @@ fn text_only_site(g: &Generator<'_>, site: usize) -> bool {
 
 /// D-163: 反復・省略の site の項目の式（1 要素の連接はたどる）がそれ自体省略・反復か。そうなら空の一致は
 /// 出現が無いのと同じで、値にしない（Classic の `[ X ]{1,}` の空の周回と同じ）。
-fn optional_occurrence(g: &Generator<'_>, site: usize) -> bool {
+pub(crate) fn optional_occurrence(g: &Generator<'_>, site: usize) -> bool {
     let capture = &g.ir.semantics.captures[site];
     let expr = &g.ir.semantics.expressions[g.expr[capture.expr_id.as_str()]];
     let (ExprNode::Optional { child } | ExprNode::Repeat { child, .. }) = &expr.node else {
@@ -585,7 +585,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
     Ok(s)
 }
 
-fn accepts(g: &Generator<'_>, ty: &ValueType, value: &str) -> String {
+pub(crate) fn accepts(g: &Generator<'_>, ty: &ValueType, value: &str) -> String {
     enum Pending<'a> {
         Value(&'a ValueType),
         Node(&'a str),

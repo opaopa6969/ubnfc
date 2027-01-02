@@ -176,7 +176,7 @@ fn reads_text(g: &Generator<'_>, recipe: &Recipe, field: &RecipeField) -> bool {
 }
 
 /// 原文の範囲と違う値の範囲を持つ token に、規則の参照も含めて届く式。
-fn spanned(g: &Generator<'_>) -> Vec<bool> {
+pub(crate) fn spanned(g: &Generator<'_>) -> Vec<bool> {
     let expressions = &g.ir.semantics.expressions;
     fixpoint(
         g,

@@ -71,6 +71,9 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     if let Some(fast) = crate::ll1::fast_path(g, i, mode) {
         s.push_str(&fast);
     }
+    if let Some(fast) = crate::direct::fast_path(g, i, mode) {
+        s.push_str(&fast);
+    }
     // #308: 読む側のいない式は、評価の間だけ event の記録を止める（demand.rs）。
     let call = if g.demand.mute.contains(&i) {
         format!("let record=self.mute();let mut out=self.b{i}_{suf}(state);self.record=record;")
@@ -106,31 +109,10 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     if let Some(depth) = g.call_depths.get(expr.id.as_str()) {
         writeln!(s, "out.events=self.site(out.events,{depth});").unwrap();
     }
-    if matches!(
-        expr.node,
-        ExprNode::Seq { .. }
-            | ExprNode::Group { .. }
-            | ExprNode::Optional { .. }
-            | ExprNode::Repeat { .. }
-    ) {
-        if let Some(count) = semantic_shape_of(g, &expr.id) {
-            // The lowered separator/element pair is plumbing, not a source
-            // group whose delimiters belong to a scalar text value.
-            // D-168: Classic の `CaptureBindingPlan.markSemanticValues` と同じく、一致範囲を
-            // 字句値に畳む連接・群は値の境界（capture site・規則の本体・省略や反復の項目）だけ。
-            let boundary = matches!(
-                expr.node,
-                ExprNode::Optional { .. } | ExprNode::Repeat { .. }
-            ) || g.value_boundaries.contains(&i);
-            let wrap = count != Cardinality::List
-                && !expr.id.as_str().ends_with("/lower/separated/2")
-                && boundary;
-            s.push_str(&value_event(keeps, &format!("out.events=self.event(Event::Values{{span:[state.consumed,out.state.consumed],child:out.events,wrap:{wrap},text:false}});\n")));
-        } else if g.text_alternatives.contains(&i) {
-            s.push_str(&value_event(keeps, TEXT_ALTERNATIVE_VALUES));
-        }
-    } else if g.text_alternatives.contains(&i) {
-        s.push_str(&value_event(keeps, TEXT_ALTERNATIVE_VALUES));
+    match values_event(g, i) {
+        Some(ValuesEvent::Values { wrap }) => s.push_str(&value_event(keeps, &format!("out.events=self.event(Event::Values{{span:[state.consumed,out.state.consumed],child:out.events,wrap:{wrap},text:false}});\n"))),
+        Some(ValuesEvent::Text) => s.push_str(&value_event(keeps, TEXT_ALTERNATIVE_VALUES)),
+        None => {}
     }
     // #172: nested capture の境界。子の event を包むので、mapper は境界の木を辿れる。
     if let Some(kind) = g.nested.get(&i) {
@@ -946,6 +928,44 @@ pub(crate) fn token_extent(g: &Generator<'_>, expr: &Expr) -> bool {
         ExprNode::Optional { child } | ExprNode::Repeat { child, .. } => direct_token(g, child),
         _ => false,
     }
+}
+
+/// 式の出口で作る値の event（`Values`）の種類。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ValuesEvent {
+    /// `Values{wrap,text:false}`。意味値を持つ連接・群・省略・反復。
+    Values { wrap: bool },
+    /// `Values{wrap:false,text:true}`。意味値を持つ選択の、意味値を持たない候補（D-078）。
+    Text,
+}
+
+/// 式 `i` が出口で作る値の event。記録するかどうか（`Demand::keeps`）は呼出し側が決める。
+/// #305 の直接の構築（direct.rs）も同じ判定を使う。
+pub(crate) fn values_event(g: &Generator<'_>, i: usize) -> Option<ValuesEvent> {
+    let expr = &g.ir.semantics.expressions[i];
+    if matches!(
+        expr.node,
+        ExprNode::Seq { .. }
+            | ExprNode::Group { .. }
+            | ExprNode::Optional { .. }
+            | ExprNode::Repeat { .. }
+    ) {
+        if let Some(count) = semantic_shape_of(g, &expr.id) {
+            // The lowered separator/element pair is plumbing, not a source
+            // group whose delimiters belong to a scalar text value.
+            // D-168: Classic の `CaptureBindingPlan.markSemanticValues` と同じく、一致範囲を
+            // 字句値に畳む連接・群は値の境界（capture site・規則の本体・省略や反復の項目）だけ。
+            let boundary = matches!(
+                expr.node,
+                ExprNode::Optional { .. } | ExprNode::Repeat { .. }
+            ) || g.value_boundaries.contains(&i);
+            let wrap = count != Cardinality::List
+                && !expr.id.as_str().ends_with("/lower/separated/2")
+                && boundary;
+            return Some(ValuesEvent::Values { wrap });
+        }
+    }
+    g.text_alternatives.contains(&i).then_some(ValuesEvent::Text)
 }
 
 /// #308: 値の event を記録する文。読む側のいない式（`keeps` が偽）では、出現表を求められたときだけ。

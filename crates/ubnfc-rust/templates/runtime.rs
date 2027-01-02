@@ -534,6 +534,10 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     pub statistics: Statistics,
     /// AST の構築先（D-077）。節点・Text はここへ積み、所有 `Ast` はここから写す。
     pub tree: AstTree,
+    /// #305: typed AST を直接組むときの値の stack（direct.rs）。`build_values` の `out` にあたる。
+    pub(crate) dv: Vec<u32>,
+    /// #305: 解析の全体で typed AST を直接組んだ。`finish` は `dv` を入口の値にする。
+    pub(crate) direct: bool,
     /// AST 構築の走査用 stack の再利用 pool（再帰するので複数）。
     stacks: Vec<Vec<(EventId, bool)>>,
     /// AST 構築の作業 Vec の再利用 pool（capture 出現、field 値、field 文字列）。
@@ -900,6 +904,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             saved_effects: buffers.saved_effects,
             statistics: Statistics::default(),
             tree: buffers.tree,
+            dv: Vec::new(),
+            direct: false,
             stacks: buffers.stacks,
             captures_pool: buffers.captures_pool,
             values_pool: buffers.values_pool,
