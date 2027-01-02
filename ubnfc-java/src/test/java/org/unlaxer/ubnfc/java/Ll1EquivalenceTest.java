@@ -47,9 +47,9 @@ class Ll1EquivalenceTest {
         Path fixtures = Path.of("../fixtures/driver-parity");
         var ir = IrReader.read(fixtures.resolve("ll1.ir.json"));
         assertTrue(new JavaEmitter(ir, "ll1.shared").sources().get("ll1/shared/Ll1ProbeParser.java")
-            .contains("recognizeLl1(LL1,"));
+            .contains("s.recognizeLl1("));
         try (var h = new CompilerHarness(ir, "ll1.shared")) {
-            assertEquals(false, get(h.options.getField("RECOGNIZE").get(null), "ll1"));
+            assertEquals(true, get(h.options.getField("RECOGNIZE").get(null), "ll1"));
             var cases = Json.array(Json.read(Files.readString(fixtures.resolve("ll1.json"))));
             for (Object item : cases) {
                 var row = Json.object(item);
@@ -71,19 +71,30 @@ class Ll1EquivalenceTest {
         }
     }
 
-    @Test void jsonRootCoversAllStatesAndRuns() throws Exception {
-        var table = json.parser.getDeclaredField("LL1");
-        table.setAccessible(true);
-        Object[] states = (Object[]) table.get(null);
-        assertEquals(IrReader.read(JSON).semantics().expressions().size(), states.length);
-        for (Object state : states) assertNotNull(state);
-        var machine = json.loader.loadClass(json.pkg + ".internal.Ll1Machine");
-        var run = machine.getDeclaredMethod("run", states.getClass(), int.class, char[].class, int.class, int.class, boolean.class);
+    private static List<String> functions(CompilerHarness h) {
+        return java.util.Arrays.stream(h.parser.getDeclaredMethods()).map(java.lang.reflect.Method::getName)
+            .filter(name -> name.matches("ll\\d+")).sorted().toList();
+    }
+
+    @Test void jsonRootBecomesFunctionsAndRuns() throws Exception {
+        int states = IrReader.read(JSON).semantics().expressions().size(), functions = functions(json).size();
+        assertTrue(functions > 50 && functions < states, "一括走査の根より先には作らない: " + functions);
+        assertThrows(ClassNotFoundException.class, () -> json.loader.loadClass(json.pkg + ".internal.Ll1Machine"));
+        var run = json.parser.getDeclaredMethod("ll0", char[].class, int.class, int.class);
         run.setAccessible(true);
         char[] input = " [ \"😀\", true, 1e3 ] ".toCharArray();
-        assertEquals(input.length, run.invoke(null, states, 0, input, 0, 9999, true));
-        assertEquals(input.length, run.invoke(null, states, 0, input, 0, 9999, false));
-        assertEquals(-1, run.invoke(null, states, 0, input, 0, 1, false));
+        assertEquals(input.length, run.invoke(null, input, 0, 32));
+        assertEquals(-1, run.invoke(null, "[1,]".toCharArray(), 0, 32));
+        assertEquals(-2 - 1, run.invoke(null, input, 0, 1), "段数が足りないときは、止まった位置を返す");
+    }
+
+    @Test void nestingBeyondTheCallLimitResumes() throws Exception {
+        for (int levels : List.of(31, 32, 33, 96, 300)) {
+            String deep = "[".repeat(levels) + "0" + "]".repeat(levels);
+            for (String input : List.of(deep, "[" + deep + ", 1, {\"a\": " + deep + "}, \"😀\"]", "[1, " + deep, deep + "]"))
+                for (int depth : List.of(levels, 2 * levels, 10_000))
+                    equivalent(json, input, recognize(json, true, depth));
+        }
     }
 
     @Test void jsonCorpusAndResourceLimits() throws Exception {
@@ -129,12 +140,12 @@ class Ll1EquivalenceTest {
         var rootMemo = Json.object(entries.getFirst());
         rootMemo.put("cacheSuccess", true);
         entries.set(0, rootMemo);
-        assertFalse(parserSource(root).contains("recognizeLl1(LL1, 0,"));
+        assertFalse(parserSource(root).contains("s.recognizeLl1(ll0("));
 
         var p4 = IrReader.read(Path.of("../ir/frozen/tinyexpression-p4-f86ce8a5.ir.json"));
         assertFalse(p4.plan().ll1().isEmpty());
         assertTrue(new JavaEmitter(p4, "ll1.generated.p4").sources().values().stream()
-            .noneMatch(source -> source.contains("recognizeLl1(LL1,")));
+            .noneMatch(source -> source.contains("s.recognizeLl1(")));
     }
 
     @Test void reorderedTableUsesExpressionIds() throws Exception {
@@ -167,7 +178,7 @@ class Ll1EquivalenceTest {
             rows.set(i, row);
         }
         plan.put("ll1", rows.reversed());
-        assertTrue(parserSource(root).contains("recognizeLl1(LL1, " + last + ","));
+        assertEquals(parserSource(Json.object(Json.read(Files.readString(JSON)))), parserSource(root));
     }
 
     private static String parserSource(Map<String, Object> root) throws Exception {
@@ -199,7 +210,7 @@ class Ll1EquivalenceTest {
             state(b, false, "literal", "value", "b", "wordBoundary", false),
             state(repeat, false, "repeat", "target", 5, "min", 0, "max", 2)));
         try (var h = f.compile()) {
-            assertNotNull(h.parser.getDeclaredField("LL1"));
+            assertFalse(functions(h).isEmpty());
             Object prefix = recognize(h, false, 10_000);
             for (String input : List.of("foo", "foo1", "foo_", "foo-é", "foo😀", "😀a", "😀aba", "😀abababa", "😀abababab",
                 "\ud83d", "\ude00", "😀abracadabra")) {
@@ -230,7 +241,7 @@ class Ll1EquivalenceTest {
             state(other, true, "literal", "value", "y", "wordBoundary", false),
             state(x, false, "literal", "value", "x", "wordBoundary", false)));
         try (var h = f.compile()) {
-            assertNotNull(h.parser.getDeclaredField("LL1"));
+            assertFalse(functions(h).isEmpty());
             Object limited = recognize(h, true, 1);
             assertFalse(ok(h.parse("x", limited)));
             equivalent(h, "x", limited);

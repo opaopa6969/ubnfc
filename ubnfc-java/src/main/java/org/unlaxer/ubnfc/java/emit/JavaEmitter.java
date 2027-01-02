@@ -175,7 +175,7 @@ public final class JavaEmitter {
         ll1 = new Ll1(ir, expressions, rules, tokens, id -> {
             var entry = memo.get(id);
             return entry == null ? ruleBodies.contains(id) : entry.cacheSuccess() || entry.cacheFailure();
-        }, scanning, parser);
+        }, scanning, exprIds);
     }
     public Map<String, String> sources() throws IOException {
         var result = new TreeMap<String, String>(); String prefix = pkg.replace('.', '/') + "/";
@@ -198,7 +198,7 @@ public final class JavaEmitter {
         var result = new TreeMap<String, String>(); String prefix = spkg.replace('.', '/') + "/";
         for (String name : List.of("Span", "Capture", "Diagnostic", "MappingException", "ParseOptions", "ParseResult", "LexingSession", "TokenScanner", "Json", "SourceName", "ValueSpan"))
             result.put(prefix + "api/" + name + ".java", resource("/templates/api/" + name + ".java").replace("generated.", spkg + "."));
-        for (String name : List.of("AstEvent", "Recipe", "Session", "Ll1Machine", "ValuePositions")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", spkg + "."));
+        for (String name : List.of("AstEvent", "Recipe", "Session", "ValuePositions")) result.put(prefix + "internal/" + name + ".java", resource("/templates/internal/" + name + ".java").replace("generated.", spkg + "."));
         result.put(prefix + "internal/LexicalExpression.java", resource("/templates/internal/LexicalExpression.java").replace("generated.", spkg + "."));
         for (String name : List.of("Input", "Cursor", "MemoTable", "ScopeStore", "Diagnostics", "Severity"))
             result.put(prefix + "rt/" + name + ".java", resource("/runtime/ubnfc/rt/" + name + ".java").replace("package ubnfc.rt;", "package " + spkg + ".rt;"));
@@ -584,7 +584,7 @@ public final class JavaEmitter {
         // #189: 候補 snapshot の要求（null は通常の解析）。
         if (mapped != null) { pd += ", Mapped mapped"; pa += ", mapped"; }
         String none = (semanticPredicates ? ", null" : "") + (mapped != null ? ", null" : "");
-        var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + support + ".api.*;\nimport " + support + ".internal.AstEvent;" + (ll1.enabled() ? "\nimport " + support + ".internal.Ll1Machine;" : "") + "\nimport " + support + ".internal.Session;\nimport " + support + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
+        var out = new StringBuilder("package " + pkg + ";\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.regex.Pattern;\nimport " + support + ".api.*;\nimport " + support + ".internal.AstEvent;" + "\nimport " + support + ".internal.Session;\nimport " + support + ".internal.Session.*;\n\npublic final class " + parser + " {\n    private " + parser + "() {}\n");
         // #270: 共有する共通部分の版の印を、パーサーの読み込み時に照合する（別の版の共通部分と混ざったら、ここで止まる）。
         if (sharedSupport) out.append("    static { SupportVersion.require(").append(q(supportMark())).append(", ").append(q(pkg + "." + parser)).append("); }\n");
         if (ir.semantics().lexing().stream().anyMatch(GrammarIr.LexingProfile::tokens)) out.append("    public static ParseResult<").append(ast).append("> parseWithLexing(CharSequence source, ParseOptions.LexingMode mode) { return parse(source, ParseOptions.DEFAULT.withLexingMode(mode).withLexemes(true)); }\n");

@@ -1,16 +1,8 @@
-/// 出現（capture / rule / token）の収集と、AST 構築が rule ごとに読む直下 capture 表を
-/// 1 回の走査で作る。以前は出現収集の後に AST 構築が rule ごとに `collect_captures` で
-/// 同じ木をもう一度下っていた。
-///
-/// 直下 capture 表の作り方: capture は完了順に `pending` へ積む。走査は深さ優先なので
-/// rule R に入った時点の `pending` の長さ `start` を覚えておけば、R が完了した時点の
-/// `pending[start..]` はちょうど「R の直下 capture（間に別の rule を挟まないもの）を完了順に
-/// 並べたもの」になる（内側の rule は自分の完了時に自分の分を抜き取って `pending` を
-/// `start` まで戻すため、R の分だけが連続して残る）。これを `caps_flat` へ移して
-/// `(開始, 個数)` を rule の event id に記録する。公開する出現（`captures` / `lexical` /
-/// `tokens`）の並びと番号付けは従来どおり。
+/// 公開する出現表（capture / rule / token）を 1 回の走査で作る。`occurrences` / `lexical` を求められた
+/// 解析だけが呼ぶ。AST の構築は規則ごとに `rule_captures` で直下の capture を集めるので、この走査は要らない
+/// （#308）。
 #[inline(never)]
-fn occurrences<const OBSERVE: bool>(
+fn occurrences(
     &mut self,
     root: EventId,
 ) -> (Vec<Capture>, Vec<LexicalOccurrence>, Vec<LexicalOccurrence>) {
@@ -19,44 +11,23 @@ fn occurrences<const OBSERVE: bool>(
     // complex-x64 9,731+10,824 / 80,246）。1/4 は 2 倍以上の過大確保で、x64 では
     // `Capture` 72 byte × 20,061 を確保して半分しか使っていなかった。
     let estimate = self.arena.len() / 6 + 8;
-    // 公開観測を要求しない AST 走査では、出現表の分岐をコンパイル時に取り除く。
-    let build_ast = !OBSERVE || self.options.wants_ast();
-    let want_lexical = OBSERVE && self.options.lexical;
-    // 公開する出現表は opt-in（D-035）。見積りで確保するのは要求されたときだけ
-    // （AST だけのときに JSON 1 MB で 260,000 × 72 byte を確保して捨てていた）。
-    let want_occurrences = OBSERVE;
-    let mut captures = Vec::with_capacity(if want_occurrences { estimate } else { 0 });
+    let want_lexical = self.options.lexical;
+    let mut captures = Vec::with_capacity(estimate);
     let mut lexical = Vec::new();
     let mut tokens = Vec::new();
-    // AST の直下 capture 表（`pending` / `caps_flat`）は `build_ast` のままで、出現表の flag には
-    // 依らない。走査の骨組み（rule ごとの開始位置）はどちらかが要るときに積む。
-    let want_intervals = build_ast || want_occurrences;
     // 未完了の rule に属する capture の番号（完了順）。rule の完了時にその rule の
     // 完了順を直接書き込むので、所属表と後段の付け直しの走査は要らない。
-    let mut pending_ids: Vec<u32> = Vec::with_capacity(if want_occurrences { estimate } else { 0 });
-    // rule ごとの開始位置。`.0` は直下 capture 表（AST 用）、`.1` は公開出現の番号（出現表用）。
-    let mut rule_starts: Vec<(u32, u32)> = Vec::new();
+    let mut pending_ids: Vec<u32> = Vec::with_capacity(estimate);
+    // rule ごとの `pending_ids` の開始位置。
+    let mut rule_starts: Vec<u32> = Vec::with_capacity(64);
     let mut rule_occurrences: u32 = 0;
     let mut rule_order: u32 = 0;
-    // 直下 capture 表（AST を作るときだけ）。event id で索く表は伸長だけする（本文の注記参照）。
-    let mut caps_flat = std::mem::take(&mut self.caps_flat);
-    let mut pending = std::mem::take(&mut self.caps_pending);
-    if want_intervals {
-        rule_starts.reserve(64);
-    }
-    if build_ast {
-        caps_flat.clear();
-        caps_flat.reserve(estimate);
-        pending.clear();
-    }
     // stack の要素は (event, 親 rule 出現, 出口か, 自身の rule 出現)。無しは u32::MAX。
     // event id も出現番号も入力 byte 数（u32 上限）で抑えられるので u32 に詰める（1 要素 16 byte）。
     const NONE: u32 = u32::MAX;
     let mut stack: Vec<(u32, u32, bool, u32)> = Vec::with_capacity(64);
     stack.push((root.0 as u32, NONE, false, NONE));
     let mut lexical_order = 0;
-    // AST 木の見積り（D-077）: 完了した規則が作る record の slot 数の和。
-    let mut rule_slots = 0usize;
     while let Some((mut id, mut parent, done, current)) = stack.pop() {
         // 左枝や単一の子へはそのまま降り、未訪問の右枝と完了処理だけを積む。
         // packed event から、走査の各段階で必要な欄だけを読む。
@@ -69,35 +40,23 @@ fn occurrences<const OBSERVE: bool>(
                 }
                 EV_VALUES | EV_NEST => id = event.w[2],
                 EV_CAPTURE => {
-                    let child = event.w[3];
                     if !done {
                         stack.push((id, parent, true, NONE));
-                        id = child;
+                        id = event.w[3];
                         continue;
                     }
                     let site = event.w[0] as usize;
                     /*__HIDDEN_SITE__*/let span = event.span_at(1);
-                    if build_ast {
-                        let child = EventId(child as usize);
-                        let extent = if event.flags != 0 {
-                            self.selected_extent(child, span)
-                        } else {
-                            span
-                        };
-                        pending.push((site, extent, child));
-                    }
-                    if want_occurrences {
-                        let order = captures.len();
-                        pending_ids.push(order as u32);
-                        captures.push(Capture {
-                            rule_completion_order: 0,
-                            occurrence_id: order,
-                            site_id: SITES[site].0,
-                            name: SITES[site].1,
-                            span: self.span(span),
-                            completion_order: order,
-                        });
-                    }
+                    let order = captures.len();
+                    pending_ids.push(order as u32);
+                    captures.push(Capture {
+                        rule_completion_order: 0,
+                        occurrence_id: order,
+                        site_id: SITES[site].0,
+                        name: SITES[site].1,
+                        span: self.span(span),
+                        completion_order: order,
+                    });
                     break;
                 }
                 EV_TOKEN => {
@@ -117,62 +76,36 @@ fn occurrences<const OBSERVE: bool>(
                 EV_RULE => {
                     let rule = event.w[0] as usize;
                     if !done {
-                        if want_intervals {
-                            rule_starts.push((pending.len() as u32, pending_ids.len() as u32));
+                        rule_starts.push(pending_ids.len() as u32);
+                        let index = rule_occurrences;
+                        rule_occurrences += 1;
+                        if want_lexical {
+                            lexical.push(LexicalOccurrence {
+                                occurrence_id: index as usize,
+                                parent_occurrence_id: (parent != NONE).then_some(parent as usize),
+                                rule_id: RULES[rule],
+                                expr_id: BODIES[rule],
+                                span: self.span(event.span_at(1)),
+                                completion_order: 0,
+                            });
                         }
-                        let index = if want_occurrences {
-                            let index = rule_occurrences;
-                            rule_occurrences += 1;
-                            if want_lexical {
-                                lexical.push(LexicalOccurrence {
-                                    occurrence_id: index as usize,
-                                    parent_occurrence_id: (parent != NONE).then_some(parent as usize),
-                                    rule_id: RULES[rule],
-                                    expr_id: BODIES[rule],
-                                    span: self.span(event.span_at(1)),
-                                    completion_order: 0,
-                                });
-                            }
-                            index
-                        } else {
-                            parent
-                        };
                         stack.push((id, parent, true, index));
                         id = event.w[3];
                         parent = index;
                         continue;
                     }
-                    if want_intervals {
-                        let (cap_start, id_start) = rule_starts.pop().unwrap_or((0, 0));
-                        if build_ast {
-                            rule_slots += RULE_SLOTS[rule] as usize;
-                            let start = cap_start as usize;
-                            let offset = caps_flat.len();
-                            caps_flat.extend_from_slice(&pending[start..]);
-                            pending.truncate(start);
-                            self.set_rule_caps(
-                                EventId(id as usize),
-                                (offset as u32, (caps_flat.len() - offset) as u32),
-                            );
-                        }
-                        if want_occurrences {
-                            let start = id_start as usize;
-                            // この rule の直下 capture に rule 完了順を書く（後段の走査の代わり）。
-                            for &order in &pending_ids[start..] {
-                                captures[order as usize].rule_completion_order =
-                                    rule_order as usize;
-                            }
-                            pending_ids.truncate(start);
-                        }
+                    // この rule の直下 capture に rule 完了順を書く（後段の走査の代わり）。
+                    let start = rule_starts.pop().unwrap_or(0) as usize;
+                    for &order in &pending_ids[start..] {
+                        captures[order as usize].rule_completion_order = rule_order as usize;
                     }
-                    if current != NONE {
-                        rule_order += 1;
-                        if want_lexical {
-                            let node: &mut LexicalOccurrence = &mut lexical[current as usize];
-                            node.completion_order = lexical_order;
-                        }
-                        lexical_order += 1;
+                    pending_ids.truncate(start);
+                    rule_order += 1;
+                    if want_lexical {
+                        let node: &mut LexicalOccurrence = &mut lexical[current as usize];
+                        node.completion_order = lexical_order;
                     }
+                    lexical_order += 1;
                     break;
                 }
                 _ => break,
@@ -182,18 +115,6 @@ fn occurrences<const OBSERVE: bool>(
     for token in &mut tokens {
         token.occurrence_id += lexical.len();
     }
-    if build_ast {
-        // 木は所有 `Ast` だけの parse では pool に戻るので、既に足りていれば確保しない。
-        // 根以外の値はどれかの capture の値なので、節点数は capture 数でほぼ決まる
-        // （JSON 1 MB: capture 178,342 / 節点 178,343。P4 x64: capture 9,731 / 節点 10,434。
-        // P4 は leaf 型への昇格が節点を足す）。slot は record の field 分（`RULE_SLOTS`）と
-        // list の要素（capture 数が上限）。
-        let captured = caps_flat.len();
-        self.tree
-            .reserve(captured + captured / 8 + 1, rule_slots + captured);
-    }
-    self.caps_flat = caps_flat;
-    self.caps_pending = pending;
     (captures, lexical, tokens)
 }
 fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>) {
@@ -468,15 +389,12 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         (vec![], vec![])
     };
     diagnostics.splice(0..0, recovery_diagnostics);
-    // 走査は AST の直下 capture 表のために `build_ast` でも要る。公開する出現表を作るかは
-    // `occurrences` / `lexical` が決める（D-035）。認識だけで要求も無ければ走査ごと省く。
+    // 公開する出現表は `occurrences` / `lexical` で求められたときだけ作る（D-035）。
     // 出現表は解析全体が成立したときだけ公開する（D-158）。回復した解析は、回復領域の
     // `capture_occurrences` が表の添字を指すので、入力が残っていても公開する。
     let (captures, lexical, tokens) =
         if (ok || !recoveries.is_empty()) && (self.options.occurrences || self.options.lexical) {
-            self.occurrences::<true>(step.events)
-        } else if ok && self.options.wants_ast() {
-            self.occurrences::<false>(step.events)
+            self.occurrences(step.events)
         } else {
             (vec![], vec![], vec![])
         };
@@ -485,6 +403,9 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     let mut mapped = false;
     self.nested_roots.clear();
     if ok && self.options.wants_ast() {
+        // 木の見積り（D-077）。根以外の値はどれかの capture の値なので、節点と slot の数は記録した
+        // event の数でほぼ決まる。足りなければ伸長する。
+        self.tree.reserve(self.arena.len() / 4 + 8, self.arena.len() / 3 + 8);
         match self.build_values(step.events).and_then(|mut nodes| {
             /*__HIDDEN_ENTRY__*/
             // D-160: 入口の AST 値は node（写像した規則・enum）で数える（Java は入口の node の列、

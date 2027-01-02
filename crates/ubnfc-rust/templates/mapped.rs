@@ -113,7 +113,6 @@ impl<const DIAG: bool> Session<'_, DIAG> {
                 format!("{what} exceeded"),
             ))
         };
-        self.occurrences::<false>(root);
         let mut calls = Vec::new();
         self.mapped_calls(root, &mut calls);
         // (規則の出現, 深さ, 自分より上の候補の数)

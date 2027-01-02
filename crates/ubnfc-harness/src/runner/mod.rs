@@ -73,6 +73,40 @@ impl Drop for Scratch {
     }
 }
 
+/// source の写しを dest に置く。この後すぐ起動する実行ファイルに使う。
+///
+/// Linux では、書き込みのために開いた記述子がどこかのプロセスに残っていると、その
+/// ファイルの execve は ETXTBSY（Text file busy）で失敗する。試験や `--jobs` のように
+/// 別のスレッドが子を起動しているプロセスで `fs::copy` すると、書き込み中に fork
+/// （posix_spawn を含む）した子が、exec するまでの間その記述子を持ち続ける（O_CLOEXEC
+/// は exec の時にしか閉じない）。そこで Unix では、書き込みを `cp` の子プロセスに任せ、
+/// このプロセスでは dest を書き込みのために開かない。mode は source のもの（umask を除く）。
+pub fn install_executable(source: &Path, dest: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        let output = Command::new("cp")
+            .arg("--")
+            .arg(source)
+            .arg(dest)
+            .stdin(Stdio::null())
+            .output()?;
+        if !output.status.success() {
+            return Err(std::io::Error::other(format!(
+                "cp {} {}: {} {}",
+                source.display(),
+                dest.display(),
+                output.status,
+                String::from_utf8_lossy(&output.stderr).trim()
+            )));
+        }
+        Ok(())
+    }
+    #[cfg(not(unix))]
+    {
+        fs::copy(source, dest).map(drop)
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Options {
     pub lexical: bool,

@@ -94,6 +94,15 @@
 
 ### 変更
 
+- AST・診断を要求しない認識が速くなった（#307、D-091・D-105）。LL(1) で選択が確定する範囲を、表の解釈でなく、状態ごとに
+  生成した関数で読む。JSON では Rust が約 4 倍、Java が約 3 倍。受理・位置・AST・診断は変わらない。
+  - Java の `ParseOptions.ll1` の既定が true になった。戻すには `withLl1(false)`。
+  - 入れ子が深い入力で、上限に当たるたびに同じ範囲を読み直す遅さを直した（96 段の JSON で、Rust は約 15 倍速い）。
+  - 生成物から Java の `internal/Ll1Machine.java` と、Rust の `LL1_TABLE` がなくなった。再生成するときは古いファイルを消す。
+- Rust の生成 parser の typed AST が速くなった（#308、D-181）。誰も読まない event（区切り・空白・呼び捨ての規則など）を記録せず、
+  直下の capture を集める全体の走査をなくした。命令数は JSON 100 KB で 34%、P4 の式で 14% 減り、1 MB の JSON の event の数は 28% になった。
+  AST・範囲・診断は変わらない。`Statistics::recipes`（event の数）は小さくなり、`limits.arena_entries` を小さく指定しているときは、
+  これまでより大きい入力まで解析できる。出現表（`occurrences` / `lexical`）を求めた解析は、これまでどおり全部を記録する。
 - 生成 LSP（Java と Rust）の診断の送り方が変わった（#280、D-176。説明は `docs/lsp-language-adapters.md`）。
   - 変更が止まってから 250 ミリ秒後に、最後の版だけを解析して送る。前と同じく変更ごとに送るには `--diagnostics-delay-ms 0` を付ける。
     Rust で `serve_with`・`serve_regions` を呼んでいるサーバーは変わらない。待つようにするには `serve_stdio`・`serve_regions_stdio` に替える。

@@ -1,6 +1,7 @@
 //! Grammar IR v1 から、外部 runtime に依存しない Rust モジュールを生成する。
 mod ast;
 mod dap;
+mod demand;
 mod diagnostics;
 mod driver;
 mod editor;

@@ -17,8 +17,8 @@ pub(crate) fn call_depths(ir: &GrammarIr) -> std::collections::BTreeMap<&str, u6
 /// `runtime.rs` へ足す、規則ごとの性質の表と Session の実装。
 pub(crate) fn runtime(g: &Generator<'_>, projection: &SourceProjection, runtime: &mut String) {
     for (from, to) in [
-        ("    pub depth: usize,\n    stack_anchor", "    pub depth: usize,\n    /// 候補 snapshot の解析か（#189）。\n    pub snapshot: bool,\n    stack_anchor"),
-        ("            depth: 0,\n            stack_anchor", "            depth: 0,\n            snapshot: false,\n            stack_anchor"),
+        ("    stack_anchor: Option<usize>,", "    /// 候補 snapshot の解析か（#189）。\n    pub snapshot: bool,\n    stack_anchor: Option<usize>,"),
+        ("            stack_anchor: None,", "            snapshot: false,\n            stack_anchor: None,"),
     ] {
         assert!(runtime.contains(from), "runtime template");
         *runtime = runtime.replacen(from, to, 1);

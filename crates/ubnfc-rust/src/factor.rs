@@ -29,7 +29,7 @@
 //! ので対象外。
 use crate::{
     emit::{suffix, Generator},
-    expressions::{capture_events, label_of, memoized, semantic_shape_of},
+    expressions::{capture_events, label_of, memoized, semantic_shape_of, value_event},
     predict::{skip_condition, Guarded},
 };
 use std::fmt::Write;
@@ -306,16 +306,18 @@ impl Emit<'_, '_> {
         ) {
             self.code.push_str("cur.state=st.commit(cur.state);\n");
         }
+        let keeps = g.demand.keeps(self.cands[k]);
         if let Some(count) = semantic_shape_of(g, &seq.id) {
             let wrap =
                 count != Cardinality::List && !seq.id.as_str().ends_with("/lower/separated/2");
-            writeln!(self.code,"cur.events=self.event(Event::Values{{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:{wrap},text:false}});").unwrap();
+            self.code.push_str(&value_event(keeps, &format!("cur.events=self.event(Event::Values{{span:[entry.consumed,cur.state.consumed],child:cur.events,wrap:{wrap},text:false}});\n")));
         } else if g.text_alternatives.contains(&self.cands[k]) {
-            self.code.push_str(
+            self.code.push_str(&value_event(
+                keeps,
                 &crate::expressions::TEXT_ALTERNATIVE_VALUES
                     .replace("out.", "cur.")
                     .replace("[state.", "[entry."),
-            );
+            ));
         }
         self.code.push_str(&capture_events(g, seq, "entry", "cur"));
         let items = items(g, self.cands[k]).unwrap();

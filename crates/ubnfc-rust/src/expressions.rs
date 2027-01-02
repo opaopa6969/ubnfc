@@ -71,6 +71,15 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
     if let Some(fast) = crate::ll1::fast_path(g, i, mode) {
         s.push_str(&fast);
     }
+    // #308: 読む側のいない式は、評価の間だけ event の記録を止める（demand.rs）。
+    let call = if g.demand.mute.contains(&i) {
+        format!("let record=self.mute();let mut out=self.b{i}_{suf}(state);self.record=record;")
+    } else if g.demand.drop.contains(&i) {
+        format!("let mut out=self.b{i}_{suf}(state);if self.slim {{out.events=EventId(0);}}")
+    } else {
+        format!("let mut out=self.b{i}_{suf}(state);")
+    };
+    let keeps = g.demand.keeps(i);
     if memoized {
         s.push_str("let mark=self.mark();\n");
         // scope を読み書きしない（effects が空の）expression は stateVersion に依存しない。
@@ -80,11 +89,11 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             "self.scope.state_version()".to_owned()
         };
         writeln!(s,"let key=self.memo_key(Key {{expression:{i},state,matched_mode:{mode},version:{version}}});if let Some(hit)=self.lookup(key.as_ref()) {{return hit;}}").unwrap();
-        writeln!(s, "self.display_enter(state.consumed.max(state.matched));let mut out=self.b{i}_{suf}(state);self.display_reach(out.state.consumed.max(out.state.matched));\nif out.ok {{").unwrap();
+        writeln!(s, "self.display_enter(state.consumed.max(state.matched));{call}self.display_reach(out.state.consumed.max(out.state.matched));\nif out.ok {{").unwrap();
     } else if leaf {
-        writeln!(s, "let mut out=self.b{i}_{suf}(state);self.display_reach(out.state.consumed.max(out.state.matched));\nif out.ok {{").unwrap();
+        writeln!(s, "{call}self.display_reach(out.state.consumed.max(out.state.matched));\nif out.ok {{").unwrap();
     } else {
-        writeln!(s, "let mut out=self.b{i}_{suf}(state);\nif out.ok {{").unwrap();
+        writeln!(s, "{call}\nif out.ok {{").unwrap();
     }
     if matches!(
         expr.node,
@@ -116,12 +125,12 @@ pub(crate) fn generate(g: &Generator<'_>, i: usize, mode: bool) -> Result<String
             let wrap = count != Cardinality::List
                 && !expr.id.as_str().ends_with("/lower/separated/2")
                 && boundary;
-            writeln!(s,"out.events=self.event(Event::Values{{span:[state.consumed,out.state.consumed],child:out.events,wrap:{wrap},text:false}});").unwrap();
+            s.push_str(&value_event(keeps, &format!("out.events=self.event(Event::Values{{span:[state.consumed,out.state.consumed],child:out.events,wrap:{wrap},text:false}});\n")));
         } else if g.text_alternatives.contains(&i) {
-            s.push_str(TEXT_ALTERNATIVE_VALUES);
+            s.push_str(&value_event(keeps, TEXT_ALTERNATIVE_VALUES));
         }
     } else if g.text_alternatives.contains(&i) {
-        s.push_str(TEXT_ALTERNATIVE_VALUES);
+        s.push_str(&value_event(keeps, TEXT_ALTERNATIVE_VALUES));
     }
     // #172: nested capture の境界。子の event を包むので、mapper は境界の木を辿れる。
     if let Some(kind) = g.nested.get(&i) {
@@ -913,10 +922,7 @@ pub(crate) fn capture_events_of(
         {
             continue;
         }
-        let token_extent = match &expr.node {
-            ExprNode::Optional { child } | ExprNode::Repeat { child, .. } => direct_token(g, child),
-            _ => false,
-        };
+        let token_extent = token_extent(g, expr);
         let span = match capture.span_rule {
             CaptureSpanRule::MatchedExtent => "[state.matched,out.state.matched]",
             CaptureSpanRule::SelectedChildExtent => {
@@ -932,6 +938,23 @@ pub(crate) fn capture_events_of(
     }
     s.replace("out.", &format!("{out}."))
         .replace("[state.", &format!("[{state}."))
+}
+
+/// 省略・反復の項目が token 1 つのときの capture は、token の範囲を値の範囲にする。
+pub(crate) fn token_extent(g: &Generator<'_>, expr: &Expr) -> bool {
+    match &expr.node {
+        ExprNode::Optional { child } | ExprNode::Repeat { child, .. } => direct_token(g, child),
+        _ => false,
+    }
+}
+
+/// #308: 値の event を記録する文。読む側のいない式（`keeps` が偽）では、出現表を求められたときだけ。
+pub(crate) fn value_event(keeps: bool, statement: &str) -> String {
+    if keeps {
+        statement.to_owned()
+    } else {
+        format!("if !self.slim {{{}}}\n", statement.trim_end())
+    }
 }
 
 /// D-078: 意味値を持たない選択候補が採用されたときの値。一致範囲の字句 1 つ（空の一致でも）。

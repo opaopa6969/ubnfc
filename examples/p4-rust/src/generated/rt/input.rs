@@ -58,6 +58,38 @@ impl<'a> Input<'a> {
         Some(byte - extra)
     }
 
+    /// `byte_to_cp` と同じ値。`near` は前の探索の結果の位置で、そこから数個だけ進むか戻って探し、
+    /// 離れていれば二分探索する（#308）。木の節点は位置の順にほぼ並ぶので、たいてい数個で済む。
+    pub fn byte_to_cp_near(&self, byte: usize, near: &mut usize) -> Option<usize> {
+        if !self.is_boundary(byte) {
+            return None;
+        }
+        if self.non_ascii.is_empty() {
+            return Some(byte);
+        }
+        let mut count = (*near).min(self.non_ascii.len());
+        let mut steps = 0;
+        loop {
+            if self.non_ascii.get(count).is_some_and(|end| end.byte <= byte) {
+                count += 1;
+            } else if count > 0 && self.non_ascii[count - 1].byte > byte {
+                count -= 1;
+            } else {
+                break;
+            }
+            steps += 1;
+            if steps == 8 {
+                count = self.non_ascii.partition_point(|end| end.byte <= byte);
+                break;
+            }
+        }
+        *near = count;
+        let extra = count
+            .checked_sub(1)
+            .map_or(0, |i| self.non_ascii[i].byte - self.non_ascii[i].cp);
+        Some(byte - extra)
+    }
+
     /// EOF を含む code point index を byte offset に戻す。
     pub fn cp_to_byte(&self, cp: usize) -> Option<usize> {
         if cp > self.code_points {

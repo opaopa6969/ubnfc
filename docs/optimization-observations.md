@@ -21,6 +21,7 @@ Rust はすべての結果フィールドから Statistics だけを除いて比
 | `Session.factoring` / `ubnfc.factor` | `ParseOptions.factor` | Java は診断なし・lexical trace なしで適用する。Rust の診断あり経路も含め、意味は共通 |
 | `Session.plainMatch` / `ubnfc.plainmatch` | 独立した公開スイッチなし | scope 効果のない認識専用経路で成功値を共有する。既存 `PlainMatchEquivalenceTest` も CI で実行する |
 | `Session.astBypass` / `ubnfc.astwrap` | 独立した公開スイッチなし | AST / scope が読まない capture の包みを省く。出現を要求した場合は省略しない |
+| 対応する公開オプションなし | 独立した公開スイッチなし（`ParseOptions.occurrences` を求めると全 event を記録する） | AST / scope が読まない event を省く（D-181）。Java の `astBypass` に当たる。`event_demand` の試験が両方の結果を比べる |
 | `ParseOptions.memo` | `ParseOptions.memo` | IR の安全性と省略証明に従う。オンでもすべての式をキャッシュする意味ではない |
 | 対応する公開オプションなし | `lexical_cache` | 既定オフの、入力位置ごとの終端照合キャッシュ。オン／オフで意味は変わらない |
 | 対応する公開オプションなし | `reuse_buffers` | 同一 thread の容量付き buffer を再利用する。前の入力・効果・memo・計数を次の解析へ持ち越さない |
@@ -47,7 +48,7 @@ Statistics は Rust 固有の実装計測 API として維持し、Java の Pars
 | `memo_hits` | memo の結果を再生した回数 |
 | `memo_entries` | 返却 attempt の終了時に memo 表が保持する entry 数 |
 | `memo_max_probe` | memo 表と trivia cache の probe 長の最大値。entry 数や hit 数とは別 |
-| `recipes` | 終了時の event arena の長さから sentinel 1 件を除いた値。採用された AST node 数ではない |
+| `recipes` | 終了時の event arena の長さから sentinel 1 件を除いた値。採用された AST node 数ではない。出現表を求めない解析は読む側のいない event を記録しないので、`occurrences` の有無で変わる（D-181） |
 | `ast_nodes` | mapping が作った typed AST node 数。所有 AST と arena の表現で二重計数しない |
 | `lexical_runs` | combined DFA を実行した回数（位置キャッシュの miss） |
 | `lexical_probes` | 位置キャッシュによる終端照合要求数（hit と miss） |

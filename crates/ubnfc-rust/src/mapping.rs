@@ -95,33 +95,6 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
             .collect::<Vec<_>>()
     )
     .unwrap();
-    // D-077: 規則が作る record の slot 数（木の slot の見積りに使う。record を作らない規則は 0）。
-    writeln!(
-        s,
-        "const RULE_SLOTS:&[u32]=&{:?};",
-        g.ir.semantics
-            .rules
-            .iter()
-            .map(|r| {
-                let recipe =
-                    g.ir.semantics
-                        .recipes
-                        .iter()
-                        .find(|recipe| recipe.rule_id == r.symbol_id);
-                let ty = recipe
-                    .and_then(|recipe| recipe.result_type_id.as_deref())
-                    .and_then(|id| g.ir.semantics.ast_types.iter().find(|t| t.id() == id));
-                match ty {
-                    Some(AstType::Record { fields, .. }) if !r.skip => fields
-                        .iter()
-                        .map(|f| Repr::of(f).slots() as u32)
-                        .sum::<u32>(),
-                    _ => 0,
-                }
-            })
-            .collect::<Vec<_>>()
-    )
-    .unwrap();
     writeln!(
         s,
         "const SITES:&[(&str,&str)]=&{:?};",
@@ -138,10 +111,10 @@ pub(crate) fn generate(g: &Generator<'_>) -> Result<String, EmitError> {
 loop {match self.ev(root) {
 Event::Capture{child,..}|Event::Nest{child,..}=>root=child,
 Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}return Ok(());},
-Event::Rule{rule,span,child,caps}=>return self.build_rule(rule,caps,span,child,out),
+Event::Rule{rule,span,child}=>return self.build_rule(rule,span,child,out),
 Event::Join(..)=>break,
 _=>return Ok(()),}}
-let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}|Event::Nest{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}\nfn leaf(&mut self,ty:usize,span:Span,text:u32)->MappingResult<u32> {let span=self.span(span);self.tree.set_extent(text,span);match ty {\n");
+let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}|Event::Nest{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child}=>self.build_rule(rule,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}\nfn leaf(&mut self,ty:usize,span:Span,text:u32)->MappingResult<u32> {let span=self.span(span);self.tree.set_extent(text,span);match ty {\n");
     let mut leaves = std::collections::BTreeSet::new();
     for recipe in &g.ir.semantics.recipes {
         if let Some(leaf) = &recipe.leaf_fallback {
@@ -185,16 +158,16 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
     }
     if leaves.is_empty() {
         s = s.strip_suffix("match ty {\n").unwrap().to_owned();
-        s.push_str("let _=(span,text);Err(mapping_failure(format!(\"unknown leaf type {ty}\")))}\nfn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);let result=match rule {\n");
+        s.push_str("let _=(span,text);Err(mapping_failure(format!(\"unknown leaf type {ty}\")))}\nfn build_rule(&mut self,rule:usize,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);let result=match rule {\n");
     } else {
-        s.push_str("_=>{let _=(span,text);Err(mapping_failure(format!(\"unknown leaf type {ty}\")))}}}\nfn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);let result=match rule {\n");
+        s.push_str("_=>{let _=(span,text);Err(mapping_failure(format!(\"unknown leaf type {ty}\")))}}}\nfn build_rule(&mut self,rule:usize,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);let result=match rule {\n");
     }
     // #166: custom ADAPTER の文法は、端が投影・生成 source の token なら record の範囲の端をその論理範囲にする
     // （Classic の CST は source token の位置を持つ）。
     if crate::emit::custom_adapters(g.ir) {
         s = s.replacen(
-            "let _=(caps,span,child,&out);let result=match rule {",
-            "let _=(caps,span,child,&out);let span=if self.sources.is_empty() {span} else {self.source_extent(span,child)};let result=match rule {",
+            "let _=(span,child,&out);let result=match rule {",
+            "let _=(span,child,&out);let span=if self.sources.is_empty() {span} else {self.source_extent(span,child)};let result=match rule {",
             1,
         );
     }
@@ -202,9 +175,9 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
         if opens_value_scope(g, rule) {
             // #86: 写像される規則の本体は新しい値の文脈。外側の値域の中にいても、
             // 自分の field（capture の子）は text 規則の字句を値にしてよい。
-            writeln!(s, "{i}=>{{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_{i}(caps,span,child,out);self.value_region=outer;built}},").unwrap();
+            writeln!(s, "{i}=>{{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_{i}(span,child,out);self.value_region=outer;built}},").unwrap();
         } else {
-            writeln!(s, "{i}=>self.map_rule_{i}(caps,span,child,out),").unwrap();
+            writeln!(s, "{i}=>self.map_rule_{i}(span,child,out),").unwrap();
         }
     }
     s.push_str("_=>Err(mapping_failure(format!(\"unknown rule {rule}\"))),};result.map_err(|mut failure|{failure.span.get_or_insert(span);failure})}\n");
@@ -216,7 +189,7 @@ let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=
             .trim_end()
             .strip_suffix(',')
             .unwrap();
-        writeln!(s,"fn map_rule_{i}(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {{let _=(caps,span,child,&out);{body}}}").unwrap();
+        writeln!(s,"fn map_rule_{i}(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {{let _=(span,child,&out);{body}}}").unwrap();
     }
     s.push_str(&finish(g));
     s.push_str("}\n");
@@ -379,7 +352,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
             }
             writeln!(
                 s,
-                "{i}=>{{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;"
+                "{i}=>{{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;"
             )
             .unwrap();
             for (n, f) in fields.iter().enumerate() {
@@ -415,16 +388,17 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                     };
                     writeln!(s, "let f{n}=self.nested_value(&caps,&{sites:?},{leaf})?;").unwrap();
                 } else if text_type(&f.value_type) {
+                    // 値は `out` の上に積み、field ごとに作業用の Vec を借りない（#308）。1 つの値は
+                    // すぐに降ろし、list は node を作るまで `out` に残す。
+                    writeln!(s, "let s{n}=out.len();self.text_values(&caps,&{sites:?},out);").unwrap();
                     match f.cardinality {
                         Cardinality::Scalar => {
-                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if t{n}.len()!=1 {{return Err(mapping_failure({:?}));}}let f{n}=t{n}.pop().unwrap();self.give_values(t{n});",format!("{} requires one value",f.name)).unwrap();
+                            writeln!(s,"if out.len()==s{n} && self.missing_field(&caps,&{sites:?}) {{out.truncate(base);return Ok(());}}if out.len()!=s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=out.pop().unwrap();",format!("{} requires one value",f.name)).unwrap();
                         }
                         Cardinality::Optional => {
-                            writeln!(s,"let mut t{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut t{n});if t{n}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}=t{n}.pop();self.give_values(t{n});",format!("{} requires at most one value", f.name)).unwrap();
+                            writeln!(s,"if out.len()>s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=if out.len()>s{n} {{out.pop()}} else {{None}};",format!("{} requires at most one value", f.name)).unwrap();
                         }
-                        _ => {
-                            writeln!(s, "let mut f{n}=self.take_values();self.text_values(&caps,&{sites:?},&mut f{n});").unwrap();
-                        }
+                        _ => writeln!(s, "let f{n}=[s{n},out.len()];").unwrap(),
                     }
                 } else {
                     let fallback = recipe.leaf_fallback.as_ref().map(|l| {
@@ -434,15 +408,9 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                             .position(|t| t.id() == l.type_id)
                             .unwrap()
                     });
-                    // 作業 Vec はどれも pool から借りる（list は木の slot へ写してから返す）。
-                    let (var, alloc) = if f.cardinality == Cardinality::List {
-                        (format!("f{n}"), format!("let mut f{n}=self.take_values();"))
-                    } else {
-                        (format!("v{n}"), format!("let mut v{n}=self.take_values();"))
-                    };
-                    s.push_str(&alloc);
+                    writeln!(s, "let s{n}=out.len();").unwrap();
                     if matches!(rf.conversion, Conversion::Text | Conversion::Number) {
-                        writeln!(s, "self.text_nodes(&caps,&{sites:?},&mut {var});").unwrap();
+                        writeln!(s, "self.text_nodes(&caps,&{sites:?},out);").unwrap();
                     } else {
                         // #89: 出現の中身が text だけ（意味形 None）の site は、出現 1 つにつき
                         // 一致範囲の字句 1 つを値にする（D-032）。
@@ -460,34 +428,34 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                             .collect::<Vec<_>>();
                         writeln!(
                             s,
-                            "self.node_values(&caps,&{sites:?},&{text_sites:?},&{empty_sites:?},{fallback:?},&mut {var})?;"
+                            "self.node_values(&caps,&{sites:?},&{text_sites:?},&{empty_sites:?},{fallback:?},out)?;"
                         )
                         .unwrap();
                     }
                     let check = accepts(g, &f.value_type, "value");
                     writeln!(
                         s,
-                        "if !{var}.iter().all(|value|{check}) {{return Err(mapping_failure({:?}));}}",
+                        "if !out[s{n}..].iter().all(|value|{check}) {{return Err(mapping_failure({:?}));}}",
                         format!("{}: mapped value type mismatch", f.name)
                     )
                     .unwrap();
                     match f.cardinality {
-                        Cardinality::List => {}
+                        Cardinality::List => writeln!(s, "let f{n}=[s{n},out.len()];").unwrap(),
                         Cardinality::Optional => {
-                            writeln!(s,"if {var}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
+                            writeln!(s,"if out.len()>s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=if out.len()>s{n} {{out.pop()}} else {{None}};",format!("{} requires at most one node",f.name)).unwrap();
                         }
                         Cardinality::Scalar if nullable(&f.value_type) => {
-                            writeln!(s,"if {var}.len()>1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop();self.give_values({var});",format!("{} requires at most one node",f.name)).unwrap();
+                            writeln!(s,"if out.len()>s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=if out.len()>s{n} {{out.pop()}} else {{None}};",format!("{} requires at most one node",f.name)).unwrap();
                         }
                         _ => {
-                            writeln!(s,"if {var}.is_empty() && self.missing_field(&caps,&{sites:?}) {{return Ok(());}}if {var}.len()!=1 {{return Err(mapping_failure({:?}));}}let f{n}={var}.pop().unwrap();self.give_values({var});",format!("{} requires one node",f.name)).unwrap();
+                            writeln!(s,"if out.len()==s{n} && self.missing_field(&caps,&{sites:?}) {{out.truncate(base);return Ok(());}}if out.len()!=s{n}+1 {{return Err(mapping_failure({:?}));}}let f{n}=out.pop().unwrap();",format!("{} requires one node",f.name)).unwrap();
                         }
                     }
                 }
                 let fty = match repr {
                     Repr::Text | Repr::Node | Repr::Nested => "u32",
                     Repr::OptText | Repr::OptNode => "Option<u32>",
-                    Repr::TextList | Repr::NodeList => "Vec<u32>",
+                    Repr::TextList | Repr::NodeList => "[usize;2]",
                 };
                 writeln!(s, "let f{n}:{fty}=f{n};").unwrap();
             }
@@ -582,7 +550,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
                         slots.push(format!("f{n}.unwrap_or(tree::NONE)"))
                     }
                     Repr::TextList | Repr::NodeList => {
-                        write!(s, "let l{n}=self.tree.list(&f{n});self.give_values(f{n});")
+                        write!(s, "let l{n}=self.tree.list(&out[f{n}[0]..f{n}[1]]);")
                             .unwrap();
                         slots.push(format!("l{n}[0]"));
                         slots.push(format!("l{n}[1]"));
@@ -591,7 +559,7 @@ fn rule_mapping(g: &Generator<'_>, i: usize, rule: &Rule) -> Result<String, Emit
             }
             writeln!(
                 s,
-                "let node=self.tree.record(tree::{},{i},span,&[{}]);out.push(node);Ok(())}},",
+                "let node=self.tree.record(tree::{},{i},span,&[{}]);out.truncate(base);out.push(node);Ok(())}},",
                 kind_const(ty),
                 slots.join(",")
             )
