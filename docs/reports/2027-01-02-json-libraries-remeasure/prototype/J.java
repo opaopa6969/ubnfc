@@ -1,0 +1,4 @@
+import java.nio.file.*;
+public class J{static volatile Object k;public static void main(String[] a)throws Exception{String t=Files.readString(Path.of(a[1]));var o=gen.json.api.ParseOptions.RECOGNIZE.withLl1(!a[0].equals("off"));
+if(a[0].equals("check")){StringBuilder b=new StringBuilder();for(int i=1;i<a.length;i++){String s;try{s=Files.readString(Path.of(a[i]));}catch(java.nio.charset.CharacterCodingException e){continue;}var r=gen.json.JsonParser.parse(s,o);b.append(a[i]).append(r.ok()).append(r.consumedCp()).append('\n');}System.out.print(b);return;}
+long s=System.nanoTime();int w=0;while(System.nanoTime()-s<5e9||w<200){k=gen.json.JsonParser.parse(t,o);w++;}double m=1e9;for(int r=0;r<25;r++){int n=Math.max(1,4000000/t.length());s=System.nanoTime();for(int i=0;i<n;i++)k=gen.json.JsonParser.parse(t,o);m=Math.min(m,(System.nanoTime()-s)/1e3/n);}System.out.printf("%s min %.5f us/byte%n",a[2],m/Files.size(Path.of(a[1])));}}

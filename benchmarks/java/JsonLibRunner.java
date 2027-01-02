@@ -1,12 +1,14 @@
-// JSON 専用ライブラリ（Jackson / Gson）の判定と計測を 1 本にしたドライバ（issue #68）。
+// JSON 専用ライブラリ（Jackson / Gson / fastjson2）の判定と計測を 1 本にしたドライバ（issue #68）。
 //
 //   JsonLibRunner check <variant> <file>...
 //       1 行 1 ファイルで TSV: path<TAB>accept|reject<TAB>理由
-//       variant: jackson-default | jackson-strict | jackson-lenient | gson-default | gson-strict
+//       variant: jackson-default | jackson-strict | jackson-lenient | gson-default | gson-strict | fastjson2
 //                | jackson+<JsonReadFeature 名>（その 1 つだけを既定へ足す。帰属の切り分け用）
 //   JsonLibRunner bench <mode> <runs> <runSeconds> <file>...
 //       CSV: impl,input,bytes,mode,iterations,warmup,runs,median_ms,min_ms,max_ms,us_per_byte,mb_per_s,alloc_bytes_per_parse
 //       mode: jackson-stream | jackson-tree | jackson-map | gson-element | gson-map
+//             | fastjson2-skip | fastjson2-map
+//   JsonLibRunner loop <mode> <反復数> <file>   計時せずに回すだけ（命令数の採取用）
 //
 // 計測の作法は benchmarks/java/AntlrRunner.java と揃えてある（同一セッションで交互に
 // 回して並べるため）。違いは warmup の下限だけで、ここでは
@@ -34,6 +36,8 @@
 //   jackson-lenient … 同じ 14 個を**全て on**（寛容モードが n_ を何件受理するかを見る）。
 //   gson-default    … `JsonParser.parseString`（Gson は LEGACY_STRICT の reader を
 //                     LENIENT に上げてから読む＝既定が寛容）。
+//   fastjson2       … `JSONReader.of(text).skipValue()` のあと `isEnd()`（`JSON.isValid` と同じ形）。
+//   fastjson2-tree  … `JSON.parse(text)`（値の木を作る側。`skipValue` より検査が多い）。
 //   gson-strict     … `new GsonBuilder().setStrictness(Strictness.STRICT)`（Gson 2.11+）。
 import java.io.IOException;
 import java.io.StringReader;
@@ -56,6 +60,9 @@ import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.json.JsonReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONReader;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -140,6 +147,11 @@ public final class JsonLibRunner {
           Arrays.copyOfRange(args, 4, args.length));
       return;
     }
+    if (args[0].equals("loop")) {
+      Runnable once = task(args[1], decodeStrictUtf8(Files.readAllBytes(Path.of(args[3]))));
+      for (int i = Integer.parseInt(args[2]); i > 0; i--) { once.run(); }
+      return;
+    }
     System.err.println("unknown mode: " + args[0]);
     System.exit(2);
   }
@@ -148,6 +160,15 @@ public final class JsonLibRunner {
 
   private static Judge judge(String variant) {
     switch (variant) {
+      case "fastjson2":
+        return text -> {
+          try (JSONReader reader = JSONReader.of(text)) {
+            reader.skipValue();
+            if (!reader.isEnd()) { throw new IOException("trailing content"); }
+          }
+        };
+      case "fastjson2-tree":
+        return text -> JSON.parse(text);
       case "gson-default":
         // JsonParser.parseString は reader を LENIENT へ上げて読み、末尾の余りも見る。
         return text -> {
@@ -216,18 +237,79 @@ public final class JsonLibRunner {
       case "jackson-map":     return "readValue(Map)";
       case "gson-element":    return "parseString(JsonElement 木・span なし)";
       case "gson-map":        return "fromJson(Map)";
+      case "fastjson2-skip":  return "skipValue(何も作らない)";
+      case "fastjson2-map":   return "JSON.parse(Map)";
       default: throw new IllegalArgumentException("unknown mode: " + mode);
     }
   }
 
   private static String implOf(String mode) {
-    return mode.startsWith("jackson") ? "Jackson" : "Gson";
+    return mode.startsWith("jackson") ? "Jackson" : mode.startsWith("fastjson2") ? "fastjson2" : "Gson";
   }
 
-  private static void bench(String mode, int runs, double runSeconds, String[] files) throws Exception {
+  /** mode の 1 反復。factory などの準備は 1 回だけで、計時に含めない。 */
+  private static Runnable task(String mode, String text) {
     final JsonFactory factory = new JsonFactory();           // 速度は既定設定で測る
     final ObjectMapper mapper = new ObjectMapper();
     final Gson gson = new Gson();
+    Runnable once;
+    switch (mode) {
+      case "jackson-stream":
+        once = () -> {
+          try (JsonParser p = factory.createParser(text)) {
+            while (p.nextToken() != null) { /* 何も作らない */ }
+          } catch (IOException e) { throw new RuntimeException(e); }
+        };
+        break;
+      case "jackson-tree":
+        once = () -> {
+          try {
+            JsonNode node = mapper.readTree(text);
+            if (node == null) { throw new IllegalStateException("null tree"); }
+          } catch (IOException e) { throw new RuntimeException(e); }
+        };
+        break;
+      case "jackson-map":
+        once = () -> {
+          try {
+            Object value = mapper.readValue(text, Object.class);
+            if (value == null) { throw new IllegalStateException("null value"); }
+          } catch (IOException e) { throw new RuntimeException(e); }
+        };
+        break;
+      case "gson-element":
+        once = () -> {
+          JsonElement e = com.google.gson.JsonParser.parseString(text);
+          if (e == null) { throw new IllegalStateException("null element"); }
+        };
+        break;
+      case "gson-map":
+        once = () -> {
+          Object value = gson.fromJson(text, Object.class);
+          if (value == null) { throw new IllegalStateException("null value"); }
+        };
+        break;
+      case "fastjson2-skip":
+        once = () -> {
+          try (JSONReader reader = JSONReader.of(text)) {
+            reader.skipValue();
+            if (!reader.isEnd()) { throw new IllegalStateException("trailing"); }
+          }
+        };
+        break;
+      case "fastjson2-map":
+        once = () -> {
+          Object value = JSON.parse(text);
+          if (value == null) { throw new IllegalStateException("null value"); }
+        };
+        break;
+      default:
+        throw new IllegalArgumentException("unknown mode: " + mode);
+    }
+    return once;
+  }
+
+  private static void bench(String mode, int runs, double runSeconds, String[] files) throws Exception {
     com.sun.management.ThreadMXBean threads =
         (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
     long self = Thread.currentThread().threadId();
@@ -235,46 +317,7 @@ public final class JsonLibRunner {
     for (String file : files) {
       byte[] bytes = Files.readAllBytes(Path.of(file));
       final String text = decodeStrictUtf8(bytes);
-      Runnable once;
-      switch (mode) {
-        case "jackson-stream":
-          once = () -> {
-            try (JsonParser p = factory.createParser(text)) {
-              while (p.nextToken() != null) { /* 何も作らない */ }
-            } catch (IOException e) { throw new RuntimeException(e); }
-          };
-          break;
-        case "jackson-tree":
-          once = () -> {
-            try {
-              JsonNode node = mapper.readTree(text);
-              if (node == null) { throw new IllegalStateException("null tree"); }
-            } catch (IOException e) { throw new RuntimeException(e); }
-          };
-          break;
-        case "jackson-map":
-          once = () -> {
-            try {
-              Object value = mapper.readValue(text, Object.class);
-              if (value == null) { throw new IllegalStateException("null value"); }
-            } catch (IOException e) { throw new RuntimeException(e); }
-          };
-          break;
-        case "gson-element":
-          once = () -> {
-            JsonElement e = com.google.gson.JsonParser.parseString(text);
-            if (e == null) { throw new IllegalStateException("null element"); }
-          };
-          break;
-        case "gson-map":
-          once = () -> {
-            Object value = gson.fromJson(text, Object.class);
-            if (value == null) { throw new IllegalStateException("null value"); }
-          };
-          break;
-        default:
-          throw new IllegalArgumentException("unknown mode: " + mode);
-      }
+      Runnable once = task(mode, text);
       // JIT 暖機。**500 反復以上 かつ 5 秒以上**を満たすまで回す（打ち切りは 30 秒）。
       int warmupTarget = Integer.parseInt(System.getProperty("bench.warmupIterations", "500"));
       double warmupMin = Double.parseDouble(System.getProperty("bench.warmupMinSeconds", "5.0"));

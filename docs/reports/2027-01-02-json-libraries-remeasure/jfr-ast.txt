@@ -1,0 +1,56 @@
+== ast parses=639 us/parse=21731.5 gcpause=2.0% samples=605
+-- CPU
+ 19.0% Session.firstValue
+ 10.4% JsonParser.b3
+  8.9% Session.collect
+  8.8% Session.join
+  8.6% IdentityHashMap.put
+  6.1% Session.combine
+  4.0% JsonParser.b2
+  3.5% Session.rule
+  2.6% ArrayList.addAll
+  2.3% JsonParser.b1
+  2.3% Session.scanned
+  2.1% Session.mixedMark
+  2.1% Arrays.copyOf
+  2.0% Session.sequence
+  1.7% Session.literal
+  1.3% Session.capture
+  1.3% Session.textValues
+  1.2% Arrays.binarySearch0
+  1.2% JsonParser.scan58
+  1.0% Session.choice
+  0.8% JsonParser.build
+  0.7% List.of
+-- 型
+ 36.8% gen.json.internal.Session$Match
+ 11.0% [Ljava.lang.Object;
+  8.8% gen.json.internal.AstEvent$Value
+  7.9% gen.json.internal.Session$Mark
+  7.2% java.util.ImmutableCollections$List12
+  5.8% [Lgen.json.internal.Session$Match;
+  4.6% gen.json.internal.Session$Occurrence
+  4.4% gen.json.internal.AstEvent
+  4.1% java.util.Arrays$ArrayList
+  2.2% gen.json.api.Span
+  1.8% java.util.ArrayList
+  1.5% [B
+  1.3% java.lang.String
+  1.1% gen.json.JsonAST$StringNode
+-- 場所
+  7.9% Session$Match.empty<Session.success<Session.literal<
+  5.7% Session.combine<Session.combine<Session.sequence<
+  5.5% Session.wrap<Session.capture<JsonParser.e56<
+  3.4% Session.wrap<Session.capture<JsonParser.e51<
+  3.3% AstEvent.value<AstEvent.values<Session.rule<
+  3.1% Session.combine<Session.occurs<Session.repeat<
+  3.1% List.of<Session.appended<Session.wrap<
+  2.7% Session.rule<JsonParser.parseString_6<JsonParser.e15C<
+  2.2% Session.wrap<Session.capture<JsonParser.e45<
+  1.9% Session.sequence<JsonParser.e47C<JsonParser.e47<
+  1.9% Session.scanned<JsonParser.e48C<JsonParser.e48<
+  1.8% Session.sequence<JsonParser.e54C<JsonParser.e54<
+  1.8% IdentityHashMap.init<IdentityHashMap.<init><Session.spans<
+  1.7% ImmutableCollections$List12.toArray<ArrayList.addAll<Session.collect<
+  1.6% List.of<AstEvent.self<Session.rule<
+  1.5% StringUTF16.compress<StringUTF16.newString<String.substring<

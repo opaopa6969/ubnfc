@@ -1,0 +1,46 @@
+== rec parses=5178 us/parse=2317.6 gcpause=1.2% samples=593
+-- CPU
+ 17.7% Session.sequence
+ 14.3% Session.rule
+  9.8% JsonParser.scan58
+  9.4% Session.choice
+  8.1% Arrays.binarySearch0
+  5.9% Session.literal
+  4.9% JsonParser.scan6
+  3.2% Session.keep
+  3.0% StringUTF16.toChars
+  2.4% Session.occurs
+  2.2% Session.frames
+  1.5% Session.restore
+  1.0% JsonParser.e47
+  1.0% JsonParser.scan87
+  0.8% JsonParser.parseString_6
+  0.7% StringUTF16.getChars
+  0.7% JsonParser.e12C
+  0.7% Session.mark
+  0.7% JsonParser.e43
+  0.7% JsonParser.parseValue_2
+  0.5% Session.<init>
+  0.5% JsonParser.e15
+-- 型
+ 82.0% gen.json.internal.Session$Mark
+ 18.0% [C
+  0.0% [Ljava.lang.String;
+  0.0% java.util.ArrayList$Itr
+-- 場所
+ 18.0% StringUTF16.toChars<String.toCharArray<Input.<init><
+ 14.1% Session.mark<Session.rule<JsonParser.parseValue_2<
+ 13.4% Session.mark<Session.rule<JsonParser.parseString_6<
+ 10.5% Session.mark<Session.choice<JsonParser.e12C<
+  6.7% Session.mark<Session.sequence<JsonParser.e47C<
+  4.7% Session.mark<Session.sequence<JsonParser.e20C<
+  4.6% Session.mark<Session.sequence<JsonParser.e54C<
+  4.6% Session.mark<Session.sequence<JsonParser.e40C<
+  4.0% Session.mark<Session.rule<JsonParser.parseObject_3<
+  3.4% Session.mark<Session.rule<JsonParser.parseArray_5<
+  2.6% Session.mark<Session.sequence<JsonParser.e34C<
+  2.4% Session.mark<Session.sequence<JsonParser.e24C<
+  2.1% Session.mark<Session.sequence<JsonParser.e83C<
+  2.1% Session.mark<Session.sequence<JsonParser.e44C<
+  1.9% Session.mark<Session.sequence<JsonParser.e27C<
+  1.8% Session.mark<Session.rule<JsonParser.parseMember_4<
