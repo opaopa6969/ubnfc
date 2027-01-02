@@ -76,7 +76,9 @@ mod contracts {
             let mut options = ParseOptions::default();
             match limit {
                 0 => options.limits.input_bytes = 2,
-                1 => options.limits.arena_entries = 2,
+                // arena は先頭の番兵 1 つで始まるので、1 なら最初の event で必ず当たる。読む側のいない
+                // event は記録しない（#308）ので、この入力は 2 でも足りる。
+                1 => options.limits.arena_entries = 1,
                 _ => options.limits.mapping_depth = 0,
             }
             let r = parse_with_options("abx", options);

@@ -61,12 +61,65 @@ fn a_tampered_table_is_not_generated_or_executed() {
     ir.plan.ll1[0].operation = Ll1Operation::Call { target: u64::MAX };
     let generated = ubnfc_rust::emit(&ir, &Default::default()).unwrap();
     assert!(!generated.files["parser.rs"].contains("self.options.ll1"));
-    assert!(generated.files["runtime.rs"].contains("static LL1_TABLE:&[Ll1Op]=&[\n];"));
+    for file in ["parser.rs", "runtime.rs"] {
+        assert!(!generated.files[file].contains("LL1_BAIL"), "{file}");
+    }
+}
+
+/// 関数は式の番号で名前を付ける。規則の入口は、Call の行き先の関数 1 つ。一括走査の根より先には作らない。
+#[test]
+fn each_state_becomes_one_function_and_stops_at_bulk_scans() {
+    let ir = compile("../../examples/json/json.ubnf", &|p| fs::read_to_string(p))
+        .unwrap()
+        .ir;
+    let parser = &ubnfc_rust::emit(&ir, &Default::default()).unwrap().files["parser.rs"];
+    let functions: Vec<_> = parser
+        .lines()
+        .filter_map(|l| l.strip_prefix("fn l")?.split_once("(&self,p:usize"))
+        .collect();
+    assert!(functions.len() > 50 && functions.len() < ir.plan.ll1.len());
+    for (i, expr) in ir.semantics.expressions.iter().enumerate() {
+        let count = functions
+            .iter()
+            .filter(|(n, _)| *n == i.to_string())
+            .count();
+        assert!(count <= 1, "{}", expr.id);
+        if count == 1 && ir.semantics.rules.iter().any(|r| r.body == expr.id) {
+            let before = parser.split(&format!("\nfn l{i}(")).next().unwrap();
+            assert!(before
+                .lines()
+                .last()
+                .unwrap()
+                .starts_with("/// LL(1): 規則 `"));
+        }
+    }
+    assert!(!parser.contains("Ll1Op") && !parser.contains("ll1_run"));
+}
+
+/// 規則の中の入れ子が深い文法では、呼出しの上限を下げて native stack の量を保つ。
+#[test]
+fn deeply_nested_rules_lower_the_call_limit() {
+    let limit = |depth: usize| {
+        let ir = grammar(&format!(
+            "@root Root ::= '(' {} Root {} ')' | D ;",
+            "[ '[' ".repeat(depth),
+            "']' ] ".repeat(depth)
+        ));
+        assert!(root_covered(&ir));
+        let parser = &ubnfc_rust::emit(&ir, &Default::default()).unwrap().files["parser.rs"];
+        let (_, rest) = parser
+            .split_once("saturating_sub(self.depth).min(")
+            .unwrap();
+        rest.split_once(')').unwrap().0.parse::<usize>().unwrap()
+    };
+    assert_eq!(limit(0), 32);
+    assert!((1..8).contains(&limit(40)));
 }
 
 #[test]
 fn a_reordered_table_retains_its_proof_by_expression_id() {
-    let mut ir = grammar("@root Root ::= '(' D+ ')' ;");
+    let mut ir = grammar("@root Root ::= '(' [ Root ] D* ')' | D ;");
+    let original = ubnfc_rust::emit(&ir, &Default::default()).unwrap();
     let size = ir.plan.ll1.len() as u64;
     ir.plan.ll1.reverse();
     for state in &mut ir.plan.ll1 {
@@ -91,6 +144,10 @@ fn a_reordered_table_retains_its_proof_by_expression_id() {
     let generated =
         ubnfc_rust::emit(&ir, &Default::default()).expect("配列順ではなく命令を検証する");
     assert!(generated.files["parser.rs"].contains("self.options.ll1"));
+    assert!(
+        generated.files == original.files,
+        "表の並びは生成物に残らない"
+    );
 }
 
 struct Temp(PathBuf);

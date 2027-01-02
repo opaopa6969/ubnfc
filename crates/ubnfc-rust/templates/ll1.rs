@@ -1,120 +1,21 @@
-// LL(1) 認識専用 VM。失敗・予算超過では Session を変更せず参照経路へ戻す。
-type Ll1Ranges = &'static [(u32, u32)];
-#[derive(Clone, Copy)]
-enum Ll1Op {
-    Sequence(&'static [usize]),
-    Choice(&'static [(Ll1Ranges, usize)]),
-    Optional(usize),
-    Repeat(usize, u64, Option<u64>),
-    Call(usize),
-    Literal(&'static str, bool),
-    Class(Ll1Ranges),
-    Eof,
-}
-#[derive(Clone, Copy)]
-enum Ll1Frame {
-    Sequence(&'static [usize], usize),
-    Optional(usize),
-    Repeat { target: usize, min: u64, max: Option<u64>, count: u64, last: usize },
-    Call,
-}
-fn ll1_contains(ranges: Ll1Ranges, cp: u32) -> bool {
-    ranges.iter().any(|&(lo, hi)| lo <= cp && cp <= hi)
-}
+
+/// LL(1) の関数の戻り値。`LL1_BAIL` 未満は終わりの位置、`LL1_FAIL` は不一致。
+/// ほかは「ここでは決められない」で、下位の bit に止まった位置を持つ。
+/// `str` の長さは `isize::MAX` 以下なので、最上位の bit は位置と重ならない。
+pub(crate) const LL1_BAIL: usize = 1 << (usize::BITS - 1);
+pub(crate) const LL1_FAIL: usize = usize::MAX;
 impl<const DIAG: bool> Session<'_, DIAG> {
-    pub fn ll1_run(&self, root: usize, start: usize, scan: impl Fn(usize,usize)->Option<Option<usize>>) -> Option<usize> {
-        let mut p = start;
-        let mut current = root;
-        let mut frames = Vec::with_capacity(32);
-        let mut calls = 0usize;
-        'enter: loop {
-            // 明示 stack の作業量を制限。深い再帰の資源診断は従来経路で確定する。
-            if frames.len() >= 256 { return None; }
-            let mut ok = true;
-            if let Some(end) = scan(current, p) {
-                match end { Some(end) => p = end, None => ok = false }
-            } else {
-            match LL1_TABLE[current] {
-                Ll1Op::Sequence(items) => {
-                    if let Some(&first) = items.first() {
-                        frames.push(Ll1Frame::Sequence(items, 1));
-                        current = first;
-                        continue;
-                    }
-                }
-                Ll1Op::Choice(rows) => {
-                    let cp = self.input.cp_at(p).map(|(c, _)| c as u32);
-                    if let Some((_, target)) = rows.iter().find(|(rs, _)| cp.is_some_and(|c| ll1_contains(rs, c))) {
-                        current = *target;
-                        continue;
-                    }
-                    ok = false;
-                }
-                Ll1Op::Optional(target) => {
-                    frames.push(Ll1Frame::Optional(p));
-                    current = target;
-                    continue;
-                }
-                Ll1Op::Repeat(target, min, max) => {
-                    if max == Some(0) { ok = min == 0; }
-                    else {
-                        frames.push(Ll1Frame::Repeat { target, min, max, count: 0, last: p });
-                        current = target;
-                        continue;
-                    }
-                }
-                Ll1Op::Call(target) => {
-                    if calls >= 32 || self.depth.saturating_add(calls) >= self.options.max_depth { return None; }
-                    calls += 1;
-                    frames.push(Ll1Frame::Call);
-                    current = target;
-                    continue;
-                }
-                Ll1Op::Literal(word, boundary) => {
-                    ok = self.input.starts_with(p, word)
-                        && !(boundary && self.input.identifier_byte_at(p + word.len()));
-                    if ok { p += word.len(); }
-                }
-                Ll1Op::Class(ranges) => {
-                    if let Some((c, n)) = self.input.cp_at(p).filter(|(c, _)| ll1_contains(ranges, *c as u32)) {
-                        let _ = c;
-                        p += n;
-                    } else { ok = false; }
-                }
-                Ll1Op::Eof => ok = p == self.text.len(),
-            }
-            }
-            loop {
-                match frames.pop() {
-                    None => return ok.then_some(p),
-                    Some(Ll1Frame::Call) => calls -= 1,
-                    Some(Ll1Frame::Sequence(items, next)) => {
-                        if ok && next < items.len() {
-                            frames.push(Ll1Frame::Sequence(items, next + 1));
-                            current = items[next];
-                            continue 'enter;
-                        }
-                    }
-                    Some(Ll1Frame::Optional(start)) => {
-                        if !ok { p = start; ok = true; }
-                    }
-                    Some(Ll1Frame::Repeat { target, min, max, count, last }) => {
-                        if ok {
-                            if p == last { return None; }
-                            let count = count + 1;
-                            if max.is_none_or(|max| count < max) {
-                                frames.push(Ll1Frame::Repeat { target, min, max, count, last: p });
-                                current = target;
-                                continue 'enter;
-                            }
-                            ok = count >= min;
-                        } else {
-                            p = last;
-                            ok = count >= min;
-                        }
-                    }
-                }
-            }
+    /// 成功した終わりの位置。None なら呼出し側は参照経路で評価する。
+    ///
+    /// 深さの上限で止まったときは、参照経路がその位置へ進むまで LL(1) を試さない。
+    /// 内側の規則が同じ範囲を試し直さないので、入れ子が深くても読む量は入力の長さに比例する。
+    pub(crate) fn ll1_end(&mut self, start: usize, end: usize) -> Option<usize> {
+        if end < LL1_BAIL {
+            return Some(end);
         }
+        if end != LL1_FAIL {
+            self.ll1_resume = (end & !LL1_BAIL).max(start + 1);
+        }
+        None
     }
 }

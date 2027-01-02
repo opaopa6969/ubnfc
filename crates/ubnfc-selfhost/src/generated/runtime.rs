@@ -81,10 +81,6 @@ pub(crate) enum Event {
         rule: usize,
         span: Span,
         child: EventId,
-        /// この rule の直下 capture が `caps_flat` のどこにあるか（開始, 個数）。
-        /// 出現収集が書き、AST 構築が読む。event を読むときに同じ cache line に載るので、
-        /// event id で索く別表（x64 で 640 KB の疎な書き込み）を持たない。
-        caps: (u32, u32),
     },
     Token {
         text_span: Option<Span>,
@@ -219,16 +215,13 @@ impl PackedEvent {
                 rule,
                 span,
                 child,
-                caps,
             } => {
                 p.tag = EV_RULE;
-                p.w[..6].copy_from_slice(&[
+                p.w[..4].copy_from_slice(&[
                     w32(rule),
                     w32(span[0]),
                     w32(span[1]),
                     w32(child.0),
-                    caps.0,
-                    caps.1,
                 ]);
             }
             Event::Token {
@@ -314,7 +307,6 @@ impl PackedEvent {
                 rule: w[0] as usize,
                 span: self.span_at(1),
                 child: EventId(w[3] as usize),
-                caps: (w[4], w[5]),
             },
             EV_TOKEN => Event::Token {
                 text_span: (self.flags & 1 != 0).then(|| self.span_at(2)),
@@ -366,18 +358,20 @@ pub(crate) struct Saved {
     display: DisplaySnapshot,
 }
 impl Saved {
+    /// 位置・event の番号・効果の番号は、入力・arena・効果の上限で u32 に収まっている。
+    #[inline]
     fn new(step: Step, effects: Span, display: DisplaySnapshot) -> Self {
         Self {
             display,
-            consumed: u32::try_from(step.state.consumed).expect("cursor"),
-            matched: u32::try_from(step.state.matched).expect("cursor"),
-            events: u32::try_from(step.events.0).expect("arena"),
+            consumed: w32(step.state.consumed),
+            matched: w32(step.state.matched),
+            events: w32(step.events.0),
             diag: step.diag.id,
             diag_pos: step.diag.pos,
             flags: step.ok as u32
                 | ((step.state.invert as u32) << 1)
                 | ((step.state.reset as u32) << 2),
-            effects: effects.map(|p| u32::try_from(p).expect("effects")),
+            effects: effects.map(w32),
         }
     }
     fn step(self) -> Step {
@@ -450,8 +444,6 @@ pub(crate) struct Buffers {
     scope_pool: Vec<Vec<(usize, Span)>>,
     /// AST の構築先（D-077）。所有 `Ast` だけを返す parse では木を捨てずに再利用する。
     tree: AstTree,
-    caps_flat: Vec<Cap>,
-    caps_pending: Vec<Cap>,
 }
 const POOL_RETAIN_BYTES: usize = 64 << 20;
 /// 位置ごとの字句 cache の上限（入力長に比例するため）。超える入力では cache を使わない。
@@ -470,8 +462,6 @@ impl Buffers {
             + self.trivia_skip.capacity_bytes()
             + (self.effects.capacity() + self.saved_effects.capacity())
                 * std::mem::size_of::<Effect>()
-            + (self.caps_flat.capacity() + self.caps_pending.capacity())
-                * std::mem::size_of::<Cap>()
     }
 }
 /// 回復した規則の frame の公開候補（最遠位置 byte, label, 書ける終端）。
@@ -514,9 +504,16 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     owned_bindings: Vec<(&'static str, Span, usize, Option<u32>)>,
     pub text: &'a str,
     pub input: Input<'a>,
+    /// 直前の位置の変換の結果（`Input::byte_to_cp_near`）。
+    cp_near: std::cell::Cell<usize>,
     pub options: ParseOptions,
     pub scanner: &'a mut dyn TokenScanner,
     pub arena: Vec<PackedEvent>,
+    /// event を記録するか。認識だけの parse（scope / recovery の無い文法）は最初から記録しない。
+    pub record: bool,
+    /// #308: 読む側のいない event を省くか。公開の出現表（`lexical` / `occurrences`）は全 event を読むので、
+    /// 求められた解析では省かない。
+    pub slim: bool,
     /// `Event::Recovery` の本体（`Event::Recovery::detail` が索く）。
     recovery_events: Vec<RecoveryEvent>,
     /// ADAPTER が返した投影・生成 text（`Event::Source::text` が索く、#164）。
@@ -543,11 +540,9 @@ pub(crate) struct Session<'a, const DIAG: bool> {
     captures_pool: Vec<Vec<Cap>>,
     values_pool: Vec<Vec<u32>>,
     scope_pool: Vec<Vec<(usize, Span)>>,
-    /// 出現収集で組み立てる「rule ごとの直下 capture」の並び。どの区間がどの rule のものかは
-    /// `Event::Rule::caps`（開始, 個数）が持つ。AST 構築はその区間を写すだけで木を再走査しない。
-    caps_flat: Vec<Cap>,
-    caps_pending: Vec<Cap>,
     pub depth: usize,
+    /// LL(1) の関数が止まった位置。参照経路がここへ進むまで、関数を試さない。
+    pub ll1_resume: usize,
     stack_anchor: Option<usize>,
     depth_failure: Option<usize>,
     /// D-070: `depth_failure` が native stack 番兵（`native_stack_budget`）によるものか。
@@ -775,7 +770,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             scaled_default_arena_entries(text.len())
         } else {
             options.limits.arena_entries
-        };
+        }
+        .min(u32::MAX as usize);
         let arena_capacity = if options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY || HAS_SOURCES {
             // P4 実測 約 4.4 event / byte（小さい入力はこの見積りで倍々伸長を避ける）。
             // D-077: 大きい入力は 2 event / byte を下限に見積もる（JSON は D-072 後 1.56、
@@ -859,8 +855,6 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
                 values_pool: vec![],
                 scope_pool: vec![],
                 tree: AstTree::default(),
-                caps_flat: vec![],
-                caps_pending: vec![],
             },
         };
         if HAS_RECOVERY {
@@ -870,6 +864,7 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         buffers.diag.enable(diag_on);
         buffers.display.enable(diag_on);
         let mut arena = buffers.arena;
+        let record = options.wants_ast() || options.lexical || HAS_SCOPE || HAS_RECOVERY || HAS_SOURCES;
         arena.push(PackedEvent::EMPTY);
         Self {
             stream_cache: Default::default(),
@@ -881,9 +876,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             stream_lexemes: Default::default(),
             text,
             input: Input::new(text),
+            cp_near: std::cell::Cell::new(0),
             options,
             scanner,
             arena,
+            record,
+            slim: record && !options.lexical && !options.occurrences,
             diag: buffers.diag,
             display: buffers.display,
             memo: buffers.memo,
@@ -906,9 +904,8 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             captures_pool: buffers.captures_pool,
             values_pool: buffers.values_pool,
             scope_pool: buffers.scope_pool,
-            caps_flat: buffers.caps_flat,
-            caps_pending: buffers.caps_pending,
             depth: 0,
+            ll1_resume: 0,
             stack_anchor: None,
             depth_failure: None,
             depth_failure_is_stack: false,
@@ -950,16 +947,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             values_pool: std::mem::take(&mut self.values_pool),
             scope_pool: std::mem::take(&mut self.scope_pool),
             tree: std::mem::take(&mut self.tree),
-            caps_flat: std::mem::take(&mut self.caps_flat),
-            caps_pending: std::mem::take(&mut self.caps_pending),
         };
         if buffers.bytes() > POOL_RETAIN_BYTES {
             // 伸長の倍々で余った容量だけで上限を超えることがある（JSON 1 MB: event 156 万に
             // 容量 210 万）。使った分へ縮めて収まるなら保持する。同じ規模の次の parse は
             // 伸長しないので、縮めるのは規模が変わったときだけ。
             buffers.arena.shrink_to_fit();
-            buffers.caps_flat.shrink_to_fit();
-            buffers.caps_pending.shrink_to_fit();
         }
         if buffers.bytes() <= POOL_RETAIN_BYTES {
             POOL.with(|p| *p.borrow_mut() = Some(buffers));
@@ -1015,7 +1008,10 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
         None
     }
     pub fn cp(&self, byte: usize) -> usize {
-        self.input.byte_to_cp(byte).expect("parser UTF-8 boundary")
+        let mut near = self.cp_near.get();
+        let cp = self.input.byte_to_cp_near(byte, &mut near);
+        self.cp_near.set(near);
+        cp.expect("parser UTF-8 boundary")
     }
     pub fn span(&self, span: Span) -> Span {
         [self.cp(span[0]), self.cp(span[1])]
@@ -1044,9 +1040,12 @@ impl<'a, const DIAG: bool> Session<'a, DIAG> {
             owned: self.owned,
         }
     }
+    #[inline]
     pub fn restore(&mut self, mark: Mark) {
         self.scope.restore(mark.scope);
-        self.effects.truncate(mark.effects);
+        if self.effects.len() != mark.effects {
+            self.effects.truncate(mark.effects);
+        }
         self.owned = mark.owned;
     }
     /// `span`: 子が消費せずに成功したとき、先読みした原文（matched の範囲）を値にするか（D-164、
@@ -1266,21 +1265,22 @@ if name.is_empty()
     }
     #[inline(always)]
     pub fn event(&mut self, event: Event) -> EventId {
-        // 認識だけの parse（scope / recovery の無い文法）は記録しない。判定だけを呼出し側へ inline する。
-        if !self.options.build_ast
-            && !self.options.ast_tree
-            && !self.options.lexical
-            && !HAS_SCOPE
-            && !HAS_RECOVERY
-            && !HAS_SOURCES
-        {
+        // 判定だけを呼出し側へ inline する。
+        if !self.record {
             return EventId(0);
         }
         self.record_event(PackedEvent::pack(event))
     }
+    /// #308: 読む側のいない式の評価の間、event の記録を止める。戻り値を `record` に戻して終える。
+    #[inline(always)]
+    pub fn mute(&mut self) -> bool {
+        let record = self.record;
+        self.record = record && !self.slim;
+        record
+    }
     #[inline]
     fn record_event(&mut self, packed: PackedEvent) -> EventId {
-        if self.arena.len() >= self.arena_limit.min(u32::MAX as usize) {
+        if self.arena.len() >= self.arena_limit {
             self.resource_failure
                 .get_or_insert((0, "arena budget exceeded"));
             return EventId(0);
@@ -1294,32 +1294,21 @@ if name.is_empty()
     pub fn ev(&self, id: EventId) -> Event {
         self.arena[id.0].unpack()
     }
-    /// literal / token 参照の結果の Token event を、expr と規則を付け替えて複製する
-    /// （`Event` に戻さず packed のまま写す。Token でなければ `id` をそのまま返す）。
+    /// literal / token 参照の結果の Token event に、expr と規則を書く。終端の event は呼出しのたびに
+    /// 作られ（trivia は event を持たず、memo は書いた後の結果を保存する）、ほかから参照されないので、
+    /// 複製せずその場で書く。Token でなければ何もしない。
     #[inline(always)]
     pub fn relabel_token(&mut self, id: EventId, expr: usize, rule: usize) -> EventId {
-        // 認識だけの parse では event を記録しない（`id` は 0 = Empty）ので、判定だけを inline にする。
-        if self.arena[id.0].tag != EV_TOKEN {
-            return id;
+        // 記録しない parse では `id` は 0（Empty）。
+        if id.0 != 0 {
+            let packed = &mut self.arena[id.0];
+            if packed.tag == EV_TOKEN {
+                debug_assert!(rule < NO_RULE as usize && packed.rule == NO_RULE);
+                packed.rule = rule as u16;
+                packed.w[6] = w32(expr);
+            }
         }
-        self.relabel_token_copy(id, expr, rule)
-    }
-    #[inline(never)]
-    fn relabel_token_copy(&mut self, id: EventId, expr: usize, rule: usize) -> EventId {
-        let mut packed = self.arena[id.0];
-        debug_assert!(rule < NO_RULE as usize);
-        packed.rule = rule as u16;
-        packed.w[6] = w32(expr);
-        self.record_event(packed)
-    }
-    /// Rule event の直下 capture 表の区間（出現収集が書く）。
-    #[inline]
-    pub fn set_rule_caps(&mut self, id: EventId, caps: (u32, u32)) {
-        let packed = &mut self.arena[id.0];
-        if packed.tag == EV_RULE {
-            packed.w[4] = caps.0;
-            packed.w[5] = caps.1;
-        }
+        id
     }
     /// event を書き換える（書き換える箇所は Token / Capture だけ）。
     #[inline(always)]
@@ -1885,12 +1874,65 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
         }
         self.nested_roots.iter().map(|&(site, cell)| walk(self, site, cell)).collect()
     }
-    /// rule の直下 capture 出現（完了順）を出現収集が並べた区間から写す。
-    /// 以前は rule ごとに局所 event を再走査していた（`collect_captures`）。同じ木を 2 度
-    /// 下るのをやめ、出現収集の 1 回の走査で rule ごとに切り出しておく。
-    pub fn rule_captures(&mut self, caps: (u32, u32), out: &mut Vec<Cap>) {
-        let (offset, len) = (caps.0 as usize, caps.1 as usize);
-        out.extend_from_slice(&self.caps_flat[offset..offset + len]);
+    /// 規則の直下の capture の出現を完了順（内側が先）に集める。`root` は規則の本体の event。参照した
+    /// 規則の中には入らない。値を組む規則だけが自分の範囲を 1 回たどるので、全 event の走査は要らない（#308）。
+    pub fn rule_captures(&mut self, root: EventId, out: &mut Vec<Cap>) {
+        // 連接も入れ子の capture も無い規則（capture が 1 つか 0 の規則）は stack を借りない。
+        match self.arena[root.0].tag {
+            EV_JOIN | EV_VALUES | EV_NEST => {}
+            EV_CAPTURE if self.holds_events(EventId(self.arena[root.0].w[3] as usize)) => {}
+            EV_CAPTURE => {
+                let cap = self.cap(root);
+                out.push(cap);
+                return;
+            }
+            _ => return,
+        }
+        let mut stack = self.take_stack();
+        let mut id = root;
+        let mut done = false;
+        loop {
+            let event = &self.arena[id.0];
+            match event.tag {
+                EV_JOIN => {
+                    stack.push((EventId(event.w[1] as usize), false));
+                    id = EventId(event.w[0] as usize);
+                    continue;
+                }
+                EV_VALUES | EV_NEST => {
+                    id = EventId(event.w[2] as usize);
+                    continue;
+                }
+                EV_CAPTURE => {
+                    let child = EventId(event.w[3] as usize);
+                    // 中に capture を持ち得ない子（規則・字句・空）なら、そのまま完了する。
+                    if !done && self.holds_events(child) {
+                        stack.push((id, true));
+                        id = child;
+                        continue;
+                    }
+                    let cap = self.cap(id);
+                    out.push(cap);
+                }
+                _ => {}
+            }
+            let Some(next) = stack.pop() else { break };
+            (id, done) = next;
+        }
+        self.give_stack(stack);
+    }
+    /// 規則の直下の event を中に持つ event か（規則の出現・字句・空は持たない）。
+    #[inline(always)]
+    fn holds_events(&self, id: EventId) -> bool {
+        matches!(self.arena[id.0].tag, EV_JOIN | EV_VALUES | EV_NEST | EV_CAPTURE)
+    }
+    /// capture の event を出現にする。
+    #[inline(always)]
+    fn cap(&mut self, id: EventId) -> Cap {
+        let event = &self.arena[id.0];
+        let (site, span, child) = (event.w[0] as usize, event.span_at(1), EventId(event.w[3] as usize));
+        let extent = if event.flags != 0 { self.selected_extent(child, span) } else { span };
+        (site, extent, child)
     }
     pub fn take_captures(&mut self) -> Vec<Cap> {
         let mut v = self.captures_pool.pop().unwrap_or_default();
@@ -1981,6 +2023,9 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
         false
     }
     pub fn selected_extent(&mut self, root: EventId, fallback: Span) -> Span {
+        if let Event::Token { span, .. } = self.ev(root) {
+            return span;
+        }
         let mut stack = self.take_stack();
         stack.push((root, false));
         let mut span = None;
@@ -2198,7 +2243,16 @@ if kind >= MIXED_MARK => Some(kind - MIXED_MARK),
             diag: failed.diag,
         }
     }
-    pub fn has_value_group(&mut self, root: EventId) -> bool {
+    pub fn has_value_group(&mut self, mut root: EventId) -> bool {
+        // 連接の無い 1 本の枝は、stack を借りずに降りる。
+        loop {
+            match self.ev(root) {
+                Event::Values { .. } => return true,
+                Event::Rule { child, .. } | Event::Capture { child, .. } | Event::Nest { child, .. } => root = child,
+                Event::Join(..) => break,
+                _ => return false,
+            }
+        }
         let mut stack = self.take_stack();
         stack.push((root, false));
         let mut found = false;
@@ -2512,348 +2566,6 @@ impl LexicalExpression {
 
 
 }
-// LL(1) 認識専用 VM。失敗・予算超過では Session を変更せず参照経路へ戻す。
-type Ll1Ranges = &'static [(u32, u32)];
-#[derive(Clone, Copy)]
-enum Ll1Op {
-    Sequence(&'static [usize]),
-    Choice(&'static [(Ll1Ranges, usize)]),
-    Optional(usize),
-    Repeat(usize, u64, Option<u64>),
-    Call(usize),
-    Literal(&'static str, bool),
-    Class(Ll1Ranges),
-    Eof,
-}
-#[derive(Clone, Copy)]
-enum Ll1Frame {
-    Sequence(&'static [usize], usize),
-    Optional(usize),
-    Repeat { target: usize, min: u64, max: Option<u64>, count: u64, last: usize },
-    Call,
-}
-fn ll1_contains(ranges: Ll1Ranges, cp: u32) -> bool {
-    ranges.iter().any(|&(lo, hi)| lo <= cp && cp <= hi)
-}
-impl<const DIAG: bool> Session<'_, DIAG> {
-    pub fn ll1_run(&self, root: usize, start: usize, scan: impl Fn(usize,usize)->Option<Option<usize>>) -> Option<usize> {
-        let mut p = start;
-        let mut current = root;
-        let mut frames = Vec::with_capacity(32);
-        let mut calls = 0usize;
-        'enter: loop {
-            // 明示 stack の作業量を制限。深い再帰の資源診断は従来経路で確定する。
-            if frames.len() >= 256 { return None; }
-            let mut ok = true;
-            if let Some(end) = scan(current, p) {
-                match end { Some(end) => p = end, None => ok = false }
-            } else {
-            match LL1_TABLE[current] {
-                Ll1Op::Sequence(items) => {
-                    if let Some(&first) = items.first() {
-                        frames.push(Ll1Frame::Sequence(items, 1));
-                        current = first;
-                        continue;
-                    }
-                }
-                Ll1Op::Choice(rows) => {
-                    let cp = self.input.cp_at(p).map(|(c, _)| c as u32);
-                    if let Some((_, target)) = rows.iter().find(|(rs, _)| cp.is_some_and(|c| ll1_contains(rs, c))) {
-                        current = *target;
-                        continue;
-                    }
-                    ok = false;
-                }
-                Ll1Op::Optional(target) => {
-                    frames.push(Ll1Frame::Optional(p));
-                    current = target;
-                    continue;
-                }
-                Ll1Op::Repeat(target, min, max) => {
-                    if max == Some(0) { ok = min == 0; }
-                    else {
-                        frames.push(Ll1Frame::Repeat { target, min, max, count: 0, last: p });
-                        current = target;
-                        continue;
-                    }
-                }
-                Ll1Op::Call(target) => {
-                    if calls >= 32 || self.depth.saturating_add(calls) >= self.options.max_depth { return None; }
-                    calls += 1;
-                    frames.push(Ll1Frame::Call);
-                    current = target;
-                    continue;
-                }
-                Ll1Op::Literal(word, boundary) => {
-                    ok = self.input.starts_with(p, word)
-                        && !(boundary && self.input.identifier_byte_at(p + word.len()));
-                    if ok { p += word.len(); }
-                }
-                Ll1Op::Class(ranges) => {
-                    if let Some((c, n)) = self.input.cp_at(p).filter(|(c, _)| ll1_contains(ranges, *c as u32)) {
-                        let _ = c;
-                        p += n;
-                    } else { ok = false; }
-                }
-                Ll1Op::Eof => ok = p == self.text.len(),
-            }
-            }
-            loop {
-                match frames.pop() {
-                    None => return ok.then_some(p),
-                    Some(Ll1Frame::Call) => calls -= 1,
-                    Some(Ll1Frame::Sequence(items, next)) => {
-                        if ok && next < items.len() {
-                            frames.push(Ll1Frame::Sequence(items, next + 1));
-                            current = items[next];
-                            continue 'enter;
-                        }
-                    }
-                    Some(Ll1Frame::Optional(start)) => {
-                        if !ok { p = start; ok = true; }
-                    }
-                    Some(Ll1Frame::Repeat { target, min, max, count, last }) => {
-                        if ok {
-                            if p == last { return None; }
-                            let count = count + 1;
-                            if max.is_none_or(|max| count < max) {
-                                frames.push(Ll1Frame::Repeat { target, min, max, count, last: p });
-                                current = target;
-                                continue 'enter;
-                            }
-                            ok = count >= min;
-                        } else {
-                            p = last;
-                            ok = count >= min;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-static LL1_TABLE:&[Ll1Op]=&[
-Ll1Op::Literal("@import",true),
-Ll1Op::Literal("from",true),
-Ll1Op::Literal("grammar",true),
-Ll1Op::Literal("{",false),
-Ll1Op::Literal("}",false),
-Ll1Op::Literal("@",false),
-Ll1Op::Literal(":",false),
-Ll1Op::Literal("2",true),
-Ll1Op::Literal("{",false),
-Ll1Op::Literal("}",false),
-Ll1Op::Literal(":",false),
-Ll1Op::Literal("token",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal("::=",false),
-Ll1Op::Literal(";",false),
-Ll1Op::Literal("|",false),
-Ll1Op::Call(182),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("[",false),
-Ll1Op::Literal("]",false),
-Ll1Op::Literal("{",false),
-Ll1Op::Literal("}",false),
-Ll1Op::Literal("LOOKAHEAD",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("NEGATIVE_LOOKAHEAD",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("CAPTURE",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("SAME_AS",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("CHAR_RANGE",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("NEGATION",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("XID_IDENTIFIER",true),
-Ll1Op::Literal("XID_IDENTIFIER",true),
-Ll1Op::Literal("UNTIL",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("NEGATION",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("LOOKAHEAD",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("NEGATIVE_LOOKAHEAD",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("CHAR_RANGE",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("CI",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("ADAPTER",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("version",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("ANY",true),
-Ll1Op::Literal("EOF",true),
-Ll1Op::Literal("EMPTY",true),
-Ll1Op::Literal("@root",true),
-Ll1Op::Literal("@mapping",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("params",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal("[",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("]",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@eval",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("kind",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal("@whitespace",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@lexicalContext",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("tokens",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal("[",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("]",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("literals",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal("[",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("]",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@interleave",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("profile",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@backref",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("name",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@scopeTree",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("mode",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@declares",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("symbol",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("description",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@catalog",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("context",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@leftAssoc",true),
-Ll1Op::Literal("@rightAssoc",true),
-Ll1Op::Literal("@longestChoice",true),
-Ll1Op::Literal("@uniqueLongestChoice",true),
-Ll1Op::Literal("@namePredicate",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("snapshot",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("version",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("name",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("kind",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@predicate",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@predictiveChoice",true),
-Ll1Op::Literal("@precedence",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("level",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@doc",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@recovery",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal("sync",true),
-Ll1Op::Literal("=",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@skip",true),
-Ll1Op::Literal("@commonField",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@enum",true),
-Ll1Op::Literal("@",false),
-Ll1Op::Literal("|",false),
-Ll1Op::Optional(179),
-Ll1Op::Call(182),
-Ll1Op::Literal("%",false),
-Ll1Op::Literal("@",false),
-Ll1Op::Choice(&[(&[(43, 43)], 183),(&[(63, 63)], 184),(&[(42, 42)], 185)]),
-Ll1Op::Literal("+",false),
-Ll1Op::Literal("?",false),
-Ll1Op::Literal("*",false),
-Ll1Op::Literal("{",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal("}",false),
-Ll1Op::Literal("CAPTURE(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("SAME_AS(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("CAPTURE_SCOPE(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("COMMIT(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("LABEL(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("CATCH(",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(",",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("[",false),
-Ll1Op::Literal("]",false),
-Ll1Op::Literal("{",false),
-Ll1Op::Literal("}",false),
-Ll1Op::Literal("ERROR",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal("@typeof",true),
-Ll1Op::Literal("(",false),
-Ll1Op::Literal(")",false),
-Ll1Op::Literal(".",false),
-];
 /// 統合 DFA の bitset 語数（literal 81 個）。0 なら cache を作らない。
 const LEX_WORDS:usize=2;
 /// 診断を記録しない読み飛ばし cache を持つ trivia policy 数（区切り集合で正規化済み）。
@@ -4379,7 +4091,6 @@ const RULES:&[&str]=&["UBNF::UBNFFile", "UBNF::ImportDecl", "UBNF::GrammarDecl",
 const EXPRESSIONS:&[&str]=&["expr:unlaxer-dsl/grammar/ubnf.ubnf:1725:1740:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1725:1740:body/0/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1727:1738:body/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1898:1939:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1898:1907:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1908:1918:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1926:1932:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1933:1939:body/3/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2079:2266:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2079:2088:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2089:2099:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2111:2114:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2122:2136:body/3/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2124:2134:body/3/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2156:2173:body/4/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2158:2171:body/4/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2191:2212:body/5/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2193:2202:body/5/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2219:2258:body/6/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2221:2248:body/6/0/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2221:2229:body/6/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2239:2248:body/6/0/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2263:2266:body/7/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2366:2402:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2366:2369:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2370:2380:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2386:2389:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2390:2402:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2441:2484:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2441:2459:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2467:2484:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2563:2587:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2563:2587:body/0/group", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2564:2586:body/0/0/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2564:2580:body/0/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2583:2586:body/0/0/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2672:2705:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2672:2675:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2676:2692:body/1/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2678:2690:body/1/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2702:2705:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2777:2803:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2777:2787:body/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2793:2796:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2797:2803:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2945:3036:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2945:2952:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2953:2963:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2974:3036:body/2/group", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2976:3027:body/2/0/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2976:2990:body/2/0/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2976:2979:body/2/0/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2980:2990:body/2/0/0/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3000:3027:body/2/0/1/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3000:3005:body/2/0/1/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3006:3027:body/2/0/1/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3119:3142:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3119:3130:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3139:3142:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3212:3279:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3212:3227:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3242:3279:body/1/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3244:3263:body/1/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3244:3247:body/1/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3248:3263:body/1/0/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3351:3366:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3351:3366:body/0/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3351:3365:body/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3459:3535:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3459:3470:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3477:3535:body/1/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3479:3525:body/1/0/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3479:3496:body/1/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3508:3525:body/1/0/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3562:3823:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3562:3576:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3583:3595:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3602:3617:body/2/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3624:3637:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3644:3660:body/4/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3667:3691:body/5/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3698:3712:body/6/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3719:3732:body/7/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3739:3751:body/8/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3758:3773:body/9/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3780:3800:body/10/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3807:3823:body/11/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3890:3896:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3890:3896:body/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3965:3990:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3965:3968:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3969:3980:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3987:3990:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4058:4083:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4058:4061:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4062:4073:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4080:4083:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4147:4172:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4147:4150:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4151:4162:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4169:4172:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4242:4279:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4242:4253:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4254:4257:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4258:4269:body/2/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4276:4279:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4365:4411:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4365:4385:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4386:4389:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4390:4401:body/2/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4408:4411:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4483:4539:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4483:4492:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4493:4496:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4497:4507:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4514:4517:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4518:4529:body/4/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4536:4539:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4603:4637:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4603:4612:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4613:4616:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4617:4627:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4634:4637:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4703:4751:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4703:4715:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4716:4719:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4720:4726:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4732:4735:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4736:4742:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4748:4751:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4820:4852:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4820:4830:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4831:4834:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4835:4841:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4849:4852:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4915:4931:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4915:4931:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5001:5017:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5001:5017:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5074:5361:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5074:5089:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5097:5115:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5123:5142:body/2/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5150:5177:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5185:5204:body/4/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5212:5224:body/5/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5232:5249:body/6/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5257:5270:body/7/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5278:5291:body/8/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5299:5314:body/9/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5322:5338:body/10/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5345:5361:body/11/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5465:5499:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5465:5472:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5473:5476:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5477:5483:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5496:5499:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5602:5634:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5602:5612:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5613:5616:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5617:5623:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5631:5634:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5744:5779:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5744:5755:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5756:5759:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5760:5766:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5776:5779:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5914:5958:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5914:5934:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5935:5938:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5939:5945:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5955:5958:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6068:6116:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6068:6080:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6081:6084:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6085:6091:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6097:6100:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6101:6107:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6113:6116:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6202:6227:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6202:6206:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6207:6210:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6211:6217:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6224:6227:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6356:6428:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6356:6365:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6366:6369:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6370:6376:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6381:6384:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6385:6394:body/4/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6395:6398:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6399:6415:body/6/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6425:6428:body/7/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6491:6496:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6491:6496:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6559:6564:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6559:6564:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6633:6640:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6633:6640:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6831:6915:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6831:6845:body/0/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6833:6843:body/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6864:6874:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6886:6891:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6892:6900:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6912:6915:body/4/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6971:7607:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6971:6985:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6993:7010:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7018:7032:body/2/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7040:7060:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7068:7088:body/4/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7096:7120:body/5/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7128:7145:body/6/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7153:7172:body/7/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7180:7198:body/8/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7206:7223:body/9/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7231:7250:body/10/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7258:7278:body/11/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7286:7309:body/12/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7317:7346:body/13/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7353:7376:body/14/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7383:7402:body/15/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7409:7435:body/16/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7443:7463:body/17/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7471:7484:body/18/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7492:7510:body/19/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7518:7532:body/20/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7540:7561:body/21/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7569:7583:body/22/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7591:7607:body/23/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7662:7669:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7662:7669:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7767:7915:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7767:7777:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7778:7781:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7789:7805:body/2/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7824:7906:body/3/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7826:7904:body/3/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7826:7829:body/3/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7830:7838:body/3/0/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7839:7842:body/3/0/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7843:7846:body/3/0/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7847:7857:body/3/0/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7870:7900:body/3/0/5/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7872:7886:body/3/0/5/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7872:7875:body/3/0/5/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7876:7886:body/3/0/5/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7901:7904:body/3/0/6/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7912:7915:body/4/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7993:8058:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7993:8000:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8001:8004:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8005:8011:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8012:8015:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8016:8022:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8029:8054:body/5/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8031:8044:body/5/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8031:8034:body/5/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8035:8044:body/5/0/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8055:8058:body/6/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8124:8150:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8124:8134:body/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8140:8143:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8144:8150:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8240:8283:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8240:8253:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8254:8283:body/1/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8256:8281:body/1/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8256:8259:body/1/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8260:8270:body/1/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8278:8281:body/1/0/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8384:8549:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8384:8401:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8402:8405:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8406:8414:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8415:8418:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8419:8422:body/4/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8423:8464:body/5/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8425:8462:body/5/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8425:8431:body/5/0/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8440:8462:body/5/0/1/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8442:8452:body/5/0/1/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8442:8445:body/5/0/1/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8446:8452:body/5/0/1/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8465:8468:body/6/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8469:8545:body/7/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8471:8543:body/7/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8471:8474:body/7/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8475:8485:body/7/0/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8486:8489:body/7/0/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8490:8493:body/7/0/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8494:8539:body/7/0/4/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8496:8537:body/7/0/4/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8496:8502:body/7/0/4/0/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8513:8537:body/7/0/4/0/1/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8515:8525:body/7/0/4/0/1/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8515:8518:body/7/0/4/0/1/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8519:8525:body/7/0/4/0/1/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8540:8543:body/7/0/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8546:8549:body/8/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8634:8689:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8634:8647:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8648:8651:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8652:8661:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8662:8665:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8666:8676:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8686:8689:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8765:8811:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8765:8775:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8776:8779:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8780:8786:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8787:8790:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8791:8801:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8808:8811:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8891:8939:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8891:8903:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8904:8907:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8908:8914:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8915:8918:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8919:8929:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8936:8939:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9032:9133:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9032:9043:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9044:9047:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9048:9056:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9057:9060:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9061:9071:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9080:9129:body/5/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9082:9114:body/5/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9082:9085:body/5/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9086:9099:body/5/0/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9100:9103:body/5/0/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9104:9114:body/5/0/3/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9130:9133:body/6/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9212:9260:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9212:9222:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9223:9226:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9227:9236:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9237:9240:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9241:9247:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9257:9260:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9325:9337:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9325:9337:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9404:9417:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9404:9417:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9490:9506:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9490:9506:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9589:9611:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9589:9611:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9721:9867:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9721:9737:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9738:9741:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9742:9752:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9753:9756:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9757:9763:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9774:9777:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9778:9787:body/6/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9788:9791:body/7/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9792:9798:body/8/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9808:9811:body/9/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9812:9818:body/10/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9819:9822:body/11/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9823:9829:body/12/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9836:9839:body/13/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9840:9846:body/14/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9847:9850:body/15/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9851:9857:body/16/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9864:9867:body/17/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9944:9977:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9944:9956:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9957:9960:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9961:9967:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9974:9977:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10055:10074:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10055:10074:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10157:10214:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10157:10170:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10171:10174:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10175:10182:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10183:10186:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10187:10203:body/4/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10211:10214:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10282:10309:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10282:10288:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10289:10292:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10293:10299:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10306:10309:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10399:10471:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10399:10410:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10411:10414:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10415:10467:body/2/group", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10417:10459:body/2/0/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10417:10434:body/2/0/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10417:10423:body/2/0/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10424:10427:body/2/0/0/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10428:10434:body/2/0/0/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10449:10459:body/2/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10468:10471:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10526:10533:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10526:10533:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10696:10772:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10696:10710:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10711:10714:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10715:10725:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10738:10768:body/3/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10740:10754:body/3/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10740:10743:body/3/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10744:10754:body/3/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10769:10772:body/4/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10880:10887:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10880:10887:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10961:10975:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10961:10964:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10965:10975:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11095:11156:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11095:11107:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11122:11156:body/1/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11124:11140:body/1/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11124:11127:body/1/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11128:11140:body/1/0/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11242:11259:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11242:11259:body/0/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11242:11258:body/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11450:11692:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11450:11485:body/0/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11452:11465:body/0/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11493:11506:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11523:11553:body/2/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11525:11542:body/2/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11561:11590:body/3/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11563:11580:body/3/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11598:11630:body/4/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11600:11617:body/4/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11600:11603:body/4/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11604:11617:body/4/0/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11661:11692:body/5/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11663:11677:body/5/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11663:11666:body/5/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11667:11677:body/5/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11741:11756:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11741:11744:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11747:11750:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11753:11756:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11920:11989:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11920:11923:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11924:11940:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11946:11985:body/2/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11948:11983:body/2/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11948:11951:body/2/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11958:11983:body/2/0/1/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11960:11976:body/2/0/1/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11986:11989:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12136:12385:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12136:12155:body/0/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12162:12175:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12182:12201:body/2/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12208:12221:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12228:12240:body/4/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12247:12259:body/5/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12266:12278:body/6/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12285:12300:body/7/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12308:12321:body/8/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12329:12341:body/9/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12349:12364:body/10/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12372:12385:body/11/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12469:12519:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12469:12479:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12480:12490:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12497:12500:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12501:12509:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12516:12519:body/4/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12584:12615:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12584:12594:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12595:12605:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12612:12615:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12692:12727:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12692:12708:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12709:12717:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12724:12727:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12984:13036:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12984:12993:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12994:13002:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13009:13032:body/2/optional", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13011:13021:body/2/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13011:13014:body/2/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13015:13021:body/2/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13033:13036:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13109:13158:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13109:13117:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13118:13128:body/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13136:13139:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13140:13148:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13155:13158:body/4/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13245:13332:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13245:13253:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13254:13262:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13269:13272:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13273:13281:body/3/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13302:13328:body/4/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13304:13318:body/4/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13304:13307:body/4/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13308:13318:body/4/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13329:13332:body/5/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13422:13444:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13422:13425:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13426:13434:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13441:13444:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13534:13556:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13534:13537:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13538:13546:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13553:13556:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13647:13669:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13647:13650:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13651:13659:body/1/ruleRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13666:13669:body/2/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13769:13800:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13769:13776:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13777:13780:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13781:13787:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13797:13800:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13895:13901:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13895:13901:body/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14232:14287:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14232:14246:body/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14247:14276:body/1/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14249:14274:body/1/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14249:14259:body/1/0/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14271:14274:body/1/0/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14277:14287:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14414:14455:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14414:14423:body/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14424:14427:body/1/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14428:14438:body/2/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14452:14455:body/3/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14559:14602:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14559:14569:body/0/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14577:14602:body/1/repeat", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14579:14593:body/1/0/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14579:14582:body/1/0/0/literal", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14583:14593:body/1/0/1/tokenRef", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14660:14670:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14660:14670:body/0/ruleRef"];
 const BODIES:&[&str]=&["expr:unlaxer-dsl/grammar/ubnf.ubnf:1725:1740:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:1898:1939:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2079:2266:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2366:2402:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2441:2484:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2563:2587:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2672:2705:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2777:2803:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:2945:3036:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3119:3142:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3212:3279:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3351:3366:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3459:3535:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3562:3823:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3890:3896:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:3965:3990:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4058:4083:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4147:4172:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4242:4279:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4365:4411:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4483:4539:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4603:4637:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4703:4751:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4820:4852:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:4915:4931:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5001:5017:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5074:5361:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5465:5499:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5602:5634:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5744:5779:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:5914:5958:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6068:6116:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6202:6227:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6356:6428:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6491:6496:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6559:6564:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6633:6640:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6831:6915:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:6971:7607:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7662:7669:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7767:7915:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:7993:8058:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8124:8150:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8240:8283:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8384:8549:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8634:8689:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8765:8811:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:8891:8939:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9032:9133:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9212:9260:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9325:9337:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9404:9417:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9490:9506:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9589:9611:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9721:9867:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:9944:9977:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10055:10074:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10157:10214:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10282:10309:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10399:10471:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10526:10533:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10696:10772:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10880:10887:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:10961:10975:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11095:11156:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11242:11259:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11450:11692:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11741:11756:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:11920:11989:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12136:12385:body/choice", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12469:12519:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12584:12615:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12692:12727:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:12984:13036:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13109:13158:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13245:13332:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13422:13444:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13534:13556:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13647:13669:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13769:13800:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:13895:13901:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14232:14287:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14414:14455:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14559:14602:body/seq", "expr:unlaxer-dsl/grammar/ubnf.ubnf:14660:14670:body/seq"];
 const RULE_NODE:&[bool]=&[true, true, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false];
-const RULE_SLOTS:&[u32]=&[2, 2, 9, 2, 0, 1, 2, 2, 2, 1, 2, 2, 3, 0, 1, 1, 1, 1, 1, 1, 2, 1, 2, 1, 0, 1, 0, 1, 1, 1, 1, 2, 1, 2, 0, 0, 0, 4, 0, 0, 3, 3, 2, 1, 4, 1, 1, 1, 2, 1, 0, 0, 0, 0, 4, 1, 0, 1, 1, 2, 0, 2, 0, 1, 2, 2, 6, 0, 3, 0, 2, 1, 1, 2, 2, 4, 1, 1, 1, 1, 1, 3, 1, 2, 0];
 const SITES:&[(&str,&str)]=&[("expr:unlaxer-dsl/grammar/ubnf.ubnf:1725:1740:body/0/repeat/capture/0", "grammars"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:1908:1918:body/1/tokenRef/capture/0", "alias"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:1933:1939:body/3/tokenRef/capture/0", "path"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2089:2099:body/1/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2122:2136:body/3/repeat/capture/0", "imports"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2156:2173:body/4/repeat/capture/0", "settings"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2193:2202:body/5/0/ruleRef/capture/0", "tokens"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2221:2229:body/6/0/0/ruleRef/capture/0", "rules"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2239:2248:body/6/0/1/ruleRef/capture/0", "tokens"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2370:2380:body/1/tokenRef/capture/0", "key"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2390:2402:body/3/ruleRef/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2563:2587:body/0/group/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2676:2692:body/1/repeat/capture/0", "entries"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2777:2787:body/0/tokenRef/capture/0", "key"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2797:2803:body/2/tokenRef/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2953:2963:body/1/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:2980:2990:body/2/0/0/1/ruleRef/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3006:3027:body/2/0/1/1/ruleRef/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3119:3130:body/0/ruleRef/capture/0", "source"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3212:3227:body/0/ruleRef/capture/0", "alternatives"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3248:3263:body/1/0/1/ruleRef/capture/0", "alternatives"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3351:3366:body/0/repeat/capture/0", "elements"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3459:3470:body/0/ruleRef/capture/0", "atom"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3479:3496:body/1/0/0/ruleRef/capture/0", "postfix"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3508:3525:body/1/0/1/ruleRef/capture/0", "bounds"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3890:3896:body/0/tokenRef/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:3969:3980:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4062:4073:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4151:4162:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4258:4269:body/2/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4390:4401:body/2/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4497:4507:body/2/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4518:4529:body/4/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4617:4627:body/2/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4720:4726:body/2/tokenRef/capture/0", "min"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4736:4742:body/4/tokenRef/capture/0", "max"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:4835:4841:body/2/tokenRef/capture/0", "chars"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:5001:5017:body/0/ruleRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:5477:5483:body/2/tokenRef/capture/0", "terminator"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:5617:5623:body/2/tokenRef/capture/0", "chars"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:5760:5766:body/2/tokenRef/capture/0", "pattern"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:5939:5945:body/2/tokenRef/capture/0", "pattern"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6085:6091:body/2/tokenRef/capture/0", "min"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6101:6107:body/4/tokenRef/capture/0", "max"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6211:6217:body/2/tokenRef/capture/0", "word"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6370:6376:body/2/tokenRef/capture/0", "id"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6399:6415:body/6/tokenRef/capture/0", "version"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6831:6845:body/0/repeat/capture/0", "annotations"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6864:6874:body/1/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:6892:6900:body/3/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:7789:7805:body/2/ruleRef/capture/0", "className"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:7847:7857:body/3/0/4/tokenRef/capture/0", "paramNames"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:7876:7886:body/3/0/5/0/1/tokenRef/capture/0", "paramNames"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8016:8022:body/4/tokenRef/capture/0", "kind"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8035:8044:body/5/0/1/ruleRef/capture/0", "params"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8124:8134:body/0/tokenRef/capture/0", "key"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8144:8150:body/2/tokenRef/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8260:8270:body/1/0/1/tokenRef/capture/0", "style"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8425:8431:body/5/0/0/tokenRef/capture/0", "tokens"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8446:8452:body/5/0/1/0/1/tokenRef/capture/0", "tokens"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8496:8502:body/7/0/4/0/0/tokenRef/capture/0", "literals"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8519:8525:body/7/0/4/0/1/0/1/tokenRef/capture/0", "literals"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8666:8676:body/4/tokenRef/capture/0", "profile"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8791:8801:body/4/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:8919:8929:body/4/tokenRef/capture/0", "mode"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9061:9071:body/4/tokenRef/capture/0", "symbol"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9104:9114:body/5/0/3/tokenRef/capture/0", "description"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9241:9247:body/4/tokenRef/capture/0", "context"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9757:9763:body/4/tokenRef/capture/0", "snapshot"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9792:9798:body/8/tokenRef/capture/0", "version"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9823:9829:body/12/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9851:9857:body/16/tokenRef/capture/0", "kind"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:9961:9967:body/2/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:10187:10203:body/4/tokenRef/capture/0", "level"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:10293:10299:body/2/tokenRef/capture/0", "text"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:10428:10434:body/2/0/0/2/tokenRef/capture/0", "syncTokens"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:10449:10459:body/2/0/1/tokenRef/capture/0", "mode"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:10715:10725:body/2/tokenRef/capture/0", "fieldNames"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:10744:10754:body/3/0/1/tokenRef/capture/0", "fieldNames"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:10965:10975:body/1/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11095:11107:body/0/ruleRef/capture/0", "alternatives"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11128:11140:body/1/0/1/ruleRef/capture/0", "alternatives"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11242:11259:body/0/repeat/capture/0", "elements"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11452:11465:body/0/0/ruleRef/capture/0", "typeofConstraint"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11493:11506:body/1/ruleRef/capture/0", "element"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11525:11542:body/2/0/ruleRef/capture/0", "postfix"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11563:11580:body/3/0/ruleRef/capture/0", "bounds"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11604:11617:body/4/0/1/ruleRef/capture/0", "separator"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11667:11677:body/5/0/1/tokenRef/capture/0", "captureName"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11924:11940:body/1/tokenRef/capture/0", "min"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11948:11951:body/2/0/0/literal/capture/0", "open"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:11960:11976:body/2/0/1/0/tokenRef/capture/0", "max"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:12480:12490:body/1/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:12501:12509:body/3/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:12595:12605:body/1/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:12709:12717:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:12994:13002:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13015:13021:body/2/0/1/tokenRef/capture/0", "message"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13118:13128:body/1/tokenRef/capture/0", "label"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13140:13148:body/3/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13254:13262:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13273:13281:body/3/ruleRef/capture/0", "alternative"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13308:13318:body/4/0/1/tokenRef/capture/0", "labels"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13426:13434:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13538:13546:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13651:13659:body/1/ruleRef/capture/0", "body"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13781:13787:body/2/tokenRef/capture/0", "message"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:13895:13901:body/0/tokenRef/capture/0", "value"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:14249:14259:body/1/0/0/tokenRef/capture/0", "namespace"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:14277:14287:body/2/tokenRef/capture/0", "name"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:14428:14438:body/2/tokenRef/capture/0", "captureName"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:14559:14569:body/0/tokenRef/capture/0", "parts"), ("expr:unlaxer-dsl/grammar/ubnf.ubnf:14583:14593:body/1/0/1/tokenRef/capture/0", "parts")];
 impl<const DIAG: bool> Session<'_, DIAG> {
 fn build_values(&mut self,root:EventId)->MappingResult<Vec<u32>> {let mut out=Vec::new();self.build_values_into(root,&mut out)?;Ok(out)}
@@ -4390,621 +4101,729 @@ fn build_values_inner(&mut self,mut root:EventId,out:&mut Vec<u32>)->MappingResu
 loop {match self.ev(root) {
 Event::Capture{child,..}|Event::Nest{child,..}=>root=child,
 Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}return Ok(());},
-Event::Rule{rule,span,child,caps}=>return self.build_rule(rule,caps,span,child,out),
+Event::Rule{rule,span,child}=>return self.build_rule(rule,span,child,out),
 Event::Join(..)=>break,
 _=>return Ok(()),}}
-let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}|Event::Nest{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child,caps}=>self.build_rule(rule,caps,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}
+let mut stack=self.take_stack();stack.push((root,false));while let Some((id,_))=stack.pop() {match self.ev(id) {Event::Join(a,b)=>{stack.push((b,false));stack.push((a,false));},Event::Capture{child,..}|Event::Nest{child,..}=>stack.push((child,false)),Event::Values{child,span,wrap,text}=>{let start=out.len();if !text {self.value_region+=1;}let built=self.build_values_into(child,out);if !text {self.value_region-=1;}built?;if text || wrap && ((out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT) || (out.len()==start && span[0]!=span[1] && !self.has_recovery(child) && !self.has_value_group(child))) {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}},Event::Rule{rule,span,child}=>self.build_rule(rule,span,child,out)?,_=>{}}}self.give_stack(stack);Ok(())}
 fn leaf(&mut self,ty:usize,span:Span,text:u32)->MappingResult<u32> {let span=self.span(span);self.tree.set_extent(text,span);let _=(span,text);Err(mapping_failure(format!("unknown leaf type {ty}")))}
-fn build_rule(&mut self,rule:usize,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);let result=match rule {
-0=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_0(caps,span,child,out);self.value_region=outer;built},
-1=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_1(caps,span,child,out);self.value_region=outer;built},
-2=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_2(caps,span,child,out);self.value_region=outer;built},
-3=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_3(caps,span,child,out);self.value_region=outer;built},
-4=>self.map_rule_4(caps,span,child,out),
-5=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_5(caps,span,child,out);self.value_region=outer;built},
-6=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_6(caps,span,child,out);self.value_region=outer;built},
-7=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_7(caps,span,child,out);self.value_region=outer;built},
-8=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_8(caps,span,child,out);self.value_region=outer;built},
-9=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_9(caps,span,child,out);self.value_region=outer;built},
-10=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_10(caps,span,child,out);self.value_region=outer;built},
-11=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_11(caps,span,child,out);self.value_region=outer;built},
-12=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_12(caps,span,child,out);self.value_region=outer;built},
-13=>self.map_rule_13(caps,span,child,out),
-14=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_14(caps,span,child,out);self.value_region=outer;built},
-15=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_15(caps,span,child,out);self.value_region=outer;built},
-16=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_16(caps,span,child,out);self.value_region=outer;built},
-17=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_17(caps,span,child,out);self.value_region=outer;built},
-18=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_18(caps,span,child,out);self.value_region=outer;built},
-19=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_19(caps,span,child,out);self.value_region=outer;built},
-20=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_20(caps,span,child,out);self.value_region=outer;built},
-21=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_21(caps,span,child,out);self.value_region=outer;built},
-22=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_22(caps,span,child,out);self.value_region=outer;built},
-23=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_23(caps,span,child,out);self.value_region=outer;built},
-24=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_24(caps,span,child,out);self.value_region=outer;built},
-25=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_25(caps,span,child,out);self.value_region=outer;built},
-26=>self.map_rule_26(caps,span,child,out),
-27=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_27(caps,span,child,out);self.value_region=outer;built},
-28=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_28(caps,span,child,out);self.value_region=outer;built},
-29=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_29(caps,span,child,out);self.value_region=outer;built},
-30=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_30(caps,span,child,out);self.value_region=outer;built},
-31=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_31(caps,span,child,out);self.value_region=outer;built},
-32=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_32(caps,span,child,out);self.value_region=outer;built},
-33=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_33(caps,span,child,out);self.value_region=outer;built},
-34=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_34(caps,span,child,out);self.value_region=outer;built},
-35=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_35(caps,span,child,out);self.value_region=outer;built},
-36=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_36(caps,span,child,out);self.value_region=outer;built},
-37=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_37(caps,span,child,out);self.value_region=outer;built},
-38=>self.map_rule_38(caps,span,child,out),
-39=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_39(caps,span,child,out);self.value_region=outer;built},
-40=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_40(caps,span,child,out);self.value_region=outer;built},
-41=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_41(caps,span,child,out);self.value_region=outer;built},
-42=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_42(caps,span,child,out);self.value_region=outer;built},
-43=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_43(caps,span,child,out);self.value_region=outer;built},
-44=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_44(caps,span,child,out);self.value_region=outer;built},
-45=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_45(caps,span,child,out);self.value_region=outer;built},
-46=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_46(caps,span,child,out);self.value_region=outer;built},
-47=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_47(caps,span,child,out);self.value_region=outer;built},
-48=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_48(caps,span,child,out);self.value_region=outer;built},
-49=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_49(caps,span,child,out);self.value_region=outer;built},
-50=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_50(caps,span,child,out);self.value_region=outer;built},
-51=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_51(caps,span,child,out);self.value_region=outer;built},
-52=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_52(caps,span,child,out);self.value_region=outer;built},
-53=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_53(caps,span,child,out);self.value_region=outer;built},
-54=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_54(caps,span,child,out);self.value_region=outer;built},
-55=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_55(caps,span,child,out);self.value_region=outer;built},
-56=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_56(caps,span,child,out);self.value_region=outer;built},
-57=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_57(caps,span,child,out);self.value_region=outer;built},
-58=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_58(caps,span,child,out);self.value_region=outer;built},
-59=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_59(caps,span,child,out);self.value_region=outer;built},
-60=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_60(caps,span,child,out);self.value_region=outer;built},
-61=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_61(caps,span,child,out);self.value_region=outer;built},
-62=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_62(caps,span,child,out);self.value_region=outer;built},
-63=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_63(caps,span,child,out);self.value_region=outer;built},
-64=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_64(caps,span,child,out);self.value_region=outer;built},
-65=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_65(caps,span,child,out);self.value_region=outer;built},
-66=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_66(caps,span,child,out);self.value_region=outer;built},
-67=>self.map_rule_67(caps,span,child,out),
-68=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_68(caps,span,child,out);self.value_region=outer;built},
-69=>self.map_rule_69(caps,span,child,out),
-70=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_70(caps,span,child,out);self.value_region=outer;built},
-71=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_71(caps,span,child,out);self.value_region=outer;built},
-72=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_72(caps,span,child,out);self.value_region=outer;built},
-73=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_73(caps,span,child,out);self.value_region=outer;built},
-74=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_74(caps,span,child,out);self.value_region=outer;built},
-75=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_75(caps,span,child,out);self.value_region=outer;built},
-76=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_76(caps,span,child,out);self.value_region=outer;built},
-77=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_77(caps,span,child,out);self.value_region=outer;built},
-78=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_78(caps,span,child,out);self.value_region=outer;built},
-79=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_79(caps,span,child,out);self.value_region=outer;built},
-80=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_80(caps,span,child,out);self.value_region=outer;built},
-81=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_81(caps,span,child,out);self.value_region=outer;built},
-82=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_82(caps,span,child,out);self.value_region=outer;built},
-83=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_83(caps,span,child,out);self.value_region=outer;built},
-84=>self.map_rule_84(caps,span,child,out),
+fn build_rule(&mut self,rule:usize,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);let result=match rule {
+0=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_0(span,child,out);self.value_region=outer;built},
+1=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_1(span,child,out);self.value_region=outer;built},
+2=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_2(span,child,out);self.value_region=outer;built},
+3=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_3(span,child,out);self.value_region=outer;built},
+4=>self.map_rule_4(span,child,out),
+5=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_5(span,child,out);self.value_region=outer;built},
+6=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_6(span,child,out);self.value_region=outer;built},
+7=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_7(span,child,out);self.value_region=outer;built},
+8=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_8(span,child,out);self.value_region=outer;built},
+9=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_9(span,child,out);self.value_region=outer;built},
+10=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_10(span,child,out);self.value_region=outer;built},
+11=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_11(span,child,out);self.value_region=outer;built},
+12=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_12(span,child,out);self.value_region=outer;built},
+13=>self.map_rule_13(span,child,out),
+14=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_14(span,child,out);self.value_region=outer;built},
+15=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_15(span,child,out);self.value_region=outer;built},
+16=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_16(span,child,out);self.value_region=outer;built},
+17=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_17(span,child,out);self.value_region=outer;built},
+18=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_18(span,child,out);self.value_region=outer;built},
+19=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_19(span,child,out);self.value_region=outer;built},
+20=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_20(span,child,out);self.value_region=outer;built},
+21=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_21(span,child,out);self.value_region=outer;built},
+22=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_22(span,child,out);self.value_region=outer;built},
+23=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_23(span,child,out);self.value_region=outer;built},
+24=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_24(span,child,out);self.value_region=outer;built},
+25=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_25(span,child,out);self.value_region=outer;built},
+26=>self.map_rule_26(span,child,out),
+27=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_27(span,child,out);self.value_region=outer;built},
+28=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_28(span,child,out);self.value_region=outer;built},
+29=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_29(span,child,out);self.value_region=outer;built},
+30=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_30(span,child,out);self.value_region=outer;built},
+31=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_31(span,child,out);self.value_region=outer;built},
+32=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_32(span,child,out);self.value_region=outer;built},
+33=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_33(span,child,out);self.value_region=outer;built},
+34=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_34(span,child,out);self.value_region=outer;built},
+35=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_35(span,child,out);self.value_region=outer;built},
+36=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_36(span,child,out);self.value_region=outer;built},
+37=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_37(span,child,out);self.value_region=outer;built},
+38=>self.map_rule_38(span,child,out),
+39=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_39(span,child,out);self.value_region=outer;built},
+40=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_40(span,child,out);self.value_region=outer;built},
+41=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_41(span,child,out);self.value_region=outer;built},
+42=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_42(span,child,out);self.value_region=outer;built},
+43=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_43(span,child,out);self.value_region=outer;built},
+44=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_44(span,child,out);self.value_region=outer;built},
+45=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_45(span,child,out);self.value_region=outer;built},
+46=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_46(span,child,out);self.value_region=outer;built},
+47=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_47(span,child,out);self.value_region=outer;built},
+48=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_48(span,child,out);self.value_region=outer;built},
+49=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_49(span,child,out);self.value_region=outer;built},
+50=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_50(span,child,out);self.value_region=outer;built},
+51=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_51(span,child,out);self.value_region=outer;built},
+52=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_52(span,child,out);self.value_region=outer;built},
+53=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_53(span,child,out);self.value_region=outer;built},
+54=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_54(span,child,out);self.value_region=outer;built},
+55=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_55(span,child,out);self.value_region=outer;built},
+56=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_56(span,child,out);self.value_region=outer;built},
+57=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_57(span,child,out);self.value_region=outer;built},
+58=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_58(span,child,out);self.value_region=outer;built},
+59=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_59(span,child,out);self.value_region=outer;built},
+60=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_60(span,child,out);self.value_region=outer;built},
+61=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_61(span,child,out);self.value_region=outer;built},
+62=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_62(span,child,out);self.value_region=outer;built},
+63=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_63(span,child,out);self.value_region=outer;built},
+64=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_64(span,child,out);self.value_region=outer;built},
+65=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_65(span,child,out);self.value_region=outer;built},
+66=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_66(span,child,out);self.value_region=outer;built},
+67=>self.map_rule_67(span,child,out),
+68=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_68(span,child,out);self.value_region=outer;built},
+69=>self.map_rule_69(span,child,out),
+70=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_70(span,child,out);self.value_region=outer;built},
+71=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_71(span,child,out);self.value_region=outer;built},
+72=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_72(span,child,out);self.value_region=outer;built},
+73=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_73(span,child,out);self.value_region=outer;built},
+74=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_74(span,child,out);self.value_region=outer;built},
+75=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_75(span,child,out);self.value_region=outer;built},
+76=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_76(span,child,out);self.value_region=outer;built},
+77=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_77(span,child,out);self.value_region=outer;built},
+78=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_78(span,child,out);self.value_region=outer;built},
+79=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_79(span,child,out);self.value_region=outer;built},
+80=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_80(span,child,out);self.value_region=outer;built},
+81=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_81(span,child,out);self.value_region=outer;built},
+82=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_82(span,child,out);self.value_region=outer;built},
+83=>{let outer=std::mem::take(&mut self.value_region);let built=self.map_rule_83(span,child,out);self.value_region=outer;built},
+84=>self.map_rule_84(span,child,out),
 _=>Err(mapping_failure(format!("unknown rule {rule}"))),};result.map_err(|mut failure|{failure.span.get_or_insert(span);failure})}
-fn map_rule_0(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[0],&[],&[],None,&mut f0)?;
-if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_GrammarDecl}) {return Err(mapping_failure("grammars: mapped value type mismatch"));}
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_UBNFFile,0,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_1(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[1],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[1]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("alias requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+fn map_rule_0(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[0],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_GrammarDecl}) {return Err(mapping_failure("grammars: mapped value type mismatch"));}
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_UBNFFile,0,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_1(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[1],out);
+if out.len()==s0 && self.missing_field(&caps,&[1]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("alias requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[2],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[2]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("path requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[2],out);
+if out.len()==s1 && self.missing_field(&caps,&[2]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("path requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ImportDecl,1,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_2(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[3],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[3]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ImportDecl,1,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_2(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[3],out);
+if out.len()==s0 && self.missing_field(&caps,&[3]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut f1=self.take_values();self.node_values(&caps,&[4],&[],&[],None,&mut f1)?;
-if !f1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ImportDecl}) {return Err(mapping_failure("imports: mapped value type mismatch"));}
-let f1:Vec<u32>=f1;
-let mut f2=self.take_values();self.node_values(&caps,&[5],&[],&[],None,&mut f2)?;
-if !f2.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_GlobalSetting}) {return Err(mapping_failure("settings: mapped value type mismatch"));}
-let f2:Vec<u32>=f2;
-let mut f3=self.take_values();self.node_values(&caps,&[6, 8],&[],&[],None,&mut f3)?;
-if !f3.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_TokenDecl}) {return Err(mapping_failure("tokens: mapped value type mismatch"));}
-let f3:Vec<u32>=f3;
-let mut f4=self.take_values();self.node_values(&caps,&[7],&[],&[],None,&mut f4)?;
-if !f4.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_RuleDecl}) {return Err(mapping_failure("rules: mapped value type mismatch"));}
-let f4:Vec<u32>=f4;
-self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&f1);self.give_values(f1);let l2=self.tree.list(&f2);self.give_values(f2);let l3=self.tree.list(&f3);self.give_values(f3);let l4=self.tree.list(&f4);self.give_values(f4);let node=self.tree.record(tree::K_g_UBNFAST_2e_GrammarDecl,2,span,&[f0,l1[0],l1[1],l2[0],l2[1],l3[0],l3[1],l4[0],l4[1]]);out.push(node);Ok(())}}
-fn map_rule_3(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[9],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[9]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("key requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+let s1=out.len();
+self.node_values(&caps,&[4],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ImportDecl}) {return Err(mapping_failure("imports: mapped value type mismatch"));}
+let f1=[s1,out.len()];
+let f1:[usize;2]=f1;
+let s2=out.len();
+self.node_values(&caps,&[5],&[],&[],None,out)?;
+if !out[s2..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_GlobalSetting}) {return Err(mapping_failure("settings: mapped value type mismatch"));}
+let f2=[s2,out.len()];
+let f2:[usize;2]=f2;
+let s3=out.len();
+self.node_values(&caps,&[6, 8],&[],&[],None,out)?;
+if !out[s3..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_TokenDecl}) {return Err(mapping_failure("tokens: mapped value type mismatch"));}
+let f3=[s3,out.len()];
+let f3:[usize;2]=f3;
+let s4=out.len();
+self.node_values(&caps,&[7],&[],&[],None,out)?;
+if !out[s4..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_RuleDecl}) {return Err(mapping_failure("rules: mapped value type mismatch"));}
+let f4=[s4,out.len()];
+let f4:[usize;2]=f4;
+self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&out[f1[0]..f1[1]]);let l2=self.tree.list(&out[f2[0]..f2[1]]);let l3=self.tree.list(&out[f3[0]..f3[1]]);let l4=self.tree.list(&out[f4[0]..f4[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_GrammarDecl,2,span,&[f0,l1[0],l1[1],l2[0],l2[1],l3[0],l3[1],l4[0],l4[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_3(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[9],out);
+if out.len()==s0 && self.missing_field(&caps,&[9]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("key requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[10],&[],&[],None,&mut v1)?;
-if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BlockSettingValue || k==tree::K_g_UBNFAST_2e_StringSettingValue}) {return Err(mapping_failure("value: mapped value type mismatch"));}
-if v1.is_empty() && self.missing_field(&caps,&[10]) {return Ok(());}
-if v1.len()!=1 {return Err(mapping_failure("value requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
+let s1=out.len();
+self.node_values(&caps,&[10],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BlockSettingValue || k==tree::K_g_UBNFAST_2e_StringSettingValue}) {return Err(mapping_failure("value: mapped value type mismatch"));}
+if out.len()==s1 && self.missing_field(&caps,&[10]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("value requires one node"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_GlobalSetting,3,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_4(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
-fn map_rule_5(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[11],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_DottedIdentifier}) {return Err(mapping_failure("value: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[11]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("value requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_GlobalSetting,3,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_4(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
+fn map_rule_5(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[11],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_DottedIdentifier}) {return Err(mapping_failure("value: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[11]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("value requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_StringSettingValue,5,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_6(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[12],&[],&[],None,&mut f0)?;
-if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_KeyValuePair}) {return Err(mapping_failure("entries: mapped value type mismatch"));}
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_BlockSettingValue,6,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_7(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[13],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[13]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("key requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_StringSettingValue,5,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_6(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[12],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_KeyValuePair}) {return Err(mapping_failure("entries: mapped value type mismatch"));}
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_BlockSettingValue,6,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_7(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[13],out);
+if out.len()==s0 && self.missing_field(&caps,&[13]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("key requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[14],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[14]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("value requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[14],out);
+if out.len()==s1 && self.missing_field(&caps,&[14]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("value requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_KeyValuePair,7,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_8(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[15],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[15]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_KeyValuePair,7,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_8(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[15],out);
+if out.len()==s0 && self.missing_field(&caps,&[15]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[16, 17],&[],&[],None,&mut v1)?;
-if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_AdapterExpression || k==tree::K_g_UBNFAST_2e_AnyExpression || k==tree::K_g_UBNFAST_2e_CIExpression || k==tree::K_g_UBNFAST_2e_CharRangeExpression || k==tree::K_g_UBNFAST_2e_DeclarativeTokenValue || k==tree::K_g_UBNFAST_2e_DottedIdentifier || k==tree::K_g_UBNFAST_2e_EmptyExpression || k==tree::K_g_UBNFAST_2e_EofExpression || k==tree::K_g_UBNFAST_2e_LookaheadExpression || k==tree::K_g_UBNFAST_2e_NegationExpression || k==tree::K_g_UBNFAST_2e_NegativeLookaheadExpression || k==tree::K_g_UBNFAST_2e_UntilExpression}) {return Err(mapping_failure("value: mapped value type mismatch"));}
-if v1.is_empty() && self.missing_field(&caps,&[16, 17]) {return Ok(());}
-if v1.len()!=1 {return Err(mapping_failure("value requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
+let s1=out.len();
+self.node_values(&caps,&[16, 17],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::KIND_TEXT || k==tree::K_g_UBNFAST_2e_AdapterExpression || k==tree::K_g_UBNFAST_2e_AnyExpression || k==tree::K_g_UBNFAST_2e_CIExpression || k==tree::K_g_UBNFAST_2e_CharRangeExpression || k==tree::K_g_UBNFAST_2e_DeclarativeTokenValue || k==tree::K_g_UBNFAST_2e_DottedIdentifier || k==tree::K_g_UBNFAST_2e_EmptyExpression || k==tree::K_g_UBNFAST_2e_EofExpression || k==tree::K_g_UBNFAST_2e_LookaheadExpression || k==tree::K_g_UBNFAST_2e_NegationExpression || k==tree::K_g_UBNFAST_2e_NegativeLookaheadExpression || k==tree::K_g_UBNFAST_2e_UntilExpression}) {return Err(mapping_failure("value: mapped value type mismatch"));}
+if out.len()==s1 && self.missing_field(&caps,&[16, 17]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("value requires one node"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_TokenDecl,8,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_9(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[18],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("source: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[18]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("source requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_TokenDecl,8,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_9(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[18],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("source: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[18]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("source requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_DeclarativeTokenValue,9,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_10(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[19, 20],&[],&[],None,&mut f0)?;
-if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalSequence}) {return Err(mapping_failure("alternatives: mapped value type mismatch"));}
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalChoice,10,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_11(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[21],&[],&[],None,&mut f0)?;
-if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalElement}) {return Err(mapping_failure("elements: mapped value type mismatch"));}
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalSequence,11,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_12(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[22],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalCapture || k==tree::K_g_UBNFAST_2e_LexicalGroup || k==tree::K_g_UBNFAST_2e_LexicalLiteral || k==tree::K_g_UBNFAST_2e_LexicalLookahead || k==tree::K_g_UBNFAST_2e_LexicalNegation || k==tree::K_g_UBNFAST_2e_LexicalNegativeLookahead || k==tree::K_g_UBNFAST_2e_LexicalOptional || k==tree::K_g_UBNFAST_2e_LexicalRange || k==tree::K_g_UBNFAST_2e_LexicalReference || k==tree::K_g_UBNFAST_2e_LexicalRepeat || k==tree::K_g_UBNFAST_2e_LexicalSameAs || k==tree::K_g_UBNFAST_2e_LexicalXidIdentifier}) {return Err(mapping_failure("atom: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[22]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("atom requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_DeclarativeTokenValue,9,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_10(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[19, 20],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalSequence}) {return Err(mapping_failure("alternatives: mapped value type mismatch"));}
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalChoice,10,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_11(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[21],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalElement}) {return Err(mapping_failure("elements: mapped value type mismatch"));}
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalSequence,11,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_12(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[22],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalCapture || k==tree::K_g_UBNFAST_2e_LexicalGroup || k==tree::K_g_UBNFAST_2e_LexicalLiteral || k==tree::K_g_UBNFAST_2e_LexicalLookahead || k==tree::K_g_UBNFAST_2e_LexicalNegation || k==tree::K_g_UBNFAST_2e_LexicalNegativeLookahead || k==tree::K_g_UBNFAST_2e_LexicalOptional || k==tree::K_g_UBNFAST_2e_LexicalRange || k==tree::K_g_UBNFAST_2e_LexicalReference || k==tree::K_g_UBNFAST_2e_LexicalRepeat || k==tree::K_g_UBNFAST_2e_LexicalSameAs || k==tree::K_g_UBNFAST_2e_LexicalXidIdentifier}) {return Err(mapping_failure("atom: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[22]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("atom requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[23],&mut t1);if t1.len()>1 {return Err(mapping_failure("postfix requires at most one value"));}let f1=t1.pop();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[23],out);
+if out.len()>s1+1 {return Err(mapping_failure("postfix requires at most one value"));}let f1=if out.len()>s1 {out.pop()} else {None};
 let f1:Option<u32>=f1;
-let mut v2=self.take_values();self.node_values(&caps,&[24],&[],&[],None,&mut v2)?;
-if !v2.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BoundedQuantifier}) {return Err(mapping_failure("bounds: mapped value type mismatch"));}
-if v2.len()>1 {return Err(mapping_failure("bounds requires at most one node"));}let f2=v2.pop();self.give_values(v2);
+let s2=out.len();
+self.node_values(&caps,&[24],&[],&[],None,out)?;
+if !out[s2..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BoundedQuantifier}) {return Err(mapping_failure("bounds: mapped value type mismatch"));}
+if out.len()>s2+1 {return Err(mapping_failure("bounds requires at most one node"));}let f2=if out.len()>s2 {out.pop()} else {None};
 let f2:Option<u32>=f2;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalElement,12,span,&[f0,f1.unwrap_or(tree::NONE),f2.unwrap_or(tree::NONE)]);out.push(node);Ok(())}}
-fn map_rule_13(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
-fn map_rule_14(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[25],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[25]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("value requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalElement,12,span,&[f0,f1.unwrap_or(tree::NONE),f2.unwrap_or(tree::NONE)]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_13(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
+fn map_rule_14(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[25],out);
+if out.len()==s0 && self.missing_field(&caps,&[25]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("value requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalLiteral,14,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_15(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[26],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[26]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalLiteral,14,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_15(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[26],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[26]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalGroup,15,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_16(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[27],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[27]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalGroup,15,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_16(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[27],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[27]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalOptional,16,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_17(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[28],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[28]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalOptional,16,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_17(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[28],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[28]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalRepeat,17,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_18(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[29],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[29]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalRepeat,17,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_18(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[29],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[29]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalLookahead,18,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_19(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[30],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[30]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalLookahead,18,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_19(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[30],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[30]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalNegativeLookahead,19,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_20(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[31],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[31]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalNegativeLookahead,19,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_20(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[31],out);
+if out.len()==s0 && self.missing_field(&caps,&[31]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[32],&[],&[],None,&mut v1)?;
-if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v1.is_empty() && self.missing_field(&caps,&[32]) {return Ok(());}
-if v1.len()!=1 {return Err(mapping_failure("body requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
+let s1=out.len();
+self.node_values(&caps,&[32],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_LexicalChoice}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s1 && self.missing_field(&caps,&[32]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("body requires one node"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalCapture,20,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_21(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[33],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[33]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalCapture,20,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_21(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[33],out);
+if out.len()==s0 && self.missing_field(&caps,&[33]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalSameAs,21,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_22(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[34],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[34]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("min requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalSameAs,21,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_22(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[34],out);
+if out.len()==s0 && self.missing_field(&caps,&[34]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("min requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[35],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[35]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("max requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[35],out);
+if out.len()==s1 && self.missing_field(&caps,&[35]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("max requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalRange,22,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_23(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[36],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[36]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("chars requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalRange,22,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_23(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[36],out);
+if out.len()==s0 && self.missing_field(&caps,&[36]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("chars requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalNegation,23,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_24(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalXidIdentifier,24,span,&[]);out.push(node);Ok(())}}
-fn map_rule_25(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[37],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_DottedIdentifier}) {return Err(mapping_failure("name: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[37]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("name requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalNegation,23,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_24(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalXidIdentifier,24,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_25(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[37],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_DottedIdentifier}) {return Err(mapping_failure("name: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[37]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalReference,25,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_26(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
-fn map_rule_27(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[38],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[38]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("terminator requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalReference,25,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_26(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
+fn map_rule_27(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[38],out);
+if out.len()==s0 && self.missing_field(&caps,&[38]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("terminator requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_UntilExpression,27,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_28(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[39],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[39]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("chars requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_UntilExpression,27,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_28(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[39],out);
+if out.len()==s0 && self.missing_field(&caps,&[39]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("chars requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_NegationExpression,28,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_29(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[40],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[40]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("pattern requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_NegationExpression,28,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_29(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[40],out);
+if out.len()==s0 && self.missing_field(&caps,&[40]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("pattern requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LookaheadExpression,29,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_30(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[41],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[41]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("pattern requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LookaheadExpression,29,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_30(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[41],out);
+if out.len()==s0 && self.missing_field(&caps,&[41]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("pattern requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_NegativeLookaheadExpression,30,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_31(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[42],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[42]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("min requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_NegativeLookaheadExpression,30,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_31(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[42],out);
+if out.len()==s0 && self.missing_field(&caps,&[42]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("min requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[43],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[43]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("max requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[43],out);
+if out.len()==s1 && self.missing_field(&caps,&[43]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("max requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CharRangeExpression,31,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_32(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[44],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[44]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("word requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CharRangeExpression,31,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_32(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[44],out);
+if out.len()==s0 && self.missing_field(&caps,&[44]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("word requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CIExpression,32,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_33(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[45],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[45]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("id requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CIExpression,32,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_33(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[45],out);
+if out.len()==s0 && self.missing_field(&caps,&[45]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("id requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[46],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[46]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("version requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[46],out);
+if out.len()==s1 && self.missing_field(&caps,&[46]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("version requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_AdapterExpression,33,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_34(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_AnyExpression,34,span,&[]);out.push(node);Ok(())}}
-fn map_rule_35(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EofExpression,35,span,&[]);out.push(node);Ok(())}}
-fn map_rule_36(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EmptyExpression,36,span,&[]);out.push(node);Ok(())}}
-fn map_rule_37(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[47],&[],&[],None,&mut f0)?;
-if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BackrefAnnotation || k==tree::K_g_UBNFAST_2e_CatalogAnnotation || k==tree::K_g_UBNFAST_2e_CommonFieldAnnotation || k==tree::K_g_UBNFAST_2e_DeclaresAnnotation || k==tree::K_g_UBNFAST_2e_DocAnnotation || k==tree::K_g_UBNFAST_2e_EnumAnnotation || k==tree::K_g_UBNFAST_2e_EvalAnnotation || k==tree::K_g_UBNFAST_2e_InterleaveAnnotation || k==tree::K_g_UBNFAST_2e_LeftAssocAnnotation || k==tree::K_g_UBNFAST_2e_LexicalContextAnnotation || k==tree::K_g_UBNFAST_2e_LongestChoiceAnnotation || k==tree::K_g_UBNFAST_2e_MappingAnnotation || k==tree::K_g_UBNFAST_2e_NamePredicateAnnotation || k==tree::K_g_UBNFAST_2e_PrecedenceAnnotation || k==tree::K_g_UBNFAST_2e_PredicateAnnotation || k==tree::K_g_UBNFAST_2e_PredictiveChoiceAnnotation || k==tree::K_g_UBNFAST_2e_RecoveryAnnotation || k==tree::K_g_UBNFAST_2e_RightAssocAnnotation || k==tree::K_g_UBNFAST_2e_RootAnnotation || k==tree::K_g_UBNFAST_2e_ScopeTreeAnnotation || k==tree::K_g_UBNFAST_2e_SimpleAnnotation || k==tree::K_g_UBNFAST_2e_SkipAnnotation || k==tree::K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation || k==tree::K_g_UBNFAST_2e_WhitespaceAnnotation}) {return Err(mapping_failure("annotations: mapped value type mismatch"));}
-let f0:Vec<u32>=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[48],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[48]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("name requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_AdapterExpression,33,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_34(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_AnyExpression,34,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_35(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EofExpression,35,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_36(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EmptyExpression,36,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_37(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[47],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BackrefAnnotation || k==tree::K_g_UBNFAST_2e_CatalogAnnotation || k==tree::K_g_UBNFAST_2e_CommonFieldAnnotation || k==tree::K_g_UBNFAST_2e_DeclaresAnnotation || k==tree::K_g_UBNFAST_2e_DocAnnotation || k==tree::K_g_UBNFAST_2e_EnumAnnotation || k==tree::K_g_UBNFAST_2e_EvalAnnotation || k==tree::K_g_UBNFAST_2e_InterleaveAnnotation || k==tree::K_g_UBNFAST_2e_LeftAssocAnnotation || k==tree::K_g_UBNFAST_2e_LexicalContextAnnotation || k==tree::K_g_UBNFAST_2e_LongestChoiceAnnotation || k==tree::K_g_UBNFAST_2e_MappingAnnotation || k==tree::K_g_UBNFAST_2e_NamePredicateAnnotation || k==tree::K_g_UBNFAST_2e_PrecedenceAnnotation || k==tree::K_g_UBNFAST_2e_PredicateAnnotation || k==tree::K_g_UBNFAST_2e_PredictiveChoiceAnnotation || k==tree::K_g_UBNFAST_2e_RecoveryAnnotation || k==tree::K_g_UBNFAST_2e_RightAssocAnnotation || k==tree::K_g_UBNFAST_2e_RootAnnotation || k==tree::K_g_UBNFAST_2e_ScopeTreeAnnotation || k==tree::K_g_UBNFAST_2e_SimpleAnnotation || k==tree::K_g_UBNFAST_2e_SkipAnnotation || k==tree::K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation || k==tree::K_g_UBNFAST_2e_WhitespaceAnnotation}) {return Err(mapping_failure("annotations: mapped value type mismatch"));}
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+let s1=out.len();self.text_values(&caps,&[48],out);
+if out.len()==s1 && self.missing_field(&caps,&[48]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("name requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-let mut v2=self.take_values();self.node_values(&caps,&[49],&[],&[],None,&mut v2)?;
-if !v2.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v2.is_empty() && self.missing_field(&caps,&[49]) {return Ok(());}
-if v2.len()!=1 {return Err(mapping_failure("body requires one node"));}let f2=v2.pop().unwrap();self.give_values(v2);
+let s2=out.len();
+self.node_values(&caps,&[49],&[],&[],None,out)?;
+if !out[s2..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s2 && self.missing_field(&caps,&[49]) {out.truncate(base);return Ok(());}
+if out.len()!=s2+1 {return Err(mapping_failure("body requires one node"));}let f2=out.pop().unwrap();
 let f2:u32=f2;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_RuleDecl,37,span,&[l0[0],l0[1],f1,f2]);out.push(node);Ok(())}}
-fn map_rule_38(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
-fn map_rule_39(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RootAnnotation,39,span,&[]);out.push(node);Ok(())}}
-fn map_rule_40(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[50],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_DottedIdentifier}) {return Err(mapping_failure("className: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[50]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("className requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_RuleDecl,37,span,&[l0[0],l0[1],f1,f2]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_38(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
+fn map_rule_39(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RootAnnotation,39,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_40(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[50],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_DottedIdentifier}) {return Err(mapping_failure("className: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[50]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("className requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut f1=self.take_values();self.text_values(&caps,&[51, 52],&mut f1);
-let f1:Vec<u32>=f1;
-self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&f1);self.give_values(f1);let node=self.tree.record(tree::K_g_UBNFAST_2e_MappingAnnotation,40,span,&[f0,l1[0],l1[1]]);out.push(node);Ok(())}}
-fn map_rule_41(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[53],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[53]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("kind requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+let s1=out.len();self.text_values(&caps,&[51, 52],out);
+let f1=[s1,out.len()];
+let f1:[usize;2]=f1;
+self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&out[f1[0]..f1[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_MappingAnnotation,40,span,&[f0,l1[0],l1[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_41(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[53],out);
+if out.len()==s0 && self.missing_field(&caps,&[53]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("kind requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut f1=self.take_values();self.node_values(&caps,&[54],&[],&[],None,&mut f1)?;
-if !f1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_EvalParam}) {return Err(mapping_failure("params: mapped value type mismatch"));}
-let f1:Vec<u32>=f1;
-self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&f1);self.give_values(f1);let node=self.tree.record(tree::K_g_UBNFAST_2e_EvalAnnotation,41,span,&[f0,l1[0],l1[1]]);out.push(node);Ok(())}}
-fn map_rule_42(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[55],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[55]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("key requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+let s1=out.len();
+self.node_values(&caps,&[54],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_EvalParam}) {return Err(mapping_failure("params: mapped value type mismatch"));}
+let f1=[s1,out.len()];
+let f1:[usize;2]=f1;
+self.give_captures(caps);let span=self.span(span);let l1=self.tree.list(&out[f1[0]..f1[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_EvalAnnotation,41,span,&[f0,l1[0],l1[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_42(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[55],out);
+if out.len()==s0 && self.missing_field(&caps,&[55]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("key requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[56],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[56]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("value requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[56],out);
+if out.len()==s1 && self.missing_field(&caps,&[56]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("value requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EvalParam,42,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_43(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[57],&mut t0);if t0.len()>1 {return Err(mapping_failure("style requires at most one value"));}let f0=t0.pop();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EvalParam,42,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_43(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[57],out);
+if out.len()>s0+1 {return Err(mapping_failure("style requires at most one value"));}let f0=if out.len()>s0 {out.pop()} else {None};
 let f0:Option<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_WhitespaceAnnotation,43,span,&[f0.unwrap_or(tree::NONE)]);out.push(node);Ok(())}}
-fn map_rule_44(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.text_values(&caps,&[58, 59],&mut f0);
-let f0:Vec<u32>=f0;
-let mut f1=self.take_values();self.text_values(&caps,&[60, 61],&mut f1);
-let f1:Vec<u32>=f1;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let l1=self.tree.list(&f1);self.give_values(f1);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalContextAnnotation,44,span,&[l0[0],l0[1],l1[0],l1[1]]);out.push(node);Ok(())}}
-fn map_rule_45(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[62],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[62]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("profile requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_WhitespaceAnnotation,43,span,&[f0.unwrap_or(tree::NONE)]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_44(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[58, 59],out);
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+let s1=out.len();self.text_values(&caps,&[60, 61],out);
+let f1=[s1,out.len()];
+let f1:[usize;2]=f1;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let l1=self.tree.list(&out[f1[0]..f1[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_LexicalContextAnnotation,44,span,&[l0[0],l0[1],l1[0],l1[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_45(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[62],out);
+if out.len()==s0 && self.missing_field(&caps,&[62]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("profile requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_InterleaveAnnotation,45,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_46(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[63],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[63]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_InterleaveAnnotation,45,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_46(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[63],out);
+if out.len()==s0 && self.missing_field(&caps,&[63]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_BackrefAnnotation,46,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_47(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[64],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[64]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("mode requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_BackrefAnnotation,46,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_47(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[64],out);
+if out.len()==s0 && self.missing_field(&caps,&[64]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("mode requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ScopeTreeAnnotation,47,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_48(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[65],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[65]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("symbol requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ScopeTreeAnnotation,47,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_48(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[65],out);
+if out.len()==s0 && self.missing_field(&caps,&[65]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("symbol requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[66],&mut t1);if t1.len()>1 {return Err(mapping_failure("description requires at most one value"));}let f1=t1.pop();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[66],out);
+if out.len()>s1+1 {return Err(mapping_failure("description requires at most one value"));}let f1=if out.len()>s1 {out.pop()} else {None};
 let f1:Option<u32>=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_DeclaresAnnotation,48,span,&[f0,f1.unwrap_or(tree::NONE)]);out.push(node);Ok(())}}
-fn map_rule_49(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[67],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[67]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("context requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_DeclaresAnnotation,48,span,&[f0,f1.unwrap_or(tree::NONE)]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_49(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[67],out);
+if out.len()==s0 && self.missing_field(&caps,&[67]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("context requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CatalogAnnotation,49,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_50(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LeftAssocAnnotation,50,span,&[]);out.push(node);Ok(())}}
-fn map_rule_51(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RightAssocAnnotation,51,span,&[]);out.push(node);Ok(())}}
-fn map_rule_52(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LongestChoiceAnnotation,52,span,&[]);out.push(node);Ok(())}}
-fn map_rule_53(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation,53,span,&[]);out.push(node);Ok(())}}
-fn map_rule_54(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[68],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[68]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("snapshot requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CatalogAnnotation,49,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_50(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LeftAssocAnnotation,50,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_51(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RightAssocAnnotation,51,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_52(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LongestChoiceAnnotation,52,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_53(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_UniqueLongestChoiceAnnotation,53,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_54(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[68],out);
+if out.len()==s0 && self.missing_field(&caps,&[68]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("snapshot requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[69],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[69]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("version requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[69],out);
+if out.len()==s1 && self.missing_field(&caps,&[69]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("version requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-let mut t2=self.take_values();self.text_values(&caps,&[70],&mut t2);if t2.is_empty() && self.missing_field(&caps,&[70]) {return Ok(());}
-if t2.len()!=1 {return Err(mapping_failure("name requires one value"));}let f2=t2.pop().unwrap();self.give_values(t2);
+let s2=out.len();self.text_values(&caps,&[70],out);
+if out.len()==s2 && self.missing_field(&caps,&[70]) {out.truncate(base);return Ok(());}
+if out.len()!=s2+1 {return Err(mapping_failure("name requires one value"));}let f2=out.pop().unwrap();
 let f2:u32=f2;
-let mut t3=self.take_values();self.text_values(&caps,&[71],&mut t3);if t3.is_empty() && self.missing_field(&caps,&[71]) {return Ok(());}
-if t3.len()!=1 {return Err(mapping_failure("kind requires one value"));}let f3=t3.pop().unwrap();self.give_values(t3);
+let s3=out.len();self.text_values(&caps,&[71],out);
+if out.len()==s3 && self.missing_field(&caps,&[71]) {out.truncate(base);return Ok(());}
+if out.len()!=s3+1 {return Err(mapping_failure("kind requires one value"));}let f3=out.pop().unwrap();
 let f3:u32=f3;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_NamePredicateAnnotation,54,span,&[f0,f1,f2,f3]);out.push(node);Ok(())}}
-fn map_rule_55(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[72],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[72]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_NamePredicateAnnotation,54,span,&[f0,f1,f2,f3]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_55(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[72],out);
+if out.len()==s0 && self.missing_field(&caps,&[72]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_PredicateAnnotation,55,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_56(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_PredictiveChoiceAnnotation,56,span,&[]);out.push(node);Ok(())}}
-fn map_rule_57(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[73],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[73]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("level requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_PredicateAnnotation,55,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_56(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_PredictiveChoiceAnnotation,56,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_57(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[73],out);
+if out.len()==s0 && self.missing_field(&caps,&[73]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("level requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_PrecedenceAnnotation,57,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_58(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[74],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[74]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("text requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_PrecedenceAnnotation,57,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_58(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[74],out);
+if out.len()==s0 && self.missing_field(&caps,&[74]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("text requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_DocAnnotation,58,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_59(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[76],&mut t0);if t0.len()>1 {return Err(mapping_failure("mode requires at most one value"));}let f0=t0.pop();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_DocAnnotation,58,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_59(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[76],out);
+if out.len()>s0+1 {return Err(mapping_failure("mode requires at most one value"));}let f0=if out.len()>s0 {out.pop()} else {None};
 let f0:Option<u32>=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[75],&mut t1);if t1.len()>1 {return Err(mapping_failure("syncTokens requires at most one value"));}let f1=t1.pop();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[75],out);
+if out.len()>s1+1 {return Err(mapping_failure("syncTokens requires at most one value"));}let f1=if out.len()>s1 {out.pop()} else {None};
 let f1:Option<u32>=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RecoveryAnnotation,59,span,&[f0.unwrap_or(tree::NONE),f1.unwrap_or(tree::NONE)]);out.push(node);Ok(())}}
-fn map_rule_60(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_SkipAnnotation,60,span,&[]);out.push(node);Ok(())}}
-fn map_rule_61(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.text_values(&caps,&[77, 78],&mut f0);
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_CommonFieldAnnotation,61,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_62(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EnumAnnotation,62,span,&[]);out.push(node);Ok(())}}
-fn map_rule_63(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[79],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[79]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RecoveryAnnotation,59,span,&[f0.unwrap_or(tree::NONE),f1.unwrap_or(tree::NONE)]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_60(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_SkipAnnotation,60,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_61(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[77, 78],out);
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_CommonFieldAnnotation,61,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_62(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_EnumAnnotation,62,span,&[]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_63(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[79],out);
+if out.len()==s0 && self.missing_field(&caps,&[79]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_SimpleAnnotation,63,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_64(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[80, 81],&[],&[],None,&mut f0)?;
-if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_SequenceBody}) {return Err(mapping_failure("alternatives: mapped value type mismatch"));}
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_ChoiceBody,64,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_65(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.node_values(&caps,&[82],&[],&[],None,&mut f0)?;
-if !f0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_AnnotatedElement}) {return Err(mapping_failure("elements: mapped value type mismatch"));}
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_SequenceBody,65,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_66(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[84],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_CaptureScopeElement || k==tree::K_g_UBNFAST_2e_CatchElement || k==tree::K_g_UBNFAST_2e_CommitElement || k==tree::K_g_UBNFAST_2e_ErrorElement || k==tree::K_g_UBNFAST_2e_GroupElement || k==tree::K_g_UBNFAST_2e_LabelElement || k==tree::K_g_UBNFAST_2e_OptionalElement || k==tree::K_g_UBNFAST_2e_OwnedCaptureElement || k==tree::K_g_UBNFAST_2e_RepeatElement || k==tree::K_g_UBNFAST_2e_ReplayElement || k==tree::K_g_UBNFAST_2e_RuleRefElement || k==tree::K_g_UBNFAST_2e_TerminalElement}) {return Err(mapping_failure("element: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[84]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("element requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_SimpleAnnotation,63,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_64(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[80, 81],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_SequenceBody}) {return Err(mapping_failure("alternatives: mapped value type mismatch"));}
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_ChoiceBody,64,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_65(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[82],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_AnnotatedElement}) {return Err(mapping_failure("elements: mapped value type mismatch"));}
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_SequenceBody,65,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_66(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[84],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_CaptureScopeElement || k==tree::K_g_UBNFAST_2e_CatchElement || k==tree::K_g_UBNFAST_2e_CommitElement || k==tree::K_g_UBNFAST_2e_ErrorElement || k==tree::K_g_UBNFAST_2e_GroupElement || k==tree::K_g_UBNFAST_2e_LabelElement || k==tree::K_g_UBNFAST_2e_OptionalElement || k==tree::K_g_UBNFAST_2e_OwnedCaptureElement || k==tree::K_g_UBNFAST_2e_RepeatElement || k==tree::K_g_UBNFAST_2e_ReplayElement || k==tree::K_g_UBNFAST_2e_RuleRefElement || k==tree::K_g_UBNFAST_2e_TerminalElement}) {return Err(mapping_failure("element: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[84]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("element requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[85],&mut t1);if t1.len()>1 {return Err(mapping_failure("postfix requires at most one value"));}let f1=t1.pop();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[85],out);
+if out.len()>s1+1 {return Err(mapping_failure("postfix requires at most one value"));}let f1=if out.len()>s1 {out.pop()} else {None};
 let f1:Option<u32>=f1;
-let mut v2=self.take_values();self.node_values(&caps,&[86],&[],&[],None,&mut v2)?;
-if !v2.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BoundedQuantifier}) {return Err(mapping_failure("bounds: mapped value type mismatch"));}
-if v2.len()>1 {return Err(mapping_failure("bounds requires at most one node"));}let f2=v2.pop();self.give_values(v2);
+let s2=out.len();
+self.node_values(&caps,&[86],&[],&[],None,out)?;
+if !out[s2..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_BoundedQuantifier}) {return Err(mapping_failure("bounds: mapped value type mismatch"));}
+if out.len()>s2+1 {return Err(mapping_failure("bounds requires at most one node"));}let f2=if out.len()>s2 {out.pop()} else {None};
 let f2:Option<u32>=f2;
-let mut v3=self.take_values();self.node_values(&caps,&[87],&[],&[],None,&mut v3)?;
-if !v3.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_CaptureScopeElement || k==tree::K_g_UBNFAST_2e_CatchElement || k==tree::K_g_UBNFAST_2e_CommitElement || k==tree::K_g_UBNFAST_2e_ErrorElement || k==tree::K_g_UBNFAST_2e_GroupElement || k==tree::K_g_UBNFAST_2e_LabelElement || k==tree::K_g_UBNFAST_2e_OptionalElement || k==tree::K_g_UBNFAST_2e_OwnedCaptureElement || k==tree::K_g_UBNFAST_2e_RepeatElement || k==tree::K_g_UBNFAST_2e_ReplayElement || k==tree::K_g_UBNFAST_2e_RuleRefElement || k==tree::K_g_UBNFAST_2e_TerminalElement}) {return Err(mapping_failure("separator: mapped value type mismatch"));}
-if v3.len()>1 {return Err(mapping_failure("separator requires at most one node"));}let f3=v3.pop();self.give_values(v3);
+let s3=out.len();
+self.node_values(&caps,&[87],&[],&[],None,out)?;
+if !out[s3..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_CaptureScopeElement || k==tree::K_g_UBNFAST_2e_CatchElement || k==tree::K_g_UBNFAST_2e_CommitElement || k==tree::K_g_UBNFAST_2e_ErrorElement || k==tree::K_g_UBNFAST_2e_GroupElement || k==tree::K_g_UBNFAST_2e_LabelElement || k==tree::K_g_UBNFAST_2e_OptionalElement || k==tree::K_g_UBNFAST_2e_OwnedCaptureElement || k==tree::K_g_UBNFAST_2e_RepeatElement || k==tree::K_g_UBNFAST_2e_ReplayElement || k==tree::K_g_UBNFAST_2e_RuleRefElement || k==tree::K_g_UBNFAST_2e_TerminalElement}) {return Err(mapping_failure("separator: mapped value type mismatch"));}
+if out.len()>s3+1 {return Err(mapping_failure("separator requires at most one node"));}let f3=if out.len()>s3 {out.pop()} else {None};
 let f3:Option<u32>=f3;
-let mut t4=self.take_values();self.text_values(&caps,&[88],&mut t4);if t4.len()>1 {return Err(mapping_failure("captureName requires at most one value"));}let f4=t4.pop();self.give_values(t4);
+let s4=out.len();self.text_values(&caps,&[88],out);
+if out.len()>s4+1 {return Err(mapping_failure("captureName requires at most one value"));}let f4=if out.len()>s4 {out.pop()} else {None};
 let f4:Option<u32>=f4;
-let mut v5=self.take_values();self.node_values(&caps,&[83],&[],&[],None,&mut v5)?;
-if !v5.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_TypeofElement}) {return Err(mapping_failure("typeofConstraint: mapped value type mismatch"));}
-if v5.len()>1 {return Err(mapping_failure("typeofConstraint requires at most one node"));}let f5=v5.pop();self.give_values(v5);
+let s5=out.len();
+self.node_values(&caps,&[83],&[],&[],None,out)?;
+if !out[s5..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_TypeofElement}) {return Err(mapping_failure("typeofConstraint: mapped value type mismatch"));}
+if out.len()>s5+1 {return Err(mapping_failure("typeofConstraint requires at most one node"));}let f5=if out.len()>s5 {out.pop()} else {None};
 let f5:Option<u32>=f5;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_AnnotatedElement,66,span,&[f0,f1.unwrap_or(tree::NONE),f2.unwrap_or(tree::NONE),f3.unwrap_or(tree::NONE),f4.unwrap_or(tree::NONE),f5.unwrap_or(tree::NONE)]);out.push(node);Ok(())}}
-fn map_rule_67(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{if self.value_region>0 {return Ok(());}let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}Ok(())}}
-fn map_rule_68(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[89],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[89]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("min requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_AnnotatedElement,66,span,&[f0,f1.unwrap_or(tree::NONE),f2.unwrap_or(tree::NONE),f3.unwrap_or(tree::NONE),f4.unwrap_or(tree::NONE),f5.unwrap_or(tree::NONE)]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_67(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{if self.value_region>0 {return Ok(());}let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}Ok(())}}
+fn map_rule_68(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[89],out);
+if out.len()==s0 && self.missing_field(&caps,&[89]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("min requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[90],&mut t1);if t1.len()>1 {return Err(mapping_failure("open requires at most one value"));}let f1=t1.pop();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[90],out);
+if out.len()>s1+1 {return Err(mapping_failure("open requires at most one value"));}let f1=if out.len()>s1 {out.pop()} else {None};
 let f1:Option<u32>=f1;
-let mut t2=self.take_values();self.text_values(&caps,&[91],&mut t2);if t2.len()>1 {return Err(mapping_failure("max requires at most one value"));}let f2=t2.pop();self.give_values(t2);
+let s2=out.len();self.text_values(&caps,&[91],out);
+if out.len()>s2+1 {return Err(mapping_failure("max requires at most one value"));}let f2=if out.len()>s2 {out.pop()} else {None};
 let f2:Option<u32>=f2;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_BoundedQuantifier,68,span,&[f0,f1.unwrap_or(tree::NONE),f2.unwrap_or(tree::NONE)]);out.push(node);Ok(())}}
-fn map_rule_69(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
-fn map_rule_70(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[92],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[92]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_BoundedQuantifier,68,span,&[f0,f1.unwrap_or(tree::NONE),f2.unwrap_or(tree::NONE)]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_69(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
+fn map_rule_70(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[92],out);
+if out.len()==s0 && self.missing_field(&caps,&[92]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[93],&[],&[],None,&mut v1)?;
-if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v1.is_empty() && self.missing_field(&caps,&[93]) {return Ok(());}
-if v1.len()!=1 {return Err(mapping_failure("body requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
+let s1=out.len();
+self.node_values(&caps,&[93],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s1 && self.missing_field(&caps,&[93]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("body requires one node"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_OwnedCaptureElement,70,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_71(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[94],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[94]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("name requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_OwnedCaptureElement,70,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_71(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[94],out);
+if out.len()==s0 && self.missing_field(&caps,&[94]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("name requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ReplayElement,71,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_72(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[95],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[95]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ReplayElement,71,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_72(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[95],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[95]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CaptureScopeElement,72,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_73(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[96],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[96]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CaptureScopeElement,72,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_73(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[96],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[96]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[97],&mut t1);if t1.len()>1 {return Err(mapping_failure("message requires at most one value"));}let f1=t1.pop();self.give_values(t1);
+let s1=out.len();self.text_values(&caps,&[97],out);
+if out.len()>s1+1 {return Err(mapping_failure("message requires at most one value"));}let f1=if out.len()>s1 {out.pop()} else {None};
 let f1:Option<u32>=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CommitElement,73,span,&[f0,f1.unwrap_or(tree::NONE)]);out.push(node);Ok(())}}
-fn map_rule_74(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[98],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[98]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("label requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_CommitElement,73,span,&[f0,f1.unwrap_or(tree::NONE)]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_74(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[98],out);
+if out.len()==s0 && self.missing_field(&caps,&[98]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("label requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[99],&[],&[],None,&mut v1)?;
-if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v1.is_empty() && self.missing_field(&caps,&[99]) {return Ok(());}
-if v1.len()!=1 {return Err(mapping_failure("body requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
+let s1=out.len();
+self.node_values(&caps,&[99],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s1 && self.missing_field(&caps,&[99]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("body requires one node"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LabelElement,74,span,&[f0,f1]);out.push(node);Ok(())}}
-fn map_rule_75(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[100],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[100]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_LabelElement,74,span,&[f0,f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_75(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[100],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[100]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-let mut v1=self.take_values();self.node_values(&caps,&[101],&[],&[],None,&mut v1)?;
-if !v1.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("alternative: mapped value type mismatch"));}
-if v1.is_empty() && self.missing_field(&caps,&[101]) {return Ok(());}
-if v1.len()!=1 {return Err(mapping_failure("alternative requires one node"));}let f1=v1.pop().unwrap();self.give_values(v1);
+let s1=out.len();
+self.node_values(&caps,&[101],&[],&[],None,out)?;
+if !out[s1..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("alternative: mapped value type mismatch"));}
+if out.len()==s1 && self.missing_field(&caps,&[101]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("alternative requires one node"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-let mut f2=self.take_values();self.text_values(&caps,&[102],&mut f2);
-let f2:Vec<u32>=f2;
-self.give_captures(caps);let span=self.span(span);let l2=self.tree.list(&f2);self.give_values(f2);let node=self.tree.record(tree::K_g_UBNFAST_2e_CatchElement,75,span,&[f0,f1,l2[0],l2[1]]);out.push(node);Ok(())}}
-fn map_rule_76(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[103],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[103]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+let s2=out.len();self.text_values(&caps,&[102],out);
+let f2=[s2,out.len()];
+let f2:[usize;2]=f2;
+self.give_captures(caps);let span=self.span(span);let l2=self.tree.list(&out[f2[0]..f2[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_CatchElement,75,span,&[f0,f1,l2[0],l2[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_76(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[103],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[103]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_GroupElement,76,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_77(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[104],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[104]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_GroupElement,76,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_77(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[104],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[104]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_OptionalElement,77,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_78(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut v0=self.take_values();self.node_values(&caps,&[105],&[],&[],None,&mut v0)?;
-if !v0.iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
-if v0.is_empty() && self.missing_field(&caps,&[105]) {return Ok(());}
-if v0.len()!=1 {return Err(mapping_failure("body requires one node"));}let f0=v0.pop().unwrap();self.give_values(v0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_OptionalElement,77,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_78(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();
+self.node_values(&caps,&[105],&[],&[],None,out)?;
+if !out[s0..].iter().all(|value|{let k=self.tree.kind(*value);k==tree::K_g_UBNFAST_2e_ChoiceBody}) {return Err(mapping_failure("body: mapped value type mismatch"));}
+if out.len()==s0 && self.missing_field(&caps,&[105]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("body requires one node"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RepeatElement,78,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_79(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[106],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[106]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("message requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_RepeatElement,78,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_79(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[106],out);
+if out.len()==s0 && self.missing_field(&caps,&[106]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("message requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ErrorElement,79,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_80(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[107],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[107]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("value requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_ErrorElement,79,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_80(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[107],out);
+if out.len()==s0 && self.missing_field(&caps,&[107]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("value requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_TerminalElement,80,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_81(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.text_values(&caps,&[108],&mut f0);
-let f0:Vec<u32>=f0;
-let mut t1=self.take_values();self.text_values(&caps,&[109],&mut t1);if t1.is_empty() && self.missing_field(&caps,&[109]) {return Ok(());}
-if t1.len()!=1 {return Err(mapping_failure("name requires one value"));}let f1=t1.pop().unwrap();self.give_values(t1);
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_TerminalElement,80,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_81(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[108],out);
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+let s1=out.len();self.text_values(&caps,&[109],out);
+if out.len()==s1 && self.missing_field(&caps,&[109]) {out.truncate(base);return Ok(());}
+if out.len()!=s1+1 {return Err(mapping_failure("name requires one value"));}let f1=out.pop().unwrap();
 let f1:u32=f1;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_RuleRefElement,81,span,&[l0[0],l0[1],f1]);out.push(node);Ok(())}}
-fn map_rule_82(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut t0=self.take_values();self.text_values(&caps,&[110],&mut t0);if t0.is_empty() && self.missing_field(&caps,&[110]) {return Ok(());}
-if t0.len()!=1 {return Err(mapping_failure("captureName requires one value"));}let f0=t0.pop().unwrap();self.give_values(t0);
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_RuleRefElement,81,span,&[l0[0],l0[1],f1]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_82(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[110],out);
+if out.len()==s0 && self.missing_field(&caps,&[110]) {out.truncate(base);return Ok(());}
+if out.len()!=s0+1 {return Err(mapping_failure("captureName requires one value"));}let f0=out.pop().unwrap();
 let f0:u32=f0;
-self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_TypeofElement,82,span,&[f0]);out.push(node);Ok(())}}
-fn map_rule_83(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let mut slots=self.take_captures();self.rule_captures(caps,&mut slots);let caps=slots;
-let mut f0=self.take_values();self.text_values(&caps,&[111, 112],&mut f0);
-let f0:Vec<u32>=f0;
-self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&f0);self.give_values(f0);let node=self.tree.record(tree::K_g_UBNFAST_2e_DottedIdentifier,83,span,&[l0[0],l0[1]]);out.push(node);Ok(())}}
-fn map_rule_84(&mut self,caps:(u32,u32),span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(caps,span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
-/// 出現（capture / rule / token）の収集と、AST 構築が rule ごとに読む直下 capture 表を
-/// 1 回の走査で作る。以前は出現収集の後に AST 構築が rule ごとに `collect_captures` で
-/// 同じ木をもう一度下っていた。
-///
-/// 直下 capture 表の作り方: capture は完了順に `pending` へ積む。走査は深さ優先なので
-/// rule R に入った時点の `pending` の長さ `start` を覚えておけば、R が完了した時点の
-/// `pending[start..]` はちょうど「R の直下 capture（間に別の rule を挟まないもの）を完了順に
-/// 並べたもの」になる（内側の rule は自分の完了時に自分の分を抜き取って `pending` を
-/// `start` まで戻すため、R の分だけが連続して残る）。これを `caps_flat` へ移して
-/// `(開始, 個数)` を rule の event id に記録する。公開する出現（`captures` / `lexical` /
-/// `tokens`）の並びと番号付けは従来どおり。
+self.give_captures(caps);let span=self.span(span);let node=self.tree.record(tree::K_g_UBNFAST_2e_TypeofElement,82,span,&[f0]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_83(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let base=out.len();let mut slots=self.take_captures();self.rule_captures(child,&mut slots);let caps=slots;
+let s0=out.len();self.text_values(&caps,&[111, 112],out);
+let f0=[s0,out.len()];
+let f0:[usize;2]=f0;
+self.give_captures(caps);let span=self.span(span);let l0=self.tree.list(&out[f0[0]..f0[1]]);let node=self.tree.record(tree::K_g_UBNFAST_2e_DottedIdentifier,83,span,&[l0[0],l0[1]]);out.truncate(base);out.push(node);Ok(())}}
+fn map_rule_84(&mut self,span:Span,child:EventId,out:&mut Vec<u32>)->MappingResult<()> {let _=(span,child,&out);{let start=out.len();self.build_values_into(child,out)?;if out.len()==start && !self.has_recovery(child) && !self.has_value_group(child) {let text=self.semantic_text(child,span);out.push(text);}else if out.len()==start+1 && self.tree.kind(out[start])==tree::KIND_TEXT {let text=self.semantic_text(child,span);out.truncate(start);out.push(text);}Ok(())}}
+/// 公開する出現表（capture / rule / token）を 1 回の走査で作る。`occurrences` / `lexical` を求められた
+/// 解析だけが呼ぶ。AST の構築は規則ごとに `rule_captures` で直下の capture を集めるので、この走査は要らない
+/// （#308）。
 #[inline(never)]
-fn occurrences<const OBSERVE: bool>(
+fn occurrences(
     &mut self,
     root: EventId,
 ) -> (Vec<Capture>, Vec<LexicalOccurrence>, Vec<LexicalOccurrence>) {
@@ -5013,44 +4832,23 @@ fn occurrences<const OBSERVE: bool>(
     // complex-x64 9,731+10,824 / 80,246）。1/4 は 2 倍以上の過大確保で、x64 では
     // `Capture` 72 byte × 20,061 を確保して半分しか使っていなかった。
     let estimate = self.arena.len() / 6 + 8;
-    // 公開観測を要求しない AST 走査では、出現表の分岐をコンパイル時に取り除く。
-    let build_ast = !OBSERVE || self.options.wants_ast();
-    let want_lexical = OBSERVE && self.options.lexical;
-    // 公開する出現表は opt-in（D-035）。見積りで確保するのは要求されたときだけ
-    // （AST だけのときに JSON 1 MB で 260,000 × 72 byte を確保して捨てていた）。
-    let want_occurrences = OBSERVE;
-    let mut captures = Vec::with_capacity(if want_occurrences { estimate } else { 0 });
+    let want_lexical = self.options.lexical;
+    let mut captures = Vec::with_capacity(estimate);
     let mut lexical = Vec::new();
     let mut tokens = Vec::new();
-    // AST の直下 capture 表（`pending` / `caps_flat`）は `build_ast` のままで、出現表の flag には
-    // 依らない。走査の骨組み（rule ごとの開始位置）はどちらかが要るときに積む。
-    let want_intervals = build_ast || want_occurrences;
     // 未完了の rule に属する capture の番号（完了順）。rule の完了時にその rule の
     // 完了順を直接書き込むので、所属表と後段の付け直しの走査は要らない。
-    let mut pending_ids: Vec<u32> = Vec::with_capacity(if want_occurrences { estimate } else { 0 });
-    // rule ごとの開始位置。`.0` は直下 capture 表（AST 用）、`.1` は公開出現の番号（出現表用）。
-    let mut rule_starts: Vec<(u32, u32)> = Vec::new();
+    let mut pending_ids: Vec<u32> = Vec::with_capacity(estimate);
+    // rule ごとの `pending_ids` の開始位置。
+    let mut rule_starts: Vec<u32> = Vec::with_capacity(64);
     let mut rule_occurrences: u32 = 0;
     let mut rule_order: u32 = 0;
-    // 直下 capture 表（AST を作るときだけ）。event id で索く表は伸長だけする（本文の注記参照）。
-    let mut caps_flat = std::mem::take(&mut self.caps_flat);
-    let mut pending = std::mem::take(&mut self.caps_pending);
-    if want_intervals {
-        rule_starts.reserve(64);
-    }
-    if build_ast {
-        caps_flat.clear();
-        caps_flat.reserve(estimate);
-        pending.clear();
-    }
     // stack の要素は (event, 親 rule 出現, 出口か, 自身の rule 出現)。無しは u32::MAX。
     // event id も出現番号も入力 byte 数（u32 上限）で抑えられるので u32 に詰める（1 要素 16 byte）。
     const NONE: u32 = u32::MAX;
     let mut stack: Vec<(u32, u32, bool, u32)> = Vec::with_capacity(64);
     stack.push((root.0 as u32, NONE, false, NONE));
     let mut lexical_order = 0;
-    // AST 木の見積り（D-077）: 完了した規則が作る record の slot 数の和。
-    let mut rule_slots = 0usize;
     while let Some((mut id, mut parent, done, current)) = stack.pop() {
         // 左枝や単一の子へはそのまま降り、未訪問の右枝と完了処理だけを積む。
         // packed event から、走査の各段階で必要な欄だけを読む。
@@ -5063,35 +4861,23 @@ fn occurrences<const OBSERVE: bool>(
                 }
                 EV_VALUES | EV_NEST => id = event.w[2],
                 EV_CAPTURE => {
-                    let child = event.w[3];
                     if !done {
                         stack.push((id, parent, true, NONE));
-                        id = child;
+                        id = event.w[3];
                         continue;
                     }
                     let site = event.w[0] as usize;
                     let span = event.span_at(1);
-                    if build_ast {
-                        let child = EventId(child as usize);
-                        let extent = if event.flags != 0 {
-                            self.selected_extent(child, span)
-                        } else {
-                            span
-                        };
-                        pending.push((site, extent, child));
-                    }
-                    if want_occurrences {
-                        let order = captures.len();
-                        pending_ids.push(order as u32);
-                        captures.push(Capture {
-                            rule_completion_order: 0,
-                            occurrence_id: order,
-                            site_id: SITES[site].0,
-                            name: SITES[site].1,
-                            span: self.span(span),
-                            completion_order: order,
-                        });
-                    }
+                    let order = captures.len();
+                    pending_ids.push(order as u32);
+                    captures.push(Capture {
+                        rule_completion_order: 0,
+                        occurrence_id: order,
+                        site_id: SITES[site].0,
+                        name: SITES[site].1,
+                        span: self.span(span),
+                        completion_order: order,
+                    });
                     break;
                 }
                 EV_TOKEN => {
@@ -5111,62 +4897,36 @@ fn occurrences<const OBSERVE: bool>(
                 EV_RULE => {
                     let rule = event.w[0] as usize;
                     if !done {
-                        if want_intervals {
-                            rule_starts.push((pending.len() as u32, pending_ids.len() as u32));
+                        rule_starts.push(pending_ids.len() as u32);
+                        let index = rule_occurrences;
+                        rule_occurrences += 1;
+                        if want_lexical {
+                            lexical.push(LexicalOccurrence {
+                                occurrence_id: index as usize,
+                                parent_occurrence_id: (parent != NONE).then_some(parent as usize),
+                                rule_id: RULES[rule],
+                                expr_id: BODIES[rule],
+                                span: self.span(event.span_at(1)),
+                                completion_order: 0,
+                            });
                         }
-                        let index = if want_occurrences {
-                            let index = rule_occurrences;
-                            rule_occurrences += 1;
-                            if want_lexical {
-                                lexical.push(LexicalOccurrence {
-                                    occurrence_id: index as usize,
-                                    parent_occurrence_id: (parent != NONE).then_some(parent as usize),
-                                    rule_id: RULES[rule],
-                                    expr_id: BODIES[rule],
-                                    span: self.span(event.span_at(1)),
-                                    completion_order: 0,
-                                });
-                            }
-                            index
-                        } else {
-                            parent
-                        };
                         stack.push((id, parent, true, index));
                         id = event.w[3];
                         parent = index;
                         continue;
                     }
-                    if want_intervals {
-                        let (cap_start, id_start) = rule_starts.pop().unwrap_or((0, 0));
-                        if build_ast {
-                            rule_slots += RULE_SLOTS[rule] as usize;
-                            let start = cap_start as usize;
-                            let offset = caps_flat.len();
-                            caps_flat.extend_from_slice(&pending[start..]);
-                            pending.truncate(start);
-                            self.set_rule_caps(
-                                EventId(id as usize),
-                                (offset as u32, (caps_flat.len() - offset) as u32),
-                            );
-                        }
-                        if want_occurrences {
-                            let start = id_start as usize;
-                            // この rule の直下 capture に rule 完了順を書く（後段の走査の代わり）。
-                            for &order in &pending_ids[start..] {
-                                captures[order as usize].rule_completion_order =
-                                    rule_order as usize;
-                            }
-                            pending_ids.truncate(start);
-                        }
+                    // この rule の直下 capture に rule 完了順を書く（後段の走査の代わり）。
+                    let start = rule_starts.pop().unwrap_or(0) as usize;
+                    for &order in &pending_ids[start..] {
+                        captures[order as usize].rule_completion_order = rule_order as usize;
                     }
-                    if current != NONE {
-                        rule_order += 1;
-                        if want_lexical {
-                            let node: &mut LexicalOccurrence = &mut lexical[current as usize];
-                            node.completion_order = lexical_order;
-                        }
-                        lexical_order += 1;
+                    pending_ids.truncate(start);
+                    rule_order += 1;
+                    if want_lexical {
+                        let node: &mut LexicalOccurrence = &mut lexical[current as usize];
+                        node.completion_order = lexical_order;
                     }
+                    lexical_order += 1;
                     break;
                 }
                 _ => break,
@@ -5176,18 +4936,6 @@ fn occurrences<const OBSERVE: bool>(
     for token in &mut tokens {
         token.occurrence_id += lexical.len();
     }
-    if build_ast {
-        // 木は所有 `Ast` だけの parse では pool に戻るので、既に足りていれば確保しない。
-        // 根以外の値はどれかの capture の値なので、節点数は capture 数でほぼ決まる
-        // （JSON 1 MB: capture 178,342 / 節点 178,343。P4 x64: capture 9,731 / 節点 10,434。
-        // P4 は leaf 型への昇格が節点を足す）。slot は record の field 分（`RULE_SLOTS`）と
-        // list の要素（capture 数が上限）。
-        let captured = caps_flat.len();
-        self.tree
-            .reserve(captured + captured / 8 + 1, rule_slots + captured);
-    }
-    self.caps_flat = caps_flat;
-    self.caps_pending = pending;
     (captures, lexical, tokens)
 }
 fn recovery_occurrences(&self, root: EventId) -> (Vec<Recovery>, Vec<Diagnostic>) {
@@ -5462,15 +5210,12 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
         (vec![], vec![])
     };
     diagnostics.splice(0..0, recovery_diagnostics);
-    // 走査は AST の直下 capture 表のために `build_ast` でも要る。公開する出現表を作るかは
-    // `occurrences` / `lexical` が決める（D-035）。認識だけで要求も無ければ走査ごと省く。
+    // 公開する出現表は `occurrences` / `lexical` で求められたときだけ作る（D-035）。
     // 出現表は解析全体が成立したときだけ公開する（D-158）。回復した解析は、回復領域の
     // `capture_occurrences` が表の添字を指すので、入力が残っていても公開する。
     let (captures, lexical, tokens) =
         if (ok || !recoveries.is_empty()) && (self.options.occurrences || self.options.lexical) {
-            self.occurrences::<true>(step.events)
-        } else if ok && self.options.wants_ast() {
-            self.occurrences::<false>(step.events)
+            self.occurrences(step.events)
         } else {
             (vec![], vec![], vec![])
         };
@@ -5479,6 +5224,9 @@ pub(crate) fn finish_checked(mut self, mut step: Step) -> (ParseResult, bool) {
     let mut mapped = false;
     self.nested_roots.clear();
     if ok && self.options.wants_ast() {
+        // 木の見積り（D-077）。根以外の値はどれかの capture の値なので、節点と slot の数は記録した
+        // event の数でほぼ決まる。足りなければ伸長する。
+        self.tree.reserve(self.arena.len() / 4 + 8, self.arena.len() / 3 + 8);
         match self.build_values(step.events).and_then(|mut nodes| {
             
             // D-160: 入口の AST 値は node（写像した規則・enum）で数える（Java は入口の node の列、

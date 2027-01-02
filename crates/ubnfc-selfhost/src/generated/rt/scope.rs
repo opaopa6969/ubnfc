@@ -213,7 +213,17 @@ impl ScopeStore {
         }
     }
 
+    #[inline]
     pub fn restore(&mut self, checkpoint: Checkpoint) {
+        // 候補を試すたびに呼ばれ、たいてい戻す変更が無い。その判定だけを呼出し側へ置く。
+        if checkpoint.undo_len == self.undo.len() {
+            self.state_version = checkpoint.state_version;
+        } else {
+            self.rewind(checkpoint);
+        }
+    }
+
+    fn rewind(&mut self, checkpoint: Checkpoint) {
         assert!(
             checkpoint.undo_len <= self.undo.len(),
             "checkpoint は現在の履歴の祖先であること"

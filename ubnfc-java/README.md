@@ -66,10 +66,10 @@ done
 `Diagnostic.expectedTerminals()` に入る（D-171。`expected` は表示用のまま変わらない）。
 `{Grammar}Parser.cursorContexts(source, cursorCp)` は、カーソルの位置で今書いている規則と capture
 （`ParseResult.CursorContext`）を返す。カーソルより前だけを解析するので、書きかけの入力でもよい（D-174）。
-`ParseOptions.RECOGNIZE.withLl1(true)` は、検証済みの `plan.ll1` を持つ閉領域で認識表を試す。
-旧 IR や未対応の表、scope / recovery を持つ文法では従来の式評価を使う。
-同じ API で `withLl1(false)` にすると表駆動を切り替えられる。既定は false。
-適用条件と計測は [Java LL(1) の報告](../docs/reports/2026-11-20-java-ll1.md) を参照。
+AST・出現表・診断を要求しない認識（`ParseOptions.RECOGNIZE` など）は、検証済みの `plan.ll1` を持つ閉領域を、
+状態ごとに生成した関数で読む（既定で on、#307）。`withLl1(false)` は従来の式評価に戻す。結果はどちらも同じ。
+旧 IR や未対応の表、scope / recovery を持つ文法では、常に従来の式評価を使う。
+適用条件は [設計](../docs/design/09-ll1-tables.md)、計測は [報告](../docs/reports/2027-01-02-ll1-functions.md) を参照。
 
 `maxDepth` は同時に実行する rule 呼出し数の上限（正の整数、既定 `10_000`）。既存実装にはない安全策で、
 上限到達時は解析全体を中断し、C=M=0、`syntax` 診断、空の AST/capture/scope を返す。
